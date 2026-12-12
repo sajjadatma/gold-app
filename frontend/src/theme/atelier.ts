@@ -48,7 +48,7 @@ export const atelier = {
 } as const
 
 const headingStack = "'Fraunces Variable', Georgia, 'Times New Roman', serif"
-const bodyStack = "'Inter Variable', system-ui, -apple-system, sans-serif"
+const bodyStack = "'Manrope Variable', system-ui, sans-serif"
 
 export function createAtelierTheme(mode: "light" | "dark"): Theme {
   const c = atelier[mode]
@@ -59,7 +59,10 @@ export function createAtelierTheme(mode: "light" | "dark"): Theme {
     colorSchemes: { [mode]: {} },
     palette: {
       mode,
-      primary: { main: c.gold, contrastText: dark ? "#14110d" : "#ffffff" },
+      primary: {
+        main: dark ? "#e8b33b" : "#1c1917",
+        contrastText: dark ? "#171410" : "#ffffff",
+      },
       secondary: { main: dark ? c.surfaceWash : c.inkStrong },
       success: { main: c.success },
       warning: { main: c.warning },

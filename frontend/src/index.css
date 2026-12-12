@@ -11,6 +11,258 @@
   font-display: swap;
 }
 
+/* Arad (SIL OFL 1.1) — variable Persian sans (MohamadDarvishi/Arad), pairs with Manrope. */
+@font-face {
+  font-family: "Arad";
+  src: url("/fonts/AradVF.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Material Symbols Rounded (Apache 2.0) — variable icon font, self-hosted. */
+@font-face {
+  font-family: "Material Symbols Rounded";
+  src: url("/fonts/MaterialSymbolsRounded.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+}
+
+.ms {
+  font-family: "Material Symbols Rounded", sans-serif;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  letter-spacing: normal;
+  text-transform: none;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  font-variation-settings:
+    "FILL" 0,
+    "wght" 400,
+    "GRAD" 0,
+    "opsz" 20;
+  transition: font-variation-settings 0.2s ease;
+}
+.ms-fill {
+  font-variation-settings:
+    "FILL" 1,
+    "wght" 500,
+    "GRAD" 0,
+    "opsz" 20;
+}
+
+/* change_v2 motion tokens */
+:root {
+  --spring: cubic-bezier(0.34, 1.3, 0.4, 1);
+  --damped: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* Living gradient background: three drifting light fields (ambient layer only) */
+.ambient {
+  position: absolute;
+  inset: -20%;
+  pointer-events: none;
+  will-change: transform;
+}
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: 0.55;
+}
+.blob-b1 {
+  width: 520px;
+  height: 520px;
+  top: -160px;
+  inset-inline-end: -120px;
+  background: radial-gradient(
+    circle,
+    rgba(232, 179, 59, 0.55),
+    transparent 70%
+  );
+  animation: drift1 26s ease-in-out infinite alternate;
+}
+.blob-b2 {
+  width: 460px;
+  height: 460px;
+  bottom: -180px;
+  inset-inline-start: -140px;
+  background: radial-gradient(
+    circle,
+    rgba(217, 142, 43, 0.38),
+    transparent 70%
+  );
+  animation: drift2 34s ease-in-out infinite alternate;
+}
+.blob-b3 {
+  width: 420px;
+  height: 420px;
+  top: 30%;
+  left: 38%;
+  background: radial-gradient(
+    circle,
+    rgba(201, 111, 74, 0.22),
+    transparent 70%
+  );
+  animation: drift3 30s ease-in-out infinite alternate;
+}
+@keyframes drift1 {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(-90px, 60px) scale(1.12);
+  }
+}
+@keyframes drift2 {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(70px, -50px) scale(1.08);
+  }
+}
+@keyframes drift3 {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-60px, -70px);
+  }
+}
+
+/* Entrance: 300ms ease-out, 40ms stagger (motion-DB recipe) */
+.in {
+  animation: rise 0.3s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.in-s1 {
+  animation-delay: 0.05s;
+}
+.in-s2 {
+  animation-delay: 0.09s;
+}
+.in-s3 {
+  animation-delay: 0.13s;
+}
+.in-s4 {
+  animation-delay: 0.17s;
+}
+.in-s5 {
+  animation-delay: 0.21s;
+}
+.in-s6 {
+  animation-delay: 0.25s;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Growing bars/progress */
+.grow {
+  transform: scaleY(0);
+  transform-origin: bottom;
+  animation: growup 0.7s var(--damped) backwards;
+}
+.grow-left {
+  transform-origin: left;
+}
+.grow-g1 {
+  animation-delay: 0.3s;
+}
+.grow-g2 {
+  animation-delay: 0.38s;
+}
+.grow-g3 {
+  animation-delay: 0.46s;
+}
+.grow-g4 {
+  animation-delay: 0.54s;
+}
+@keyframes growup {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* Gold sheen for gradient surfaces */
+.sheen-host {
+  position: relative;
+  overflow: hidden;
+}
+.sheen-host::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    105deg,
+    transparent 40%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 60%
+  );
+  transform: translateX(-80%);
+  animation: sheen 6s ease-in-out 1s infinite;
+  pointer-events: none;
+}
+@keyframes sheen {
+  0%,
+  55% {
+    transform: translateX(-80%);
+  }
+  90%,
+  100% {
+    transform: translateX(80%);
+  }
+}
+
+/* Running-status halo */
+.halo-dot {
+  position: relative;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--warning);
+  display: inline-block;
+}
+.halo-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--warning);
+  animation: halo 1.8s ease-out infinite;
+}
+@keyframes halo {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .in,
+  .grow {
+    animation: none;
+  }
+  .ambient .blob {
+    animation: none;
+  }
+  .sheen-host::after,
+  .halo-dot::after {
+    animation: none;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -52,72 +304,89 @@
 }
 
 :root {
-  --radius: 0.875rem;
-  --background: #fdf8f0;
+  --radius: 1rem;
+  --background: #fafaf9;
   --foreground: #1c1917;
   --card: #ffffff;
-  --card-foreground: #3d362c;
+  --card-foreground: #1c1917;
   --popover: #ffffff;
-  --popover-foreground: #3d362c;
-  --primary: #d98e2b;
+  --popover-foreground: #1c1917;
+  --primary: #1c1917;
   --primary-foreground: #ffffff;
-  --secondary: #f7ecdf;
-  --secondary-foreground: #3d362c;
-  --muted: #f7ecdf;
-  --muted-foreground: #8a7d6b;
-  --accent: #f7ecdf;
-  --accent-foreground: #3d362c;
-  --destructive: #b05c30;
-  --border: #eadfd0;
-  --input: #eadfd0;
-  --ring: #d98e2b;
-  --chart-1: #d98e2b;
-  --chart-2: #e9b44c;
-  --chart-3: #f3d9a4;
-  --chart-4: #c96f4a;
-  --chart-5: #a3855a;
-  --sidebar: #fdf8f0;
-  --sidebar-foreground: #3d362c;
-  --sidebar-primary: #d98e2b;
+  --secondary: #f5f5f4;
+  --secondary-foreground: #1c1917;
+  --muted: #f5f5f4;
+  --muted-foreground: #78716c;
+  --accent: #f5f5f4;
+  --accent-foreground: #1c1917;
+  --destructive: #b91c1c;
+  --border: #e7e5e4;
+  --input: #e7e5e4;
+  --ring: #a16207;
+  --gold: #a16207;
+  --gold-hi: #e8b33b;
+  --gold-lo: #b45309;
+  --good: #15803d;
+  --good-bg: #ecfdf3;
+  --warn: #b45309;
+  --warn-bg: #fff7e6;
+  --bad: #b91c1c;
+  --bad-bg: #fef2f2;
+  --chart-1: #e8b33b;
+  --chart-2: #b45309;
+  --chart-3: #1c1917;
+  --chart-4: #78716c;
+  --chart-5: #d9950f;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c1917;
+  --sidebar-primary: #1c1917;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #ffffff;
-  --sidebar-accent-foreground: #3d362c;
-  --sidebar-border: #f0e6d6;
-  --sidebar-ring: #d98e2b;
+  --sidebar-accent: #f5f5f4;
+  --sidebar-accent-foreground: #1c1917;
+  --sidebar-border: #e7e5e4;
+  --sidebar-ring: #a16207;
+  --font-ui: "Manrope", system-ui, sans-serif;
 }
 
 .dark {
-  --background: #14110d;
-  --foreground: #f3efe6;
-  --card: #1f1a14;
-  --card-foreground: #f3efe6;
-  --popover: #1f1a14;
-  --popover-foreground: #f3efe6;
-  --primary: #e9b44c;
-  --primary-foreground: #14110d;
-  --secondary: #26211a;
-  --secondary-foreground: #f3efe6;
-  --muted: #26211a;
-  --muted-foreground: #b3a892;
-  --accent: #26211a;
-  --accent-foreground: #f3efe6;
-  --destructive: #e07856;
-  --border: #332b1f;
-  --input: #3a3125;
-  --ring: #e9b44c;
-  --chart-1: #e9b44c;
-  --chart-2: #c99333;
-  --chart-3: #4a3d22;
-  --chart-4: #e07856;
-  --chart-5: #b3a892;
-  --sidebar: #171310;
-  --sidebar-foreground: #f3efe6;
-  --sidebar-primary: #e9b44c;
-  --sidebar-primary-foreground: #14110d;
-  --sidebar-accent: #26211a;
-  --sidebar-accent-foreground: #f3efe6;
-  --sidebar-border: #332b1f;
-  --sidebar-ring: #e9b44c;
+  --background: #171410;
+  --foreground: #fafaf9;
+  --card: #211d19;
+  --card-foreground: #fafaf9;
+  --popover: #211d19;
+  --popover-foreground: #fafaf9;
+  --primary: #e8b33b;
+  --primary-foreground: #171410;
+  --secondary: #2a2620;
+  --secondary-foreground: #fafaf9;
+  --muted: #2a2620;
+  --muted-foreground: #a8a29e;
+  --accent: #2a2620;
+  --accent-foreground: #fafaf9;
+  --destructive: #ef8b7a;
+  --border: #332e28;
+  --input: #3a352e;
+  --ring: #e8b33b;
+  --gold: #e8b33b;
+  --good: #8fbf7a;
+  --good-bg: #243020;
+  --warn: #ecd894;
+  --warn-bg: #332a14;
+  --bad: #ef8b7a;
+  --bad-bg: #38221a;
+  --chart-1: #e8b33b;
+  --chart-2: #d9950f;
+  --chart-3: #fafaf9;
+  --chart-4: #a8a29e;
+  --chart-5: #8fbf7a;
+  --sidebar: #1d1915;
+  --sidebar-foreground: #fafaf9;
+  --sidebar-primary: #e8b33b;
+  --sidebar-primary-foreground: #171410;
+  --sidebar-accent: #2a2620;
+  --sidebar-accent-foreground: #fafaf9;
+  --sidebar-border: #332e28;
+  --sidebar-ring: #e8b33b;
 }
 
 /* Atelier motion: entrance choreography (respects reduced motion) */
@@ -178,6 +447,7 @@
     @apply border-border outline-ring/50;
   }
   body {
+    font-family: var(--font-ui);
     @apply bg-background text-foreground;
   }
   h1,
@@ -186,6 +456,7 @@
   h4 {
     font-family: "Fraunces Variable", Georgia, "Times New Roman", serif;
     font-weight: 600;
+    letter-spacing: -0.02em;
   }
   .font-heading {
     font-family: "Fraunces Variable", Georgia, "Times New Roman", serif;
@@ -196,10 +467,10 @@
   }
 }
 
-/* RTL / Farsi support — Vazirmatn leads in FA mode (Fraunces has no Persian glyphs) */
+/* FA mode: Arad leads (pairs with Manrope); Fraunces has no Persian glyphs */
 html[dir="rtl"] body {
   font-family:
-    "Vazirmatn", "IRANSansX", "IRANSans", Tahoma, system-ui, sans-serif;
+    "Arad", "Vazirmatn", "IRANSansX", "IRANSans", Tahoma, system-ui, sans-serif;
 }
 
 html[dir="rtl"] h1,
@@ -208,7 +479,7 @@ html[dir="rtl"] h3,
 html[dir="rtl"] h4,
 html[dir="rtl"] .font-heading {
   font-family:
-    "Vazirmatn", "IRANSansX", "IRANSans", Tahoma, system-ui, sans-serif;
+    "Arad", "Vazirmatn", "IRANSansX", "IRANSans", Tahoma, system-ui, sans-serif;
 }
 
 [dir="rtl"] th,

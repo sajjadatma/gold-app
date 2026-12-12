@@ -1,6 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router"
 
-import { AtelierShell } from "@/components/Shell/AtelierShell"
+import { CanvasShell } from "@/components/Shell/CanvasShell"
 import { isLoggedIn } from "@/hooks/useAuth"
 import { BrandProvider } from "@/hooks/useBrand"
 
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_layout")({
 function Layout() {
   return (
     <BrandProvider>
-      <AtelierShell />
+      <CanvasShell />
     </BrandProvider>
   )
 }
