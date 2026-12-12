@@ -120,6 +120,59 @@
   --sidebar-ring: #e9b44c;
 }
 
+/* Atelier motion: entrance choreography (respects reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .anim {
+    animation: atelier-fade-up 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .anim-d1 {
+    animation-delay: 0.06s;
+  }
+  .anim-d2 {
+    animation-delay: 0.14s;
+  }
+  .anim-d3 {
+    animation-delay: 0.22s;
+  }
+  .anim-d4 {
+    animation-delay: 0.3s;
+  }
+}
+@keyframes atelier-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Status pulse for in-progress work */
+@media (prefers-reduced-motion: no-preference) {
+  .anim-pulse-soft {
+    animation: atelier-pulse 2.2s ease-in-out infinite;
+  }
+}
+@keyframes atelier-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+/* Gold bar draws in for the active nav item */
+@media (prefers-reduced-motion: no-preference) {
+  .anim-draw {
+    animation: atelier-draw 0.45s ease both;
+  }
+}
+@keyframes atelier-draw {
+  from {
+    width: 0;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
