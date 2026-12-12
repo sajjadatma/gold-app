@@ -26,7 +26,7 @@ export function BrandSwitcher() {
       <Select value={brand?.id} onValueChange={selectBrand}>
         <SelectTrigger
           aria-label={t("Select brand")}
-          className="h-9 flex-1 group-data-[collapsible=icon]:hidden"
+          className="h-9 flex-1 group-data-[collapsed=true]:hidden"
         >
           <SelectValue placeholder={t("Select brand")} />
         </SelectTrigger>
@@ -41,7 +41,7 @@ export function BrandSwitcher() {
       {brand ? (
         <Badge
           variant="outline"
-          className="capitalize group-data-[collapsible=icon]:hidden"
+          className="capitalize group-data-[collapsed=true]:hidden"
         >
           {t(brand.role)}
         </Badge>
