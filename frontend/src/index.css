@@ -166,7 +166,6 @@
 
 /* Growing bars/progress */
 .grow {
-  transform: scaleY(0);
   transform-origin: bottom;
   animation: growup 0.7s var(--damped) backwards;
 }
@@ -544,4 +543,28 @@ html[dir="rtl"] .font-heading {
     left: auto;
     right: 16rem;
   }
+}
+
+/* Reduced motion: bars keep their final visible state */
+@media (prefers-reduced-motion: reduce) {
+  .grow {
+    transform: none;
+  }
+}
+
+/* Dashboard generations table (change_v2) */
+.gen-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(
+      0,
+      1.4fr
+    );
+  gap: 12px;
+  align-items: center;
+  padding: 11px 16px;
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+.gen-row:hover {
+  background: var(--fill);
 }

@@ -356,7 +356,7 @@ function Dashboard() {
         </div>
         <div className="px-2 pb-2.5">
           <div
-            className="table-row"
+            className="gen-row"
             style={{
               color: "var(--faint)",
               fontSize: 11,
@@ -364,13 +364,14 @@ function Dashboard() {
               letterSpacing: ".06em",
               textTransform: "uppercase",
               borderBottom: "1px solid var(--line)",
+              gridTemplateColumns:
+                "minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.4fr)",
             }}
           >
             <span>{t("Product")}</span>
             <span>{t("Mode")}</span>
             <span>{t("Status")}</span>
             <span>{t("Date")}</span>
-            <span />
           </div>
           {generations.isLoading ? (
             <div className="space-y-2 p-4">
@@ -383,7 +384,14 @@ function Dashboard() {
             </p>
           ) : (
             genList.map((g) => (
-              <div key={g.id} className="table-row">
+              <div
+                key={g.id}
+                className="gen-row"
+                style={{
+                  gridTemplateColumns:
+                    "minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.4fr)",
+                }}
+              >
                 <span className="truncate font-semibold">
                   {t("Generation")} · {g.mode}
                 </span>
@@ -391,13 +399,15 @@ function Dashboard() {
                 <span style={{ fontWeight: 500 }}>
                   <StatusChip status={g.status} />
                 </span>
-                <span className="num" style={{ color: "var(--muted)" }}>
+                <span
+                  className="num truncate"
+                  style={{ color: "var(--muted)" }}
+                >
                   {formatDate(g.created_at, {
                     dateStyle: "medium",
                     timeStyle: "short",
                   })}
                 </span>
-                <span />
               </div>
             ))
           )}
