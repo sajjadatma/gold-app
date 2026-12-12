@@ -50,3 +50,16 @@ MVP1 execution status. Updated at the end of every completed stage.
 - Made the Farsi browser test self-contained, added profile-edit persistence coverage, and excluded generated test artifacts from Biome.
 - Ruff, mypy, Biome, TypeScript/production build and diff review passed. OpenAPI unchanged. Ten main Farsi pages checked at a 390×844 mobile viewport without document overflow.
 - Detailed evidence, original failures, fixes, screenshots and scope limits: [QA report](qa/2026-11-01.md).
+
+## 2026-12-12 — Atelier frontend redesign (change_v1), Phase 1
+
+- Locked design: MUI base + bespoke "Atelier" theme (change_v1, `docs/design/change_v1.html`, spec `docs/superpowers/specs/2026-12-12-atlaskit-redesign-design.md`), plan `docs/superpowers/plans/2026-12-12-atelier-redesign.md`.
+- Foundation: MUI + emotion installed (React 19, RTL stylis plugin), Atelier light/dark tokens (`frontend/src/theme/atelier.ts`), Fraunces/Inter variable fonts bundled, index.css tokens swapped (cream/ink/gold, espresso dark).
+- Shell: new `components/Shell` — grouped collapsible Atelier sidebar (Workspace/Catalog/House, honey active bar), top bar (theme/language/user menu, testids preserved), mobile drawer, `PageHeader` pattern, Gold Studio wordmark replacing FastAPI logo; old shadcn sidebar/sheet removed.
+- Kit: buttons now pill + gold hover; LoadingButton deduped to canonical variants; motion utilities (staggered fade-up, status pulse, gold bar draw) all reduced-motion safe.
+- Auth: Atelier split-panel layout (ivory form card + gold brand panel); login/sign-up/reset verified.
+- Dashboard: rebuilt with stat plates, generations ledger with status chips, generations-per-day chart, real data; FA strings added.
+- Verification: TypeScript production build green; full Playwright suite 65/65 (login, sign-up, reset, items, admin, i18n/RTL, user settings, MVP workflow with fake providers); Biome clean.
+- Remaining plan tasks: catalog page headers polish (Task 6), workspace/admin pages (Task 7), final polish gate (Task 8).
+- Tasks 6–7 done: PageHeader pattern adopted across all 15 catalog/workspace/admin routes; studio/content/social/team/admin/settings verified visually in dark mode.
+- Task 8 done: contrast fix (small gold text darkened to 4.5:1), motion review (all animations reduced-motion safe), worst-case data handled structurally (truncate, empty states, image fallbacks). Full Playwright suite 65/65, Biome clean, build green. Deferred minors: white-on-honey button text contrast in light mode (~2.6:1, kept per approved mockup); full break-ui browser stress pass replaced by structural coverage.
