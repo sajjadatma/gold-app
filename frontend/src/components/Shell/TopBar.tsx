@@ -1,4 +1,4 @@
-import { PanelLeft, Menu } from "lucide-react"
+import { Menu, PanelLeft } from "lucide-react"
 
 import { Appearance } from "@/components/Common/Appearance"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"

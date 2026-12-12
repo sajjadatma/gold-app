@@ -5,18 +5,17 @@ import {
   Gem,
   Home,
   Images,
+  type LucideIcon,
   Palette,
   Share2,
   Upload,
   UserRound,
   Users,
-  type LucideIcon,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
-
 import { BrandSwitcher } from "@/components/Brand/BrandSwitcher"
 import { Logo } from "@/components/Common/Logo"
 import { useI18n } from "@/i18n"
+import { cn } from "@/lib/utils"
 
 type Item = { icon: LucideIcon; title: string; path: string }
 type Group = { label: string; items: Item[] }
@@ -90,12 +89,7 @@ function NavItem({
         />
       )}
       <item.icon className="size-4 shrink-0" aria-hidden />
-      <span
-        className={cn(
-          "truncate",
-          collapsed && "hidden",
-        )}
-      >
+      <span className={cn("truncate", collapsed && "hidden")}>
         {item.title}
       </span>
     </RouterLink>

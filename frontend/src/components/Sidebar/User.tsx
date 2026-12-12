@@ -48,6 +48,7 @@ export function User({ user }: { user: any }) {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <button
+          type="button"
           data-testid="user-menu"
           className="flex items-center gap-1.5 rounded-full p-1 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
         >
@@ -61,10 +62,7 @@ export function User({ user }: { user: any }) {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
-          <RouterLink
-            to="/settings"
-            className="flex w-full items-center gap-2"
-          >
+          <RouterLink to="/settings" className="flex w-full items-center gap-2">
             <Settings className="size-4 text-muted-foreground" />
             {t("Settings")}
           </RouterLink>

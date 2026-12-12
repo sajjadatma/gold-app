@@ -28,8 +28,7 @@ export const fa: Record<string, string> = {
   Done: "انجام شد",
   Failed: "ناموفق",
   Error: "خطا",
-  "Could not load generations.":
-    "بارگذاری تولید تصاویر ممکن نشد.",
+  "Could not load generations.": "بارگذاری تولید تصاویر ممکن نشد.",
   "Nothing yet — generate your first photos in the Studio.":
     "هنوز چیزی نیست — اولین عکس‌ها را در استودیو بسازید.",
   "Loading...": "در حال بارگذاری...",

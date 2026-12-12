@@ -59,7 +59,9 @@ export function Logo({
     variant === "responsive" ? (
       <>
         <AtelierMark className={className} />
-        <Wordmark className={cn("group-data-[collapsed=true]:hidden", className)} />
+        <Wordmark
+          className={cn("group-data-[collapsed=true]:hidden", className)}
+        />
       </>
     ) : variant === "icon" ? (
       <AtelierMark className={className} />

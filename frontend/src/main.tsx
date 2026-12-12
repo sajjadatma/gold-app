@@ -17,8 +17,8 @@ import "@fontsource-variable/fraunces/full.css"
 import "@fontsource-variable/fraunces/full-italic.css"
 import "@fontsource-variable/inter/index.css"
 import "./index.css"
-import { AtelierProviders } from "./theme/AtelierProviders"
 import { routeTree } from "./routeTree.gen"
+import { AtelierProviders } from "./theme/AtelierProviders"
 
 client.setConfig({
   baseURL: import.meta.env.VITE_API_URL ?? "",

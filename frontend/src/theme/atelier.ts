@@ -47,10 +47,8 @@ export const atelier = {
   },
 } as const
 
-const headingStack =
-  "'Fraunces Variable', Georgia, 'Times New Roman', serif"
-const bodyStack =
-  "'Inter Variable', system-ui, -apple-system, sans-serif"
+const headingStack = "'Fraunces Variable', Georgia, 'Times New Roman', serif"
+const bodyStack = "'Inter Variable', system-ui, -apple-system, sans-serif"
 
 export function createAtelierTheme(mode: "light" | "dark"): Theme {
   const c = atelier[mode]

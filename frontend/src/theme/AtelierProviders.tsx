@@ -1,8 +1,8 @@
+import createCache, { type EmotionCache } from "@emotion/cache"
 import { CacheProvider } from "@emotion/react"
 import CssBaseline from "@mui/material/CssBaseline"
 import { ThemeProvider as MuiThemeProvider } from "@mui/material/styles"
-import createCache, { type EmotionCache } from "@emotion/cache"
-import { useMemo, type ReactNode } from "react"
+import { type ReactNode, useMemo } from "react"
 import { prefixer } from "stylis"
 import rtlPlugin from "stylis-plugin-rtl"
 

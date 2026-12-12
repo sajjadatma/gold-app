@@ -31,8 +31,20 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             className="h-40 w-40 opacity-90"
             aria-hidden="true"
           >
-            <circle cx="60" cy="60" r="34" stroke="var(--primary)" strokeWidth="5" />
-            <circle cx="60" cy="60" r="10" fill="var(--primary)" opacity="0.85" />
+            <circle
+              cx="60"
+              cy="60"
+              r="34"
+              stroke="var(--primary)"
+              strokeWidth="5"
+            />
+            <circle
+              cx="60"
+              cy="60"
+              r="10"
+              fill="var(--primary)"
+              opacity="0.85"
+            />
             <path
               d="M60 12v12M60 96v12M12 60h12M96 60h12"
               stroke="var(--primary)"

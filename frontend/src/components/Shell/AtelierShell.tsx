@@ -1,13 +1,13 @@
-import { Outlet, useRouterState } from "@tanstack/react-router"
 import Drawer from "@mui/material/Drawer"
+import { Outlet, useRouterState } from "@tanstack/react-router"
 import { useCallback, useState } from "react"
 
 import { BrandSwitcher } from "@/components/Brand/BrandSwitcher"
 import { Footer } from "@/components/Common/Footer"
 import { Logo } from "@/components/Common/Logo"
 import {
-  AtelierSidebarNav,
   AtelierSidebar,
+  AtelierSidebarNav,
   useSidebarItems,
 } from "@/components/Shell/AtelierSidebar"
 import { TopBar } from "@/components/Shell/TopBar"
