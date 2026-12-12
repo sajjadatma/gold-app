@@ -11,6 +11,27 @@ export const fa: Record<string, string> = {
   Upload: "بارگذاری",
   Back: "بازگشت",
   Retry: "تلاش دوباره",
+  // Dashboard (Atelier)
+  Workspace: "فضای کار",
+  Catalog: "کاتالوگ",
+  House: "خانه",
+  "Fresh from the studio": "تازه از استودیو",
+  "View all": "مشاهده همه",
+  Generation: "تولید تصویر",
+  "pieces in the catalog": "قطعه در کاتالوگ",
+  "brand workspace": "فضای کاری برند",
+  "Generations per day": "تولید تصویر در روز",
+  Completed: "کامل",
+  Running: "در حال اجرا",
+  Pending: "در انتظار",
+  Succeeded: "موفق",
+  Done: "انجام شد",
+  Failed: "ناموفق",
+  Error: "خطا",
+  "Could not load generations.":
+    "بارگذاری تولید تصاویر ممکن نشد.",
+  "Nothing yet — generate your first photos in the Studio.":
+    "هنوز چیزی نیست — اولین عکس‌ها را در استودیو بسازید.",
   "Loading...": "در حال بارگذاری...",
   "No results found.": "نتیجه‌ای یافت نشد.",
   "Something went wrong. Please try again.":
