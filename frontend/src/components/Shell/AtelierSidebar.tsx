@@ -113,7 +113,7 @@ function SidebarContentInner({
         <div key={group.label} className="mb-1">
           <p
             className={cn(
-              "px-3.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-primary/80",
+              "px-3.5 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wider text-[#a3641f]/90 dark:text-[#cbb57a]",
               collapsed && "text-center",
             )}
           >

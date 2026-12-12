@@ -57,7 +57,7 @@ export function GenerationsLedger() {
         </h2>
         <Link
           to="/studio"
-          className="text-sm font-semibold text-primary hover:underline"
+          className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
         >
           {t("View all")} →
         </Link>
