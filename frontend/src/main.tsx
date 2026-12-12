@@ -13,7 +13,11 @@ import { GlobalRequestIndicator } from "./components/Common/GlobalRequestIndicat
 import { ThemeProvider } from "./components/theme-provider"
 import { Toaster } from "./components/ui/sonner"
 import { I18nProvider } from "./i18n"
+import "@fontsource-variable/fraunces/full.css"
+import "@fontsource-variable/fraunces/full-italic.css"
+import "@fontsource-variable/inter/index.css"
 import "./index.css"
+import { AtelierProviders } from "./theme/AtelierProviders"
 import { routeTree } from "./routeTree.gen"
 
 client.setConfig({
@@ -50,11 +54,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <I18nProvider>
       <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-        <QueryClientProvider client={queryClient}>
-          <GlobalRequestIndicator />
-          <RouterProvider router={router} />
-          <Toaster richColors closeButton />
-        </QueryClientProvider>
+        <AtelierProviders>
+          <QueryClientProvider client={queryClient}>
+            <GlobalRequestIndicator />
+            <RouterProvider router={router} />
+            <Toaster richColors closeButton />
+          </QueryClientProvider>
+        </AtelierProviders>
       </ThemeProvider>
     </I18nProvider>
   </StrictMode>,

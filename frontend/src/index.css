@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* Vazirmatn (SIL OFL 1.1) — bundled locally for Persian/Farsi. */
+/* Fraunces Variable (SIL OFL 1.1) and Inter Variable (SIL OFL 1.1) are
+   bundled locally via @fontsource-variable; Vazirmatn (SIL OFL 1.1) for Persian. */
 @font-face {
   font-family: "Vazirmatn";
   src: url("/fonts/Vazirmatn-Variable.woff2") format("woff2");
@@ -51,72 +52,72 @@
 }
 
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.5982 0.10687 182.4689);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.5982 0.10687 182.4689);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.875rem;
+  --background: #fdf8f0;
+  --foreground: #1c1917;
+  --card: #ffffff;
+  --card-foreground: #3d362c;
+  --popover: #ffffff;
+  --popover-foreground: #3d362c;
+  --primary: #d98e2b;
+  --primary-foreground: #ffffff;
+  --secondary: #f7ecdf;
+  --secondary-foreground: #3d362c;
+  --muted: #f7ecdf;
+  --muted-foreground: #8a7d6b;
+  --accent: #f7ecdf;
+  --accent-foreground: #3d362c;
+  --destructive: #b05c30;
+  --border: #eadfd0;
+  --input: #eadfd0;
+  --ring: #d98e2b;
+  --chart-1: #d98e2b;
+  --chart-2: #e9b44c;
+  --chart-3: #f3d9a4;
+  --chart-4: #c96f4a;
+  --chart-5: #a3855a;
+  --sidebar: #fdf8f0;
+  --sidebar-foreground: #3d362c;
+  --sidebar-primary: #d98e2b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #ffffff;
+  --sidebar-accent-foreground: #3d362c;
+  --sidebar-border: #f0e6d6;
+  --sidebar-ring: #d98e2b;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.65 0.10687 182.4689);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.65 0.10687 182.4689);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: #14110d;
+  --foreground: #f3efe6;
+  --card: #1f1a14;
+  --card-foreground: #f3efe6;
+  --popover: #1f1a14;
+  --popover-foreground: #f3efe6;
+  --primary: #e9b44c;
+  --primary-foreground: #14110d;
+  --secondary: #26211a;
+  --secondary-foreground: #f3efe6;
+  --muted: #26211a;
+  --muted-foreground: #b3a892;
+  --accent: #26211a;
+  --accent-foreground: #f3efe6;
+  --destructive: #e07856;
+  --border: #332b1f;
+  --input: #3a3125;
+  --ring: #e9b44c;
+  --chart-1: #e9b44c;
+  --chart-2: #c99333;
+  --chart-3: #4a3d22;
+  --chart-4: #e07856;
+  --chart-5: #b3a892;
+  --sidebar: #171310;
+  --sidebar-foreground: #f3efe6;
+  --sidebar-primary: #e9b44c;
+  --sidebar-primary-foreground: #14110d;
+  --sidebar-accent: #26211a;
+  --sidebar-accent-foreground: #f3efe6;
+  --sidebar-border: #332b1f;
+  --sidebar-ring: #e9b44c;
 }
 
 @layer base {
@@ -125,6 +126,13 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Fraunces Variable", Georgia, "Times New Roman", serif;
+    font-weight: 600;
   }
   button,
   [role="button"] {
