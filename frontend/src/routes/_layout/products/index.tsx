@@ -6,10 +6,10 @@ import { useEffect, useState } from "react"
 import { ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import { pageTitle, useI18n } from "@/i18n"
@@ -86,6 +86,8 @@ function ProductsPage() {
   if (!brand) return <NoBrand />
   if (isError) return <QueryError onRetry={() => refetch()} />
 
+  const count = data?.count ?? data?.data.length ?? 0
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -100,18 +102,36 @@ function ProductsPage() {
         }
       />
 
+      <p className="anim -mt-2 text-sm text-muted-foreground">
+        {t(
+          count === 1
+            ? "{count} piece in the catalog"
+            : "{count} pieces in the catalog",
+          { count },
+        )}
+      </p>
+
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">
-          {t("Loading products...")}
-        </p>
-      ) : !data?.data.length ? (
-        <div className="rounded-lg border border-dashed p-8">
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "No products yet. Add a jewelry piece and at least one source photo.",
-            )}
-          </p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-72 rounded-[14px]" />
+          <Skeleton className="h-72 rounded-[14px]" />
+          <Skeleton className="h-72 rounded-[14px]" />
         </div>
+      ) : !data?.data.length ? (
+        <EmptyState
+          icon={Gem}
+          title={t("No products yet")}
+          hint={t(
+            "No products yet. Add a jewelry piece and at least one source photo.",
+          )}
+          action={
+            <Button asChild>
+              <Link to="/products/new">
+                <Plus className="mr-2 h-4 w-4" /> {t("New product")}
+              </Link>
+            </Button>
+          }
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {data.data.map((product) => {
@@ -123,9 +143,10 @@ function ProductsPage() {
                 key={product.id}
                 to="/products/$id"
                 params={{ id: product.id }}
+                className="group block"
               >
-                <Card className="h-full overflow-hidden transition-colors hover:border-primary/40">
-                  <div className="aspect-square bg-muted">
+                <article className="anim flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]">
+                  <div className="relative mx-3 mt-3 aspect-square overflow-hidden rounded-[10px] border border-border bg-[radial-gradient(circle_at_50%_35%,#ffffff,#f3e9d8)] dark:border-border dark:bg-secondary">
                     {primary ? (
                       <ProductThumb
                         brandId={brand.id}
@@ -134,27 +155,33 @@ function ProductsPage() {
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center">
-                        <Gem className="h-10 w-10 text-muted-foreground" />
+                        <Gem className="h-9 w-9 text-muted-foreground/60" />
                       </div>
                     )}
                   </div>
-                  <CardHeader>
-                    <CardTitle className="flex items-center justify-between gap-2 text-base">
-                      <span className="truncate">{product.name}</span>
+                  <div className="flex flex-1 flex-col gap-1.5 px-4 pb-4 pt-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="min-w-0 truncate font-heading text-[15px] font-semibold text-foreground">
+                        {product.name}
+                      </h2>
                       <Badge variant="outline" className="capitalize">
                         {t(product.category)}
                       </Badge>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="text-xs text-muted-foreground">
-                    {t(
-                      product.images.length === 1
-                        ? "{count} source image"
-                        : "{count} source images",
-                      { count: product.images.length },
-                    )}
-                  </CardContent>
-                </Card>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {product.sku ? (
+                        <span className="font-mono">{product.sku}</span>
+                      ) : null}
+                      {product.sku && product.images.length ? " · " : null}
+                      {t(
+                        product.images.length === 1
+                          ? "{count} source image"
+                          : "{count} source images",
+                        { count: product.images.length },
+                      )}
+                    </p>
+                  </div>
+                </article>
               </Link>
             )
           })}
@@ -163,3 +190,5 @@ function ProductsPage() {
     </div>
   )
 }
+
+export default ProductsPage

@@ -26,18 +26,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
-import { handleError } from "@/utils"
+import { getInitials, handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/team")({
   component: TeamPage,
@@ -218,82 +210,76 @@ function TeamPage() {
           {t("Loading members...")}
         </p>
       ) : (
-        <div className="rounded-lg border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Name")}</TableHead>
-                <TableHead>{t("Email")}</TableHead>
-                <TableHead>{t("Role")}</TableHead>
-                {isOwner ? <TableHead className="w-16" /> : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {members.map((member) => (
-                <TableRow key={member.id}>
-                  <TableCell>{member.full_name || "—"}</TableCell>
-                  <TableCell>{member.email}</TableCell>
-                  <TableCell>
-                    {isOwner ? (
-                      <Select
-                        value={member.role}
-                        disabled={updateMutation.isPending}
-                        onValueChange={(value) =>
-                          updateMutation.mutate({
-                            membershipId: member.id,
-                            role: value as MemberRole,
-                          })
-                        }
-                      >
-                        <SelectTrigger
-                          className="w-44"
-                          aria-label={t("Member role")}
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="owner">{t("Owner")}</SelectItem>
-                          <SelectItem value="content_manager">
-                            {t("Content Manager")}
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Badge variant="outline" className="capitalize">
-                        {t(member.role)}
-                      </Badge>
-                    )}
-                  </TableCell>
-                  {isOwner ? (
-                    <TableCell>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={t("Remove {email}", {
+        <ul className="grid gap-3">
+          {members.map((member, index) => (
+            <li
+              key={member.id}
+              className="anim flex items-center gap-4 rounded-[14px] border border-border bg-card p-4 transition-shadow duration-200 hover:shadow-[0_8px_22px_rgba(160,120,60,0.12)]"
+              style={{ animationDelay: `${index * 0.06}s` }}
+            >
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/80 to-[#a3641f] font-heading text-sm font-semibold text-white">
+                {getInitials(member.full_name || member.email)}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {member.full_name || t("No name yet")}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {member.email}
+                </p>
+              </div>
+              {isOwner ? (
+                <Select
+                  value={member.role}
+                  disabled={updateMutation.isPending}
+                  onValueChange={(value) =>
+                    updateMutation.mutate({
+                      membershipId: member.id,
+                      role: value as MemberRole,
+                    })
+                  }
+                >
+                  <SelectTrigger className="w-40" aria-label={t("Member role")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="owner">{t("Owner")}</SelectItem>
+                    <SelectItem value="content_manager">
+                      {t("Content Manager")}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+              ) : (
+                <Badge variant="outline" className="capitalize">
+                  {t(member.role)}
+                </Badge>
+              )}
+              {isOwner ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("Remove {email}", {
+                    email: member.email,
+                  })}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        t("Remove {email} from {brand}?", {
                           email: member.email,
-                        })}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              t("Remove {email} from {brand}?", {
-                                email: member.email,
-                                brand: brand.name,
-                              }),
-                            )
-                          ) {
-                            removeMutation.mutate(member.id)
-                          }
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  ) : null}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+                          brand: brand.name,
+                        }),
+                      )
+                    ) {
+                      removeMutation.mutate(member.id)
+                    }
+                  }}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   )
