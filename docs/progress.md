@@ -64,3 +64,13 @@ MVP1 execution status. Updated at the end of every completed stage.
 - Tasks 6–7 done: PageHeader pattern adopted across all 15 catalog/workspace/admin routes; studio/content/social/team/admin/settings verified visually in dark mode.
 - Task 8 done: contrast fix (small gold text darkened to 4.5:1), motion review (all animations reduced-motion safe), worst-case data handled structurally (truncate, empty states, image fallbacks). Full Playwright suite 65/65, Biome clean, build green. Deferred minors: white-on-honey button text contrast in light mode (~2.6:1, kept per approved mockup); full break-ui browser stress pass replaced by structural coverage.
 Main-section redesign pass: products catalog plates (inset ivory frame, SKU, count context), content editorial cards (generated-image thumbnails, status chips, publish-ready count), social connection status strip + grouped 2-col form with helper text, team member cards (avatars, full-width rows) replacing bare table, shared EmptyState component. Verified visually in browser + full suite 65/65 + lint clean.
+
+## 2026-12-12 — change_v2: canvas layout + stone/gold token system
+
+- Approved reference `docs/design/change_v2.html`; spec updated (change_v2 section).
+- Tokens: stone scale (ink #1C1917, ground #FAFAF9, lines #E7E5E4), gold split — #A16207 text / #E8B33B→#B45309 surfaces; dark espresso variant; radius 1rem.
+- Fonts: Manrope variable (UI ladder 400–800, tabular numerals), Fraunces display, Material Symbols Rounded self-hosted (outline → filled on active), Arad variable installed for FA (Vazirmatn fallback); EN font stack excludes Persian fallbacks (i18n contract).
+- Shell: CanvasShell — porcelain page with living three-blob gradient (26–38s transform-only loops, will-change on ambient only), one white canvas, pill nav with dark active pill + full nav parity (Brand Import/Assets/Profile, Models, Admin), floating icon rail (button semantics, a11y-safe), mobile drawer; testids preserved (theme-button, light/dark-mode, user-menu).
+- Motion system in index.css: entrance 300ms/40ms stagger, grow bars, gold sheen, running halo, spring/damped easings — all resting under prefers-reduced-motion.
+- Dashboard rebuilt per change_v2: greeting, catalog card with brands row, gold AI-generations hero with quota, products card, 7-day chart, recent generations table with status chips; greeting renders for brand-less users (regression caught by suite).
+- Verification: production build green, Biome clean, full Playwright suite 65/65.
