@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Plus, UserRound } from "lucide-react"
-
 import { BrandModelsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -50,19 +50,17 @@ function ModelsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{t("Brand models")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Real or virtual people who wear the jewelry.")}
-          </p>
-        </div>
-        <Button asChild>
-          <Link to="/models/new">
-            <Plus className="mr-2 h-4 w-4" /> {t("New model")}
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title={t("Brand models")}
+        subtitle={t("Real or virtual people who wear the jewelry.")}
+        actions={
+          <Button asChild>
+            <Link to="/models/new">
+              <Plus className="mr-2 h-4 w-4" /> {t("New model")}
+            </Link>
+          </Button>
+        }
+      />
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">

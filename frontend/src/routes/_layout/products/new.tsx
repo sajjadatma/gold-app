@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-
 import { type ProductCategory, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -106,14 +106,12 @@ function NewProductPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("New product")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "Add the piece's details. Source photos can be uploaded on the next screen.",
-          )}
-        </p>
-      </div>
+      <PageHeader
+        title={t("New product")}
+        subtitle={t(
+          "Add the piece's details. Source photos can be uploaded on the next screen.",
+        )}
+      />
 
       <form
         onSubmit={(event) => {

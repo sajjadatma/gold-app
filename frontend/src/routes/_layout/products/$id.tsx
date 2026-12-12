@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { type ProductCategory, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { ProductImage } from "@/components/Products/ProductImage"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -184,26 +185,30 @@ function ProductDetailPage() {
       </Button>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{data.name}</h1>
-          <div className="mt-2 flex items-center gap-2">
-            <Badge variant="outline">{t(data.category)}</Badge>
-            <Badge variant={data.status === "active" ? "default" : "secondary"}>
-              {t(data.status)}
-            </Badge>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            onClick={() => {
-              if (window.confirm(t("Archive {name}?", { name: data.name })))
-                archive.mutate()
-            }}
-          >
-            <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
-          </Button>
-        </div>
+        <PageHeader
+          title={data.name}
+          subtitle={
+            <span className="mt-1 flex items-center gap-2">
+              <Badge variant="outline">{t(data.category)}</Badge>
+              <Badge
+                variant={data.status === "active" ? "default" : "secondary"}
+              >
+                {t(data.status)}
+              </Badge>
+            </span>
+          }
+          actions={
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (window.confirm(t("Archive {name}?", { name: data.name })))
+                  archive.mutate()
+              }}
+            >
+              <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
+            </Button>
+          }
+        />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">

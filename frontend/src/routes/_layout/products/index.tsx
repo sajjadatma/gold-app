@@ -6,6 +6,7 @@ import { useEffect, useState } from "react"
 import { ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -87,19 +88,17 @@ function ProductsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{t("Products")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Jewelry pieces available for photography.")}
-          </p>
-        </div>
-        <Button asChild>
-          <Link to="/products/new">
-            <Plus className="mr-2 h-4 w-4" /> {t("New product")}
-          </Link>
-        </Button>
-      </div>
+      <PageHeader
+        title={t("Products")}
+        subtitle={t("Jewelry pieces available for photography.")}
+        actions={
+          <Button asChild>
+            <Link to="/products/new">
+              <Plus className="mr-2 h-4 w-4" /> {t("New product")}
+            </Link>
+          </Button>
+        }
+      />
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">

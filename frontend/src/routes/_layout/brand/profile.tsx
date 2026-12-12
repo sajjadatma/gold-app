@@ -2,13 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { CheckCircle2, Save } from "lucide-react"
 import { useEffect, useId, useState } from "react"
-
 import {
   type BrandAssetPublic,
   BrandImportService,
   BrandImportService as ImportService,
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -287,55 +287,53 @@ function BrandProfilePage() {
 
   return (
     <div className="space-y-6 pb-16">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{t("Brand Profile")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "Validate what was extracted from your existing brand material.",
+      <PageHeader
+        title={t("Brand Profile")}
+        subtitle={t(
+          "Validate what was extracted from your existing brand material.",
+        )}
+        actions={
+          <>
+            <Badge variant={data.status === "active" ? "default" : "secondary"}>
+              {t("v{version} · {status}", {
+                version: data.version,
+                status: t(data.status),
+              })}
+            </Badge>
+            {isOwner ? (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={() => save.mutate()}
+                  disabled={save.isPending}
+                >
+                  <Save className="mr-2 h-4 w-4" />
+                  {save.isPending ? t("Saving...") : t("Save changes")}
+                </Button>
+                <Button
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        t(
+                          "Activate this profile? The previous active profile will be archived.",
+                        ),
+                      )
+                    ) {
+                      activate.mutate()
+                    }
+                  }}
+                  disabled={activate.isPending || data.status === "active"}
+                >
+                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  {data.status === "active" ? t("Active") : t("Activate")}
+                </Button>
+              </>
+            ) : (
+              <Badge variant="outline">{t("Owner can edit")}</Badge>
             )}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge variant={data.status === "active" ? "default" : "secondary"}>
-            {t("v{version} · {status}", {
-              version: data.version,
-              status: t(data.status),
-            })}
-          </Badge>
-          {isOwner ? (
-            <>
-              <Button
-                variant="outline"
-                onClick={() => save.mutate()}
-                disabled={save.isPending}
-              >
-                <Save className="mr-2 h-4 w-4" />
-                {save.isPending ? t("Saving...") : t("Save changes")}
-              </Button>
-              <Button
-                onClick={() => {
-                  if (
-                    window.confirm(
-                      t(
-                        "Activate this profile? The previous active profile will be archived.",
-                      ),
-                    )
-                  ) {
-                    activate.mutate()
-                  }
-                }}
-                disabled={activate.isPending || data.status === "active"}
-              >
-                <CheckCircle2 className="mr-2 h-4 w-4" />
-                {data.status === "active" ? t("Active") : t("Activate")}
-              </Button>
-            </>
-          ) : (
-            <Badge variant="outline">{t("Owner can edit")}</Badge>
-          )}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {data.profile_json.uncertainties &&
       (data.profile_json.uncertainties as string[]).length ? (

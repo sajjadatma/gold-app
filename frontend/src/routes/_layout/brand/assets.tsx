@@ -2,11 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Download, Trash2 } from "lucide-react"
 import { useState } from "react"
-
 import { BrandImportService } from "@/client"
 import { AssetThumb } from "@/components/Assets/AssetThumb"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -86,31 +86,27 @@ function AssetsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold">{t("Brand assets")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "Originals are preserved. Removing an asset only takes it out of active use.",
-            )}
-          </p>
-        </div>
-        <div className="grid w-56 gap-2">
-          <Label htmlFor="asset-filter">{t("Filter by type")}</Label>
-          <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger id="asset-filter">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t("All types")}</SelectItem>
-              {assetTypes.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {t(type.replace(/_/g, " "))}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+      <PageHeader
+        title={t("Brand assets")}
+        subtitle={t(
+          "Originals are preserved. Removing an asset only takes it out of active use.",
+        )}
+      />
+      <div className="grid w-56 gap-2">
+        <Label htmlFor="asset-filter">{t("Filter by type")}</Label>
+        <Select value={filter} onValueChange={setFilter}>
+          <SelectTrigger id="asset-filter">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("All types")}</SelectItem>
+            {assetTypes.map((type) => (
+              <SelectItem key={type} value={type}>
+                {t(type.replace(/_/g, " "))}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {isLoading ? (

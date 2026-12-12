@@ -1,9 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
-
 import { BrandModelsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -92,14 +92,12 @@ function NewModelPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("New brand model")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "Virtual models use reference-based generation. Real models require reference photos and a consent record.",
-          )}
-        </p>
-      </div>
+      <PageHeader
+        title={t("New brand model")}
+        subtitle={t(
+          "Virtual models use reference-based generation. Real models require reference photos and a consent record.",
+        )}
+      />
 
       <form
         onSubmit={(event) => {

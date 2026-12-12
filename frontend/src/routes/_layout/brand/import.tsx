@@ -2,10 +2,10 @@ import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Upload } from "lucide-react"
 import { useState } from "react"
-
 import { type BrandImportPublic, BrandImportService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -86,14 +86,12 @@ function ImportPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("Import brand assets")}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Upload the brand book, logos, fonts, campaign references, patterns, and design sources your brand already uses. PDF, images, SVG, fonts, ZIP, AI, EPS, and PSD are accepted.",
-          )}
-        </p>
-      </div>
+      <PageHeader
+        title={t("Import brand assets")}
+        subtitle={t(
+          "Upload the brand book, logos, fonts, campaign references, patterns, and design sources your brand already uses. PDF, images, SVG, fonts, ZIP, AI, EPS, and PSD are accepted.",
+        )}
+      />
 
       <Card>
         <CardHeader>

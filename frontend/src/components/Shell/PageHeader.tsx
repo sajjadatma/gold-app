@@ -12,7 +12,7 @@ export function PageHeader({
   className,
 }: {
   title: string
-  subtitle?: string
+  subtitle?: ReactNode
   actions?: ReactNode
   className?: string
 }) {
