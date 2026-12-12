@@ -2,7 +2,6 @@ import { useMutation, useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Camera } from "lucide-react"
 import { useState } from "react"
-
 import {
   BrandModelsService,
   type GenerationCreate,
@@ -10,6 +9,7 @@ import {
   ProductsService,
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -127,12 +127,12 @@ function StudioPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("AI photography studio")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Generate branded jewelry imagery with the active brand profile.")}
-        </p>
-      </div>
+      <PageHeader
+        title={t("AI photography studio")}
+        subtitle={t(
+          "Generate branded jewelry imagery with the active brand profile.",
+        )}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
         <Card>

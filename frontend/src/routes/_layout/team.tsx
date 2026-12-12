@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
-
 import { BrandsService, type MemberPublic, type MemberRole } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -203,17 +203,15 @@ function TeamPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">{t("Team")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("People with access to {name}.", { name: brand.name })}
-          </p>
-        </div>
-        {isOwner ? (
-          <AddMemberDialog brandId={brand.id} onAdded={refresh} />
-        ) : null}
-      </div>
+      <PageHeader
+        title={t("Team")}
+        subtitle={t("People with access to {name}.", { name: brand.name })}
+        actions={
+          isOwner ? (
+            <AddMemberDialog brandId={brand.id} onAdded={refresh} />
+          ) : null
+        }
+      />
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">

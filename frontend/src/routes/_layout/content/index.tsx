@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { FileText } from "lucide-react"
-
 import { ContentService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useBrand } from "@/hooks/useBrand"
@@ -65,12 +65,10 @@ function ContentPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("Content")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Drafts, approvals, and published posts.")}
-        </p>
-      </div>
+      <PageHeader
+        title={t("Content")}
+        subtitle={t("Drafts, approvals, and published posts.")}
+      />
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">

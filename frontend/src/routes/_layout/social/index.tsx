@@ -2,10 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Link2, Unplug } from "lucide-react"
 import { useEffect, useState } from "react"
-
 import { PublishingService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -111,14 +111,12 @@ function SocialPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">{t("Instagram")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "Connect a professional account to publish approved single-image feed posts.",
-          )}
-        </p>
-      </div>
+      <PageHeader
+        title={t("Instagram")}
+        subtitle={t(
+          "Connect a professional account to publish approved single-image feed posts.",
+        )}
+      />
 
       <Card>
         <CardHeader>
