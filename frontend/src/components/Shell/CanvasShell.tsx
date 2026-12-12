@@ -113,11 +113,14 @@ export function CanvasShell() {
 
   return (
     <div className="scene relative min-h-svh bg-background">
-      {/* Living gradient — ambient layer only */}
-      <div className="ambient" aria-hidden="true">
-        <div className="blob blob-b1" />
-        <div className="blob blob-b2" />
-        <div className="blob blob-b3" />
+      {/* Living gradient — clipped in its own layer so the drifting blobs
+          never create document scrollbars (and sticky keeps working) */}
+      <div className="absolute inset-0 overflow-hidden" aria-hidden="true">
+        <div className="ambient">
+          <div className="blob blob-b1" />
+          <div className="blob blob-b2" />
+          <div className="blob blob-b3" />
+        </div>
       </div>
 
       <div className="relative z-[1] mx-auto flex min-h-svh max-w-[1500px] gap-4 p-4 md:p-6">
