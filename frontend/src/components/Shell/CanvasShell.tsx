@@ -167,9 +167,9 @@ export function CanvasShell() {
               className="hidden items-center gap-0.5 rounded-full border border-border bg-muted p-1 lg:flex"
             >
               {pillItems.map((item) => (
-                <a
+                <RouterLink
                   key={item.path}
-                  href={item.path}
+                  to={item.path}
                   className={cn(
                     "flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-medium transition-all duration-200",
                     isActive(item.path)
@@ -183,7 +183,7 @@ export function CanvasShell() {
                     fill={isActive(item.path)}
                   />
                   {item.label}
-                </a>
+                </RouterLink>
               ))}
             </nav>
             <div className="flex-1" />
@@ -233,9 +233,9 @@ export function CanvasShell() {
           </div>
           <nav className="flex flex-col gap-1">
             {rail.map((item) => (
-              <a
+              <RouterLink
                 key={item.path}
-                href={item.path}
+                to={item.path}
                 onClick={() => setMobileOpen(false)}
                 className={cn(
                   "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors",
@@ -250,7 +250,7 @@ export function CanvasShell() {
                   fill={isActive(item.path)}
                 />
                 {item.label}
-              </a>
+              </RouterLink>
             ))}
           </nav>
         </div>
