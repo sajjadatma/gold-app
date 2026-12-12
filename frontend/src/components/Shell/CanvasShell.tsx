@@ -1,5 +1,10 @@
 import Drawer from "@mui/material/Drawer"
-import { Outlet, useNavigate, useRouterState } from "@tanstack/react-router"
+import {
+  Outlet,
+  Link as RouterLink,
+  useNavigate,
+  useRouterState,
+} from "@tanstack/react-router"
 import { useState } from "react"
 import { Appearance } from "@/components/Common/Appearance"
 import { Footer } from "@/components/Common/Footer"
@@ -17,24 +22,25 @@ type NavItem = {
   superOnly?: boolean
 }
 
+/* Primary destinations only — the pill nav must never overflow (UX rule:
+   overloaded nav is an anti-pattern). Brand sub-pages live in the icon rail. */
 const pillNav = (t: (k: string) => string): NavItem[] => [
   { icon: "dashboard", label: t("Dashboard"), path: "/" },
   { icon: "auto_awesome", label: t("Studio"), path: "/studio" },
-  { icon: "upload", label: t("Brand Import"), path: "/brand/import" },
-  { icon: "photo_library", label: t("Brand Assets"), path: "/brand/assets" },
-  { icon: "palette", label: t("Brand Profile"), path: "/brand/profile" },
-  { icon: "person", label: t("Models"), path: "/models" },
   { icon: "diamond", label: t("Products"), path: "/products" },
   { icon: "description", label: t("Content"), path: "/content" },
   { icon: "share", label: t("Social"), path: "/social" },
   { icon: "group", label: t("Team"), path: "/team" },
 ]
 
-const railNav = (t: (k: string) => string): NavItem[] =>
-  pillNav(t).filter(
-    (item) =>
-      !["/brand/import", "/brand/assets", "/brand/profile"].includes(item.path),
-  )
+const railNav = (t: (k: string) => string): NavItem[] => pillNav(t)
+
+const railCatalog = (t: (k: string) => string): NavItem[] => [
+  { icon: "upload", label: t("Brand Import"), path: "/brand/import" },
+  { icon: "photo_library", label: t("Brand Assets"), path: "/brand/assets" },
+  { icon: "palette", label: t("Brand Profile"), path: "/brand/profile" },
+  { icon: "person", label: t("Models"), path: "/models" },
+]
 
 /**
  * change_v2 shell: porcelain ground with a living gradient, one white canvas
@@ -85,6 +91,26 @@ export function CanvasShell() {
     </button>
   )
 
+  /* Catalog sub-pages: real links (single instance, safe for a11y + tests) */
+  const railLink = (item: NavItem, extra?: string) => (
+    <RouterLink
+      key={item.path}
+      to={item.path}
+      title={item.label}
+      aria-label={item.label}
+      className={cn(
+        "flex size-10 items-center justify-center rounded-full transition-all duration-200",
+        "hover:bg-muted hover:scale-110",
+        isActive(item.path)
+          ? "bg-primary text-primary-foreground shadow-[0_4px_10px_-4px_rgba(28,25,23,.5)]"
+          : "text-muted-foreground",
+        extra,
+      )}
+    >
+      <MaterialSymbol name={item.icon} size={19} fill={isActive(item.path)} />
+    </RouterLink>
+  )
+
   return (
     <div className="scene relative min-h-svh bg-background">
       {/* Living gradient — ambient layer only */}
@@ -96,8 +122,10 @@ export function CanvasShell() {
 
       <div className="relative z-[1] mx-auto flex min-h-svh max-w-[1500px] gap-4 p-4 md:p-6">
         {/* Floating icon rail (desktop) */}
-        <aside className="sticky top-6 hidden h-fit shrink-0 flex-col items-center gap-2.5 rounded-full border border-border bg-card px-1.5 py-3 shadow-[0_12px_34px_-20px_rgba(28,25,23,.35)] md:flex">
+        <aside className="sticky top-6 hidden h-fit shrink-0 flex-col items-center gap-2.5 rounded-3xl border border-border bg-card px-1.5 py-3 shadow-[0_12px_34px_-20px_rgba(28,25,23,.35)] md:flex">
           {rail.map((item) => railIcon(item))}
+          <div className="my-1 h-px w-6 bg-border" />
+          {railCatalog(t).map((item) => railLink(item))}
           <div className="my-1 h-px w-6 bg-border" />
           <button
             type="button"
@@ -121,8 +149,8 @@ export function CanvasShell() {
             >
               <MaterialSymbol name="menu" size={20} />
             </button>
-            <div className="hidden items-center gap-2.5 rounded-full border border-border py-1 pl-1 pr-4 md:flex">
-              <div className="flex size-8 items-center justify-center rounded-full bg-gradient-to-br from-[var(--gold-hi)] to-[var(--gold-lo)]">
+            <div className="hidden min-w-0 items-center gap-2.5 rounded-full border border-border py-1 pl-1 pr-4 md:flex">
+              <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--gold-hi)] to-[var(--gold-lo)]">
                 <MaterialSymbol
                   name="diamond"
                   size={16}
@@ -130,13 +158,13 @@ export function CanvasShell() {
                   className="text-white"
                 />
               </div>
-              <span className="font-heading text-[15px] font-semibold">
+              <span className="font-heading truncate text-[15px] font-semibold">
                 Gold Studio
               </span>
             </div>
             <nav
               aria-label={t("Dashboard")}
-              className="hidden items-center gap-0.5 overflow-x-auto rounded-full border border-border bg-muted p-1 lg:flex"
+              className="hidden items-center gap-0.5 rounded-full border border-border bg-muted p-1 lg:flex"
             >
               {pillItems.map((item) => (
                 <a
