@@ -42,7 +42,7 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
   return (
     <>
       <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3 [&_[data-slot=card]]:gap-3 [&_[data-slot=card]]:py-4">
-        <Card className="min-w-0">
+        <Card className="glow-top min-w-0">
           <CardHeader>
             <CardTitle>{t("Pending review")}</CardTitle>
           </CardHeader>
@@ -63,7 +63,7 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
             )}
           </CardContent>
         </Card>
-        <Card className="order-first col-span-2 lg:col-span-1">
+        <Card className="glow-top order-first col-span-2 lg:col-span-1">
           <CardHeader>
             <CardTitle>{t("Today's plan")}</CardTitle>
           </CardHeader>
@@ -95,7 +95,7 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
             </Button>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="glow-top">
           <CardHeader>
             <CardTitle>{t("Ready to download")}</CardTitle>
           </CardHeader>

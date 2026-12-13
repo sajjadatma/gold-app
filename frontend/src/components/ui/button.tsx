@@ -29,9 +29,9 @@ const buttonVariants = cva(
         default: "h-11 px-5 py-2 has-[>svg]:px-4",
         sm: "h-10 gap-1.5 px-4 has-[>svg]:px-3",
         lg: "h-12 px-7 has-[>svg]:px-5",
-        icon: "size-10 rounded-full",
-        "icon-sm": "size-9 rounded-full",
-        "icon-lg": "size-11 rounded-full",
+        icon: "size-11 rounded-full",
+        "icon-sm": "size-10 rounded-full",
+        "icon-lg": "size-12 rounded-full",
       },
     },
     defaultVariants: {
