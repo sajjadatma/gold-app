@@ -374,22 +374,22 @@
 
 :root {
   --radius: 1rem;
-  --background: #fafaf9;
+  --background: #f1f0ec;
   --foreground: #1c1917;
-  --card: #ffffff;
+  --card: #fdfcfa;
   --card-foreground: #1c1917;
-  --popover: #ffffff;
+  --popover: #fdfcfa;
   --popover-foreground: #1c1917;
   --primary: #1c1917;
   --primary-foreground: #ffffff;
-  --secondary: #f5f5f4;
+  --secondary: #f7f5f1;
   --secondary-foreground: #1c1917;
-  --muted: #f5f5f4;
+  --muted: #f7f5f1;
   --muted-foreground: #78716c;
-  --accent: #f5f5f4;
+  --accent: #f7f5f1;
   --accent-foreground: #1c1917;
   --destructive: #b91c1c;
-  --border: #e7e5e4;
+  --border: #e8e6e1;
   --input: #e7e5e4;
   --ring: #a16207;
   --gold: #a16207;
