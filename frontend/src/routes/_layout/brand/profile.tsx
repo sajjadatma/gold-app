@@ -979,24 +979,6 @@ function BrandProfilePage() {
           />
         </CardContent>
       </Card>
-
-      {isOwner ? (
-        <div className="flex justify-end gap-2">
-          <Button
-            variant="outline"
-            onClick={() => save.mutate()}
-            disabled={save.isPending}
-          >
-            {t("Save changes")}
-          </Button>
-          <Button
-            onClick={() => activate.mutate()}
-            disabled={activate.isPending || data.status === "active"}
-          >
-            {t("Activate profile")}
-          </Button>
-        </div>
-      ) : null}
     </div>
   )
 }
