@@ -9,6 +9,7 @@ from app.modules.content.api import router as content_router
 from app.modules.generations.api import router as generations_router
 from app.modules.products.api import router as products_router
 from app.modules.publishing.api import router as publishing_router
+from app.modules.zarnegar.api import router as zarnegar_router
 
 api_router = APIRouter()
 api_router.include_router(login.router)
@@ -22,6 +23,7 @@ api_router.include_router(generations_router)
 api_router.include_router(content_router)
 api_router.include_router(publishing_router)
 api_router.include_router(products_router)
+api_router.include_router(zarnegar_router)
 
 
 if settings.FASTAPI_ENV == "development":

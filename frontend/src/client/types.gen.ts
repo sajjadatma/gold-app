@@ -721,6 +721,46 @@ export type ContentDraftsPublic = {
 };
 
 /**
+ * CreditActivity
+ */
+export type CreditActivity = {
+    /**
+     * Generation Id
+     */
+    generation_id: string;
+    /**
+     * Recorded At
+     */
+    recorded_at: string;
+    /**
+     * Units
+     */
+    units: number;
+};
+
+/**
+ * CreditSummary
+ */
+export type CreditSummary = {
+    /**
+     * Starting Units
+     */
+    starting_units: number;
+    /**
+     * Used Units
+     */
+    used_units: number;
+    /**
+     * Available Units
+     */
+    available_units: number;
+    /**
+     * Activity
+     */
+    activity: Array<CreditActivity>;
+};
+
+/**
  * GeneratedAssetPublic
  */
 export type GeneratedAssetPublic = {
@@ -1140,6 +1180,100 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
+};
+
+/**
+ * PlannerFields
+ */
+export type PlannerFields = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Planned Time
+     */
+    planned_time?: string | null;
+    /**
+     * Kind
+     */
+    kind?: 'post' | 'story';
+    /**
+     * Draft Id
+     */
+    draft_id?: string | null;
+};
+
+/**
+ * PlannerPublic
+ */
+export type PlannerPublic = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Planned Time
+     */
+    planned_time?: string | null;
+    /**
+     * Kind
+     */
+    kind?: 'post' | 'story';
+    /**
+     * Draft Id
+     */
+    draft_id?: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Version
+     */
+    version: number;
+    /**
+     * Draft Status
+     */
+    draft_status: string | null;
+};
+
+/**
+ * PlannerUpdate
+ */
+export type PlannerUpdate = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Planned Time
+     */
+    planned_time?: string | null;
+    /**
+     * Kind
+     */
+    kind?: 'post' | 'story';
+    /**
+     * Draft Id
+     */
+    draft_id?: string | null;
+    /**
+     * Version
+     */
+    version: number;
 };
 
 /**
@@ -4120,6 +4254,185 @@ export type productsDownloadProductImageResponses = {
      */
     200: unknown;
 };
+
+export type zarnegarListPlannerEntriesData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query: {
+        /**
+         * Start
+         */
+        start: string;
+        /**
+         * End
+         */
+        end: string;
+    };
+    url: '/api/v1/brands/{brand_id}/planner';
+};
+
+export type zarnegarListPlannerEntriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarListPlannerEntriesError = zarnegarListPlannerEntriesErrors[keyof zarnegarListPlannerEntriesErrors];
+
+export type zarnegarListPlannerEntriesResponses = {
+    /**
+     * Response Zarnegar-List Planner Entries
+     *
+     * Successful Response
+     */
+    200: Array<PlannerPublic>;
+};
+
+export type zarnegarListPlannerEntriesResponse = zarnegarListPlannerEntriesResponses[keyof zarnegarListPlannerEntriesResponses];
+
+export type zarnegarCreatePlannerEntryData = {
+    body: PlannerFields;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/planner';
+};
+
+export type zarnegarCreatePlannerEntryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarCreatePlannerEntryError = zarnegarCreatePlannerEntryErrors[keyof zarnegarCreatePlannerEntryErrors];
+
+export type zarnegarCreatePlannerEntryResponses = {
+    /**
+     * Successful Response
+     */
+    201: PlannerPublic;
+};
+
+export type zarnegarCreatePlannerEntryResponse = zarnegarCreatePlannerEntryResponses[keyof zarnegarCreatePlannerEntryResponses];
+
+export type zarnegarDeletePlannerEntryData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query: {
+        /**
+         * Version
+         */
+        version: number;
+    };
+    url: '/api/v1/brands/{brand_id}/planner/{entry_id}';
+};
+
+export type zarnegarDeletePlannerEntryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarDeletePlannerEntryError = zarnegarDeletePlannerEntryErrors[keyof zarnegarDeletePlannerEntryErrors];
+
+export type zarnegarDeletePlannerEntryResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type zarnegarDeletePlannerEntryResponse = zarnegarDeletePlannerEntryResponses[keyof zarnegarDeletePlannerEntryResponses];
+
+export type zarnegarUpdatePlannerEntryData = {
+    body: PlannerUpdate;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/planner/{entry_id}';
+};
+
+export type zarnegarUpdatePlannerEntryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarUpdatePlannerEntryError = zarnegarUpdatePlannerEntryErrors[keyof zarnegarUpdatePlannerEntryErrors];
+
+export type zarnegarUpdatePlannerEntryResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlannerPublic;
+};
+
+export type zarnegarUpdatePlannerEntryResponse = zarnegarUpdatePlannerEntryResponses[keyof zarnegarUpdatePlannerEntryResponses];
+
+export type zarnegarReadCreditsData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: {
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/brands/{brand_id}/credits';
+};
+
+export type zarnegarReadCreditsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarReadCreditsError = zarnegarReadCreditsErrors[keyof zarnegarReadCreditsErrors];
+
+export type zarnegarReadCreditsResponses = {
+    /**
+     * Successful Response
+     */
+    200: CreditSummary;
+};
+
+export type zarnegarReadCreditsResponse = zarnegarReadCreditsResponses[keyof zarnegarReadCreditsResponses];
 
 export type privateCreateUserData = {
     body: PrivateUserCreate;

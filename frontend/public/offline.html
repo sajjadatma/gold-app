@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#6a3040" />
+    <title>زرنگار | بدون اتصال</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --porcelain: #faf7f1;
+        --ink: #261e25;
+        --muted: #5c4f56;
+        --burgundy: #6a3040;
+        --line: #d9cfcb;
+        --card: #fffcf7;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+      }
+
+      body {
+        margin: 0;
+        display: grid;
+        place-items: center;
+        padding: max(1.5rem, env(safe-area-inset-top))
+          max(1.5rem, env(safe-area-inset-right))
+          max(1.5rem, env(safe-area-inset-bottom))
+          max(1.5rem, env(safe-area-inset-left));
+        background: var(--porcelain);
+        color: var(--ink);
+        font-family: Vazirmatn, Tahoma, system-ui, -apple-system, sans-serif;
+        line-height: 1.9;
+      }
+
+      main {
+        width: min(100%, 28rem);
+        padding: 2rem 1.5rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: var(--card);
+        box-shadow: 0 1rem 3rem rgb(38 30 37 / 8%);
+        text-align: center;
+      }
+
+      .mark {
+        width: 4rem;
+        height: 4rem;
+        margin: 0 auto 1.25rem;
+        border-radius: 1rem;
+        background: var(--burgundy);
+        position: relative;
+      }
+
+      .mark::before,
+      .mark::after {
+        content: "";
+        position: absolute;
+        inset: 1.15rem 1.35rem;
+        border: 2px solid var(--porcelain);
+        transform: rotate(45deg);
+      }
+
+      .mark::after {
+        inset: 1.55rem 1.75rem;
+        opacity: 0.55;
+      }
+
+      h1 {
+        margin: 0 0 0.75rem;
+        color: var(--burgundy);
+        font-size: clamp(1.35rem, 5vw, 1.7rem);
+        line-height: 1.5;
+      }
+
+      p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 1rem;
+      }
+
+      .note {
+        margin-top: 1rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+        font-size: 0.875rem;
+      }
+
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        margin-top: 1.5rem;
+        padding: 0.5rem 1.25rem;
+        border-radius: 0.75rem;
+        background: var(--burgundy);
+        color: var(--porcelain);
+        font-weight: 700;
+        text-decoration: none;
+      }
+
+      a:focus-visible {
+        outline: 3px solid var(--burgundy);
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="mark" aria-hidden="true"></div>
+      <h1>اتصال اینترنت برقرار نیست</h1>
+      <p>
+        برای استفاده از زرنگار به اتصال اینترنت نیاز است. پس از وصل‌شدن دوباره
+        تلاش کنید.
+      </p>
+      <p class="note">
+        این صفحه فقط یک راهنمای آفلاین است؛ داده‌ها، فرم‌ها و فایل‌ها به‌صورت
+        آفلاین ذخیره یا ارسال نمی‌شوند.
+      </p>
+      <a href="/">تلاش دوباره</a>
+    </main>
+  </body>
+</html>

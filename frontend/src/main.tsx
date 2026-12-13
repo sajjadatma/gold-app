@@ -69,3 +69,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </I18nProvider>
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  void navigator.serviceWorker.register("/sw.js").catch((error: unknown) => {
+    console.warn("Zarnegar offline page could not be registered", error)
+  })
+}

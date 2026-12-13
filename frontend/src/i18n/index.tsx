@@ -103,7 +103,7 @@ const I18nContext = createContext<I18nContextValue | null>(null)
 function initialLanguage(): Language {
   const saved = localStorage.getItem(STORAGE_KEY)
   if (saved === "fa" || saved === "en") return saved
-  return navigator.language.toLowerCase().startsWith("fa") ? "fa" : "en"
+  return "fa"
 }
 
 function interpolate(template: string, vars?: Vars): string {
@@ -182,12 +182,5 @@ export function useI18n(): I18nContextValue {
 }
 
 export function pageTitle(english: string, farsi: string): string {
-  const saved = localStorage.getItem(STORAGE_KEY)
-  const language =
-    saved === "fa" || saved === "en"
-      ? saved
-      : navigator.language.toLowerCase().startsWith("fa")
-        ? "fa"
-        : "en"
-  return language === "fa" ? farsi : english
+  return initialLanguage() === "fa" ? farsi : english
 }

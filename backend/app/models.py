@@ -148,3 +148,4 @@ from app.modules.publishing.models import (  # noqa: E402, F401
     PublishJob,
     SocialConnection,
 )
+from app.modules.zarnegar.models import PlannerEntry  # noqa: E402, F401

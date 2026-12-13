@@ -1,6 +1,7 @@
 import { Appearance } from "@/components/Common/Appearance"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
 import { Logo } from "@/components/Common/Logo"
+import { useI18n } from "@/i18n"
 import { Footer } from "./Footer"
 
 interface AuthLayoutProps {
@@ -12,6 +13,7 @@ interface AuthLayoutProps {
  * the ring mark, and an ivory content panel with the form card.
  */
 export function AuthLayout({ children }: AuthLayoutProps) {
+  const { t } = useI18n()
   return (
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-secondary p-10 lg:flex">
@@ -54,12 +56,13 @@ export function AuthLayout({ children }: AuthLayoutProps) {
             />
           </svg>
           <p className="mt-6 max-w-sm text-lg leading-relaxed text-muted-foreground">
-            A quiet studio for jewelry brands — catalog, AI photography and
-            social, all in one place.
+            {t(
+              "Create jewelry images and prepare posts and stories for your brand.",
+            )}
           </p>
         </div>
         <p className="relative text-xs text-muted-foreground">
-          Jewelry Brand Studio
+          {t("Zarnegar")}
         </p>
       </div>
       <div className="flex flex-col gap-4 p-6 md:p-10">

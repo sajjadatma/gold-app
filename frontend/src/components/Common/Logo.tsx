@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 
+import { useI18n } from "@/i18n"
 import { cn } from "@/lib/utils"
 
 function AtelierMark({ className }: { className?: string }) {
@@ -32,6 +33,7 @@ function AtelierMark({ className }: { className?: string }) {
 }
 
 function Wordmark({ className }: { className?: string }) {
+  const { t } = useI18n()
   return (
     <span
       className={cn(
@@ -39,7 +41,7 @@ function Wordmark({ className }: { className?: string }) {
         className,
       )}
     >
-      Gold Studio
+      {t("Zarnegar")}
     </span>
   )
 }
@@ -55,6 +57,7 @@ export function Logo({
   className,
   asLink = true,
 }: LogoProps) {
+  const { t } = useI18n()
   const content =
     variant === "responsive" ? (
       <>
@@ -80,7 +83,7 @@ export function Logo({
     <Link
       to="/"
       className="inline-flex items-center gap-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 rounded-[10px]"
-      aria-label="Gold Studio"
+      aria-label={t("Zarnegar")}
     >
       {content}
     </Link>

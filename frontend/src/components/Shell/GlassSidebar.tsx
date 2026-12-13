@@ -14,6 +14,8 @@ const primaryNav = (t: (k: string) => string): NavItem[] => [
   { icon: "auto_awesome", label: t("Studio"), path: "/studio" },
   { icon: "diamond", label: t("Products"), path: "/products" },
   { icon: "description", label: t("Content"), path: "/content" },
+  { icon: "calendar_month", label: t("Content calendar"), path: "/planner" },
+  { icon: "token", label: t("Studio credits"), path: "/credits" },
   { icon: "share", label: t("Social"), path: "/social" },
   { icon: "group", label: t("Team"), path: "/team" },
 ]
@@ -117,7 +119,7 @@ export function GlassSidebar({
         </div>
         {!collapsed && (
           <span className="display truncate text-[16px] text-[#fafaf9]">
-            Gold Studio
+            {t("Zarnegar")}
           </span>
         )}
         {onToggleCollapse && !inDrawer && (

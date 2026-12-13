@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./english-test"
 
 test("switches to Farsi, applies RTL, and persists the choice", async ({
   page,
