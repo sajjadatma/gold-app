@@ -91,3 +91,11 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Fixed: no length limit on brand/product names — 255-char max now in BrandCreate/ProductCreate schemas and both create forms; client regenerated per OpenAPI.
 - Held up: sidebar profile truncation, top-bar brand truncation, generations table under worst data, empty/one states, RTL + dark.
 - Verification: all four toggle states overflow-free, build green, Biome clean, Playwright 65/65.
+
+## 2026-12-13 — UX fixes: account placement, collapse arrow, RTL arrows, light mode
+
+- Account display consolidated: interactive menu in the sidebar footer (pin pattern); top bar repeats it only below md (conditional render, single user-menu testid instance per view). User gained a compact avatar-only trigger for the collapsed rail.
+- Collapse chevron: stacked under the logo in collapsed mode (was clipped by overflow-hidden); rtl-flip utility mirrors chevrons and text arrows in RTL.
+- Directional arrows ("View all →" etc.) flip in RTL via .rtl-flip.
+- Sidebar nav got a thin dark scrollbar; light mode verified (porcelain canvas + dark glass sidebar reads as intended).
+- Verification: build green, Biome clean, Playwright 65/65.
