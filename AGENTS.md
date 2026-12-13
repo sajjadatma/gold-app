@@ -57,14 +57,14 @@ Target:
 https://github.com/sajjadatma/gold-app.git
 
 Branch:
-main
+mvp-1 (base for all work branches; feature branches are cut from and merged into mvp-1)
 
 At the end of every completed stage:
 
 - verify tests
 - inspect diff
 - commit
-- push normally to origin/main
+- push normally to origin/mvp-1
 - update docs/progress.md
 
 Never force-push or rewrite published history without human approval.
