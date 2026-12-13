@@ -19,7 +19,7 @@ test("switches to Farsi, applies RTL, and persists the choice", async ({
   await expect(page.locator("html")).toHaveAttribute("lang", "fa")
   await expect(page.getByRole("link", { name: "داشبورد" })).toBeVisible()
   await expect(page.getByRole("heading", { name: /سلام،/ })).toBeVisible()
-  await page.evaluate(() => document.fonts.ready)
+  await page.evaluate(() => document.fonts.load("16px Vazirmatn", "زرنگار"))
   const farsiFont = await page.evaluate(
     () => getComputedStyle(document.body).fontFamily,
   )
@@ -32,12 +32,17 @@ test("switches to Farsi, applies RTL, and persists the choice", async ({
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl")
   await expect(page.getByRole("link", { name: "داشبورد" })).toBeVisible()
 
-  await page.getByRole("link", { name: "ورود برند" }).click()
+  await page.getByRole("link", { name: "پروفایل برند" }).click()
+  await page
+    .getByRole("navigation", { name: "فضای برند" })
+    .getByRole("link", { name: "ورود برند" })
+    .click()
   await expect(
     page.getByRole("heading", { name: "ورود دارایی‌های برند" }),
   ).toBeVisible()
-  await page.getByRole("link", { name: "شبکه اجتماعی" }).click()
-  await expect(page.getByRole("heading", { name: "اینستاگرام" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "شبکه اجتماعی" })).toHaveCount(0)
+  await page.goto("/social")
+  await page.waitForURL("/content")
   await page.getByRole("link", { name: "تیم" }).click()
   await expect(page.getByRole("heading", { name: "تیم" })).toBeVisible()
 

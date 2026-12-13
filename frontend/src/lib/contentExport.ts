@@ -7,6 +7,16 @@ export const contentExportFormats = {
 
 export type ContentExportFormat = keyof typeof contentExportFormats
 
+export function isApprovedForDownload(draft: {
+  approved_at?: string | null
+  status: string
+}) {
+  return (
+    Boolean(draft.approved_at) &&
+    ["approved", "published", "publish_failed"].includes(draft.status)
+  )
+}
+
 function drawLabel(
   context: CanvasRenderingContext2D,
   value: string,

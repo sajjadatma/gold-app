@@ -59,6 +59,9 @@ export function User({
         <button
           type="button"
           data-testid="user-menu"
+          aria-label={
+            compact ? user.full_name || user.email || t("Settings") : undefined
+          }
           className={cn(
             "flex items-center gap-1.5 rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50",
             compact ? "p-1" : "p-1",

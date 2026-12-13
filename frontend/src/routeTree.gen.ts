@@ -16,6 +16,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
+import { Route as LayoutBrandRouteImport } from './routes/_layout/brand'
 import { Route as LayoutCreditsRouteImport } from './routes/_layout/credits'
 import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
 import { Route as LayoutPlannerRouteImport } from './routes/_layout/planner'
@@ -71,6 +72,11 @@ const LayoutAdminRoute = LayoutAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutBrandRoute = LayoutBrandRouteImport.update({
+  id: '/brand',
+  path: '/brand',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutCreditsRoute = LayoutCreditsRouteImport.update({
   id: '/credits',
   path: '/credits',
@@ -97,19 +103,19 @@ const LayoutTeamRoute = LayoutTeamRouteImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutBrandAssetsRoute = LayoutBrandAssetsRouteImport.update({
-  id: '/brand/assets',
-  path: '/brand/assets',
-  getParentRoute: () => LayoutRoute,
+  id: '/assets',
+  path: '/assets',
+  getParentRoute: () => LayoutBrandRoute,
 } as any)
 const LayoutBrandImportRoute = LayoutBrandImportRouteImport.update({
-  id: '/brand/import',
-  path: '/brand/import',
-  getParentRoute: () => LayoutRoute,
+  id: '/import',
+  path: '/import',
+  getParentRoute: () => LayoutBrandRoute,
 } as any)
 const LayoutBrandProfileRoute = LayoutBrandProfileRouteImport.update({
-  id: '/brand/profile',
-  path: '/brand/profile',
-  getParentRoute: () => LayoutRoute,
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => LayoutBrandRoute,
 } as any)
 const LayoutContentIndexRoute = LayoutContentIndexRouteImport.update({
   id: '/content/',
@@ -162,9 +168,9 @@ const LayoutStudioIndexRoute = LayoutStudioIndexRouteImport.update({
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutBrandImportsIdRoute = LayoutBrandImportsIdRouteImport.update({
-  id: '/brand/imports/$id',
-  path: '/brand/imports/$id',
-  getParentRoute: () => LayoutRoute,
+  id: '/imports/$id',
+  path: '/imports/$id',
+  getParentRoute: () => LayoutBrandRoute,
 } as any)
 const LayoutStudioGenerationsIdRoute =
   LayoutStudioGenerationsIdRouteImport.update({
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
+  '/brand': typeof LayoutBrandRouteWithChildren
   '/credits': typeof LayoutCreditsRoute
   '/items': typeof LayoutItemsRoute
   '/planner': typeof LayoutPlannerRoute
@@ -207,6 +214,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
+  '/brand': typeof LayoutBrandRouteWithChildren
   '/credits': typeof LayoutCreditsRoute
   '/items': typeof LayoutItemsRoute
   '/planner': typeof LayoutPlannerRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/_layout/admin': typeof LayoutAdminRoute
+  '/_layout/brand': typeof LayoutBrandRouteWithChildren
   '/_layout/credits': typeof LayoutCreditsRoute
   '/_layout/items': typeof LayoutItemsRoute
   '/_layout/planner': typeof LayoutPlannerRoute
@@ -268,6 +277,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
+    | '/brand'
     | '/credits'
     | '/items'
     | '/planner'
@@ -295,6 +305,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
+    | '/brand'
     | '/credits'
     | '/items'
     | '/planner'
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/_layout/admin'
+    | '/_layout/brand'
     | '/_layout/credits'
     | '/_layout/items'
     | '/_layout/planner'
@@ -406,6 +418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAdminRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/brand': {
+      id: '/_layout/brand'
+      path: '/brand'
+      fullPath: '/brand'
+      preLoaderRoute: typeof LayoutBrandRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/credits': {
       id: '/_layout/credits'
       path: '/credits'
@@ -443,24 +462,24 @@ declare module '@tanstack/react-router' {
     }
     '/_layout/brand/assets': {
       id: '/_layout/brand/assets'
-      path: '/brand/assets'
+      path: '/assets'
       fullPath: '/brand/assets'
       preLoaderRoute: typeof LayoutBrandAssetsRouteImport
-      parentRoute: typeof LayoutRoute
+      parentRoute: typeof LayoutBrandRoute
     }
     '/_layout/brand/import': {
       id: '/_layout/brand/import'
-      path: '/brand/import'
+      path: '/import'
       fullPath: '/brand/import'
       preLoaderRoute: typeof LayoutBrandImportRouteImport
-      parentRoute: typeof LayoutRoute
+      parentRoute: typeof LayoutBrandRoute
     }
     '/_layout/brand/profile': {
       id: '/_layout/brand/profile'
-      path: '/brand/profile'
+      path: '/profile'
       fullPath: '/brand/profile'
       preLoaderRoute: typeof LayoutBrandProfileRouteImport
-      parentRoute: typeof LayoutRoute
+      parentRoute: typeof LayoutBrandRoute
     }
     '/_layout/content/': {
       id: '/_layout/content/'
@@ -534,10 +553,10 @@ declare module '@tanstack/react-router' {
     }
     '/_layout/brand/imports/$id': {
       id: '/_layout/brand/imports/$id'
-      path: '/brand/imports/$id'
+      path: '/imports/$id'
       fullPath: '/brand/imports/$id'
       preLoaderRoute: typeof LayoutBrandImportsIdRouteImport
-      parentRoute: typeof LayoutRoute
+      parentRoute: typeof LayoutBrandRoute
     }
     '/_layout/studio/generations/$id': {
       id: '/_layout/studio/generations/$id'
@@ -549,17 +568,33 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface LayoutBrandRouteChildren {
+  LayoutBrandAssetsRoute: typeof LayoutBrandAssetsRoute
+  LayoutBrandImportRoute: typeof LayoutBrandImportRoute
+  LayoutBrandProfileRoute: typeof LayoutBrandProfileRoute
+  LayoutBrandImportsIdRoute: typeof LayoutBrandImportsIdRoute
+}
+
+const LayoutBrandRouteChildren: LayoutBrandRouteChildren = {
+  LayoutBrandAssetsRoute: LayoutBrandAssetsRoute,
+  LayoutBrandImportRoute: LayoutBrandImportRoute,
+  LayoutBrandProfileRoute: LayoutBrandProfileRoute,
+  LayoutBrandImportsIdRoute: LayoutBrandImportsIdRoute,
+}
+
+const LayoutBrandRouteWithChildren = LayoutBrandRoute._addFileChildren(
+  LayoutBrandRouteChildren,
+)
+
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
+  LayoutBrandRoute: typeof LayoutBrandRouteWithChildren
   LayoutCreditsRoute: typeof LayoutCreditsRoute
   LayoutItemsRoute: typeof LayoutItemsRoute
   LayoutPlannerRoute: typeof LayoutPlannerRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutTeamRoute: typeof LayoutTeamRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
-  LayoutBrandAssetsRoute: typeof LayoutBrandAssetsRoute
-  LayoutBrandImportRoute: typeof LayoutBrandImportRoute
-  LayoutBrandProfileRoute: typeof LayoutBrandProfileRoute
   LayoutContentIdRoute: typeof LayoutContentIdRoute
   LayoutModelsIdRoute: typeof LayoutModelsIdRoute
   LayoutModelsNewRoute: typeof LayoutModelsNewRoute
@@ -570,21 +605,18 @@ interface LayoutRouteChildren {
   LayoutProductsIndexRoute: typeof LayoutProductsIndexRoute
   LayoutSocialIndexRoute: typeof LayoutSocialIndexRoute
   LayoutStudioIndexRoute: typeof LayoutStudioIndexRoute
-  LayoutBrandImportsIdRoute: typeof LayoutBrandImportsIdRoute
   LayoutStudioGenerationsIdRoute: typeof LayoutStudioGenerationsIdRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
+  LayoutBrandRoute: LayoutBrandRouteWithChildren,
   LayoutCreditsRoute: LayoutCreditsRoute,
   LayoutItemsRoute: LayoutItemsRoute,
   LayoutPlannerRoute: LayoutPlannerRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutTeamRoute: LayoutTeamRoute,
   LayoutIndexRoute: LayoutIndexRoute,
-  LayoutBrandAssetsRoute: LayoutBrandAssetsRoute,
-  LayoutBrandImportRoute: LayoutBrandImportRoute,
-  LayoutBrandProfileRoute: LayoutBrandProfileRoute,
   LayoutContentIdRoute: LayoutContentIdRoute,
   LayoutModelsIdRoute: LayoutModelsIdRoute,
   LayoutModelsNewRoute: LayoutModelsNewRoute,
@@ -595,7 +627,6 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutProductsIndexRoute: LayoutProductsIndexRoute,
   LayoutSocialIndexRoute: LayoutSocialIndexRoute,
   LayoutStudioIndexRoute: LayoutStudioIndexRoute,
-  LayoutBrandImportsIdRoute: LayoutBrandImportsIdRoute,
   LayoutStudioGenerationsIdRoute: LayoutStudioGenerationsIdRoute,
 }
 

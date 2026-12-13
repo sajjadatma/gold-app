@@ -4,7 +4,7 @@ from sqlmodel import Session
 
 from app.modules.brand_import.models import BrandProfile
 from app.modules.brand_models.models import BrandModel
-from app.modules.content.models import ContentDraft
+from app.modules.content.models import ContentDraft, DraftStatus
 from app.modules.content.schemas import CaptionResult
 from app.modules.generations.models import GeneratedAsset, GenerationRequest
 from app.modules.products.models import Product
@@ -53,6 +53,10 @@ def generate_caption_for_draft(
     draft.cta = result.cta
     draft.hashtags = " ".join(tag for tag in result.hashtags if tag.strip())
     draft.user_edited = False
+    if draft.status == DraftStatus.APPROVED.value:
+        draft.status = DraftStatus.NEEDS_APPROVAL.value
+        draft.approved_by = None
+        draft.approved_at = None
     session.add(draft)
     session.commit()
     session.refresh(draft)

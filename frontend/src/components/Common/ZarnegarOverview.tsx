@@ -4,6 +4,7 @@ import { ContentService, ZarnegarService } from "@/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useI18n } from "@/i18n"
+import { isApprovedForDownload } from "@/lib/contentExport"
 import { tehranToday } from "@/lib/tehranDate"
 
 export function ZarnegarOverview({ brandId }: { brandId: string }) {
@@ -29,9 +30,7 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
     queryKey: ["drafts", brandId],
     queryFn: async () => (await ContentService.readDrafts({ path })).data,
   })
-  const readyCount = drafts.data?.data.filter(
-    (draft) => draft.status === "approved",
-  ).length
+  const readyCount = drafts.data?.data.filter(isApprovedForDownload).length
   return (
     <div className="grid min-w-0 gap-3 lg:grid-cols-3">
       <Card>

@@ -65,6 +65,19 @@ function GenerationDetailPage() {
     enabled: Boolean(brand && data),
   })
 
+  const asset = data?.assets[0]
+  const drafts = useQuery({
+    queryKey: ["drafts", brand?.id],
+    queryFn: async () =>
+      (await ContentService.readDrafts({ path: { brand_id: brand?.id ?? "" } }))
+        .data,
+    enabled: Boolean(brand && asset),
+  })
+  const existingDraft = drafts.data?.data
+    .slice()
+    .reverse()
+    .find((draft) => draft.generated_asset_id === asset?.id)
+
   const createDraft = useMutation({
     mutationFn: async (assetId: string) =>
       ContentService.createDraft({
@@ -72,6 +85,7 @@ function GenerationDetailPage() {
         body: { generated_asset_id: assetId },
       }),
     onSuccess: (response) => {
+      void queryClient.invalidateQueries({ queryKey: ["drafts", brand?.id] })
       navigate({ to: "/content/$id", params: { id: response.data.id } })
     },
     onError: handleError.bind(showErrorToast),
@@ -94,16 +108,19 @@ function GenerationDetailPage() {
   if (!brand) return <NoBrand />
   if (isLoading)
     return (
-      <p className="text-sm text-muted-foreground">Loading generation...</p>
+      <p className="text-sm text-muted-foreground">
+        {t("Loading generation...")}
+      </p>
     )
   if (!data)
     return (
-      <p className="text-sm text-muted-foreground">Generation not found.</p>
+      <p className="text-sm text-muted-foreground">
+        {t("Generation not found.")}
+      </p>
     )
 
   const sourceImage =
     product?.images.find((image) => image.is_primary) ?? product?.images[0]
-  const asset = data.assets[0]
 
   return (
     <div className="space-y-6">
@@ -146,7 +163,13 @@ function GenerationDetailPage() {
               <RefreshCw className="mr-2 h-4 w-4" /> {t("Retry")}
             </Button>
           ) : null}
-          {asset ? (
+          {existingDraft ? (
+            <Button asChild>
+              <Link to="/content/$id" params={{ id: existingDraft.id }}>
+                <FileText className="me-2 h-4 w-4" /> {t("Open content draft")}
+              </Link>
+            </Button>
+          ) : asset ? (
             <Button
               onClick={() => createDraft.mutate(asset.id)}
               disabled={createDraft.isPending}

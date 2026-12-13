@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./english-test"
@@ -80,29 +81,42 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
     page.getByRole("button", { name: "Create content draft" }),
   ).toBeVisible({ timeout: 20000 })
 
+  const generationUrl = page.url()
+
   // Content draft and caption
   await page.getByRole("button", { name: "Create content draft" }).click()
   await page.waitForURL(/\/content\//)
   const contentUrl = page.url()
+  await expect(page.getByRole("button", { name: "Download post" })).toHaveCount(
+    0,
+  )
   await page.getByRole("button", { name: "Generate caption" }).click()
   await expect(page.locator("#caption")).not.toHaveValue("")
   await page.getByRole("button", { name: "Submit for approval" }).click()
   await page.getByRole("button", { name: "Approve" }).click()
   await expect(page.getByText(/Approved by Owner/)).toBeVisible()
 
-  // Instagram connection
-  await page.goto("/social")
-  await page.locator("#account-id").fill("17841400000000000")
-  await page.locator("#account-name").fill("e2e.atelier")
-  await page.getByRole("button", { name: "Connect Instagram" }).click()
-  await expect(page.getByText(/connected/i).first()).toBeVisible()
+  // Reopening the generation returns to the same draft.
+  await page.goto(generationUrl)
+  await page.getByRole("link", { name: "Open content draft" }).click()
+  await page.waitForURL(contentUrl)
 
-  // Publish
-  await page.goto(contentUrl)
-  await page.getByRole("button", { name: "Publish to Instagram" }).click()
-  await expect(page.getByText("Published successfully.")).toBeVisible({
-    timeout: 20000,
-  })
+  // Both manual export formats download with the expected dimensions.
+  for (const [name, height] of [
+    ["Download post", 1350],
+    ["Download story", 1920],
+  ] as const) {
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name }).click(),
+    ])
+    const bytes = await readFile(await download.path())
+    expect(bytes.readUInt32BE(16)).toBe(1080)
+    expect(bytes.readUInt32BE(20)).toBe(height)
+  }
+  await expect(
+    page.getByRole("button", { name: "Publish to Instagram" }),
+  ).toHaveCount(0)
 })
 
 test("real model requires consent before default", async ({ page }) => {

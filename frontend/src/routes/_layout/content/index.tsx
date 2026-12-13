@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/Shell/PageHeader"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import { pageTitle, useI18n } from "@/i18n"
+import { isApprovedForDownload } from "@/lib/contentExport"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_layout/content/")({
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_layout/content/")({
 
 const STATUS_STYLE: Record<string, string> = {
   draft: "bg-warning/15 text-warning",
-  pending_approval: "bg-warning/15 text-warning",
+  needs_approval: "bg-warning/15 text-warning",
   approved: "bg-success/15 text-success",
   published: "bg-success/15 text-success",
   rejected: "bg-destructive/15 text-destructive",
@@ -37,7 +38,7 @@ const STATUS_STYLE: Record<string, string> = {
 
 function ContentPage() {
   const { brand } = useBrand()
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["drafts", brand?.id],
     queryFn: async () =>
@@ -68,23 +69,21 @@ function ContentPage() {
   )
 
   const drafts = data?.data ?? []
-  const approved = drafts.filter((d) =>
-    ["approved", "published"].includes(d.status),
-  ).length
+  const approved = drafts.filter((draft) => isApprovedForDownload(draft)).length
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={t("Content")}
-        subtitle={t("Drafts, approvals, and published posts.")}
+        subtitle={t("Review drafts and download approved content.")}
       />
 
       <p className="anim -mt-2 text-sm text-muted-foreground">
         {t(
           approved === 1
-            ? "{count} post ready to publish"
-            : "{count} posts ready to publish",
-          { count: approved },
+            ? "{count} item ready to download"
+            : "{count} items ready to download",
+          { count: formatNumber(approved) },
         )}
       </p>
 
