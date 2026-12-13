@@ -74,3 +74,11 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Motion system in index.css: entrance 300ms/40ms stagger, grow bars, gold sheen, running halo, spring/damped easings — all resting under prefers-reduced-motion.
 - Dashboard rebuilt per change_v2: greeting, catalog card with brands row, gold AI-generations hero with quota, products card, 7-day chart, recent generations table with status chips; greeting renders for brand-less users (regression caught by suite).
 - Verification: production build green, Biome clean, full Playwright suite 65/65.
+
+## 2026-12-13 — change_v3: single navigation (pin-style glass sidebar)
+
+- Decision (ui-ux-pro-max): sidebar over top-bar nav — hierarchy support, Farsi label widths (top bar already overflowed once), removes the overloaded-nav anti-pattern. Reference pin: dark glass sidebar with expandable group, dashed CTA, profile footer.
+- GlassSidebar: always-dark ink glass; logo + collapse chevron (persisted); primary nav; expandable Brands group (default open, tree connector, RouterLinks); dashed "New piece" CTA; profile footer (email-first when no name). Collapsed = icon rail with tooltips.
+- CanvasShell top bar: brand name + language/theme/user only (testids preserved); mobile drawer renders the sidebar.
+- Bug fixes along the way: RTL table grid, FA translations, reduced-motion bar visibility, ambient-gradient clipping (scrollbars), pill-nav overflow, SPA navigation (RouterLink), Tailwind .table-row collision.
+- Verification: build green, Biome clean, Playwright 65/65.
