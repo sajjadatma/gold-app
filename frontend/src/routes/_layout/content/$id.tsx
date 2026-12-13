@@ -3,6 +3,8 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import {
   ArrowLeft,
   CheckCircle2,
+  Copy,
+  Download,
   ExternalLink,
   RefreshCw,
   Send,
@@ -29,8 +31,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { useBrand } from "@/hooks/useBrand"
+import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import {
+  type ContentExportFormat,
+  downloadContentExport,
+} from "@/lib/contentExport"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/content/$id")({
@@ -56,6 +63,7 @@ function ContentDetailPage() {
   const [caption, setCaption] = useState("")
   const [cta, setCta] = useState("")
   const [hashtags, setHashtags] = useState("")
+  const [, copyText] = useCopyToClipboard()
 
   const { data, isLoading } = useQuery({
     queryKey: ["draft", brand?.id, id],
@@ -126,6 +134,20 @@ function ContentDetailPage() {
     await queryClient.invalidateQueries({ queryKey: ["draft", brand?.id, id] })
     await queryClient.invalidateQueries({ queryKey: ["drafts", brand?.id] })
   }
+
+  const exportImage = useMutation({
+    mutationFn: (format: ContentExportFormat) => {
+      if (!brand || !data) throw new Error("Missing export source")
+      return downloadContentExport({
+        brandId: brand.id,
+        brandName: brand.name,
+        assetId: data.generated_asset_id,
+        productName: data.product_name,
+        format,
+      })
+    },
+    onError: () => showErrorToast(t("Could not create the download.")),
+  })
 
   const generate = useMutation({
     mutationFn: async (force: boolean) =>
@@ -236,6 +258,18 @@ function ContentDetailPage() {
   const canSubmit = ["draft", "rejected"].includes(data.status)
   const isOwner = brand.role === "owner"
   const canReview = isOwner && data.status === "needs_approval"
+  const approvedCopy = [data.caption, data.cta, data.hashtags]
+    .map((text) => text?.trim())
+    .filter(Boolean)
+    .join("\n\n")
+  const hasUnsavedCopy =
+    caption !== data.caption ||
+    cta !== (data.cta ?? "") ||
+    hashtags !== data.hashtags
+  const canExport =
+    Boolean(data.approved_at) &&
+    data.integrity_status !== "failed" &&
+    ["approved", "published", "publish_failed"].includes(data.status)
   const isPublishing =
     publish.isPending ||
     latestPublishStatus === "queued" ||
@@ -464,6 +498,54 @@ function ContentDetailPage() {
           ) : null}
         </CardContent>
       </Card>
+
+      {canExport ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("Download for manual publishing")}</CardTitle>
+            <CardDescription>
+              {t(
+                "Download an image with your brand and product names, then copy the approved caption.",
+              )}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {(["post", "story"] as const).map((format) => (
+                <Button
+                  key={format}
+                  variant={format === "post" ? "default" : "outline"}
+                  onClick={() => exportImage.mutate(format)}
+                  disabled={
+                    exportImage.isPending || hasUnsavedCopy || save.isPending
+                  }
+                >
+                  <Download className="h-4 w-4" />
+                  {exportImage.isPending && exportImage.variables === format
+                    ? t("Preparing download...")
+                    : t(format === "post" ? "Download post" : "Download story")}
+                </Button>
+              ))}
+              <Button
+                variant="outline"
+                disabled={!approvedCopy || hasUnsavedCopy || save.isPending}
+                onClick={async () => {
+                  if (await copyText(approvedCopy))
+                    showSuccessToast(t("Caption copied"))
+                  else showErrorToast(t("Could not copy the caption."))
+                }}
+              >
+                <Copy className="h-4 w-4" /> {t("Copy approved caption")}
+              </Button>
+            </div>
+            {hasUnsavedCopy ? (
+              <p className="text-sm text-muted-foreground">
+                {t("Save and approve your changes before downloading.")}
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {["approved", "published", "publish_failed"].includes(data.status) ? (
         <Card>

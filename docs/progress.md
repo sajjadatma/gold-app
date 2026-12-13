@@ -2,6 +2,12 @@
 
 MVP1 execution status. Updated at the end of every completed stage.
 
+## Zarnegar PWA branch — manual publishing, first slice
+
+- Added post (1080 × 1350) and story (1080 × 1920) PNG downloads to approved content. The browser renders the existing private generated image with brand and product names using the bundled Vazirmatn font. The approved caption, CTA and hashtags copy separately.
+- The content screen hides downloads before approval, and disables download and copy while edits are unsaved. This first slice uses a fixed template and renders locally. It does not implement persisted export snapshots or a server export API.
+- Production build and Biome passed. Chromium downloaded and decoded both formats with Persian labels and a mocked authenticated image response. The full approval workflow and iPhone downloads were not run for this slice.
+
 | Stage | Scope | Status | Commit |
 | --- | --- | --- | --- |
 | T00 | Bootstrap & baseline | complete | `3ad0d4f` |

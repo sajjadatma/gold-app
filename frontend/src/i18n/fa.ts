@@ -550,6 +550,18 @@ export const fa: Record<string, string> = {
   "MVP supports single-image feed posts only. Reels, stories, carousels, and scheduling are out of scope.":
     "نسخه اولیه فقط از پست‌های تک‌تصویری پشتیبانی می‌کند. ریلز، استوری، کاروسل و زمان‌بندی خارج از محدوده هستند.",
   "Instagram publishing": "انتشار در اینستاگرام",
+  "Download for manual publishing": "دانلود برای انتشار دستی",
+  "Download an image with your brand and product names, then copy the approved caption.":
+    "تصویر را با نام برند و محصول دانلود کنید و کپشن تأییدشده را جداگانه کپی کنید.",
+  "Download post": "دانلود پست",
+  "Download story": "دانلود استوری",
+  "Preparing download...": "در حال آماده‌سازی فایل…",
+  "Could not create the download.": "فایل آماده نشد. دوباره تلاش کنید.",
+  "Copy approved caption": "کپی کپشن تأییدشده",
+  "Caption copied": "کپشن کپی شد",
+  "Could not copy the caption.": "کپشن کپی نشد.",
+  "Save and approve your changes before downloading.":
+    "پیش از دانلود، تغییرات را ذخیره و دوباره تأیید کنید.",
   "Single-image feed post. Only the Owner can publish.":
     "پست تک‌تصویری در فید. فقط مالک می‌تواند منتشر کند.",
   "Published successfully.": "با موفقیت منتشر شد.",
