@@ -16,7 +16,9 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as LayoutIndexRouteImport } from './routes/_layout/index'
 import { Route as LayoutAdminRouteImport } from './routes/_layout/admin'
+import { Route as LayoutCreditsRouteImport } from './routes/_layout/credits'
 import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
+import { Route as LayoutPlannerRouteImport } from './routes/_layout/planner'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutTeamRouteImport } from './routes/_layout/team'
 import { Route as LayoutBrandAssetsRouteImport } from './routes/_layout/brand/assets'
@@ -69,9 +71,19 @@ const LayoutAdminRoute = LayoutAdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutCreditsRoute = LayoutCreditsRouteImport.update({
+  id: '/credits',
+  path: '/credits',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutItemsRoute = LayoutItemsRouteImport.update({
   id: '/items',
   path: '/items',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutPlannerRoute = LayoutPlannerRouteImport.update({
+  id: '/planner',
+  path: '/planner',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
@@ -168,7 +180,9 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
+  '/credits': typeof LayoutCreditsRoute
   '/items': typeof LayoutItemsRoute
+  '/planner': typeof LayoutPlannerRoute
   '/settings': typeof LayoutSettingsRoute
   '/team': typeof LayoutTeamRoute
   '/brand/assets': typeof LayoutBrandAssetsRoute
@@ -193,7 +207,9 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/admin': typeof LayoutAdminRoute
+  '/credits': typeof LayoutCreditsRoute
   '/items': typeof LayoutItemsRoute
+  '/planner': typeof LayoutPlannerRoute
   '/settings': typeof LayoutSettingsRoute
   '/team': typeof LayoutTeamRoute
   '/': typeof LayoutIndexRoute
@@ -221,7 +237,9 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/_layout/admin': typeof LayoutAdminRoute
+  '/_layout/credits': typeof LayoutCreditsRoute
   '/_layout/items': typeof LayoutItemsRoute
+  '/_layout/planner': typeof LayoutPlannerRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/team': typeof LayoutTeamRoute
   '/_layout/': typeof LayoutIndexRoute
@@ -250,7 +268,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
+    | '/credits'
     | '/items'
+    | '/planner'
     | '/settings'
     | '/team'
     | '/brand/assets'
@@ -275,7 +295,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/admin'
+    | '/credits'
     | '/items'
+    | '/planner'
     | '/settings'
     | '/team'
     | '/'
@@ -302,7 +324,9 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/_layout/admin'
+    | '/_layout/credits'
     | '/_layout/items'
+    | '/_layout/planner'
     | '/_layout/settings'
     | '/_layout/team'
     | '/_layout/'
@@ -382,11 +406,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutAdminRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/credits': {
+      id: '/_layout/credits'
+      path: '/credits'
+      fullPath: '/credits'
+      preLoaderRoute: typeof LayoutCreditsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/items': {
       id: '/_layout/items'
       path: '/items'
       fullPath: '/items'
       preLoaderRoute: typeof LayoutItemsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/planner': {
+      id: '/_layout/planner'
+      path: '/planner'
+      fullPath: '/planner'
+      preLoaderRoute: typeof LayoutPlannerRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/settings': {
@@ -513,7 +551,9 @@ declare module '@tanstack/react-router' {
 
 interface LayoutRouteChildren {
   LayoutAdminRoute: typeof LayoutAdminRoute
+  LayoutCreditsRoute: typeof LayoutCreditsRoute
   LayoutItemsRoute: typeof LayoutItemsRoute
+  LayoutPlannerRoute: typeof LayoutPlannerRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutTeamRoute: typeof LayoutTeamRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
@@ -536,7 +576,9 @@ interface LayoutRouteChildren {
 
 const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutAdminRoute: LayoutAdminRoute,
+  LayoutCreditsRoute: LayoutCreditsRoute,
   LayoutItemsRoute: LayoutItemsRoute,
+  LayoutPlannerRoute: LayoutPlannerRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutTeamRoute: LayoutTeamRoute,
   LayoutIndexRoute: LayoutIndexRoute,

@@ -8,6 +8,15 @@ MVP1 execution status. Updated at the end of every completed stage.
 - The content screen hides downloads before approval, and disables download and copy while edits are unsaved. This first slice uses a fixed template and renders locally. It does not implement persisted export snapshots or a server export API.
 - Production build and Biome passed. Chromium downloaded and decoded both formats with Persian labels and a mocked authenticated image response. The full approval workflow and iPhone downloads were not run for this slice.
 
+## Zarnegar PWA branch — dashboard, calendar, credits, and offline
+
+- New sessions start in Persian and RTL. The dashboard shows today's Tehran calendar, available pilot credits, and approved content ready to download.
+- The weekly calendar stores ideas and linked post or story drafts per brand. It supports date navigation, optional local time, and version checks when saving or deleting existing entries. Scheduling is manual.
+- The pilot starts each brand at 100 units and displays one unit of historical usage per completed image generation. The balance is informational and does not block jobs or process payments.
+- The production build ships the Persian manifest, icons, and service worker. Offline navigation displays a public fallback page. Private pages, media, and API responses are outside the service worker cache.
+- Local QA uses isolated PostgreSQL and media storage, fake AI and Instagram, and a local mail catcher. The Persian mobile workflow verified brand setup, image upload, generation, caption, approval, both PNG downloads, clipboard, calendar persistence, credits and offline recovery. Separate API checks covered tenant isolation, validation and concurrent edit protection. Native installation on an iPhone was not tested.
+- Verification: 166 pytest tests and all 65 Chromium tests passed. The production build, Ruff, Biome, and Chromium installability checks passed.
+
 | Stage | Scope | Status | Commit |
 | --- | --- | --- | --- |
 | T00 | Bootstrap & baseline | complete | `3ad0d4f` |

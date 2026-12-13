@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { test } from "./english-test"
 import { createUser } from "./utils/privateApi"
 import {
   randomEmail,

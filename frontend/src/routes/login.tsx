@@ -47,10 +47,7 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       {
-        title: pageTitle(
-          "Log In - Jewelry Brand Studio",
-          "ورود - استودیوی برند جواهرات",
-        ),
+        title: pageTitle("Log In - Zarnegar", "ورود - زرنگار"),
       },
     ],
   }),

@@ -64,7 +64,7 @@ export function CanvasShell() {
               type="button"
               className="rounded-full p-2 text-muted-foreground outline-none transition-colors hover:bg-muted md:hidden"
               onClick={() => setMobileOpen(true)}
-              aria-label={dir === "rtl" ? "فتح القائمة" : "Open menu"}
+              aria-label={dir === "rtl" ? "باز کردن منو" : "Open menu"}
             >
               <MaterialSymbol name="menu" size={20} />
             </button>

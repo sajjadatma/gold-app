@@ -5,6 +5,7 @@ import { GenerationsService, ProductsService } from "@/client"
 import { CreateBrandDialog } from "@/components/Brand/CreateBrandDialog"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { ZarnegarOverview } from "@/components/Common/ZarnegarOverview"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import useAuth from "@/hooks/useAuth"
@@ -17,10 +18,7 @@ export const Route = createFileRoute("/_layout/")({
   head: () => ({
     meta: [
       {
-        title: pageTitle(
-          "Dashboard - Jewelry Brand Studio",
-          "داشبورد - استودیوی برند جواهرات",
-        ),
+        title: pageTitle("Dashboard - Zarnegar", "داشبورد زرنگار"),
       },
     ],
   }),
@@ -188,6 +186,8 @@ function Dashboard() {
         </Button>
       </div>
 
+      <ZarnegarOverview brandId={brand.id} />
+
       {/* Bento row 1 */}
       <div className="grid min-w-0 gap-4 lg:grid-cols-[1.2fr_1.1fr_1fr]">
         {/* Catalog value card */}
@@ -197,8 +197,7 @@ function Dashboard() {
               {t("Catalog value")}
             </span>
             <span className="inline-flex h-8 items-center gap-1 rounded-full bg-muted px-2.5 text-xs font-semibold">
-              USD
-              <MaterialSymbol name="expand_more" size={15} />
+              {t("Products")}
             </span>
           </div>
           <div className="num mt-1 font-heading text-[34px] font-semibold tracking-tight">
@@ -291,12 +290,6 @@ function Dashboard() {
             </div>
           </div>
           <div>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[rgba(35,26,4,.18)]">
-              <div
-                className="grow grow-left grow-g1 h-full rounded-full bg-[#231a04]"
-                style={{ width: `${Math.min((genTotal / 100) * 100, 100)}%` }}
-              />
-            </div>
             <div className="mt-1.5 text-[10.5px] font-semibold text-[#3d2c08]">
               {t("Last 7 days: {count}", {
                 count: counts.reduce((a, b) => a + b, 0),
