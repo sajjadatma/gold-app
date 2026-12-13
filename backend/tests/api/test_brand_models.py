@@ -208,3 +208,54 @@ def test_content_manager_can_manage_models(
         json={"type": "virtual", "name": "Manager Model"},
     )
     assert response.status_code == 200
+
+
+def test_model_update_canonical_download_and_archive(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    headers = normal_user_token_headers
+    brand_id = _brand(client, headers)
+    model = _create_model(client, headers, brand_id, "real")
+    url = f"{settings.API_V1_STR}/brands/{brand_id}/models/{model['id']}"
+    updated = client.patch(url, headers=headers, json={"name": "  Noor  ", "config_json": {"wardrobe": "linen"}})
+    assert updated.status_code == 200
+    assert updated.json()["name"] == "Noor"
+    assert updated.json()["config_json"] == {"wardrobe": "linen"}
+    assert client.patch(url, headers=headers, json={"name": " "}).status_code == 422
+    images = [_png(), _png((30, 50, 70))]
+    for n, data in enumerate(images):
+        uploaded = client.post(url + "/references", headers=headers, files={"file": (f"model-{n}.png", data, "image/png")})
+        assert uploaded.status_code == 200
+    rid = uploaded.json()["references"][1]["id"]
+    canonical = client.post(url + "/canonical", headers=headers, json={"reference_id": rid})
+    assert canonical.status_code == 200
+    assert [ref["id"] for ref in canonical.json()["references"] if ref["is_canonical"]] == [rid]
+    missing = "00000000-0000-0000-0000-000000000001"
+    assert client.post(url + "/canonical", headers=headers, json={"reference_id": missing}).status_code == 404
+    assert client.get(url + f"/references/{missing}/download", headers=headers).status_code == 404
+    download = client.get(url + f"/references/{rid}/download", headers=headers)
+    assert download.status_code == 200
+    assert download.content == images[1]
+    assert download.headers["cache-control"].startswith("private")
+    archived = client.patch(url, headers=headers, json={"status": "archived"})
+    assert archived.status_code == 200
+    assert archived.json()["status"] == "archived"
+    assert client.get(url, headers=headers).json()["is_default"] is False
+
+
+def test_preview_failure_is_persisted(
+    client: TestClient, normal_user_token_headers: dict[str, str], monkeypatch
+) -> None:
+    from app.modules.brand_models import api
+
+    def unavailable(*_args, **_kwargs):
+        raise RuntimeError("simulated provider unavailable")
+
+    monkeypatch.setattr(api, "generate_model_previews", unavailable)
+    headers = normal_user_token_headers
+    brand_id = _brand(client, headers)
+    model = _create_model(client, headers, brand_id, "virtual")
+    url = f"{settings.API_V1_STR}/brands/{brand_id}/models/{model['id']}"
+    result = client.post(url + "/generate-previews", headers=headers)
+    assert result.status_code == 502
+    assert client.get(url, headers=headers).json()["status"] == "failed"
