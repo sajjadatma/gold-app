@@ -33,7 +33,7 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
   const readyCount = drafts.data?.data.filter(isApprovedForDownload).length
   return (
     <div className="grid min-w-0 gap-3 lg:grid-cols-3">
-      <Card>
+      <Card className="glow-top">
         <CardHeader>
           <CardTitle>{t("Today's plan")}</CardTitle>
         </CardHeader>
@@ -65,7 +65,7 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
           </Button>
         </CardContent>
       </Card>
-      <Card>
+      <Card className="glow-top">
         <CardHeader>
           <CardTitle>{t("Available credits")}</CardTitle>
         </CardHeader>
@@ -81,7 +81,7 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
           </Button>
         </CardContent>
       </Card>
-      <Card>
+      <Card className="glow-top">
         <CardHeader>
           <CardTitle>{t("Ready to download")}</CardTitle>
         </CardHeader>
