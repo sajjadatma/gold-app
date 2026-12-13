@@ -43,7 +43,11 @@ const queryClient = new QueryClient({
   }),
 })
 
-const router = createRouter({ routeTree, defaultViewTransition: true })
+const router = createRouter({
+  routeTree,
+  defaultViewTransition: true,
+  scrollRestoration: true,
+})
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
