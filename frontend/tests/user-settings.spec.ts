@@ -224,33 +224,24 @@ test("User can switch between theme modes", async ({ page }) => {
 test("Selected mode is preserved across sessions", async ({ page }) => {
   await page.goto("/settings")
 
-  await page.getByTestId("theme-button").click()
-  if (
-    await page.evaluate(() =>
-      document.documentElement.classList.contains("dark"),
-    )
-  ) {
-    await page.getByTestId("light-mode").click()
-    await page.getByTestId("theme-button").click()
-  }
+  const root = page.locator("html")
+  const themeButton = page.getByTestId("theme-button")
+  const lightMode = page.getByTestId("light-mode")
+  const darkMode = page.getByTestId("dark-mode")
 
-  const isLightMode = await page.evaluate(() =>
-    document.documentElement.classList.contains("light"),
-  )
-  expect(isLightMode).toBe(true)
+  // Start with an explicit selection so the menu state is independent of CI's
+  // color-scheme preference and of which theme was active initially.
+  await themeButton.click()
+  await lightMode.click()
+  await expect(root).toHaveClass(/\blight\b/)
+  await expect(lightMode).not.toBeVisible()
 
-  await page.getByTestId("theme-button").click()
-  await page.getByTestId("dark-mode").click()
-  let isDarkMode = await page.evaluate(() =>
-    document.documentElement.classList.contains("dark"),
-  )
-  expect(isDarkMode).toBe(true)
+  await themeButton.click()
+  await darkMode.click()
+  await expect(root).toHaveClass(/\bdark\b/)
+  await expect(darkMode).not.toBeVisible()
 
   await logOutUser(page)
   await logInUser(page, firstSuperuser, firstSuperuserPassword)
-
-  isDarkMode = await page.evaluate(() =>
-    document.documentElement.classList.contains("dark"),
-  )
-  expect(isDarkMode).toBe(true)
+  await expect(root).toHaveClass(/\bdark\b/)
 })
