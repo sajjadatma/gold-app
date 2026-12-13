@@ -11,6 +11,12 @@ import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
 import { pageTitle, useI18n } from "@/i18n"
 import { cn } from "@/lib/utils"
+import {
+  useDataMode,
+  worstBrands,
+  worstGenerations,
+  worstUser,
+} from "@/utils/worstCase"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
@@ -111,12 +117,38 @@ function StatusChip({ status }: { status: string }) {
 function Dashboard() {
   const { user: currentUser } = useAuth()
   const { brand, brands } = useBrand()
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
   const { generations, products } = useDashboardData(brand?.id)
+  const mode = useDataMode()
 
-  const productCount = products.data?.count ?? products.data?.data.length ?? 0
-  const genList = (generations.data?.data ?? []).slice(0, 4)
-  const genTotal = generations.data?.count ?? 0
+  // break-ui: fixture override at the data boundary
+  const displayBrands =
+    mode === "worst"
+      ? worstBrands
+      : mode === "empty"
+        ? []
+        : mode === "one"
+          ? brands.slice(0, 1)
+          : brands
+  const displayGenerations =
+    mode === "worst"
+      ? worstGenerations
+      : mode === "empty"
+        ? { count: 0, data: [] }
+        : mode === "one"
+          ? { count: 1, data: (generations.data?.data ?? []).slice(0, 1) }
+          : (generations.data ?? { count: 0, data: [] })
+  const productCount =
+    mode === "worst"
+      ? 1284
+      : mode === "empty"
+        ? 0
+        : mode === "one"
+          ? 1
+          : (products.data?.count ?? products.data?.data.length ?? 0)
+
+  const genList = displayGenerations.data.slice(0, 4)
+  const genTotal = displayGenerations.count
 
   const days = Array.from({ length: DAYS }, (_, i) => {
     const start = new Date().setHours(0, 0, 0, 0) - (DAYS - 1 - i) * DAY_MS
@@ -139,7 +171,10 @@ function Dashboard() {
           <div className="min-w-0">
             <h1 className="font-heading truncate text-[26px] font-semibold">
               {t("Hi, {name}", {
-                name: currentUser?.full_name || currentUser?.email || "",
+                name:
+                  mode === "worst"
+                    ? worstUser.full_name
+                    : currentUser?.full_name || currentUser?.email || "",
               })}
             </h1>
             <p className="mt-0.5 text-sm font-medium text-muted-foreground">
@@ -161,11 +196,16 @@ function Dashboard() {
         <div className="min-w-0">
           <h1 className="font-heading truncate text-[26px] font-semibold">
             {t("Hi, {name}", {
-              name: currentUser?.full_name || currentUser?.email || "",
+              name:
+                mode === "worst"
+                  ? worstUser.full_name
+                  : currentUser?.full_name || currentUser?.email || "",
             })}
           </h1>
           <p className="mt-0.5 text-sm font-medium text-muted-foreground">
-            {t("Working in {name}.", { name: brand.name })}
+            {t("Working in {name}.", {
+              name: mode === "worst" ? worstBrands[0].name : brand.name,
+            })}
           </p>
         </div>
         <div className="flex-1" />
@@ -179,9 +219,9 @@ function Dashboard() {
       </div>
 
       {/* Bento row 1 */}
-      <div className="grid gap-4 lg:grid-cols-[1.2fr_1.1fr_1fr]">
+      <div className="grid min-w-0 gap-4 lg:grid-cols-[1.2fr_1.1fr_1fr]">
         {/* Catalog value card */}
-        <div className="card in in-s2 rounded-[18px] border border-border bg-card p-5">
+        <div className="card in in-s2 min-w-0 rounded-[18px] border border-border bg-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[13px] font-medium text-muted-foreground">
               {t("Catalog value")}
@@ -195,7 +235,7 @@ function Dashboard() {
             {products.isLoading ? (
               <Skeleton className="h-9 w-40" />
             ) : (
-              `${productCount}`
+              formatNumber(productCount)
             )}
             <span className="ms-2 text-base font-medium text-muted-foreground">
               {t("pieces in the catalog")}
@@ -204,7 +244,7 @@ function Dashboard() {
           <div className="mt-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--good-bg)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--good)]">
               <MaterialSymbol name="trending_up" size={13} />
-              {t("{count} brands available", { count: brands.length })}
+              {t("{count} brands available", { count: displayBrands.length })}
             </span>
           </div>
           <div className="mt-4 flex gap-2.5">
@@ -225,16 +265,19 @@ function Dashboard() {
             <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted-foreground">
               {t("Brands")} <span className="text-border">|</span>
               <b className="font-semibold text-foreground">
-                {t("{count} brands available", { count: brands.length })}
+                {t("{count} brands available", { count: displayBrands.length })}
               </b>
             </div>
             <div className="mt-2.5 flex gap-2">
-              {brands.slice(0, 3).map((b) => (
+              {displayBrands.slice(0, 3).map((b) => (
                 <div
                   key={b.id}
-                  className="flex-1 rounded-xl border border-border bg-card p-2.5"
+                  className="min-w-0 flex-1 rounded-xl border border-border bg-card p-2.5"
                 >
-                  <div className="truncate text-[10.5px] font-medium text-muted-foreground">
+                  <div
+                    className="truncate text-[10.5px] font-medium text-muted-foreground"
+                    title={b.name}
+                  >
                     {b.name}
                   </div>
                   <div className="mt-0.5 text-[11px] font-semibold capitalize text-[var(--good)]">
@@ -248,7 +291,7 @@ function Dashboard() {
 
         {/* Gold hero: AI generations + quota */}
         <div
-          className="sheen-host in in-s3 relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-[18px] p-5 text-[#231a04]"
+          className="sheen-host in in-s3 relative flex min-w-0 cursor-pointer flex-col justify-between overflow-hidden rounded-[18px] p-5 text-[#231a04]"
           style={{
             background:
               "linear-gradient(140deg, var(--gold-hi), #d9950f 40%, var(--gold-lo))",
@@ -269,7 +312,7 @@ function Dashboard() {
               {generations.isLoading ? (
                 <Skeleton className="h-9 w-24 bg-[rgba(35,26,4,.15)]" />
               ) : (
-                genTotal
+                formatNumber(genTotal)
               )}
             </div>
           </div>
@@ -296,7 +339,7 @@ function Dashboard() {
                 {t("Products")}
               </div>
               <div className="num mt-1 text-[26px] font-extrabold tracking-tight">
-                {productCount}
+                {formatNumber(productCount)}
               </div>
             </div>
             <MaterialSymbol

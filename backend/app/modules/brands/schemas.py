@@ -1,14 +1,14 @@
 import uuid
 from datetime import datetime
 
-from pydantic import EmailStr
+from pydantic import EmailStr, Field
 from sqlmodel import SQLModel
 
 from app.modules.brands.models import MemberRole
 
 
 class BrandCreate(SQLModel):
-    name: str
+    name: str = Field(max_length=255)
 
 
 class BrandPublic(SQLModel):

@@ -131,6 +131,7 @@ function NewProductPage() {
               <Label htmlFor="product-name">{t("Name")}</Label>
               <Input
                 id="product-name"
+                maxLength={255}
                 value={form.name}
                 onChange={(event) =>
                   setForm({ ...form, name: event.target.value })

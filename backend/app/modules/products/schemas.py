@@ -2,13 +2,14 @@ import uuid
 from datetime import datetime
 from typing import Any
 
+from pydantic import Field
 from sqlmodel import SQLModel
 
 from app.modules.products.models import ProductCategory
 
 
 class ProductCreate(SQLModel):
-    name: str
+    name: str = Field(max_length=255)
     category: ProductCategory
     sku: str | None = None
     metal_type: str | None = None

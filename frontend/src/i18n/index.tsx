@@ -91,6 +91,7 @@ type I18nContextValue = {
   locale: string
   setLanguage: (language: Language) => void
   t: (key: string, vars?: Vars) => string
+  formatNumber: (value: number) => string
   formatDate: (
     value: string | number | Date,
     options?: Intl.DateTimeFormatOptions,
@@ -151,6 +152,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [locale],
   )
 
+  const formatNumber = useCallback(
+    (value: number) => new Intl.NumberFormat(locale).format(value),
+    [locale],
+  )
+
   const value = useMemo(
     () => ({
       language,
@@ -158,9 +164,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       locale,
       setLanguage,
       t,
+      formatNumber,
       formatDate,
     }),
-    [language, dir, locale, setLanguage, t, formatDate],
+    [language, dir, locale, setLanguage, t, formatDate, formatNumber],
   )
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>

@@ -5,6 +5,7 @@ import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
 import useAuth from "@/hooks/useAuth"
 import { useI18n } from "@/i18n"
 import { cn } from "@/lib/utils"
+import type { worstUser } from "@/utils/worstCase"
 
 type NavItem = { icon: string; label: string; path: string }
 
@@ -34,14 +35,17 @@ export function GlassSidebar({
   onToggleCollapse,
   onNavigate,
   inDrawer = false,
+  overrideUser,
 }: {
   collapsed: boolean
   onToggleCollapse?: () => void
   onNavigate?: () => void
   inDrawer?: boolean
+  overrideUser?: typeof worstUser
 }) {
   const { t } = useI18n()
-  const { user } = useAuth()
+  const { user: authUser } = useAuth()
+  const user = overrideUser ?? authUser
   const currentPath = useRouterState({ select: (s) => s.location.pathname })
   // Group defaults open (matches the reference pin and keeps sub-pages reachable)
   const [open, setOpen] = useState(true)

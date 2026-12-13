@@ -63,6 +63,7 @@ export function CreateBrandDialog({ trigger }: { trigger?: ReactNode }) {
             <Label htmlFor="brand-name">{t("Brand name")}</Label>
             <Input
               id="brand-name"
+              maxLength={255}
               value={name}
               onChange={(event) => setName(event.target.value)}
               placeholder={t("e.g. Aurum Atelier")}
