@@ -99,3 +99,13 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Directional arrows ("View all →" etc.) flip in RTL via .rtl-flip.
 - Sidebar nav got a thin dark scrollbar; light mode verified (porcelain canvas + dark glass sidebar reads as intended).
 - Verification: build green, Biome clean, Playwright 65/65.
+
+## 2026-12-13 — motion & transitions applied (six-part spec)
+
+- Route swaps: TanStack `defaultViewTransition: true` + `::view-transition-*` CSS (exit 140ms, enter 320ms rise; reduced-motion renders instantly). Chromium-native, graceful no-op elsewhere.
+- Dialogs: open 200ms spring (zoom .95→1 + scrim fade), close 150ms — exit faster than enter; radius to 18px.
+- Number pop: stat values replay a spring pop keyed by value (products, generations).
+- Status chips: spring-in on status change (keyed remount).
+- Skeleton-resolve: content rises in when loading completes.
+- Motion token scale added to index.css (--d-fast/base/slow, --e-enter/exit/spring) + prefers-reduced-motion coverage for every new animation.
+- Verification: build green, Biome clean, Playwright 65/65; VTA supported in the runtime browser (startViewTransition present).
