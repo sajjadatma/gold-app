@@ -4,6 +4,7 @@ on:
   push:
     branches:
     - main
+    - 'ci/**'
   pull_request:
   workflow_dispatch:
     inputs:
@@ -14,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   changes:
@@ -36,6 +38,11 @@ jobs:
             - backend/**
             - frontend/**
             - .env
+            - bun.lock
+            - package.json
+            - pyproject.toml
+            - uv.lock
+            - .github/scripts/setup-test-env.sh
             - compose*.yml
             - .github/workflows/playwright.yml
 
@@ -72,14 +79,16 @@ jobs:
     - run: uv sync
       working-directory: backend
     - run: bun ci
-      working-directory: frontend
+    - name: Configure isolated test environment
+      run: bash .github/scripts/setup-test-env.sh
     - run: bash scripts/generate-client.sh
     - run: docker compose build
-    - run: docker compose down -v --remove-orphans
     - run: docker compose run --rm backend bash scripts/prestart.sh
     - name: Run Playwright tests
       run: docker compose run --rm playwright bunx playwright test --fail-on-flaky-tests --trace=retain-on-failure --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-    - run: docker compose down -v --remove-orphans
+    - name: Clean up test containers
+      if: ${{ always() }}
+      run: docker compose down -v --remove-orphans
     - name: Upload blob report to GitHub Actions Artifacts
       if: ${{ !cancelled() }}
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -87,14 +96,15 @@ jobs:
         name: blob-report-${{ matrix.shardIndex }}
         path: frontend/blob-report
         include-hidden-files: true
+        if-no-files-found: ignore
         retention-days: 1
 
   merge-playwright-reports:
     needs:
       - test-playwright
       - changes
-    # Merge reports after playwright-tests, even if some shards have failed
-    if: ${{ !cancelled() && needs.changes.outputs.changed == 'true' }}
+    # Failed shards retain their individual artifacts; avoid a second setup failure.
+    if: ${{ needs.test-playwright.result == 'success' && needs.changes.outputs.changed == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
