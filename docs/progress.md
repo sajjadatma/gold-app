@@ -82,3 +82,12 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - CanvasShell top bar: brand name + language/theme/user only (testids preserved); mobile drawer renders the sidebar.
 - Bug fixes along the way: RTL table grid, FA translations, reduced-motion bar visibility, ambient-gradient clipping (scrollbars), pill-nav overflow, SPA navigation (RouterLink), Tailwind .table-row collision.
 - Verification: build green, Biome clean, Playwright 65/65.
+
+## 2026-12-13 — break-ui pass on change_v3 shell + dashboard
+
+- Dev-only toggle (bottom-center, `?data=demo|worst|empty|one`) with a realistic worst-case fixture: `utils/worstCase.ts` (74-char email, 52-char FA org name, diacritics, one-letter brand, emoji brand, 1284 counts). Never ships to production.
+- Fixed: FA worst-case brand names blew the bento grid horizontally (min-width:auto on flex/grid children) — min-w-0 + truncate + title on brand tiles and bento children.
+- Fixed: raw "1284" — Intl.NumberFormat via new `formatNumber(locale)` in the i18n context (fa-IR ↔ en-US).
+- Fixed: no length limit on brand/product names — 255-char max now in BrandCreate/ProductCreate schemas and both create forms; client regenerated per OpenAPI.
+- Held up: sidebar profile truncation, top-bar brand truncation, generations table under worst data, empty/one states, RTL + dark.
+- Verification: all four toggle states overflow-free, build green, Biome clean, Playwright 65/65.
