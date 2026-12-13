@@ -654,34 +654,7 @@ html[dir="rtl"] .font-heading {
   position: relative;
   isolation: isolate;
 }
-.glow-top::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 62%;
-  height: 2px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(232, 179, 59, 0.12) 16%,
-    rgba(232, 179, 59, 0.7) 34%,
-    #fff3c4 50%,
-    rgba(232, 179, 59, 0.7) 66%,
-    rgba(232, 179, 59, 0.12) 84%,
-    transparent 100%
-  );
-  box-shadow:
-    0 0 10px 1px rgba(255, 233, 168, 0.4),
-    0 0 26px 3px rgba(232, 179, 59, 0.2),
-    0 0 56px 10px rgba(180, 83, 9, 0.09);
-  filter: blur(0.6px);
-  animation: glow-breathe 4.5s ease-in-out infinite;
-  pointer-events: none;
-  z-index: 1;
-}
+
 .glow-top::after {
   content: "";
   position: absolute;
@@ -700,37 +673,7 @@ html[dir="rtl"] .font-heading {
   pointer-events: none;
   z-index: 0;
 }
-@keyframes glow-breathe {
-  0%,
-  100% {
-    opacity: 0.85;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .glow-top::before {
-    animation: none;
-  }
-}
 
-.dark .glow-top::before {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(232, 179, 59, 0.14) 16%,
-    rgba(232, 179, 59, 0.85) 34%,
-    #fff7d6 50%,
-    rgba(232, 179, 59, 0.85) 66%,
-    rgba(232, 179, 59, 0.14) 84%,
-    transparent 100%
-  );
-  box-shadow:
-    0 0 14px 1px rgba(255, 233, 168, 0.55),
-    0 0 34px 5px rgba(232, 179, 59, 0.4),
-    0 0 72px 14px rgba(180, 83, 9, 0.2);
-}
 .dark .glow-top::after {
   background: radial-gradient(
     ellipse 60% 100% at 50% 0%,
