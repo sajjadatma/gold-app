@@ -1149,7 +1149,7 @@ export class ZarnegarService {
             ...options
         });
     }
-
+    
     /**
      * Create Planner Entry
      */
@@ -1165,7 +1165,7 @@ export class ZarnegarService {
             }
         });
     }
-
+    
     /**
      * Delete Planner Entry
      */
@@ -1176,7 +1176,7 @@ export class ZarnegarService {
             ...options
         });
     }
-
+    
     /**
      * Update Planner Entry
      */
@@ -1192,7 +1192,7 @@ export class ZarnegarService {
             }
         });
     }
-
+    
     /**
      * Read Credits
      */
