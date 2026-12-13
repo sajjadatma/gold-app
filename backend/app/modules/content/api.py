@@ -83,6 +83,20 @@ def create_draft(
         )
     except CaptionGenerationError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    # Serialize starts for the same asset while keeping existing drafts intact.
+    session.exec(
+        select(GeneratedAsset).where(GeneratedAsset.id == asset.id).with_for_update()
+    ).one()
+    existing = session.exec(
+        select(ContentDraft)
+        .where(
+            ContentDraft.brand_id == membership.brand_id,
+            ContentDraft.generated_asset_id == asset.id,
+        )
+        .order_by(ContentDraft.created_at, ContentDraft.id)
+    ).first()
+    if existing:
+        return _detail(session, existing)
     draft = ContentDraft(
         brand_id=membership.brand_id,
         product_id=request.product_id,
@@ -160,6 +174,8 @@ def generate_caption_endpoint(
     request_in: CaptionGenerateRequest,
 ) -> ContentDraftDetail:
     draft = get_draft_or_404(session, membership.brand_id, draft_id)
+    if draft.status in {DraftStatus.PUBLISHED.value, DraftStatus.PUBLISH_FAILED.value}:
+        raise HTTPException(status_code=400, detail="Published content cannot be edited")
     try:
         draft = generate_caption_for_draft(session, draft, force=request_in.force)
     except CaptionGenerationError as exc:

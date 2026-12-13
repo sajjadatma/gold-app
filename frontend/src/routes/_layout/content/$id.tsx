@@ -5,16 +5,13 @@ import {
   CheckCircle2,
   Copy,
   Download,
-  ExternalLink,
-  RefreshCw,
   Send,
-  Share2,
   Sparkles,
   XCircle,
 } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { ContentService, ProductsService, PublishingService } from "@/client"
+import { ContentService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { ProductImage } from "@/components/Products/ProductImage"
@@ -37,6 +34,7 @@ import { pageTitle, useI18n } from "@/i18n"
 import {
   type ContentExportFormat,
   downloadContentExport,
+  isApprovedForDownload,
 } from "@/lib/contentExport"
 import { handleError } from "@/utils"
 
@@ -89,38 +87,6 @@ function ContentDetailPage() {
       ).data,
     enabled: Boolean(brand && data),
   })
-
-  const { data: publishJobs } = useQuery({
-    queryKey: ["publish-jobs", brand?.id, id],
-    queryFn: async () =>
-      (
-        await PublishingService.readPublishJobs({
-          path: { brand_id: brand?.id ?? "", draft_id: id },
-        })
-      ).data,
-    enabled: Boolean(brand && data),
-    refetchInterval: (query) =>
-      query.state.data?.data.some((job) =>
-        ["queued", "processing"].includes(job.status),
-      )
-        ? 1000
-        : false,
-  })
-
-  const latestPublishStatus = publishJobs?.data[0]?.status
-  useEffect(() => {
-    if (
-      latestPublishStatus === "published" ||
-      latestPublishStatus === "failed"
-    ) {
-      void queryClient.invalidateQueries({
-        queryKey: ["draft", brand?.id, id],
-      })
-      void queryClient.invalidateQueries({
-        queryKey: ["drafts", brand?.id],
-      })
-    }
-  }, [latestPublishStatus, brand?.id, id, queryClient])
 
   useEffect(() => {
     if (data) {
@@ -199,39 +165,6 @@ function ContentDetailPage() {
     onError: handleError.bind(showErrorToast),
   })
 
-  const publish = useMutation({
-    mutationFn: async () =>
-      PublishingService.publishDraft({
-        path: { brand_id: brand?.id ?? "", draft_id: id },
-      }),
-    onSuccess: async (result) => {
-      await refresh()
-      await queryClient.invalidateQueries({
-        queryKey: ["publish-jobs", brand?.id, id],
-      })
-      showSuccessToast(
-        result.data.status === "published"
-          ? t("Publish job finished")
-          : t("Publish job queued"),
-      )
-    },
-    onError: handleError.bind(showErrorToast),
-  })
-
-  const retryPublish = useMutation({
-    mutationFn: async (jobId: string) =>
-      PublishingService.retryPublish({
-        path: { brand_id: brand?.id ?? "", job_id: jobId },
-      }),
-    onSuccess: async () => {
-      await refresh()
-      await queryClient.invalidateQueries({
-        queryKey: ["publish-jobs", brand?.id, id],
-      })
-    },
-    onError: handleError.bind(showErrorToast),
-  })
-
   const submit = useMutation({
     mutationFn: async () =>
       ContentService.submitDraft({
@@ -267,19 +200,13 @@ function ContentDetailPage() {
     cta !== (data.cta ?? "") ||
     hashtags !== data.hashtags
   const canExport =
-    Boolean(data.approved_at) &&
-    data.integrity_status !== "failed" &&
-    ["approved", "published", "publish_failed"].includes(data.status)
-  const isPublishing =
-    publish.isPending ||
-    latestPublishStatus === "queued" ||
-    latestPublishStatus === "processing"
+    isApprovedForDownload(data) && data.integrity_status !== "failed"
 
   return (
     <div className="space-y-6 pb-8">
-      <Button variant="ghost" size="sm" asChild className="-ml-2">
+      <Button variant="ghost" size="sm" asChild className="-ms-2">
         <Link to="/content">
-          <ArrowLeft className="mr-2 h-4 w-4" /> {t("All content")}
+          <ArrowLeft className="rtl-flip me-2 h-4 w-4" /> {t("All content")}
         </Link>
       </Button>
 
@@ -388,7 +315,7 @@ function ContentDetailPage() {
               }}
               disabled={generate.isPending || !isEditable}
             >
-              <Sparkles className="mr-2 h-4 w-4" />
+              <Sparkles className="me-2 h-4 w-4" />
               {generate.isPending
                 ? t("Generating caption...")
                 : t("Generate caption")}
@@ -455,9 +382,9 @@ function ContentDetailPage() {
             {canSubmit ? (
               <Button
                 onClick={() => submit.mutate()}
-                disabled={submit.isPending}
+                disabled={submit.isPending || hasUnsavedCopy}
               >
-                <Send className="mr-2 h-4 w-4" />
+                <Send className="me-2 h-4 w-4" />
                 {t("Submit for approval")}
               </Button>
             ) : null}
@@ -466,10 +393,12 @@ function ContentDetailPage() {
                 <Button
                   onClick={() => approve.mutate()}
                   disabled={
-                    approve.isPending || data.integrity_status === "failed"
+                    approve.isPending ||
+                    hasUnsavedCopy ||
+                    data.integrity_status === "failed"
                   }
                 >
-                  <CheckCircle2 className="mr-2 h-4 w-4" /> {t("Approve")}
+                  <CheckCircle2 className="me-2 h-4 w-4" /> {t("Approve")}
                 </Button>
                 <Button
                   variant="outline"
@@ -480,11 +409,16 @@ function ContentDetailPage() {
                   }}
                   disabled={reject.isPending}
                 >
-                  <XCircle className="mr-2 h-4 w-4" /> {t("Reject")}
+                  <XCircle className="me-2 h-4 w-4" /> {t("Reject")}
                 </Button>
               </>
             ) : null}
           </div>
+          {hasUnsavedCopy && isEditable && !canExport ? (
+            <p className="text-sm text-muted-foreground">
+              {t("Save your changes before continuing.")}
+            </p>
+          ) : null}
           {data.status === "approved" && data.approved_at ? (
             <p className="text-sm text-muted-foreground">
               {t("Approved by Owner on {date}.", {
@@ -543,64 +477,6 @@ function ContentDetailPage() {
                 {t("Save and approve your changes before downloading.")}
               </p>
             ) : null}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {["approved", "published", "publish_failed"].includes(data.status) ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("Instagram publishing")}</CardTitle>
-            <CardDescription>
-              {t("Single-image feed post. Only the Owner can publish.")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {data.status === "published" && publishJobs?.data[0] ? (
-              <div className="space-y-1 text-sm">
-                <p>{t("Published successfully.")}</p>
-                <a
-                  href={publishJobs.data[0].remote_post_url ?? "#"}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-primary underline"
-                >
-                  {t("View post")} <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-            ) : null}
-            {publishJobs?.data[0]?.status === "failed" ? (
-              <p className="text-sm text-destructive">
-                {publishJobs.data[0].error_message ?? t("Publishing failed")}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap gap-2">
-              {isOwner && data.status === "approved" ? (
-                <Button
-                  onClick={() => publish.mutate()}
-                  disabled={isPublishing}
-                >
-                  <Share2 className="mr-2 h-4 w-4" />
-                  {isPublishing
-                    ? t("Publishing...")
-                    : t("Publish to Instagram")}
-                </Button>
-              ) : null}
-              {isOwner && publishJobs?.data[0]?.status === "failed" ? (
-                <Button
-                  variant="outline"
-                  onClick={() => retryPublish.mutate(publishJobs.data[0].id)}
-                  disabled={retryPublish.isPending}
-                >
-                  <RefreshCw className="mr-2 h-4 w-4" /> {t("Retry publish")}
-                </Button>
-              ) : null}
-              {!isOwner ? (
-                <p className="text-sm text-muted-foreground">
-                  {t("The brand Owner performs the final publish.")}
-                </p>
-              ) : null}
-            </div>
           </CardContent>
         </Card>
       ) : null}

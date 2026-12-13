@@ -16,13 +16,10 @@ const primaryNav = (t: (k: string) => string): NavItem[] => [
   { icon: "description", label: t("Content"), path: "/content" },
   { icon: "calendar_month", label: t("Content calendar"), path: "/planner" },
   { icon: "token", label: t("Studio credits"), path: "/credits" },
-  { icon: "share", label: t("Social"), path: "/social" },
   { icon: "group", label: t("Team"), path: "/team" },
 ]
 
 const brandNav = (t: (k: string) => string): NavItem[] => [
-  { icon: "upload", label: t("Brand Import"), path: "/brand/import" },
-  { icon: "photo_library", label: t("Brand Assets"), path: "/brand/assets" },
   { icon: "palette", label: t("Brand Profile"), path: "/brand/profile" },
   { icon: "person", label: t("Models"), path: "/models" },
 ]
@@ -209,7 +206,10 @@ export function GlassSidebar({
                 className="absolute start-0 top-0 bottom-0 w-px rounded-full bg-gradient-to-b from-transparent via-white/[.14] to-transparent"
               />
               {brandNav(t).map((n) => {
-                const active = isActive(n.path)
+                const active =
+                  n.path === "/brand/profile"
+                    ? currentPath.startsWith("/brand/")
+                    : isActive(n.path)
                 return (
                   <RouterLink
                     key={n.path}

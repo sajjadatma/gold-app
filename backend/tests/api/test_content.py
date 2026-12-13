@@ -67,6 +67,7 @@ def test_generate_caption_fills_draft(
     draft = _draft(client, normal_user_token_headers, brand_id, asset_id)
     assert draft["caption"] == ""
     assert draft["status"] == "draft"
+    assert _draft(client, normal_user_token_headers, brand_id, asset_id)["id"] == draft["id"]
 
     response = client.post(
         f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}/generate-caption",

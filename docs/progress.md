@@ -17,6 +17,22 @@ MVP1 execution status. Updated at the end of every completed stage.
 - Local QA uses isolated PostgreSQL and media storage, fake AI and Instagram, and a local mail catcher. The Persian mobile workflow verified brand setup, image upload, generation, caption, approval, both PNG downloads, clipboard, calendar persistence, credits and offline recovery. Separate API checks covered tenant isolation, validation and concurrent edit protection. Native installation on an iPhone was not tested.
 - Verification: 166 pytest tests and all 65 Chromium tests passed. The production build, Ruff, Biome, and Chromium installability checks passed.
 
+## Zarnegar PWA branch — feature consolidation
+
+| Area | Overlap or conflict | Unified behavior |
+| --- | --- | --- |
+| Dashboard | Duplicate product counts and create buttons, generation chart and history repeated from Studio | Dashboard shows today's plan, credits and ready content, with one product and one generation shortcut. Studio owns generation history. |
+| Workspace and brand | Multiple onboarding buttons, no brand picker in the active shell, and separate top-level import and asset entries | A single brand picker in the shared shell. The first brand is created from the empty state. Profile, import and assets share one section. |
+| Catalog | Template Items and jewelry Products were parallel catalogs | Products is the only catalog UI. The old URL redirects and the existing Items API and records remain intact. |
+| Photography and models | Both belong to the product image workflow but serve distinct roles | Studio produces and reviews images. Models remain available for photography that uses a model; product images stay in Products. |
+| Drafts and approval | Reopening a generated asset could create a duplicate draft; automatic caption regeneration could leave stale approval | The studio reopens the original draft, and the API serializes create requests per asset. Caption regeneration clears approval. |
+| Publishing | Direct Instagram publishing competed with manual download | Content offers one manual workflow: review, approve, download post and story, and copy caption. The social URL redirects. Existing publishing data and API remain available for compatibility. |
+| Calendar and credits | Summary counts could use different criteria from detail pages | Dashboard and Content share the download readiness rule. Calendar manages plans and Credits owns the generation usage history. |
+| Settings, team and admin | Distinct personal, brand, and system responsibilities | Kept as separate areas. Unused alternate shells and template footer links removed. |
+| PWA | Offline fallback is a distinct app capability | The same dashboard and content routes are used when installed. The public offline fallback stays separate from private app data. |
+
+Verification: the production build, Ruff and Biome passed. The isolated backend suite passed 166 tests and the Chromium suite passed 57. Browser checks covered manual exports at 1080 × 1350 and 1080 × 1920, calendar, credits, offline recovery, and brand switching without overflow at 360 px. The removed template catalog UI tests were replaced by a bookmark redirect check. The Items and publishing API regression tests remain in place.
+
 | Stage | Scope | Status | Commit |
 | --- | --- | --- | --- |
 | T00 | Bootstrap & baseline | complete | `3ad0d4f` |

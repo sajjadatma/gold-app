@@ -1,6 +1,7 @@
 import Drawer from "@mui/material/Drawer"
 import { Outlet } from "@tanstack/react-router"
 import { useCallback, useState } from "react"
+import { BrandSwitcher } from "@/components/Brand/BrandSwitcher"
 import { Appearance } from "@/components/Common/Appearance"
 import { Footer } from "@/components/Common/Footer"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
@@ -8,7 +9,6 @@ import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
 import { GlassSidebar } from "@/components/Shell/GlassSidebar"
 import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
-import { useBrand } from "@/hooks/useBrand"
 import { useIsMobile } from "@/hooks/useMobile"
 import { useI18n } from "@/i18n"
 
@@ -23,8 +23,6 @@ const STORAGE_KEY = "canvas-sidebar-collapsed"
 export function CanvasShell() {
   const { user } = useAuth()
   const { dir } = useI18n()
-  const { brand } = useBrand()
-  const displayName = brand?.name ?? ""
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(STORAGE_KEY) === "1",
   )
@@ -59,26 +57,23 @@ export function CanvasShell() {
         {/* The canvas */}
         <div className="flex min-w-0 flex-1 flex-col rounded-3xl border border-border bg-card shadow-[0_24px_70px_-36px_rgba(28,25,23,.35)]">
           {/* Top bar — actions only, no nav (sidebar owns navigation) */}
-          <header className="sticky top-0 z-20 flex h-16 items-center gap-3 rounded-t-3xl border-b border-border bg-card/95 px-4 backdrop-blur-sm">
+          <header className="sticky top-0 z-20 flex h-16 items-center gap-1 rounded-t-3xl border-b border-border bg-card/95 px-2 backdrop-blur-sm sm:gap-3 sm:px-4">
             <button
               type="button"
-              className="rounded-full p-2 text-muted-foreground outline-none transition-colors hover:bg-muted md:hidden"
+              className="shrink-0 rounded-full p-2 text-muted-foreground outline-none transition-colors hover:bg-muted md:hidden"
               onClick={() => setMobileOpen(true)}
               aria-label={dir === "rtl" ? "باز کردن منو" : "Open menu"}
             >
               <MaterialSymbol name="menu" size={20} />
             </button>
-            <div className="hidden min-w-0 items-center gap-2 md:flex">
-              <span className="truncate text-sm font-medium text-muted-foreground">
-                {displayName}
-              </span>
+            <div className="min-w-0 flex-1">
+              <BrandSwitcher />
             </div>
-            <div className="flex-1" />
             <LanguageSwitcher compact />
             <Appearance />
             {/* Account lives in the sidebar footer on desktop; top bar repeats
                 it only on mobile — exactly one instance per view */}
-            {isMobile ? <User user={user} /> : null}
+            {isMobile ? <User user={user} compact /> : null}
           </header>
 
           {/* Content */}

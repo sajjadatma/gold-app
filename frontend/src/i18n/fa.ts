@@ -189,7 +189,6 @@ export const fa: Record<string, string> = {
     "برای شروع یک فضای کاری برند بسازید.",
   "Working in {name}.": "در حال کار روی {name}.",
   "Hi, {name}": "سلام، {name}",
-  "Brand workspace": "فضای کاری برند",
   "Your role:": "نقش شما:",
   "{count} brands available": "{count} برند در دسترس",
   "one brand": "یک برند",
@@ -860,4 +859,13 @@ export const fa: Record<string, string> = {
   "Today's plan": "برنامهٔ امروز",
   "Nothing planned today.": "برای امروز برنامه‌ای ثبت نشده است.",
   "Ready to download": "آمادهٔ دانلود",
+  "Brand workspace": "فضای برند",
+  "Save your changes before continuing.":
+    "قبل از ادامه، تغییرات را ذخیره کنید.",
+  "Review drafts and download approved content.":
+    "پیش‌نویس‌ها را بررسی و محتوای تأییدشده را دانلود کنید.",
+  "{count} item ready to download": "{count} محتوا آمادهٔ دانلود",
+  "{count} items ready to download": "{count} محتوا آمادهٔ دانلود",
+  "Open content draft": "باز کردن پیش‌نویس محتوا",
+  "Loading generation...": "در حال بارگذاری نتیجهٔ تولید…",
 }
