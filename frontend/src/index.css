@@ -607,14 +607,6 @@ html[dir="rtl"] .font-heading {
   transform: scaleX(-1);
 }
 
-/* Profile page action bar follows the sidebar side. */
-@media (min-width: 768px) {
-  [dir="rtl"] .md\:left-64 {
-    left: auto;
-    right: 16rem;
-  }
-}
-
 /* Sidebar nav: quiet thin scrollbar (bright default bar ruins the glass) */
 .sidebar-scroll {
   scrollbar-width: thin;

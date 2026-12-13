@@ -981,22 +981,20 @@ function BrandProfilePage() {
       </Card>
 
       {isOwner ? (
-        <div className="fixed inset-x-0 bottom-0 border-t bg-background/95 p-3 backdrop-blur md:left-64">
-          <div className="mx-auto flex max-w-7xl justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => save.mutate()}
-              disabled={save.isPending}
-            >
-              {t("Save changes")}
-            </Button>
-            <Button
-              onClick={() => activate.mutate()}
-              disabled={activate.isPending || data.status === "active"}
-            >
-              {t("Activate profile")}
-            </Button>
-          </div>
+        <div className="flex justify-end gap-2">
+          <Button
+            variant="outline"
+            onClick={() => save.mutate()}
+            disabled={save.isPending}
+          >
+            {t("Save changes")}
+          </Button>
+          <Button
+            onClick={() => activate.mutate()}
+            disabled={activate.isPending || data.status === "active"}
+          >
+            {t("Activate profile")}
+          </Button>
         </div>
       ) : null}
     </div>
