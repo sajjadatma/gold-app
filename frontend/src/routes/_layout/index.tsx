@@ -11,12 +11,6 @@ import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
 import { pageTitle, useI18n } from "@/i18n"
 import { cn } from "@/lib/utils"
-import {
-  useDataMode,
-  worstBrands,
-  worstGenerations,
-  worstUser,
-} from "@/utils/worstCase"
 
 export const Route = createFileRoute("/_layout/")({
   component: Dashboard,
@@ -119,36 +113,11 @@ function Dashboard() {
   const { brand, brands } = useBrand()
   const { t, formatDate, formatNumber } = useI18n()
   const { generations, products } = useDashboardData(brand?.id)
-  const mode = useDataMode()
 
-  // break-ui: fixture override at the data boundary
-  const displayBrands =
-    mode === "worst"
-      ? worstBrands
-      : mode === "empty"
-        ? []
-        : mode === "one"
-          ? brands.slice(0, 1)
-          : brands
-  const displayGenerations =
-    mode === "worst"
-      ? worstGenerations
-      : mode === "empty"
-        ? { count: 0, data: [] }
-        : mode === "one"
-          ? { count: 1, data: (generations.data?.data ?? []).slice(0, 1) }
-          : (generations.data ?? { count: 0, data: [] })
-  const productCount =
-    mode === "worst"
-      ? 1284
-      : mode === "empty"
-        ? 0
-        : mode === "one"
-          ? 1
-          : (products.data?.count ?? products.data?.data.length ?? 0)
+  const productCount = products.data?.count ?? products.data?.data.length ?? 0
 
-  const genList = displayGenerations.data.slice(0, 4)
-  const genTotal = displayGenerations.count
+  const genList = (generations.data?.data ?? []).slice(0, 4)
+  const genTotal = generations.data?.count ?? 0
 
   const days = Array.from({ length: DAYS }, (_, i) => {
     const start = new Date().setHours(0, 0, 0, 0) - (DAYS - 1 - i) * DAY_MS
@@ -171,10 +140,7 @@ function Dashboard() {
           <div className="min-w-0">
             <h1 className="font-heading truncate text-[26px] font-semibold">
               {t("Hi, {name}", {
-                name:
-                  mode === "worst"
-                    ? worstUser.full_name
-                    : currentUser?.full_name || currentUser?.email || "",
+                name: currentUser?.full_name || currentUser?.email || "",
               })}
             </h1>
             <p className="mt-0.5 text-sm font-medium text-muted-foreground">
@@ -196,16 +162,11 @@ function Dashboard() {
         <div className="min-w-0">
           <h1 className="font-heading truncate text-[26px] font-semibold">
             {t("Hi, {name}", {
-              name:
-                mode === "worst"
-                  ? worstUser.full_name
-                  : currentUser?.full_name || currentUser?.email || "",
+              name: currentUser?.full_name || currentUser?.email || "",
             })}
           </h1>
           <p className="mt-0.5 text-sm font-medium text-muted-foreground">
-            {t("Working in {name}.", {
-              name: mode === "worst" ? worstBrands[0].name : brand.name,
-            })}
+            {t("Working in {name}.", { name: brand.name })}
           </p>
         </div>
         <div className="flex-1" />
@@ -246,7 +207,7 @@ function Dashboard() {
           <div className="mt-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-[var(--good-bg)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--good)]">
               <MaterialSymbol name="trending_up" size={13} />
-              {t("{count} brands available", { count: displayBrands.length })}
+              {t("{count} brands available", { count: brands.length })}
             </span>
           </div>
           <div className="mt-4 flex gap-2.5">
@@ -267,11 +228,11 @@ function Dashboard() {
             <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-muted-foreground">
               {t("Brands")} <span className="text-border">|</span>
               <b className="font-semibold text-foreground">
-                {t("{count} brands available", { count: displayBrands.length })}
+                {t("{count} brands available", { count: brands.length })}
               </b>
             </div>
             <div className="mt-2.5 flex gap-2">
-              {displayBrands.slice(0, 3).map((b) => (
+              {brands.slice(0, 3).map((b) => (
                 <div
                   key={b.id}
                   className="min-w-0 flex-1 rounded-xl border border-border bg-card p-2.5"

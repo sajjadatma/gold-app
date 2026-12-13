@@ -2,7 +2,6 @@ import Drawer from "@mui/material/Drawer"
 import { Outlet } from "@tanstack/react-router"
 import { useCallback, useState } from "react"
 import { Appearance } from "@/components/Common/Appearance"
-import { BreakUiToggle } from "@/components/Common/BreakUiToggle"
 import { Footer } from "@/components/Common/Footer"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
@@ -12,7 +11,6 @@ import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
 import { useIsMobile } from "@/hooks/useMobile"
 import { useI18n } from "@/i18n"
-import { useDataMode, worstBrands, worstUser } from "@/utils/worstCase"
 
 const STORAGE_KEY = "canvas-sidebar-collapsed"
 
@@ -23,13 +21,10 @@ const STORAGE_KEY = "canvas-sidebar-collapsed"
  * Testids (theme-button, light-mode, dark-mode, user-menu) preserved.
  */
 export function CanvasShell() {
-  const { user: authUser } = useAuth()
+  const { user } = useAuth()
   const { dir } = useI18n()
   const { brand } = useBrand()
-  const mode = useDataMode()
-  const user = mode === "worst" ? worstUser : authUser
-  const displayName =
-    mode === "worst" ? worstBrands[3].name : (brand?.name ?? "")
+  const displayName = brand?.name ?? ""
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(STORAGE_KEY) === "1",
   )
@@ -57,16 +52,9 @@ export function CanvasShell() {
         </div>
       </div>
 
-      {/* break-ui dev toggle */}
-      <BreakUiToggle />
-
       <div className="relative z-[1] mx-auto flex min-h-svh max-w-[1500px] gap-4 p-4 md:p-6">
         {/* Pin-style glass sidebar (desktop) */}
-        <GlassSidebar
-          collapsed={collapsed}
-          onToggleCollapse={toggleCollapse}
-          overrideUser={mode === "worst" ? worstUser : undefined}
-        />
+        <GlassSidebar collapsed={collapsed} onToggleCollapse={toggleCollapse} />
 
         {/* The canvas */}
         <div className="flex min-w-0 flex-1 flex-col rounded-3xl border border-border bg-card shadow-[0_24px_70px_-36px_rgba(28,25,23,.35)]">
