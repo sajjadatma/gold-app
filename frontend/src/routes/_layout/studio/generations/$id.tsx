@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft, FileText, RefreshCw } from "lucide-react"
+import { useEffect } from "react"
 
 import { ContentService, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { Compare } from "@/components/Generations/Compare"
+import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { Badge } from "@/components/ui/badge"
@@ -65,6 +68,10 @@ function GenerationDetailPage() {
     enabled: Boolean(brand && data),
   })
 
+  useEffect(() => {
+    if (data?.status === "completed")
+      void queryClient.invalidateQueries({ queryKey: ["credits", brand?.id] })
+  }, [data?.status, brand?.id, queryClient])
   const asset = data?.assets[0]
   const drafts = useQuery({
     queryKey: ["drafts", brand?.id],
@@ -119,17 +126,20 @@ function GenerationDetailPage() {
       </p>
     )
 
-  const sourceImage =
-    product?.images.find((image) => image.is_primary) ?? product?.images[0]
+  const sourceId = data.parameters_json.source_image_id
+  const sourceImage = sourceId
+    ? product?.images.find((i) => i.id === sourceId)
+    : (product?.images.find((image) => image.is_primary) ?? product?.images[0])
 
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild className="-ml-2">
         <Link to="/studio">
-          <ArrowLeft className="mr-2 h-4 w-4" /> {t("Studio")}
+          <ArrowLeft className="rtl-flip me-2 h-4 w-4" /> {t("Studio")}
         </Link>
       </Button>
 
+      <CreationSteps step={3} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold capitalize">{t(data.mode)}</h1>
@@ -141,7 +151,7 @@ function GenerationDetailPage() {
             })}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant={
               data.status === "completed"
@@ -186,6 +196,40 @@ function GenerationDetailPage() {
         </p>
       ) : null}
 
+      {["queued", "processing"].includes(data.status) && (
+        <div role="status" className="space-y-2">
+          <p>{t(data.status)}</p>
+          <progress aria-label={t("Processing...")} className="w-full" />
+        </div>
+      )}
+      {asset && (
+        <div className="flex flex-wrap gap-3">
+          {sourceImage && (
+            <Compare
+              brandId={brand.id}
+              productId={data.product_id}
+              imageId={sourceImage.id}
+              assetId={asset.id}
+            />
+          )}
+          <Button variant="outline" asChild>
+            <Link
+              to="/studio"
+              search={{ product: data.product_id, source: sourceImage?.id }}
+            >
+              <RefreshCw />
+              {t("Generate again")}
+            </Link>
+          </Button>
+        </div>
+      )}
+      {asset?.integrity_status === "failed" && (
+        <p role="alert" className="text-destructive">
+          {t(
+            "Integrity failed: this output cannot be approved. Regenerate the image.",
+          )}
+        </p>
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -244,19 +288,34 @@ function GenerationDetailPage() {
                 </div>
                 {typeof asset.integrity_findings_json.summary === "string" ? (
                   <p className="text-muted-foreground">
-                    {asset.integrity_findings_json.summary}
+                    {t(asset.integrity_findings_json.summary)}
                   </p>
                 ) : null}
                 {Array.isArray(asset.integrity_findings_json.checks) ? (
-                  <ul className="list-disc pl-5 text-xs text-muted-foreground">
+                  <ul className="list-disc ps-5 text-xs text-muted-foreground">
                     {(
                       asset.integrity_findings_json.checks as Array<
                         Record<string, unknown>
                       >
                     ).map((check, index) => (
                       <li key={index}>
-                        {String(check.name)}: {String(check.result)}
-                        {check.note ? ` — ${String(check.note)}` : ""}
+                        {t(String(check.name))}: {t(String(check.result))}
+                        {typeof check.note === "string" && (
+                          <>
+                            {" "}
+                            —{" "}
+                            {check.note.startsWith(
+                              "Mean grayscale difference: ",
+                            ) ? (
+                              <>
+                                {t("Mean grayscale difference")}{" "}
+                                <bdi>{check.note.split(": ")[1]}</bdi>
+                              </>
+                            ) : (
+                              t(check.note)
+                            )}
+                          </>
+                        )}
                       </li>
                     ))}
                   </ul>

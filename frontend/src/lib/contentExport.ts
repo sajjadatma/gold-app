@@ -48,7 +48,7 @@ function drawLabel(
   context.fillText(label, 540, y)
 }
 
-export async function downloadContentExport({
+export async function renderContentExport({
   brandId,
   assetId,
   brandName,
@@ -115,6 +115,13 @@ export async function downloadContentExport({
       else reject(new Error("PNG export failed"))
     }, "image/png")
   })
+  return png
+}
+export async function downloadContentExport(
+  options: Parameters<typeof renderContentExport>[0],
+) {
+  const { assetId, format } = options
+  const png = await renderContentExport(options)
   const url = URL.createObjectURL(png)
   const link = document.createElement("a")
   link.href = url

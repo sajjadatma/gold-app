@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { type ProductCategory, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import {
@@ -56,6 +57,17 @@ function NewProductPage() {
   const navigate = useNavigate()
   const { showErrorToast } = useCustomToast()
   const { t } = useI18n()
+  const [file, setFile] = useState<File>()
+  const [preview, setPreview] = useState("")
+  useEffect(() => {
+    if (!file) {
+      setPreview("")
+      return
+    }
+    const url = URL.createObjectURL(file)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
   const [form, setForm] = useState({
     name: "",
     category: "ring" as ProductCategory,
@@ -84,7 +96,19 @@ function NewProductPage() {
         })
       ).data
     },
-    onSuccess: (product) => {
+    onSuccess: async (product) => {
+      if (file) {
+        try {
+          await ProductsService.uploadProductImage({
+            path: { brand_id: product.brand_id, product_id: product.id },
+            body: { file },
+          })
+          await navigate({ to: "/studio", search: { product: product.id } })
+          return
+        } catch {
+          showErrorToast(t("Photo upload failed. Retry on this product."))
+        }
+      }
       navigate({ to: "/products/$id", params: { id: product.id } })
     },
     onError: handleError.bind(showErrorToast),
@@ -108,11 +132,10 @@ function NewProductPage() {
     <div className="max-w-3xl space-y-6">
       <PageHeader
         title={t("New product")}
-        subtitle={t(
-          "Add the piece's details. Source photos can be uploaded on the next screen.",
-        )}
+        subtitle={t("Photo optional, JPEG, PNG or WebP")}
       />
 
+      <CreationSteps step={1} />
       <form
         onSubmit={(event) => {
           event.preventDefault()
@@ -127,6 +150,39 @@ function NewProductPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
+            <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted p-4 focus-within:ring-2 md:col-span-2">
+              {preview && (
+                <img
+                  src={preview}
+                  alt={t("Product")}
+                  className="h-40 max-w-full object-contain"
+                />
+              )}
+              <span className="font-semibold">
+                {t("Upload a product photo")}
+              </span>
+              <input
+                className="sr-only"
+                type="file"
+                accept="image/jpeg,image/webp,image/png"
+                disabled={mutation.isPending}
+                onChange={(e) => {
+                  setFile(e.target.files?.[0])
+                  e.target.value = ""
+                }}
+              />
+              {file && <bdi className="max-w-full truncate">{file.name}</bdi>}
+            </label>
+            {file && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={mutation.isPending}
+                onClick={() => setFile(undefined)}
+              >
+                {t("Delete")}
+              </Button>
+            )}
             <div className="grid gap-2">
               <Label htmlFor="product-name">{t("Name")}</Label>
               <Input
@@ -163,21 +219,30 @@ function NewProductPage() {
                 </SelectContent>
               </Select>
             </div>
-            {text("sku", t("SKU (optional)"))}
-            {text("metal_type", t("Metal type"), t("e.g. 18k gold"))}
-            {text("metal_color", t("Metal color"), t("e.g. yellow gold"))}
-            {text("stone_type", t("Stone type"), t("e.g. diamond"))}
-            <div className="grid gap-2 md:col-span-2">
-              <Label htmlFor="product-description">{t("Description")}</Label>
-              <Textarea
-                id="product-description"
-                rows={3}
-                value={form.description}
-                onChange={(event) =>
-                  setForm({ ...form, description: event.target.value })
-                }
-              />
-            </div>
+            <details className="min-w-0 md:col-span-2">
+              <summary className="py-3 text-sm">
+                {t("Advanced settings")}
+              </summary>
+              <div className="grid gap-4 md:grid-cols-2">
+                {text("sku", t("SKU (optional)"))}
+                {text("metal_type", t("Metal type"), t("e.g. 18k gold"))}
+                {text("metal_color", t("Metal color"), t("e.g. yellow gold"))}
+                {text("stone_type", t("Stone type"), t("e.g. diamond"))}
+                <div className="grid gap-2 md:col-span-2">
+                  <Label htmlFor="product-description">
+                    {t("Description")}
+                  </Label>
+                  <Textarea
+                    id="product-description"
+                    rows={3}
+                    value={form.description}
+                    onChange={(event) =>
+                      setForm({ ...form, description: event.target.value })
+                    }
+                  />
+                </div>
+              </div>
+            </details>
             <div className="md:col-span-2">
               <Button
                 type="submit"

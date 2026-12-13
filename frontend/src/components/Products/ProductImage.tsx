@@ -19,22 +19,32 @@ export function ProductImage({
   const [url, setUrl] = useState<string | null>(null)
 
   useEffect(() => {
+    setUrl(null)
     let active = true
     let objectUrl: string | null = null
     fetchPrivateFile(
       `/api/v1/brands/${brandId}/products/${productId}/images/${imageId}/download`,
     )
       .then((blob) => {
+        if (!active) return
         objectUrl = URL.createObjectURL(blob)
-        if (active) setUrl(objectUrl)
+        setUrl(objectUrl)
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (active) setUrl("")
+      })
     return () => {
       active = false
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
   }, [brandId, productId, imageId])
 
+  if (url === "")
+    return (
+      <span role="img" aria-label={alt}>
+        —
+      </span>
+    )
   if (!url) return <Skeleton className="h-full w-full" />
   return <img src={url} alt={alt} className={className} />
 }

@@ -125,7 +125,7 @@ function ProductsPage() {
             "No products yet. Add a jewelry piece and at least one source photo.",
           )}
           action={
-            <Button asChild>
+            <Button asChild variant="secondary">
               <Link to="/products/new">
                 <Plus className="mr-2 h-4 w-4" /> {t("New product")}
               </Link>

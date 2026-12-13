@@ -198,15 +198,24 @@ function ProductDetailPage() {
             </span>
           }
           actions={
-            <Button
-              variant="outline"
-              onClick={() => {
-                if (window.confirm(t("Archive {name}?", { name: data.name })))
-                  archive.mutate()
-              }}
-            >
-              <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
-            </Button>
+            <>
+              {data.images.length > 0 && data.status === "active" && (
+                <Button asChild>
+                  <Link to="/studio" search={{ product: id }}>
+                    {t("Generate image")}
+                  </Link>
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (window.confirm(t("Archive {name}?", { name: data.name })))
+                    archive.mutate()
+                }}
+              >
+                <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
+              </Button>
+            </>
           }
         />
       </div>
