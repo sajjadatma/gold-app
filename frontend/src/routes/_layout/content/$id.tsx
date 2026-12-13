@@ -10,9 +10,11 @@ import {
   XCircle,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-
-import { ContentService, ProductsService } from "@/client"
+import { ContentService, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { Compare } from "@/components/Generations/Compare"
+import { CreationSteps } from "@/components/Generations/CreationSteps"
+import { ExportPreview } from "@/components/Generations/ExportPreview"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { Badge } from "@/components/ui/badge"
@@ -74,6 +76,20 @@ function ContentDetailPage() {
     enabled: Boolean(brand),
   })
 
+  const { data: generation } = useQuery({
+    queryKey: ["generation", brand?.id, data?.generation_request_id],
+    enabled: Boolean(brand && data),
+    queryFn: async () =>
+      (
+        await GenerationsService.readGeneration({
+          path: {
+            brand_id: brand?.id ?? "",
+            request_id: data?.generation_request_id ?? "",
+          },
+        })
+      ).data,
+  })
+  const sourceId = generation?.parameters_json.source_image_id
   const { data: product } = useQuery({
     queryKey: ["product", brand?.id, data?.product_id],
     queryFn: async () =>
@@ -185,8 +201,12 @@ function ContentDetailPage() {
       <p className="text-sm text-muted-foreground">{t("Draft not found.")}</p>
     )
 
-  const sourceImage =
-    product?.images.find((image) => image.is_primary) ?? product?.images[0]
+  const sourceImage = !generation
+    ? undefined
+    : sourceId
+      ? product?.images.find((i) => i.id === sourceId)
+      : (product?.images.find((image) => image.is_primary) ??
+        product?.images[0])
   const isEditable = !["published", "publish_failed"].includes(data.status)
   const canSubmit = ["draft", "rejected"].includes(data.status)
   const isOwner = brand.role === "owner"
@@ -210,6 +230,7 @@ function ContentDetailPage() {
         </Link>
       </Button>
 
+      <CreationSteps step={canExport && !hasUnsavedCopy ? 5 : 4} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">{data.product_name}</h1>
@@ -239,6 +260,14 @@ function ContentDetailPage() {
         </p>
       ) : null}
 
+      {sourceImage && generation && (
+        <Compare
+          brandId={brand.id}
+          productId={data.product_id}
+          imageId={sourceImage.id}
+          assetId={data.generated_asset_id}
+        />
+      )}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
@@ -371,7 +400,7 @@ function ContentDetailPage() {
               />
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="action-dock flex flex-wrap gap-2">
             <Button
               variant="outline"
               onClick={() => save.mutate()}
@@ -444,7 +473,16 @@ function ContentDetailPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex flex-wrap gap-2">
+            {!hasUnsavedCopy && !save.isPending && (
+              <ExportPreview
+                key={data.id}
+                brandId={brand.id}
+                brandName={brand.name}
+                assetId={data.generated_asset_id}
+                productName={data.product_name}
+              />
+            )}
+            <div className="action-dock flex flex-wrap gap-2">
               {(["post", "story"] as const).map((format) => (
                 <Button
                   key={format}

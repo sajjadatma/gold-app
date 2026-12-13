@@ -34,6 +34,12 @@ function Planner({ brandId }: { brandId: string }) {
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const queryClient = useQueryClient()
   const [day, setDay] = useState(tehranToday)
+  const [selectedDay, setSelectedDay] = useState<string>()
+  const activeDay = selectedDay ?? day
+  const startWeek = (date: string) => {
+    setDay(date)
+    setSelectedDay(undefined)
+  }
   const [entry, setEntry] = useState<PlannerPublic | null>(null)
   const [title, setTitle] = useState("")
   const [time, setTime] = useState("")
@@ -75,7 +81,7 @@ function Planner({ brandId }: { brandId: string }) {
     mutationFn: async () => {
       const body: PlannerFields = {
         title,
-        day: entry?.day ?? day,
+        day: entry?.day ?? activeDay,
         planned_time: time || null,
         kind,
         draft_id: draftId || null,
@@ -122,15 +128,15 @@ function Planner({ brandId }: { brandId: string }) {
         </p>
       </header>
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-2 pt-4">
+        <CardContent className="grid grid-cols-3 items-end gap-2 pt-2 sm:grid-cols-[auto_1fr_auto_auto] [&_button]:px-1 sm:[&_button]:px-4">
           <Button
             type="button"
             variant="outline"
-            onClick={() => setDay(addCalendarDays(day, -7))}
+            onClick={() => startWeek(addCalendarDays(day, -7))}
           >
             {t("Previous week")}
           </Button>
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="order-first col-span-3 min-w-0 space-y-2 sm:order-none sm:col-span-1">
             <Label htmlFor="planner-day">{t("Start date")}</Label>
             <Input
               id="planner-day"
@@ -138,24 +144,62 @@ function Planner({ brandId }: { brandId: string }) {
               value={day}
               onChange={(event) => {
                 if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value))
-                  setDay(event.target.value)
+                  startWeek(event.target.value)
               }}
             />
           </div>
           <Button
             type="button"
             variant="outline"
-            onClick={() => setDay(addCalendarDays(day, 7))}
+            onClick={() => startWeek(addCalendarDays(day, 7))}
           >
             {t("Next week")}
           </Button>
           <Button
             type="button"
             variant="outline"
-            onClick={() => setDay(tehranToday())}
+            onClick={() => startWeek(tehranToday())}
           >
             {t("Today")}
           </Button>
+          <div className="col-span-full grid grid-cols-7 gap-1 pt-2">
+            {Array.from({ length: 7 }, (_, index) => {
+              const date = addCalendarDays(day, index)
+              const stamp = `${date}T12:00:00Z`
+              const count =
+                entries.data?.filter((item) => item.day === date).length ?? 0
+              return (
+                <button
+                  key={date}
+                  type="button"
+                  className="choice relative"
+                  aria-label={formatDate(stamp, {
+                    dateStyle: "full",
+                    timeZone: "Asia/Tehran",
+                  })}
+                  aria-pressed={date === (entry?.day ?? activeDay)}
+                  disabled={!!entry}
+                  onClick={() => setSelectedDay(date)}
+                >
+                  <span className="text-xs text-muted-foreground">
+                    {formatDate(stamp, {
+                      weekday: "narrow",
+                      timeZone: "Asia/Tehran",
+                    })}
+                  </span>
+                  <b>
+                    {formatDate(stamp, {
+                      day: "numeric",
+                      timeZone: "Asia/Tehran",
+                    })}
+                  </b>
+                  {count > 0 && (
+                    <span className="absolute bottom-1 size-1 rounded-full bg-[var(--gold)]" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
         </CardContent>
       </Card>
 
@@ -174,7 +218,7 @@ function Planner({ brandId }: { brandId: string }) {
             }}
           >
             <p className="text-sm text-muted-foreground sm:col-span-2">
-              {formatDate(`${entry?.day ?? day}T12:00:00Z`, {
+              {formatDate(`${entry?.day ?? activeDay}T12:00:00Z`, {
                 dateStyle: "full",
                 timeZone: "Asia/Tehran",
               })}

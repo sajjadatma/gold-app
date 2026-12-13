@@ -6,7 +6,7 @@ import { createTheme, type Theme } from "@mui/material/styles"
  */
 export const atelier = {
   light: {
-    background: "#fdf8f0",
+    background: "#f8f7f4",
     onBackground: "#3d362c",
     card: "#ffffff",
     onCard: "#3d362c",
@@ -26,15 +26,15 @@ export const atelier = {
     errorWash: "#f9e4d8",
   },
   dark: {
-    background: "#14110d",
+    background: "#111111",
     onBackground: "#f3efe6",
-    card: "#1f1a14",
+    card: "#1b1b1d",
     onCard: "#f3efe6",
     inkStrong: "#f3efe6",
     gold: "#e9b44c",
     goldSoft: "#c99333",
     goldWash: "#4a3d22",
-    surfaceWash: "#26211a",
+    surfaceWash: "#242426",
     hairline: "#332b1f",
     hairlineStrong: "#3a3125",
     mutedText: "#b3a892",
@@ -60,8 +60,8 @@ export function createAtelierTheme(mode: "light" | "dark"): Theme {
     palette: {
       mode,
       primary: {
-        main: dark ? "#e8b33b" : "#1c1917",
-        contrastText: dark ? "#171410" : "#ffffff",
+        main: dark ? "#d6b578" : "#1c1917",
+        contrastText: dark ? "#111111" : "#ffffff",
       },
       secondary: { main: dark ? c.surfaceWash : c.inkStrong },
       success: { main: c.success },

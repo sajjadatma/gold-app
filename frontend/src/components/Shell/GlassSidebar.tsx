@@ -1,77 +1,101 @@
+import { useQuery } from "@tanstack/react-query"
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
-import { useState } from "react"
-
+import { ZarnegarService } from "@/client"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
 import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
+import { useBrand } from "@/hooks/useBrand"
 import { useI18n } from "@/i18n"
 import { cn } from "@/lib/utils"
 
 type NavItem = { icon: string; label: string; path: string }
 
-const primaryNav = (t: (k: string) => string): NavItem[] => [
-  { icon: "dashboard", label: t("Dashboard"), path: "/" },
-  { icon: "auto_awesome", label: t("Studio"), path: "/studio" },
-  { icon: "diamond", label: t("Products"), path: "/products" },
-  { icon: "description", label: t("Content"), path: "/content" },
-  { icon: "calendar_month", label: t("Content calendar"), path: "/planner" },
-  { icon: "token", label: t("Studio credits"), path: "/credits" },
-  { icon: "group", label: t("Team"), path: "/team" },
+const workflow: NavItem[] = [
+  { icon: "dashboard", label: "Home", path: "/" },
+  { icon: "diamond", label: "Products", path: "/products" },
+  { icon: "auto_awesome", label: "Studio", path: "/studio" },
+  { icon: "description", label: "Library", path: "/content" },
+  { icon: "calendar_month", label: "Calendar", path: "/planner" },
 ]
 
-const brandNav = (t: (k: string) => string): NavItem[] => [
-  { icon: "palette", label: t("Brand Profile"), path: "/brand/profile" },
-  { icon: "person", label: t("Models"), path: "/models" },
+const brandSettings: NavItem[] = [
+  { icon: "palette", label: "Brand Profile", path: "/brand/profile" },
+  { icon: "person", label: "Models", path: "/models" },
+  { icon: "group", label: "Team", path: "/team" },
+  { icon: "manage_accounts", label: "Account settings", path: "/settings" },
 ]
 
-/**
- * change_v3 sidebar — pin-style dark glass (docs/design reference:
- * "Navbar Design" pin): labels + expandable Brand group + dashed CTA +
- * profile footer; collapses to an icon rail. Always-dark surface.
- */
+const admin: NavItem = {
+  icon: "admin_panel_settings",
+  label: "Admin",
+  path: "/admin",
+}
+
 export function GlassSidebar({
   collapsed,
   onToggleCollapse,
   onNavigate,
+  onClose,
   inDrawer = false,
 }: {
   collapsed: boolean
   onToggleCollapse?: () => void
   onNavigate?: () => void
+  onClose?: () => void
   inDrawer?: boolean
 }) {
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
+  const { brand } = useBrand()
+  const credits = useQuery({
+    queryKey: ["credits", brand?.id, 0],
+    enabled: !!brand,
+    queryFn: async () =>
+      (
+        await ZarnegarService.readCredits({
+          path: { brand_id: brand?.id ?? "" },
+          query: { offset: 0 },
+        })
+      ).data,
+  })
   const { user } = useAuth()
   const currentPath = useRouterState({ select: (s) => s.location.pathname })
-  // Group defaults open (matches the reference pin and keeps sub-pages reachable)
-  const [open, setOpen] = useState(true)
-
-  const isActive = (path: string) =>
-    path === "/" ? currentPath === "/" : currentPath.startsWith(path)
-
-  const item = (n: NavItem, superOnly = false) => {
-    if (superOnly && !user?.is_superuser) return null
+  const isActive = (path: string) => {
+    const prefix = path === "/brand/profile" ? "/brand" : path
+    return (
+      currentPath === prefix ||
+      (prefix !== "/" && currentPath.startsWith(`${prefix}/`))
+    )
+  }
+  const item = (n: NavItem) => {
+    const label = t(n.label)
     const active = isActive(n.path)
     return (
       <RouterLink
         key={n.path}
         to={n.path}
         onClick={onNavigate}
-        title={collapsed ? n.label : undefined}
-        aria-label={n.label}
+        title={collapsed ? label : undefined}
+        aria-label={n.path === "/" ? `${label} · ${t("Dashboard")}` : label}
+        aria-current={
+          currentPath.replace(/\/$/, "") === n.path.replace(/\/$/, "")
+            ? "page"
+            : active
+              ? "location"
+              : undefined
+        }
         className={cn(
-          "group/item relative flex items-center gap-3 rounded-xl text-[13.5px] outline-none transition-all duration-200",
-          "focus-visible:ring-2 focus-visible:ring-[var(--gold-hi)]/60",
-          collapsed ? "size-11 justify-center" : "px-3.5 py-2.5",
+          "relative flex min-h-11 shrink-0 items-center gap-3 rounded-lg text-sm outline-none transition-colors motion-reduce:transition-none",
+          "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--gold-hi)]",
+          collapsed ? "w-11 justify-center" : "px-3",
           active
-            ? "bg-gradient-to-r from-[rgba(232,179,59,.22)] to-[rgba(232,179,59,.08)] font-semibold text-white"
-            : "font-medium text-[#b8b1a6] hover:bg-white/[.06] hover:text-white",
+            ? "bg-white/10 font-semibold text-white"
+            : "text-[#d2c9bd] hover:bg-white/[.07] hover:text-white",
         )}
       >
         {active && (
           <span
             aria-hidden
-            className="anim-draw absolute start-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-e-full bg-[var(--gold-hi)]"
+            className="absolute start-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-e-full bg-[var(--gold-hi)]"
           />
         )}
         <MaterialSymbol
@@ -80,7 +104,7 @@ export function GlassSidebar({
           fill={active}
           className={cn(active ? "text-[var(--gold-hi)]" : "")}
         />
-        <span className={cn("truncate", collapsed && "hidden")}>{n.label}</span>
+        <span className={cn("truncate", collapsed && "hidden")}>{label}</span>
       </RouterLink>
     )
   }
@@ -89,18 +113,17 @@ export function GlassSidebar({
     <aside
       data-collapsed={collapsed}
       className={cn(
-        "sticky top-6 z-10 flex h-[calc(100svh-3rem)] shrink-0 flex-col overflow-hidden rounded-3xl",
-        "border border-white/[.08] text-white shadow-[0_24px_60px_-24px_rgba(0,0,0,.55)]",
-        "bg-[linear-gradient(180deg,rgba(35,30,25,.92),rgba(23,19,15,.96))] backdrop-blur-xl",
-        "transition-[width] duration-300",
-        collapsed ? "w-[76px]" : "w-[248px]",
-        inDrawer ? "sticky" : "hidden md:flex",
+        "z-10 shrink-0 flex-col overflow-hidden bg-[#1b1b1d] text-white",
+        inDrawer
+          ? "flex min-h-0 flex-1 w-full"
+          : "sticky top-6 hidden h-[calc(100svh-3rem)] rounded-2xl border border-white/10 md:flex",
+        !inDrawer && (collapsed ? "w-[68px]" : "w-[240px]"),
       )}
     >
       {/* Logo + collapse */}
       <div
         className={cn(
-          "flex pb-3 pt-4",
+          "flex shrink-0 pb-3 pt-4",
           collapsed
             ? "flex-col items-center gap-2 px-2"
             : "items-center gap-3 px-4",
@@ -125,8 +148,9 @@ export function GlassSidebar({
             onClick={onToggleCollapse}
             aria-label={t("Toggle sidebar")}
             className={cn(
-              "flex size-7 shrink-0 items-center justify-center rounded-full",
-              "border border-white/[.12] text-[#b8b1a6] transition-all duration-300",
+              "flex size-11 shrink-0 items-center justify-center rounded-full",
+              "border border-white/[.12] text-[#d2c9bd] transition-colors",
+              "focus-visible:ring-2 focus-visible:ring-[var(--gold-hi)]",
               "hover:border-[var(--gold-hi)]/50 hover:text-white",
               !collapsed && "ms-auto",
             )}
@@ -138,122 +162,65 @@ export function GlassSidebar({
             />
           </button>
         )}
-      </div>
-      <div className="mx-4 h-px bg-white/[.08]" />
-
-      {/* Primary nav */}
-      <nav
-        aria-label={t("Dashboard")}
-        className="sidebar-scroll flex flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 pb-2 pt-3"
-      >
-        {primaryNav(t).map((n) => item(n))}
-        {user?.is_superuser
-          ? item(
-              {
-                icon: "admin_panel_settings",
-                label: t("Admin"),
-                path: "/admin",
-              },
-              true,
-            )
-          : null}
-
-        {/* Expandable Brand group with tree connector */}
-        <button
-          type="button"
-          onClick={() => setOpen((o) => !o)}
-          aria-expanded={open}
-          title={collapsed ? t("Brands") : undefined}
-          className={cn(
-            "group/item relative mt-1 flex items-center gap-3 rounded-xl text-[13.5px] outline-none transition-all duration-200",
-            "focus-visible:ring-2 focus-visible:ring-[var(--gold-hi)]/60",
-            collapsed ? "size-11 justify-center" : "px-3.5 py-2.5",
-            open ||
-              currentPath.startsWith("/brand") ||
-              currentPath.startsWith("/models")
-              ? "font-semibold text-white"
-              : "font-medium text-[#b8b1a6] hover:bg-white/[.06] hover:text-white",
-          )}
-        >
-          <MaterialSymbol name="storefront" size={19} />
-          <span
-            className={cn("flex-1 truncate text-start", collapsed && "hidden")}
+        {inDrawer && onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("Close navigation")}
+            className="ms-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-[#d2c9bd] hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--gold-hi)]"
           >
-            {t("Brands")}
-          </span>
-          {!collapsed && (
-            <MaterialSymbol
-              name="expand_more"
-              size={18}
-              className={cn(
-                "text-[#8a857c] transition-transform duration-300",
-                open && "rotate-180",
-              )}
-            />
-          )}
-        </button>
-        <div
-          className={cn(
-            "grid transition-[grid-template-rows] duration-300",
-            open && !collapsed ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-          )}
+            <MaterialSymbol name="close" />
+          </button>
+        )}
+      </div>
+
+      <nav
+        aria-label={t("Main navigation")}
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3 pb-3 pt-2"
+      >
+        <div className="grid gap-1">{workflow.map(item)}</div>
+        <details
+          key={currentPath}
+          open={
+            collapsed || [...brandSettings, admin].some((n) => isActive(n.path))
+          }
+          className="border-t border-white/10 pt-2"
         >
-          <div className="overflow-hidden">
-            {/* Silk thread: fades at both ends instead of a hard hairline */}
-            <div className="relative ms-7 flex flex-col gap-0.5 py-1.5">
-              <span
-                aria-hidden
-                className="absolute start-0 top-0 bottom-0 w-px rounded-full bg-gradient-to-b from-transparent via-white/[.14] to-transparent"
-              />
-              {brandNav(t).map((n) => {
-                const active =
-                  n.path === "/brand/profile"
-                    ? currentPath.startsWith("/brand/")
-                    : isActive(n.path)
-                return (
-                  <RouterLink
-                    key={n.path}
-                    to={n.path}
-                    onClick={onNavigate}
-                    className={cn(
-                      "relative flex items-center rounded-xl px-3 py-2 text-[13px] outline-none transition-colors duration-200",
-                      "focus-visible:ring-2 focus-visible:ring-[var(--gold-hi)]/60",
-                      active
-                        ? "bg-white/[.08] font-semibold text-white"
-                        : "text-[#b8b1a6] hover:text-white",
-                    )}
-                  >
-                    {/* Bead on the thread — pearl glow when active */}
-                    <span
-                      aria-hidden
-                      className={cn(
-                        "absolute -start-[17px] top-1/2 -translate-y-1/2 rounded-full transition-all duration-300",
-                        active
-                          ? "size-2 bg-[var(--gold-hi)] shadow-[0_0_0_4px_rgba(232,179,59,.16)]"
-                          : "size-1.5 bg-[#6b6558]",
-                      )}
-                    />
-                    {n.label}
-                  </RouterLink>
-                )
-              })}
-            </div>
+          <summary
+            className={
+              collapsed
+                ? "hidden"
+                : "cursor-pointer py-3 px-3 text-sm text-stone-300"
+            }
+          >
+            {t("Settings")}
+          </summary>
+          {brandSettings.map(item)}
+          {user?.is_superuser && item(admin)}
+        </details>
+        {brand && (
+          <div className="mt-auto border-t border-white/10 pt-2">
+            {item({ icon: "token", path: "/credits", label: "Studio credits" })}
+            {!collapsed && credits.data && (
+              <p className="px-3 text-sm text-[var(--gold-hi)]">
+                {t("Available credits")} ·{" "}
+                {formatNumber(credits.data.available_units)}
+              </p>
+            )}
           </div>
-        </div>
+        )}
       </nav>
 
-      <div className="mx-4 h-px bg-white/[.08]" />
-
-      <div className="mt-auto" />
-      {/* Account — the one place for identity (top bar repeats it only on mobile) */}
-      <div
-        className={cn(
-          "border-t border-white/[.08]",
-          collapsed ? "flex justify-center py-3" : "px-3 py-3",
-        )}
-      >
-        <User user={user} compact={collapsed} />
-      </div>
+      {!inDrawer && (
+        <div
+          className={cn(
+            "shrink-0 border-t border-white/10 py-3",
+            collapsed ? "flex justify-center" : "px-3",
+          )}
+        >
+          <User user={user} compact={collapsed} />
+        </div>
+      )}
     </aside>
   )
 }

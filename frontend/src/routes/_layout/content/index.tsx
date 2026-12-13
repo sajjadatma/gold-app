@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { FileText } from "lucide-react"
-import { ContentService, ProductsService } from "@/client"
+import { useState } from "react"
+import { ContentService, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
@@ -62,6 +63,17 @@ function ContentPage() {
     enabled: Boolean(brand),
   })
 
+  const [gallery, setGallery] = useState(false)
+  const generations = useQuery({
+    queryKey: ["generations", brand?.id],
+    enabled: gallery && !!brand,
+    queryFn: async () =>
+      (
+        await GenerationsService.readGenerations({
+          path: { brand_id: brand?.id ?? "" },
+        })
+      ).data,
+  })
   if (!brand) return <NoBrand />
   if (isError) return <QueryError onRetry={() => refetch()} />
   const productNames = new Map(
@@ -74,88 +86,141 @@ function ContentPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t("Content")}
+        title={t("Library")}
         subtitle={t("Review drafts and download approved content.")}
       />
 
-      <p className="anim -mt-2 text-sm text-muted-foreground">
-        {t(
-          approved === 1
-            ? "{count} item ready to download"
-            : "{count} items ready to download",
-          { count: formatNumber(approved) },
-        )}
-      </p>
-
-      {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Skeleton className="h-40 rounded-[14px]" />
-          <Skeleton className="h-40 rounded-[14px]" />
-        </div>
-      ) : !drafts.length ? (
-        <EmptyState
-          icon={FileText}
-          title={t("No content drafts yet")}
-          hint={t(
-            "No content drafts yet. Generate an image in Studio, then create a draft from it.",
+      <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+        <button
+          type="button"
+          className="choice"
+          aria-pressed={!gallery}
+          onClick={() => setGallery(false)}
+        >
+          {t("Content")}
+        </button>
+        <button
+          type="button"
+          className="choice"
+          aria-pressed={gallery}
+          onClick={() => setGallery(true)}
+        >
+          {t("Recent generations")}
+        </button>
+      </div>
+      {gallery ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {generations.isError && (
+            <QueryError onRetry={() => generations.refetch()} />
           )}
-          action={
+          {generations.isPending && <p role="status">{t("Loading...")}</p>}
+          {generations.data?.count === 0 && <p>{t("No generations yet.")}</p>}
+          {generations.data?.data.map((g) => (
             <Link
-              to="/studio"
-              className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
+              key={g.id}
+              to="/studio/generations/$id"
+              params={{ id: g.id }}
+              className="rounded-xl border bg-card p-4 hover:border-primary"
             >
-              <span className="inline-flex items-center gap-1">
-                {t("Open the Studio")} <span className="rtl-flip">→</span>
-              </span>
-            </Link>
-          }
-        />
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {drafts.map((draft) => (
-            <Link key={draft.id} to="/content/$id" params={{ id: draft.id }}>
-              <article
-                className={cn(
-                  "anim flex h-full gap-4 rounded-[14px] border border-border bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]",
-                )}
-              >
-                <div className="size-24 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary">
-                  <GeneratedImage
-                    brandId={brand.id}
-                    assetId={draft.generated_asset_id}
-                  />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold text-foreground">
-                      {productNames.get(draft.product_id) ?? t("Content draft")}
-                    </h2>
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold capitalize",
-                        STATUS_STYLE[draft.status] ??
-                          "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {t(draft.status)}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">
-                    {draft.caption || t("No caption yet.")}
-                  </p>
-                  <p className="mt-auto pt-2 text-xs text-muted-foreground">
-                    {t("Updated {date}", {
-                      date: formatDate(draft.updated_at, {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      }),
-                    })}
-                  </p>
-                </div>
-              </article>
+              <strong>{productNames.get(g.product_id)}</strong> · {t(g.mode)} ·{" "}
+              {g.aspect_ratio}
+              <p className="text-sm text-muted-foreground">
+                {formatDate(g.created_at, {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                })}{" "}
+                · {t(g.status)}
+              </p>
             </Link>
           ))}
         </div>
+      ) : (
+        <>
+          <p className="anim -mt-2 text-sm text-muted-foreground">
+            {t(
+              approved === 1
+                ? "{count} item ready to download"
+                : "{count} items ready to download",
+              { count: formatNumber(approved) },
+            )}
+          </p>
+
+          {isLoading ? (
+            <div className="grid gap-4 md:grid-cols-2">
+              <Skeleton className="h-40 rounded-[14px]" />
+              <Skeleton className="h-40 rounded-[14px]" />
+            </div>
+          ) : !drafts.length ? (
+            <EmptyState
+              icon={FileText}
+              title={t("No content drafts yet")}
+              hint={t(
+                "No content drafts yet. Generate an image in Studio, then create a draft from it.",
+              )}
+              action={
+                <Link
+                  to="/studio"
+                  className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
+                >
+                  <span className="inline-flex items-center gap-1">
+                    {t("Open the Studio")} <span className="rtl-flip">→</span>
+                  </span>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {drafts.map((draft) => (
+                <Link
+                  key={draft.id}
+                  to="/content/$id"
+                  params={{ id: draft.id }}
+                >
+                  <article
+                    className={cn(
+                      "anim flex h-full gap-4 rounded-[14px] border border-border bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]",
+                    )}
+                  >
+                    <div className="size-24 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary">
+                      <GeneratedImage
+                        brandId={brand.id}
+                        assetId={draft.generated_asset_id}
+                      />
+                    </div>
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <h2 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold text-foreground">
+                          {productNames.get(draft.product_id) ??
+                            t("Content draft")}
+                        </h2>
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold capitalize",
+                            STATUS_STYLE[draft.status] ??
+                              "bg-muted text-muted-foreground",
+                          )}
+                        >
+                          {t(draft.status)}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">
+                        {draft.caption || t("No caption yet.")}
+                      </p>
+                      <p className="mt-auto pt-2 text-xs text-muted-foreground">
+                        {t("Updated {date}", {
+                          date: formatDate(draft.updated_at, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          }),
+                        })}
+                      </p>
+                    </div>
+                  </article>
+                </Link>
+              ))}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

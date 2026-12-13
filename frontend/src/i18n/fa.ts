@@ -1,4 +1,46 @@
 export const fa: Record<string, string> = {
+  Home: "خانه",
+  Library: "کتابخانه",
+  Calendar: "تقویم",
+  "Quick access": "دسترسی سریع",
+  "Account settings": "تنظیمات حساب",
+  "Create new content": "ساخت محتوای جدید",
+  "Upload a product photo": "بارگذاری عکس محصول",
+  "Recent creations": "ساخته‌های اخیر",
+  "Continue working": "ادامهٔ کار",
+  "Pending review": "در انتظار تأیید",
+  "Photo optional, JPEG, PNG or WebP":
+    "عکس اختیاری است. فرمت‌های مجاز JPEG، PNG یا WebP",
+  "Photo upload failed. Retry on this product.":
+    "محصول ذخیره شد. بارگذاری عکس را دوباره امتحان کنید.",
+  "Photography style": "سبک عکاسی",
+  Lifestyle: "سبک زندگی",
+  Luxury: "لوکس",
+  "Advanced settings": "تنظیمات پیشرفته",
+  "One credit per successful image": "هزینهٔ هر تصویر موفق ۱ اعتبار",
+  "Compare details": "مقایسه جزئیات",
+  "Zoom level": "بزرگ‌نمایی",
+  "Comparison divider": "مرز مقایسه",
+  "Close comparison": "بستن مقایسه",
+  "Generate again": "تولید دوباره",
+  "Preview post": "پیش‌نمایش پست",
+  "Preview story": "پیش‌نمایش استوری",
+  "Choose a photo to begin": "برای شروع عکس محصول را انتخاب کنید",
+  "Add a photo": "افزودن عکس",
+  Style: "سبک",
+  Review: "بررسی",
+  overall_similarity: "شباهت کلی",
+  human_confirmation: "تأیید انسانی",
+  required: "الزامی",
+  "Source and generated jewelry are visually consistent (fake provider).":
+    "در ارزیابی آزمایشی، ظاهر جواهر با عکس اصلی همخوانی دارد.",
+  "Some visual differences were detected; compare source and output (fake provider).":
+    "ارزیابی آزمایشی تفاوت‌هایی پیدا کرد. جزئیات عکس اصلی و خروجی را مقایسه کنید.",
+  "The generated image differs materially from the source (fake provider).":
+    "در ارزیابی آزمایشی، تفاوت محسوسی با تصویر اصلی دیده شد.",
+  "Automatic evaluation is approximate; Owner approval is mandatory.":
+    "نتیجهٔ خودکار تقریبی است و مالک باید آن را تأیید کند.",
+  "Mean grayscale difference": "میانگین اختلاف روشنایی",
   // Common
   Save: "ذخیره",
   "Save changes": "ذخیره تغییرات",
@@ -868,4 +910,9 @@ export const fa: Record<string, string> = {
   "{count} items ready to download": "{count} محتوا آمادهٔ دانلود",
   "Open content draft": "باز کردن پیش‌نویس محتوا",
   "Loading generation...": "در حال بارگذاری نتیجهٔ تولید…",
+  "Main navigation": "منوی اصلی",
+  "Studio workspace": "فضای استودیو",
+  "Brand and team": "برند و تیم",
+  "Open navigation": "باز کردن منو",
+  "Close navigation": "بستن منو",
 }

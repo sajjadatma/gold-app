@@ -50,7 +50,7 @@ function Credits({ brandId }: { brandId: string }) {
       ) : null}
       {data ? (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2 [&_[data-slot=card]]:gap-3 [&_[data-slot=card]]:py-4 [&_[data-slot=card]>div]:px-2 sm:[&_[data-slot=card]>div]:px-5">
             {(
               [
                 ["Available credits", data.available_units],
@@ -62,7 +62,7 @@ function Credits({ brandId }: { brandId: string }) {
                 <CardHeader>
                   <CardTitle className="text-sm">{t(label)}</CardTitle>
                 </CardHeader>
-                <CardContent className="text-3xl font-semibold">
+                <CardContent className="text-2xl font-semibold">
                   {formatNumber(value)}
                 </CardContent>
               </Card>

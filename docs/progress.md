@@ -145,3 +145,13 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 
 - From 10 previewed C-pairing variants, user picked "Classic greige": ground #f1f0ec, canvas #fdfcfa, tinted cards/muted #f7f5f1, borders #e8e6e1 (light mode only; dark untouched).
 - Preview-first workflow: 10-panel live comparison, user picked, applied to tokens, verified in browser (EN light + FA), suite 65/65.
+
+## 2026-12-14 — Zarnegar studio and mobile workflow
+
+- Simplified navigation to five destinations. Added a mobile tab bar, right-aligned Persian drawer, expandable settings, compact balance and brand-scoped work area.
+- Updated light and dark surfaces, Persian typography, keyboard focus, motion preferences and offline styling. Added today's work, pending review and recent drafts to the dashboard.
+- Added photo upload during product creation, five visual style choices, framing controls, credit guidance and a five-step indicator. New generations reference the selected source image. Older requests without a source ID fall back to the product's primary image.
+- Added full-screen comparison with linked zoom and an adjustable divider. The approved post and story previews share the PNG renderer with downloads. The comparison does not automatically align subjects across different compositions.
+- Added a localized week selector and compact credit activity. Kept private data out of the PWA cache.
+- Verified production build and Chromium workflows on a 1440 × 900 desktop and a 360 × 740 touch viewport using a museum ring photo, local PostgreSQL and fake providers. Checked approval, edit and reapproval, both Persian text bands, 1080 × 1350 and 1080 × 1920 PNGs, clipboard, calendar changes, credits, offline fallback and recovery. No live AI fidelity or physical device claim.
+- Final verification passed all 58 Chromium tests, including Persian drawer focus, week navigation and responsive widths from 320 to 1280 pixels. Biome and git diff checks passed.

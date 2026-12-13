@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Camera } from "lucide-react"
+import { Camera, Gem, ImagePlus, PartyPopper, Sun, User } from "lucide-react"
 import { useState } from "react"
 import {
   BrandModelsService,
@@ -9,6 +9,8 @@ import {
   ProductsService,
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { CreationSteps } from "@/components/Generations/CreationSteps"
+import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -34,6 +36,12 @@ import { pageTitle, useI18n } from "@/i18n"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/studio/")({
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): { product?: string; source?: string } => ({
+    product: typeof search.product === "string" ? search.product : undefined,
+    source: typeof search.source === "string" ? search.source : undefined,
+  }),
   component: StudioPage,
   head: () => ({
     meta: [
@@ -52,10 +60,29 @@ function StudioPage() {
   const navigate = useNavigate()
   const { showErrorToast } = useCustomToast()
   const { t, formatDate } = useI18n()
-  const [productId, setProductId] = useState("")
+  const search = Route.useSearch()
+  const [productId, setProductId] = useState(search.product ?? "")
+  const [preset, setPreset] = useState("Studio")
+  const styles = [
+    ["Studio", "studio", Camera, ""],
+    ["Lifestyle", "campaign", Sun, "Natural daylight, warm lifestyle setting."],
+    [
+      "Luxury",
+      "studio",
+      Gem,
+      "Luxury editorial, dark velvet background and soft rim light.",
+    ],
+    [
+      "Campaign",
+      "campaign",
+      PartyPopper,
+      "Editorial campaign, sculptural composition.",
+    ],
+    ["on_model", "on_model", User, ""],
+  ] as const
   const [mode, setMode] = useState<GenerationCreate["mode"]>("studio")
   const [aspectRatio, setAspectRatio] =
-    useState<GenerationCreate["aspect_ratio"]>("4:5")
+    useState<NonNullable<GenerationCreate["aspect_ratio"]>>("4:5")
   const [modelId, setModelId] = useState("")
   const [notes, setNotes] = useState("")
 
@@ -91,9 +118,20 @@ function StudioPage() {
         })
       ).data,
     enabled: Boolean(brand),
-    refetchInterval: 3000,
+    refetchInterval: (query) =>
+      query.state.data?.data.some(
+        (g) => g.status === "queued" || g.status === "processing",
+      )
+        ? 3000
+        : false,
   })
 
+  const pieces = products?.data.filter((p) => p.status === "active") ?? []
+  const selected = pieces.find((p) => p.id === productId)
+  const photo =
+    selected?.images.find((i) => i.id === search.source) ??
+    selected?.images.find((i) => i.is_primary) ??
+    selected?.images[0]
   const create = useMutation({
     mutationFn: async () => {
       if (!brand) throw new Error(t("No brand selected"))
@@ -104,8 +142,14 @@ function StudioPage() {
             product_id: productId,
             mode,
             aspect_ratio: aspectRatio,
-            brand_model_id: modelId || null,
-            style_notes: notes,
+            brand_model_id: mode === "on_model" ? modelId || null : null,
+            source_image_id: photo?.id,
+            style_notes: [
+              styles.find((style) => style[0] === preset)?.[3],
+              notes,
+            ]
+              .filter(Boolean)
+              .join(" "),
           },
         })
       ).data
@@ -134,8 +178,9 @@ function StudioPage() {
         )}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-        <Card>
+      <CreationSteps step={photo ? 2 : 1} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>{t("New generation")}</CardTitle>
             <CardDescription>
@@ -143,14 +188,55 @@ function StudioPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">
-            <div className="grid gap-2">
-              <Label htmlFor="product">{t("Product")}</Label>
+            <div className="grid min-w-0 gap-2">
+              <div className="flex flex-wrap items-center justify-between">
+                <Label htmlFor="product">{t("Product")}</Label>
+                <Button size="sm" variant="ghost" asChild>
+                  <Link to="/products/new">
+                    <ImagePlus />
+                    {t("New product")}
+                  </Link>
+                </Button>
+              </div>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(64px,1fr))] gap-2">
+                {pieces.slice(0, 4).map((piece) => {
+                  const image =
+                    piece.images.find((i) => i.is_primary) ?? piece.images[0]
+                  return (
+                    <button
+                      type="button"
+                      key={piece.id}
+                      className="choice"
+                      aria-pressed={productId === piece.id}
+                      onClick={() => setProductId(piece.id)}
+                    >
+                      <span className="block h-20 w-full overflow-hidden rounded-lg">
+                        {image ? (
+                          <ProductImage
+                            brandId={brand.id}
+                            productId={piece.id}
+                            imageId={image.id}
+                            alt=""
+                            className="size-full object-contain"
+                          />
+                        ) : (
+                          <ImagePlus className="mx-auto mt-4" />
+                        )}
+                      </span>
+                      <span className="w-full truncate">{piece.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
               <Select value={productId} onValueChange={setProductId}>
-                <SelectTrigger id="product">
+                <SelectTrigger
+                  id="product"
+                  className="w-full min-w-0 [&_span]:truncate"
+                >
                   <SelectValue placeholder={t("Select a product")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {(products?.data ?? []).map((product) => (
+                  {pieces.map((product) => (
                     <SelectItem key={product.id} value={product.id}>
                       {product.name} (
                       {t(
@@ -166,46 +252,64 @@ function StudioPage() {
               </Select>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-2">
-                <Label htmlFor="mode">{t("Mode")}</Label>
-                <Select
-                  value={mode}
-                  onValueChange={(value) =>
-                    setMode(value as GenerationCreate["mode"])
-                  }
-                >
-                  <SelectTrigger id="mode">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="studio">{t("Studio")}</SelectItem>
-                    <SelectItem value="on_model">{t("on_model")}</SelectItem>
-                    <SelectItem value="campaign">{t("Campaign")}</SelectItem>
-                  </SelectContent>
-                </Select>
+            {selected && !photo && (
+              <Link
+                className="underline"
+                to="/products/$id"
+                params={{ id: selected.id }}
+              >
+                {t("Add a photo")}
+              </Link>
+            )}
+            <fieldset>
+              <legend className="mb-2 font-medium">
+                {t("Photography style")}
+              </legend>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
+                {styles.map(([label, value, Icon]) => (
+                  <button
+                    key={label}
+                    className="choice"
+                    type="button"
+                    aria-pressed={preset === label}
+                    onClick={() => {
+                      setMode(value)
+                      setPreset(label)
+                    }}
+                  >
+                    <Icon size={22} />
+                    {t(label)}
+                  </button>
+                ))}
               </div>
-              <div className="grid gap-2">
-                <Label htmlFor="ratio">{t("Aspect ratio")}</Label>
-                <Select
-                  value={aspectRatio}
-                  onValueChange={(value) =>
-                    setAspectRatio(value as GenerationCreate["aspect_ratio"])
-                  }
-                >
-                  <SelectTrigger id="ratio">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1:1">{t("1:1 feed")}</SelectItem>
-                    <SelectItem value="4:5">{t("4:5 portrait")}</SelectItem>
-                    <SelectItem value="9:16">{t("9:16 story")}</SelectItem>
-                    <SelectItem value="16:9">{t("16:9 landscape")}</SelectItem>
-                  </SelectContent>
-                </Select>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-2 font-medium">{t("Aspect ratio")}</legend>
+              <div className="grid grid-cols-4 gap-2">
+                {(["1:1", "4:5", "9:16", "16:9"] as const).map((ratio) => (
+                  <button
+                    key={ratio}
+                    className="choice"
+                    type="button"
+                    aria-pressed={aspectRatio === ratio}
+                    onClick={() => setAspectRatio(ratio)}
+                  >
+                    <span className="grid size-8 place-items-center">
+                      <span
+                        className="rounded-sm border-2 border-current"
+                        style={{
+                          aspectRatio: ratio.replace(":", "/"),
+                          ...(ratio === "16:9"
+                            ? { width: 30 }
+                            : { height: 26 }),
+                        }}
+                      />
+                    </span>
+                    <bdi dir="ltr">{ratio}</bdi>
+                  </button>
+                ))}
               </div>
-            </div>
-
+            </fieldset>
             {mode === "on_model" ? (
               <div className="grid gap-2">
                 <Label htmlFor="model">{t("Brand model")}</Label>
@@ -229,32 +333,67 @@ function StudioPage() {
               </div>
             ) : null}
 
-            <div className="grid gap-2">
-              <Label htmlFor="notes">{t("Style notes (optional)")}</Label>
-              <Textarea
-                id="notes"
-                rows={2}
-                value={notes}
-                onChange={(event) => setNotes(event.target.value)}
-                placeholder={t("e.g. keep the background warm ivory")}
-              />
+            <details>
+              <summary className="py-3">{t("Advanced settings")}</summary>
+              <div className="grid gap-2">
+                <Label htmlFor="notes">{t("Style notes (optional)")}</Label>
+                <Textarea
+                  id="notes"
+                  maxLength={420}
+                  rows={2}
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                  placeholder={t("e.g. keep the background warm ivory")}
+                />
+              </div>
+            </details>
+            <div className="action-dock flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-muted-foreground">
+                {t("One credit per successful image")}
+              </span>
+              <Button
+                onClick={() => create.mutate()}
+                disabled={
+                  !photo ||
+                  create.isPending ||
+                  (mode === "on_model" && !modelId)
+                }
+              >
+                <Camera className="mr-2 h-4 w-4" />
+                {create.isPending ? t("Generating...") : t("Generate image")}
+              </Button>
             </div>
-
-            <Button
-              onClick={() => create.mutate()}
-              disabled={
-                !productId ||
-                create.isPending ||
-                (mode === "on_model" && !modelId)
-              }
-            >
-              <Camera className="mr-2 h-4 w-4" />
-              {create.isPending ? t("Generating...") : t("Generate image")}
-            </Button>
           </CardContent>
         </Card>
 
         <div className="space-y-3">
+          <div className="grid min-h-44 place-items-center rounded-2xl border bg-card p-4">
+            {selected && photo ? (
+              <div
+                className="w-full"
+                style={{
+                  aspectRatio: aspectRatio.replace(":", "/"),
+                  maxWidth:
+                    "min(24rem, calc(52vh * " +
+                    aspectRatio.replace(":", "/") +
+                    "))",
+                }}
+              >
+                <ProductImage
+                  key={photo.id}
+                  brandId={brand.id}
+                  productId={selected.id}
+                  imageId={photo.id}
+                  alt={selected.name}
+                  className="size-full rounded-xl bg-muted object-contain"
+                />
+              </div>
+            ) : (
+              <p className="text-muted-foreground">
+                {t("Choose a photo to begin")}
+              </p>
+            )}
+          </div>
           <h2 className="text-lg font-semibold">{t("Recent generations")}</h2>
           {!generations?.data.length ? (
             <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">

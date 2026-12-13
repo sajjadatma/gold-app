@@ -20,7 +20,7 @@ export function PageHeader({
     <div className={cn("mb-6", className)}>
       <div className="anim flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight text-foreground md:text-[1.75rem]">
+          <h1 className="break-words text-2xl font-semibold tracking-tight text-foreground md:text-[2rem]">
             {title}
           </h1>
           {subtitle ? (
@@ -31,7 +31,6 @@ export function PageHeader({
           <div className="flex flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
-      <div className="mt-4 h-px bg-border" />
     </div>
   )
 }

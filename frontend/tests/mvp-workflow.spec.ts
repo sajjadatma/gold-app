@@ -82,6 +82,13 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   ).toBeVisible({ timeout: 20000 })
 
   const generationUrl = page.url()
+  await page.getByRole("button", { name: "Compare details" }).click()
+  const compare = page.getByRole("dialog")
+  await expect(compare.getByRole("img")).toHaveCount(2)
+  await compare.getByRole("slider", { name: "Comparison divider" }).fill("35")
+  await compare.getByRole("slider", { name: "Zoom level" }).fill("3")
+  await page.keyboard.press("Escape")
+  await expect(compare).not.toBeVisible()
 
   // Content draft and caption
   await page.getByRole("button", { name: "Create content draft" }).click()
@@ -106,6 +113,12 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
     ["Download post", 1350],
     ["Download story", 1920],
   ] as const) {
+    const label = name.replace("Download", "Preview")
+    await page.getByRole("button", { name: label }).click()
+    await expect(page.getByRole("img", { name: label })).toHaveJSProperty(
+      "naturalHeight",
+      height,
+    )
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name }).click(),

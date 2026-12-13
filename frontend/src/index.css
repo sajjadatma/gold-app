@@ -372,90 +372,112 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
+/* Material 3 Expressive — gold seed, light scheme (M3 color roles) */
 :root {
-  --radius: 1rem;
-  --background: #f1f0ec;
-  --foreground: #1c1917;
-  --card: #fdfcfa;
-  --card-foreground: #1c1917;
-  --popover: #fdfcfa;
-  --popover-foreground: #1c1917;
-  --primary: #1c1917;
+  --radius: 1.25rem;
+  /* surfaces (tonal elevation) */
+  --background: #fff8f1;        /* surface */
+  --surface-lowest: #ffffff;    /* surface-container-lowest */
+  --card: #fbf2e9;              /* surface-container-low */
+  --card-foreground: #1e1b16;   /* on-surface */
+  --popover: #fffbf6;           /* surface-container-lowest */
+  --popover-foreground: #1e1b16;
+  --foreground: #1e1b16;
+  /* primary role (gold seed 40) */
+  --primary: #7a5900;
   --primary-foreground: #ffffff;
-  --secondary: #f7f5f1;
-  --secondary-foreground: #1c1917;
-  --muted: #f7f5f1;
-  --muted-foreground: #6b645c;
-  --accent: #f7f5f1;
-  --accent-foreground: #1c1917;
-  --destructive: #b91c1c;
-  --border: #e8e6e1;
-  --input: #e7e5e4;
-  --ring: #a16207;
-  --gold: #a16207;
-  --gold-hi: #e8b33b;
-  --gold-lo: #b45309;
-  --good: #15803d;
-  --good-bg: #ecfdf3;
-  --warn: #b45309;
-  --warn-bg: #fff7e6;
-  --bad: #b91c1c;
-  --bad-bg: #fef2f2;
-  --chart-1: #e8b33b;
-  --chart-2: #b45309;
-  --chart-3: #1c1917;
-  --chart-4: #78716c;
-  --chart-5: #d9950f;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #1c1917;
-  --sidebar-primary: #1c1917;
+  --primary-container: #ffdf9e;
+  --on-primary-container: #261a00;
+  /* secondary / tonal */
+  --secondary: #f0e1c4;         /* secondary-container */
+  --secondary-foreground: #241a00;
+  --muted: #f5ece2;             /* surface-container */
+  --muted-foreground: #4f4539;  /* on-surface-variant */
+  --accent: #f0e1c4;
+  --accent-foreground: #241a00;
+  --destructive: #ba1a1a;
+  --on-destructive: #ffffff;
+  /* structure */
+  --border: #d3c5b4;            /* outline-variant */
+  --outline: #817567;
+  --input: #d3c5b4;
+  --ring: #7a5900;
+  /* brand aliases */
+  --gold: #7a5900;
+  --gold-hi: #e7b84c;
+  --gold-lo: #9a6a00;
+  /* semantic (M3 containers) */
+  --good: #386a20;
+  --good-bg: #dcf2ce;
+  --warn: #7a5900;
+  --warn-bg: #ffdf9e;
+  --bad: #ba1a1a;
+  --bad-bg: #ffdad6;
+  /* charts */
+  --chart-1: #7a5900;
+  --chart-2: #e7b84c;
+  --chart-3: #4f4539;
+  --chart-4: #9a6a00;
+  --chart-5: #386a20;
+  /* sidebar (dark glass panel, M3 inverse-surface family) */
+  --sidebar: #fffbf6;
+  --sidebar-foreground: #1e1b16;
+  --sidebar-primary: #7a5900;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f5f5f4;
-  --sidebar-accent-foreground: #1c1917;
-  --sidebar-border: #e7e5e4;
-  --sidebar-ring: #a16207;
+  --sidebar-accent: #f5ece2;
+  --sidebar-accent-foreground: #1e1b16;
+  --sidebar-border: #d3c5b4;
+  --sidebar-ring: #7a5900;
   --font-ui: "Manrope", system-ui, sans-serif;
 }
 
+/* Material 3 Expressive — gold seed, dark scheme (M3 color roles) */
 .dark {
-  --background: #171410;
-  --foreground: #fafaf9;
-  --card: #211d19;
-  --card-foreground: #fafaf9;
-  --popover: #211d19;
-  --popover-foreground: #fafaf9;
-  --primary: #e8b33b;
-  --primary-foreground: #171410;
-  --secondary: #2a2620;
-  --secondary-foreground: #fafaf9;
-  --muted: #2a2620;
-  --muted-foreground: #a8a29e;
-  --accent: #2a2620;
-  --accent-foreground: #fafaf9;
-  --destructive: #ef8b7a;
-  --border: #332e28;
-  --input: #3a352e;
-  --ring: #e8b33b;
-  --gold: #e8b33b;
-  --good: #8fbf7a;
-  --good-bg: #243020;
-  --warn: #ecd894;
-  --warn-bg: #332a14;
-  --bad: #ef8b7a;
-  --bad-bg: #38221a;
-  --chart-1: #e8b33b;
-  --chart-2: #d9950f;
-  --chart-3: #fafaf9;
-  --chart-4: #a8a29e;
-  --chart-5: #8fbf7a;
-  --sidebar: #1d1915;
-  --sidebar-foreground: #fafaf9;
-  --sidebar-primary: #e8b33b;
-  --sidebar-primary-foreground: #171410;
-  --sidebar-accent: #2a2620;
-  --sidebar-accent-foreground: #fafaf9;
-  --sidebar-border: #332e28;
-  --sidebar-ring: #e8b33b;
+  --background: #16130c;        /* surface */
+  --surface-lowest: #100d07;
+  --card: #1f1b13;              /* surface-container-low */
+  --card-foreground: #eae1d6;   /* on-surface */
+  --popover: #221e16;           /* surface-container */
+  --popover-foreground: #eae1d6;
+  --foreground: #eae1d6;
+  --primary: #f2bf48;
+  --primary-foreground: #412d00;
+  --primary-container: #5d4200;
+  --on-primary-container: #ffdf9e;
+  --secondary: #4d4224;         /* secondary-container */
+  --secondary-foreground: #f0e1c4;
+  --muted: #262118;             /* surface-container */
+  --muted-foreground: #d1c5b4;  /* on-surface-variant */
+  --accent: #4d4224;
+  --accent-foreground: #f0e1c4;
+  --destructive: #ffb4ab;
+  --on-destructive: #690005;
+  --border: #4e4539;            /* outline-variant */
+  --outline: #9a8e7f;
+  --input: #5c5245;
+  --ring: #f2bf48;
+  --gold: #f2bf48;
+  --gold-hi: #f2c14e;
+  --gold-lo: #b8860b;
+  --good: #a8d68d;
+  --good-bg: #23410f;
+  --warn: #f2c14e;
+  --warn-bg: #4a3800;
+  --bad: #ffb4ab;
+  --bad-bg: #5a1010;
+  --chart-1: #f2bf48;
+  --chart-2: #ffdf9e;
+  --chart-3: #eae1d6;
+  --chart-4: #d1c5b4;
+  --chart-5: #a8d68d;
+  --sidebar: #1c1810;
+  --sidebar-foreground: #eae1d6;
+  --sidebar-primary: #f2bf48;
+  --sidebar-primary-foreground: #412d00;
+  --sidebar-accent: #262118;
+  --sidebar-accent-foreground: #eae1d6;
+  --sidebar-border: #4e4539;
+  --sidebar-ring: #f2bf48;
 }
 
 /* Atelier motion: entrance choreography (respects reduced motion) */
@@ -517,6 +539,8 @@
   }
   body {
     font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.6;
     @apply bg-background text-foreground;
   }
   h1,
@@ -536,10 +560,10 @@
   }
 }
 
-/* FA mode: Arad leads (pairs with Manrope); Fraunces has no Persian glyphs */
+/* FA mode: Vazirmatn leads (pairs with Manrope); Fraunces has no Persian glyphs */
 html[dir="rtl"] body {
   font-family:
-    "Arad", "Vazirmatn", "IRANSansX", "IRANSans", Tahoma, system-ui, sans-serif;
+    "Vazirmatn", "Arad", "IRANSansX", "IRANSans", Tahoma, system-ui, sans-serif;
 }
 
 html[dir="rtl"] h1,
@@ -548,7 +572,7 @@ html[dir="rtl"] h3,
 html[dir="rtl"] h4,
 html[dir="rtl"] .font-heading {
   font-family:
-    "Arad", "Vazirmatn", "IRANSansX", "IRANSans", Tahoma, system-ui, sans-serif;
+    "Vazirmatn", "Arad", "IRANSansX", "IRANSans", Tahoma, system-ui, sans-serif;
 }
 
 [dir="rtl"] th,
@@ -738,4 +762,76 @@ html[dir="rtl"] .font-heading {
     rgba(180, 83, 9, 0.1) 45%,
     transparent 72%
   );
+}
+
+/* Shared touch and focus rules for the studio shell. */
+summary {
+  cursor: pointer;
+}
+:where(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.choice {
+  display: grid;
+  min-width: 0;
+  align-content: center;
+  justify-items: center;
+  gap: 0.5rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--border);
+  padding: 0.75rem 0.25rem;
+  font-size: 0.875rem;
+  background: var(--card);
+  transition:
+    background 0.18s,
+    border-color 0.18s;
+}
+.choice:hover {
+  border-color: var(--gold);
+}
+.choice[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 11%, var(--card));
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+@media (max-width: 767px) {
+  html {
+    scroll-padding-block: 5rem calc(10rem + env(safe-area-inset-bottom));
+  }
+  :is(header, main, .MuiDrawer-paper)
+    :is(button, input, select, [role="combobox"], a[data-slot="button"]) {
+    min-height: 44px;
+  }
+  :is(header, .MuiDrawer-paper) button {
+    min-width: 44px;
+  }
+  main :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  [data-slot="card-header"],
+  [data-slot="card-content"] {
+    padding-inline: 1rem;
+  }
+  .action-dock {
+    position: sticky;
+    bottom: calc(4rem + env(safe-area-inset-bottom));
+    z-index: 10;
+    background: var(--card);
+    padding-block: 0.75rem;
+    border-top: 1px solid var(--border);
+  }
+  .action-dock > button {
+    flex: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body *,
+  html body *::before,
+  html body *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
 }
