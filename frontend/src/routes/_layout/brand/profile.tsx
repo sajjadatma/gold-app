@@ -294,7 +294,7 @@ function BrandProfilePage() {
         )}
         actions={
           <>
-            <Badge variant={data.status === "active" ? "default" : "secondary"}>
+            <Badge variant="secondary">
               {t("v{version} · {status}", {
                 version: data.version,
                 status: t(data.status),
@@ -302,31 +302,30 @@ function BrandProfilePage() {
             </Badge>
             {isOwner ? (
               <>
-                <Button
-                  variant="outline"
-                  onClick={() => save.mutate()}
-                  disabled={save.isPending}
-                >
+                <Button onClick={() => save.mutate()} disabled={save.isPending}>
                   <Save className="mr-2 h-4 w-4" />
                   {save.isPending ? t("Saving...") : t("Save changes")}
                 </Button>
-                <Button
-                  onClick={() => {
-                    if (
-                      window.confirm(
-                        t(
-                          "Activate this profile? The previous active profile will be archived.",
-                        ),
-                      )
-                    ) {
-                      activate.mutate()
-                    }
-                  }}
-                  disabled={activate.isPending || data.status === "active"}
-                >
-                  <CheckCircle2 className="mr-2 h-4 w-4" />
-                  {data.status === "active" ? t("Active") : t("Activate")}
-                </Button>
+                {data.status !== "active" ? (
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          t(
+                            "Activate this profile? The previous active profile will be archived.",
+                          ),
+                        )
+                      ) {
+                        activate.mutate()
+                      }
+                    }}
+                    disabled={activate.isPending}
+                  >
+                    <CheckCircle2 className="mr-2 h-4 w-4" />
+                    {t("Activate")}
+                  </Button>
+                ) : null}
               </>
             ) : (
               <Badge variant="outline">{t("Owner can edit")}</Badge>

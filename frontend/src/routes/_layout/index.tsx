@@ -170,7 +170,16 @@ function Dashboard() {
           </p>
         </div>
         <div className="flex-1" />
-        {brand ? <CreateBrandDialog /> : null}
+        {brand ? (
+          <CreateBrandDialog
+            trigger={
+              <Button variant="outline" className="rounded-full">
+                <MaterialSymbol name="add" size={17} />
+                {t("New brand")}
+              </Button>
+            }
+          />
+        ) : null}
         <Button asChild className="rounded-full">
           <Link to="/products/new">
             <MaterialSymbol name="add" size={17} />
