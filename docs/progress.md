@@ -109,3 +109,8 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Skeleton-resolve: content rises in when loading completes.
 - Motion token scale added to index.css (--d-fast/base/slow, --e-enter/exit/spring) + prefers-reduced-motion coverage for every new animation.
 - Verification: build green, Biome clean, Playwright 65/65; VTA supported in the runtime browser (startViewTransition present).
+
+## 2026-12-13 — light-mode surfaces: pairing 1 (user-picked)
+
+- From 10 previewed C-pairing variants, user picked "Classic greige": ground #f1f0ec, canvas #fdfcfa, tinted cards/muted #f7f5f1, borders #e8e6e1 (light mode only; dark untouched).
+- Preview-first workflow: 10-panel live comparison, user picked, applied to tokens, verified in browser (EN light + FA), suite 65/65.
