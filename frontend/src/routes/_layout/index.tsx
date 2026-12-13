@@ -100,7 +100,7 @@ function StatusChip({ status }: { status: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11.5px] font-semibold",
+        "chip-in inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11.5px] font-semibold",
         s.bg,
       )}
     >
@@ -235,7 +235,9 @@ function Dashboard() {
             {products.isLoading ? (
               <Skeleton className="h-9 w-40" />
             ) : (
-              formatNumber(productCount)
+              <span className="pop-num" key={productCount}>
+                {formatNumber(productCount)}
+              </span>
             )}
             <span className="ms-2 text-base font-medium text-muted-foreground">
               {t("pieces in the catalog")}
@@ -312,7 +314,9 @@ function Dashboard() {
               {generations.isLoading ? (
                 <Skeleton className="h-9 w-24 bg-[rgba(35,26,4,.15)]" />
               ) : (
-                formatNumber(genTotal)
+                <span className="pop-num" key={genTotal}>
+                  {formatNumber(genTotal)}
+                </span>
               )}
             </div>
           </div>
@@ -338,7 +342,10 @@ function Dashboard() {
               <div className="kicker text-[10.5px] font-bold uppercase tracking-wider text-muted-foreground">
                 {t("Products")}
               </div>
-              <div className="num mt-1 text-[26px] font-extrabold tracking-tight">
+              <div
+                className="rise-in num mt-1 text-[26px] font-extrabold tracking-tight"
+                key={`p-${products.isLoading}`}
+              >
                 {formatNumber(productCount)}
               </div>
             </div>
@@ -442,7 +449,7 @@ function Dashboard() {
                 </span>
                 <span style={{ color: "var(--muted)" }}>{g.provider}</span>
                 <span style={{ fontWeight: 500 }}>
-                  <StatusChip status={g.status} />
+                  <StatusChip key={g.status} status={g.status} />
                 </span>
                 <span
                   className="num truncate"

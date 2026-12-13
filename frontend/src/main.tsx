@@ -43,7 +43,7 @@ const queryClient = new QueryClient({
   }),
 })
 
-const router = createRouter({ routeTree })
+const router = createRouter({ routeTree, defaultViewTransition: true })
 declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router
