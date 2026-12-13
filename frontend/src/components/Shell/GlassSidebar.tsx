@@ -2,6 +2,7 @@ import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
 import { useState } from "react"
 
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
+import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
 import { useI18n } from "@/i18n"
 import { cn } from "@/lib/utils"
@@ -102,7 +103,14 @@ export function GlassSidebar({
       )}
     >
       {/* Logo + collapse */}
-      <div className="flex items-center gap-3 px-4 pb-3 pt-4">
+      <div
+        className={cn(
+          "flex pb-3 pt-4",
+          collapsed
+            ? "flex-col items-center gap-2 px-2"
+            : "items-center gap-3 px-4",
+        )}
+      >
         <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--gold-hi)] to-[var(--gold-lo)]">
           <MaterialSymbol
             name="diamond"
@@ -122,15 +130,16 @@ export function GlassSidebar({
             onClick={onToggleCollapse}
             aria-label={t("Toggle sidebar")}
             className={cn(
-              "ms-auto flex size-7 shrink-0 items-center justify-center rounded-full",
+              "flex size-7 shrink-0 items-center justify-center rounded-full",
               "border border-white/[.12] text-[#b8b1a6] transition-all duration-300",
               "hover:border-[var(--gold-hi)]/50 hover:text-white",
-              collapsed && "rotate-180",
+              !collapsed && "ms-auto",
             )}
           >
             <MaterialSymbol
               name={collapsed ? "chevron_right" : "chevron_left"}
               size={16}
+              className="rtl-flip"
             />
           </button>
         )}
@@ -140,7 +149,7 @@ export function GlassSidebar({
       {/* Primary nav */}
       <nav
         aria-label={t("Dashboard")}
-        className="flex flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 pb-2 pt-3"
+        className="sidebar-scroll flex flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 pb-2 pt-3"
       >
         {primaryNav(t).map((n) => item(n))}
         {user?.is_superuser
@@ -254,23 +263,14 @@ export function GlassSidebar({
       </div>
 
       <div className="mt-auto" />
-      {/* Profile footer (display; interactive menu lives in the top bar) */}
-      <div className="flex items-center gap-3 border-t border-white/[.08] px-4 py-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#e8c39e] to-[#c96f4a] text-[12px] font-bold text-white">
-          {(user?.full_name || user?.email || "U").charAt(0).toUpperCase()}
-        </div>
-        {!collapsed && (
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-[#fafaf9]">
-              {user?.full_name || user?.email || "—"}
-            </p>
-            {user?.full_name ? (
-              <p className="truncate text-[11px] text-[#8a857c]">
-                {user?.email}
-              </p>
-            ) : null}
-          </div>
+      {/* Account — the one place for identity (top bar repeats it only on mobile) */}
+      <div
+        className={cn(
+          "border-t border-white/[.08]",
+          collapsed ? "flex justify-center py-3" : "px-3 py-3",
         )}
+      >
+        <User user={user} compact={collapsed} />
       </div>
     </aside>
   )

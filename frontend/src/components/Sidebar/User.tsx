@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import useAuth from "@/hooks/useAuth"
 import { useI18n } from "@/i18n"
+import { cn } from "@/lib/utils"
 import { getInitials } from "@/utils"
 
 interface UserInfoProps {
@@ -36,9 +37,17 @@ function UserInfo({ fullName, email }: UserInfoProps) {
 }
 
 /**
- * Top-bar avatar menu. Keeps the `user-menu` testid the e2e suite relies on.
+ * Account menu. Keeps the `user-menu` testid the e2e suite relies on.
+ * Render exactly once per view: sidebar footer (desktop) or top bar (mobile).
+ * `compact` renders the avatar-only trigger for the collapsed rail.
  */
-export function User({ user }: { user: any }) {
+export function User({
+  user,
+  compact = false,
+}: {
+  user: any
+  compact?: boolean
+}) {
   const { logout } = useAuth()
   const { t } = useI18n()
 
@@ -50,10 +59,23 @@ export function User({ user }: { user: any }) {
         <button
           type="button"
           data-testid="user-menu"
-          className="flex items-center gap-1.5 rounded-full p-1 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50"
+          className={cn(
+            "flex items-center gap-1.5 rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+            compact ? "p-1" : "p-1",
+          )}
         >
-          <UserInfo fullName={user.full_name} email={user.email} />
-          <ChevronsUpDown className="size-4 text-muted-foreground" />
+          {compact ? (
+            <Avatar className="size-9">
+              <AvatarFallback className="bg-gradient-to-br from-[var(--gold-hi)] to-[var(--gold-lo)] text-white">
+                {getInitials(user.full_name || user.email || "U")}
+              </AvatarFallback>
+            </Avatar>
+          ) : (
+            <>
+              <UserInfo fullName={user.full_name} email={user.email} />
+              <ChevronsUpDown className="size-4 text-muted-foreground" />
+            </>
+          )}
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" align="end">

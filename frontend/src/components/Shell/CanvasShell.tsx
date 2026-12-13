@@ -10,6 +10,7 @@ import { GlassSidebar } from "@/components/Shell/GlassSidebar"
 import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
+import { useIsMobile } from "@/hooks/useMobile"
 import { useI18n } from "@/i18n"
 import { useDataMode, worstBrands, worstUser } from "@/utils/worstCase"
 
@@ -33,6 +34,7 @@ export function CanvasShell() {
     () => localStorage.getItem(STORAGE_KEY) === "1",
   )
   const [mobileOpen, setMobileOpen] = useState(false)
+  const isMobile = useIsMobile()
 
   const toggleCollapse = useCallback(() => {
     setCollapsed((prev) => {
@@ -86,7 +88,9 @@ export function CanvasShell() {
             <div className="flex-1" />
             <LanguageSwitcher compact />
             <Appearance />
-            <User user={user} />
+            {/* Account lives in the sidebar footer on desktop; top bar repeats
+                it only on mobile — exactly one instance per view */}
+            {isMobile ? <User user={user} /> : null}
           </header>
 
           {/* Content */}

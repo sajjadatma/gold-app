@@ -394,7 +394,9 @@ function Dashboard() {
             to="/studio"
             className="text-xs font-semibold text-[var(--gold)] underline-offset-4 hover:underline"
           >
-            {t("View all")} →
+            <span className="inline-flex items-center gap-1">
+              {t("View all")} <span className="rtl-flip">→</span>
+            </span>
           </Link>
         </div>
         <div className="px-2 pb-2.5">

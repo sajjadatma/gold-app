@@ -59,7 +59,9 @@ export function GenerationsLedger() {
           to="/studio"
           className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
         >
-          {t("View all")} →
+          <span className="inline-flex items-center gap-1">
+            {t("View all")} <span className="rtl-flip">→</span>
+          </span>
         </Link>
       </div>
       {isLoading ? (

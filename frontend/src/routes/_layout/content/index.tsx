@@ -105,7 +105,9 @@ function ContentPage() {
               to="/studio"
               className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
             >
-              {t("Open the Studio")} →
+              <span className="inline-flex items-center gap-1">
+                {t("Open the Studio")} <span className="rtl-flip">→</span>
+              </span>
             </Link>
           }
         />
