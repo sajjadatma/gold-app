@@ -200,7 +200,12 @@ export function GlassSidebar({
           )}
         >
           <div className="overflow-hidden">
-            <div className="relative ms-6 flex flex-col gap-0.5 border-s border-white/[.12] py-1 ps-3">
+            {/* Silk thread: fades at both ends instead of a hard hairline */}
+            <div className="relative ms-7 flex flex-col gap-0.5 py-1.5">
+              <span
+                aria-hidden
+                className="absolute start-0 top-0 bottom-0 w-px rounded-full bg-gradient-to-b from-transparent via-white/[.14] to-transparent"
+              />
               {brandNav(t).map((n) => {
                 const active = isActive(n.path)
                 return (
@@ -209,19 +214,23 @@ export function GlassSidebar({
                     to={n.path}
                     onClick={onNavigate}
                     className={cn(
-                      "relative flex items-center rounded-lg px-3 py-2 text-[13px] outline-none transition-colors",
+                      "relative flex items-center rounded-xl px-3 py-2 text-[13px] outline-none transition-colors duration-200",
                       "focus-visible:ring-2 focus-visible:ring-[var(--gold-hi)]/60",
                       active
                         ? "bg-white/[.08] font-semibold text-white"
                         : "text-[#b8b1a6] hover:text-white",
                     )}
                   >
-                    {active && (
-                      <span
-                        aria-hidden
-                        className="absolute -start-[13px] top-1/2 size-[5px] -translate-y-1/2 rounded-full bg-[var(--gold-hi)]"
-                      />
-                    )}
+                    {/* Bead on the thread — pearl glow when active */}
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute -start-[17px] top-1/2 -translate-y-1/2 rounded-full transition-all duration-300",
+                        active
+                          ? "size-2 bg-[var(--gold-hi)] shadow-[0_0_0_4px_rgba(232,179,59,.16)]"
+                          : "size-1.5 bg-[#6b6558]",
+                      )}
+                    />
                     {n.label}
                   </RouterLink>
                 )
@@ -232,31 +241,6 @@ export function GlassSidebar({
       </nav>
 
       <div className="mx-4 h-px bg-white/[.08]" />
-
-      {/* Dashed CTA — New piece */}
-      <div className="px-4 py-4">
-        {collapsed ? (
-          <RouterLink
-            to="/products/new"
-            onClick={onNavigate}
-            aria-label={t("New piece")}
-            className="flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-[var(--gold-hi)] to-[var(--gold-lo)] text-white shadow-[0_8px_20px_-8px_rgba(180,83,9,.6)] transition-transform hover:scale-105"
-          >
-            <MaterialSymbol name="add" size={20} />
-          </RouterLink>
-        ) : (
-          <RouterLink
-            to="/products/new"
-            onClick={onNavigate}
-            className="group/cta flex flex-col items-center gap-2 rounded-2xl border border-dashed border-white/[.18] px-4 py-4 text-[13px] font-semibold text-[#c9c2b6] transition-colors hover:border-[var(--gold-hi)]/60 hover:text-white"
-          >
-            <span className="flex size-10 items-center justify-center rounded-full bg-gradient-to-br from-[var(--gold-hi)] to-[var(--gold-lo)] text-white shadow-[0_8px_20px_-8px_rgba(180,83,9,.6)] transition-transform group-hover/cta:scale-105">
-              <MaterialSymbol name="add" size={20} />
-            </span>
-            {t("New piece")}
-          </RouterLink>
-        )}
-      </div>
 
       <div className="mt-auto" />
       {/* Account — the one place for identity (top bar repeats it only on mobile) */}
