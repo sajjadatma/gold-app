@@ -1,3 +1,4 @@
+import { DirectionProvider } from "@radix-ui/react-direction"
 import {
   createContext,
   type ReactNode,
@@ -170,7 +171,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [language, dir, locale, setLanguage, t, formatDate, formatNumber],
   )
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+  return (
+    <I18nContext.Provider value={value}>
+      <DirectionProvider dir={dir}>{children}</DirectionProvider>
+    </I18nContext.Provider>
+  )
 }
 
 export function useI18n(): I18nContextValue {
