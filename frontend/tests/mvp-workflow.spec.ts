@@ -63,6 +63,8 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   // Product
   await page.goto("/products/new")
   await page.locator("#product-name").fill("E2E Signet Ring")
+  await page.locator("summary").click()
+  await page.locator("#product-price").fill("1250000")
   await page.getByRole("button", { name: "Create product" }).click()
   await page.waitForURL(/\/products\//)
   await page
@@ -70,6 +72,16 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
     .setInputFiles(path.join(fixtures, "brand-hero.png"))
   await page.getByRole("button", { name: "Upload", exact: true }).click()
   await expect(page.getByText("Primary")).toBeVisible()
+  await expect(page.locator("#price_amount")).toHaveValue("1250000")
+
+  // Background removal as an edit generation
+  await page.getByRole("button", { name: "Remove background" }).click()
+  await page.waitForURL(/\/studio\/generations\//)
+  await expect(page.getByRole("heading", { name: "Edit" })).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Create content draft" }),
+  ).toBeVisible({ timeout: 20000 })
+  const editUrl = page.url()
 
   // Studio generation
   await page.goto("/studio")
@@ -81,7 +93,22 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
     page.getByRole("button", { name: "Create content draft" }),
   ).toBeVisible({ timeout: 20000 })
 
+  // Refine the completed result into a new, separate generation
   const generationUrl = page.url()
+  await page.locator("#refine-instruction").fill("Warm the lighting")
+  await page.getByRole("button", { name: "Refine", exact: true }).click()
+  await expect.poll(() => page.url()).not.toBe(generationUrl)
+  await expect(
+    page.getByRole("button", { name: "Create content draft" }),
+  ).toBeVisible({ timeout: 20000 })
+  const refinedUrl = page.url()
+  expect(refinedUrl).not.toBe(generationUrl)
+  // Continue the flow on the original generation.
+  await page.goto(generationUrl)
+  await expect(
+    page.getByRole("button", { name: "Create content draft" }),
+  ).toBeVisible({ timeout: 20000 })
+
   await page.getByRole("button", { name: "Compare details" }).click()
   const compare = page.getByRole("dialog")
   await expect(compare.getByRole("img")).toHaveCount(2)
@@ -127,6 +154,31 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
     expect(bytes.readUInt32BE(16)).toBe(1080)
     expect(bytes.readUInt32BE(20)).toBe(height)
   }
+  // Advertising copy and rewrite reuse the same caption flow.
+  await page.getByRole("button", { name: "Advertising copy" }).click()
+  await expect(page.locator("#caption")).toHaveValue(/^\[Ad\]/)
+  await page.getByRole("button", { name: "Rewrite" }).click()
+  await expect(page.locator("#caption")).toHaveValue(/^Rewritten:/)
+
+  // Library: thumbnails render and unreferenced images can be deleted.
+  await page.goto("/content")
+  await page.getByRole("button", { name: "Recent generations" }).click()
+  await expect(page.getByRole("img").first()).toBeVisible({ timeout: 20000 })
+  await page.getByRole("button", { name: "Delete image" }).last().click()
+  await expect(page.getByText("Image deleted")).toBeVisible()
+
+  // Planner: AI suggestions are proposals saved only on confirmation.
+  await page.goto("/planner")
+  await page
+    .getByRole("button", { name: "Suggest content for this week" })
+    .click()
+  await page.getByRole("checkbox").first().check()
+  await page.getByRole("button", { name: "Add selected to calendar" }).click()
+  await expect(page.getByText("Suggestions added")).toBeVisible()
+  await expect(
+    page.getByText("showcase", { exact: false }).first(),
+  ).toBeVisible()
+
   await expect(
     page.getByRole("button", { name: "Publish to Instagram" }),
   ).toHaveCount(0)

@@ -244,3 +244,10 @@ All four Phase 3 objectives complete.
 - Content planner: POST /brands/{id}/planner/suggestions proposes up to three entries — deterministic product-based suggestions on the fake provider, validated JSON from the text model on the real provider, 502 and nothing persisted on invalid output. The planner page shows editable, checkable proposals that are saved one by one through the existing create endpoint only when confirmed.
 - Client regenerated from the updated OpenAPI (assets on generation rows, delete endpoint, suggestion fields).
 - Verified: backend 191/191 + ruff clean, Playwright 59/59, Storybook 48/48, production build green.
+
+## 2026-12-15 — Phase 4: release check, all phases complete
+
+- Extended the fresh-brand Playwright journey to cover every new capability end to end: price entry and round trip, one-click background removal as an edit generation, refining a completed result into a new generation (original untouched), advertising copy ([Ad] prefix) and rewrite (Rewritten: prefix) in the approved flow, library thumbnails, confirmed deletion of an unreferenced image, and AI planner suggestions saved on confirmation. The Persian mobile RTL journey and all existing suites pass unchanged.
+- Verified: backend 191/191 + ruff clean, Storybook 48/48, Playwright 59/59 (extended journey included), production build green, migration applied.
+- MVP1 implementation is now 41/41 (100%) of the scored capabilities, verified on the fake provider. The single remaining external gate before selling is the approved minimal paid smoke test of the real AI provider (image quality, two-reference transport, cost) — no credentials are available in this environment, so it was not run.
+- Environment note: backend test sessions wipe the dev superuser (template conftest teardown); run `cd backend && uv run python -m app.initial_data` after pytest before any browser work.
