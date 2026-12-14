@@ -386,7 +386,7 @@ function BrandProfilePage() {
             />
           </div>
           <div className="grid gap-2 md:col-span-2">
-            <Label htmlFor="story">{t("Story")}</Label>
+            <Label htmlFor="story">{t("Brand story")}</Label>
             <Textarea
               id="story"
               rows={3}

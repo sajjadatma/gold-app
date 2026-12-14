@@ -671,7 +671,8 @@ export const fa: Record<string, string> = {
   "Existing brand voice only. Do not invent a new identity.":
     "فقط صدای برند موجود. هویت جدید نسازید.",
   Tagline: "شعار",
-  Story: "داستان",
+  Story: "استوری",
+  "Brand story": "داستان برند",
   Positioning: "جایگاه‌یابی",
   Audience: "مخاطب",
   Personality: "شخصیت",

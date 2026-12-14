@@ -12,6 +12,13 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useI18n } from "@/i18n"
@@ -20,24 +27,6 @@ import { addCalendarDays, tehranToday } from "@/lib/tehranDate"
 export const Route = createFileRoute("/_layout/planner")({
   component: PlannerPage,
 })
-
-const selectClass =
-  "h-11 w-full appearance-none rounded-lg border border-input bg-transparent px-3 py-1 pe-9 text-base shadow-xs transition-[color,box-shadow] outline-none md:text-sm dark:bg-input/30"
-
-function SelectChevron() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 opacity-50"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      viewBox="0 0 24 24"
-    >
-      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
 
 function PlannerPage() {
   const { brand } = useBrand()
@@ -260,43 +249,55 @@ function Planner({ brandId }: { brandId: string }) {
             </div>
             <div className="space-y-1">
               <Label htmlFor="planner-kind">{t("Format")}</Label>
-              <div className="relative">
-                <select
+              <Select
+                value={kind}
+                onValueChange={(value) =>
+                  setKind(value === "story" ? "story" : "post")
+                }
+              >
+                <SelectTrigger
                   id="planner-kind"
-                  className={selectClass}
-                  value={kind}
-                  onChange={(event) =>
-                    setKind(event.target.value === "story" ? "story" : "post")
-                  }
+                  className="w-full"
+                  aria-label={t("Format")}
                 >
-                  <option value="post">{t("Post")}</option>
-                  <option value="story">{t("Story")}</option>
-                </select>
-                <SelectChevron />
-              </div>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="post">{t("Post")}</SelectItem>
+                  <SelectItem value="story">{t("Story")}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1">
               <Label htmlFor="planner-draft">
                 {t("Linked content (optional)")}
               </Label>
-              <div className="relative">
-                <select
+              <Select
+                value={draftId || "__none__"}
+                onValueChange={(value) =>
+                  setDraftId(value === "__none__" ? "" : value)
+                }
+              >
+                <SelectTrigger
                   id="planner-draft"
-                  className={selectClass}
-                  value={draftId}
-                  onChange={(event) => setDraftId(event.target.value)}
+                  className="w-full"
+                  aria-label={t("Linked content (optional)")}
                 >
-                  <option value="">{t("Standalone idea")}</option>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">
+                    {t("Standalone idea")}
+                  </SelectItem>
                   {drafts.data?.data.map((draft, index) => (
-                    <option key={draft.id} value={draft.id}>
+                    <SelectItem key={draft.id} value={draft.id}>
                       {draft.caption.trim().slice(0, 65) ||
                         `${t("Content draft")} ${formatNumber(index + 1)}`}{" "}
                       · {t(draft.status)}
-                    </option>
+                    </SelectItem>
                   ))}
-                </select>
-                <SelectChevron />
-              </div>
+                </SelectContent>
+              </Select>
               {drafts.isError ? (
                 <p role="alert" className="text-sm text-destructive">
                   {t("Content could not load.")}
