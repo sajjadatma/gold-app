@@ -22,7 +22,22 @@ export const Route = createFileRoute("/_layout/planner")({
 })
 
 const selectClass =
-  "h-11 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] outline-none md:text-sm"
+  "h-11 w-full appearance-none rounded-lg border border-input bg-transparent px-3 py-1 pe-9 text-base shadow-xs transition-[color,box-shadow] outline-none md:text-sm dark:bg-input/30"
+
+function SelectChevron() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 opacity-50"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+    >
+      <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
 
 function PlannerPage() {
   const { brand } = useBrand()
@@ -237,6 +252,7 @@ function Planner({ brandId }: { brandId: string }) {
               <Label htmlFor="planner-time">{t("Time (optional)")}</Label>
               <Input
                 id="planner-time"
+                dir="ltr"
                 type="time"
                 value={time}
                 onChange={(event) => setTime(event.target.value)}
@@ -244,37 +260,43 @@ function Planner({ brandId }: { brandId: string }) {
             </div>
             <div className="space-y-1">
               <Label htmlFor="planner-kind">{t("Format")}</Label>
-              <select
-                id="planner-kind"
-                className={selectClass}
-                value={kind}
-                onChange={(event) =>
-                  setKind(event.target.value === "story" ? "story" : "post")
-                }
-              >
-                <option value="post">{t("Post")}</option>
-                <option value="story">{t("Story")}</option>
-              </select>
+              <div className="relative">
+                <select
+                  id="planner-kind"
+                  className={selectClass}
+                  value={kind}
+                  onChange={(event) =>
+                    setKind(event.target.value === "story" ? "story" : "post")
+                  }
+                >
+                  <option value="post">{t("Post")}</option>
+                  <option value="story">{t("Story")}</option>
+                </select>
+                <SelectChevron />
+              </div>
             </div>
             <div className="space-y-1">
               <Label htmlFor="planner-draft">
                 {t("Linked content (optional)")}
               </Label>
-              <select
-                id="planner-draft"
-                className={selectClass}
-                value={draftId}
-                onChange={(event) => setDraftId(event.target.value)}
-              >
-                <option value="">{t("Standalone idea")}</option>
-                {drafts.data?.data.map((draft, index) => (
-                  <option key={draft.id} value={draft.id}>
-                    {draft.caption.trim().slice(0, 65) ||
-                      `${t("Content draft")} ${formatNumber(index + 1)}`}{" "}
-                    · {t(draft.status)}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="planner-draft"
+                  className={selectClass}
+                  value={draftId}
+                  onChange={(event) => setDraftId(event.target.value)}
+                >
+                  <option value="">{t("Standalone idea")}</option>
+                  {drafts.data?.data.map((draft, index) => (
+                    <option key={draft.id} value={draft.id}>
+                      {draft.caption.trim().slice(0, 65) ||
+                        `${t("Content draft")} ${formatNumber(index + 1)}`}{" "}
+                      · {t(draft.status)}
+                    </option>
+                  ))}
+                </select>
+                <SelectChevron />
+              </div>
               {drafts.isError ? (
                 <p role="alert" className="text-sm text-destructive">
                   {t("Content could not load.")}
