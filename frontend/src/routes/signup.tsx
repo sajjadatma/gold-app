@@ -110,6 +110,7 @@ function SignUp() {
                       data-testid="full-name-input"
                       placeholder={t("User")}
                       type="text"
+                      autoComplete="name"
                       {...field}
                     />
                   </FormControl>
@@ -129,6 +130,7 @@ function SignUp() {
                       data-testid="email-input"
                       placeholder={t("user@example.com")}
                       type="email"
+                      autoComplete="email"
                       {...field}
                     />
                   </FormControl>

@@ -27,6 +27,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useI18n } from "@/i18n"
@@ -122,6 +123,7 @@ const AddUser = () => {
                       <Input
                         placeholder={t("Email")}
                         type="email"
+                        autoComplete="email"
                         {...field}
                         required
                       />
@@ -141,6 +143,7 @@ const AddUser = () => {
                       <Input
                         placeholder={t("Full name")}
                         type="text"
+                        autoComplete="name"
                         {...field}
                       />
                     </FormControl>
@@ -159,9 +162,9 @@ const AddUser = () => {
                       <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
-                      <Input
+                      <PasswordInput
                         placeholder={t("Password")}
-                        type="password"
+                        autoComplete="new-password"
                         {...field}
                         required
                       />
@@ -181,9 +184,9 @@ const AddUser = () => {
                       <span className="text-destructive">*</span>
                     </FormLabel>
                     <FormControl>
-                      <Input
+                      <PasswordInput
                         placeholder={t("Password")}
-                        type="password"
+                        autoComplete="new-password"
                         {...field}
                         required
                       />

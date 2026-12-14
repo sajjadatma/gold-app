@@ -172,6 +172,8 @@ export const fa: Record<string, string> = {
   "Log Out": "خروج",
   "Log out": "خروج",
   "Log In": "ورود",
+  "Show password": "نمایش رمز",
+  "Hide password": "پنهان کردن رمز",
   "Sign Up": "ثبت‌نام",
 
   // Auth

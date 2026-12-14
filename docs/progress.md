@@ -155,3 +155,13 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Added a localized week selector and compact credit activity. Kept private data out of the PWA cache.
 - Verified production build and Chromium workflows on a 1440 × 900 desktop and a 360 × 740 touch viewport using a museum ring photo, local PostgreSQL and fake providers. Checked approval, edit and reapproval, both Persian text bands, 1080 × 1350 and 1080 × 1920 PNGs, clipboard, calendar changes, credits, offline fallback and recovery. No live AI fidelity or physical device claim.
 - Final verification passed all 58 Chromium tests, including Persian drawer focus, week navigation and responsive widths from 320 to 1280 pixels. Biome and git diff checks passed.
+
+## 2026-12-14 — Forms and inputs consistency (M3 branch)
+
+- Unified all form primitives on the 44px field standard: PasswordInput raised from 36px to h-11 with rounded-lg, and its show/hide toggle now uses logical positioning (inline end) with translated Persian labels ("Show password"/"Hide password") instead of hardcoded English on the physical right edge.
+- SelectTrigger default size raised to h-11 with rounded-lg to match inputs; planner's native selects aligned to the same treatment (h-11, rounded-lg). DataTable keeps its compact h-8 control and the brand picker keeps its intentional h-9.
+- Added correct autocomplete tokens across auth, account and admin forms: email/name on credential fields, current-password on login and password change, new-password on signup, reset, admin create/edit. Admin dialogs now use PasswordInput (show/hide) instead of plain password inputs.
+- Changed account password-change validation mode from onSubmit to onBlur to match every other form; react-hook-form already focuses the first invalid field on submit.
+- Removed the unconditional TanStack Query and Router devtools from the root route: their floating toggles intercepted clicks on the fixed mobile bottom navigation (RTL-first item) and the query devtools shipped to production. This fixed a failing Persian mobile i18n test that reproduced on a clean tree.
+- Storybook: added stories for the changed primitives — PasswordInput (empty/filled/invalid/disabled + visibility-toggle play), Checkbox (unchecked/checked/disabled/label/toggle), SelectTrigger (unselected/open-and-choose portal play/small). All story tests pass (47).
+- Verification: production build green, 47/47 storybook vitest tests, 59/59 Playwright tests (including the previously failing Persian mobile navigation test), and visual check of FA/dark login (RTL toggle, 44px fields) and planner (aligned selects).

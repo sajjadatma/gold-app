@@ -107,7 +107,7 @@ const UserInformation = () => {
                 <FormItem>
                   <FormLabel>{t("Full name")}</FormLabel>
                   <FormControl>
-                    <Input type="text" {...field} />
+                    <Input type="text" autoComplete="name" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -135,7 +135,7 @@ const UserInformation = () => {
                 <FormItem>
                   <FormLabel>{t("Email")}</FormLabel>
                   <FormControl>
-                    <Input type="email" {...field} />
+                    <Input type="email" autoComplete="email" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

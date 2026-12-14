@@ -126,6 +126,7 @@ function ResetPassword() {
                     <PasswordInput
                       data-testid="new-password-input"
                       placeholder={t("New Password")}
+                      autoComplete="new-password"
                       {...field}
                     />
                   </FormControl>
@@ -144,6 +145,7 @@ function ResetPassword() {
                     <PasswordInput
                       data-testid="confirm-password-input"
                       placeholder={t("Confirm Password")}
+                      autoComplete="new-password"
                       {...field}
                     />
                   </FormControl>

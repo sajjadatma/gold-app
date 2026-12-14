@@ -27,6 +27,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { PasswordInput } from "@/components/ui/password-input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useI18n } from "@/i18n"
@@ -134,6 +135,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                       <Input
                         placeholder={t("Email")}
                         type="email"
+                        autoComplete="email"
                         {...field}
                         required
                       />
@@ -153,6 +155,7 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                       <Input
                         placeholder={t("Full name")}
                         type="text"
+                        autoComplete="name"
                         {...field}
                       />
                     </FormControl>
@@ -168,9 +171,9 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                   <FormItem>
                     <FormLabel>{t("Set Password")}</FormLabel>
                     <FormControl>
-                      <Input
+                      <PasswordInput
                         placeholder={t("Password")}
-                        type="password"
+                        autoComplete="new-password"
                         {...field}
                       />
                     </FormControl>
@@ -186,9 +189,9 @@ const EditUser = ({ user, onSuccess }: EditUserProps) => {
                   <FormItem>
                     <FormLabel>{t("Confirm Password")}</FormLabel>
                     <FormControl>
-                      <Input
+                      <PasswordInput
                         placeholder={t("Password")}
-                        type="password"
+                        autoComplete="new-password"
                         {...field}
                       />
                     </FormControl>

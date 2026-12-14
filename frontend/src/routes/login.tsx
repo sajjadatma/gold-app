@@ -95,6 +95,7 @@ function Login() {
                       data-testid="email-input"
                       placeholder={t("user@example.com")}
                       type="email"
+                      autoComplete="email"
                       {...field}
                     />
                   </FormControl>
@@ -121,6 +122,7 @@ function Login() {
                     <PasswordInput
                       data-testid="password-input"
                       placeholder={t("Password")}
+                      autoComplete="current-password"
                       {...field}
                     />
                   </FormControl>

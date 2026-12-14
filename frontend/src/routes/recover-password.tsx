@@ -106,6 +106,7 @@ function RecoverPassword() {
                       data-testid="email-input"
                       placeholder={t("user@example.com")}
                       type="email"
+                      autoComplete="email"
                       {...field}
                     />
                   </FormControl>
