@@ -32,7 +32,6 @@ test("switches to Farsi, applies RTL, and persists the choice", async ({
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl")
   await expect(page.getByRole("link", { name: "داشبورد" })).toBeVisible()
 
-  await page.locator("aside summary").click()
   await page.getByRole("link", { name: "پروفایل برند" }).click()
   await page
     .getByRole("navigation", { name: "فضای برند" })
@@ -44,7 +43,6 @@ test("switches to Farsi, applies RTL, and persists the choice", async ({
   await expect(page.getByRole("link", { name: "شبکه اجتماعی" })).toHaveCount(0)
   await page.goto("/social")
   await page.waitForURL("/content")
-  await page.locator("aside summary").click()
   await page.getByRole("link", { name: "تیم" }).click()
   await expect(page.getByRole("heading", { name: "تیم" })).toBeVisible()
 
