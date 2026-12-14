@@ -207,3 +207,9 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - The checked option now uses bg-primary/10 (gold-tinted surface) instead of bg-muted, which was nearly invisible against the dark popover; font-medium retained, no checkmark per M3 decision.
 - Added a FormFieldWidth story asserting the trigger fills its grid cell to exactly the neighboring input's width.
 - Verified: trigger and name input both measure 351px in the RTL form, open ring and gold selection measured via computed styles, light and dark themes captured, 48/48 storybook tests, 59/59 Chromium tests, production build green.
+
+## 2026-12-15 — MVP1 gap analysis
+
+- Audited the codebase against the nine-module MVP1 brief (Brand, Products, Photography, Content, Copywriter, Planner, Library, Dashboard, System), scoring 41 named capabilities from source, migrations and tests: 29 complete, 5 partial, 7 missing — 77% implemented, not yet sellable.
+- Key findings: a new brand can reach the Studio without an active profile and fails at generation; the real image adapter sends only the first reference so on-model requests drop the model image; the credit balance is displayed but never enforced at generation or retry; missing AI credentials silently fall back to the fake provider; a queue failure after the queued commit can strand a request that only failed-state retry can restart; product pricing, media deletion, ad copy, AI planning and background removal are absent.
+- Recorded the shortest practical roadmap in four phases (reliability and cost control, product-to-export completeness, library/copy/planner, release verification) with acceptance criteria, plus a freeze list for out-of-scope publishing and platform features. Full evidence in docs/MVP1-GAP-ANALYSIS.md.
