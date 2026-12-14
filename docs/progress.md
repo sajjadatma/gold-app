@@ -199,3 +199,11 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Added an unlayered border-box rule for input, textarea, select and button in index.css so form controls never depend on cascade order. All advanced product fields now measure exactly their cell width in both directions and themes.
 - Replaced the native details/summary triangle with a rotating inline-end chevron and a 44px summary target across products, studio and generation pages, honoring reduced motion.
 - Verified: 47/47 storybook tests, 59/59 Chromium tests, production build green, grid tracks and inputs measured in the browser.
+
+## 2026-12-15 — Shared Select form-field sizing and interaction states
+
+- Select triggers defaulted to w-fit, so form-field selects were narrower than adjacent inputs and the popup could extend past the trigger edges. Default is now w-full, matching Input; compact usages (member role w-40, rows-per-page w-[70px], story demos) keep their explicit widths through tailwind-merge, and BrandSwitcher fills via flex-1.
+- Added the gold open-state treatment (border-ring + ring-ring/50 + 3px ring on data-[state=open]) so an open select reads as active, matching the focus-visible style.
+- The checked option now uses bg-primary/10 (gold-tinted surface) instead of bg-muted, which was nearly invisible against the dark popover; font-medium retained, no checkmark per M3 decision.
+- Added a FormFieldWidth story asserting the trigger fills its grid cell to exactly the neighboring input's width.
+- Verified: trigger and name input both measure 351px in the RTL form, open ring and gold selection measured via computed styles, light and dark themes captured, 48/48 storybook tests, 59/59 Chromium tests, production build green.
