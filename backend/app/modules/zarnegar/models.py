@@ -47,6 +47,12 @@ class PlannerPublic(PlannerFields):
     draft_status: str | None
 
 
+class PlannerSuggestion(SQLModel):
+    title: str = Field(min_length=1, max_length=160)
+    day: date
+    kind: Literal["post", "story"] = "post"
+
+
 class CreditActivity(SQLModel):
     generation_id: uuid.UUID
     recorded_at: str

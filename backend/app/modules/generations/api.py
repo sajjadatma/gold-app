@@ -94,7 +94,14 @@ def _asset_public(asset: GeneratedAsset) -> GeneratedAssetPublic:
     )
 
 
-def _request_public(request: GenerationRequest) -> GenerationPublic:
+def _request_public(
+    session: SessionDep, request: GenerationRequest
+) -> GenerationPublic:
+    assets = session.exec(
+        select(GeneratedAsset).where(
+            GeneratedAsset.generation_request_id == request.id
+        )
+    ).all()
     return GenerationPublic(
         id=request.id,
         brand_id=request.brand_id,
@@ -111,19 +118,16 @@ def _request_public(request: GenerationRequest) -> GenerationPublic:
         error_message=request.error_message,
         created_at=request.created_at,
         updated_at=request.updated_at,
+        assets=[_asset_public(asset) for asset in assets],
     )
 
 
 def _detail(session: SessionDep, request: GenerationRequest) -> GenerationDetail:
-    assets = session.exec(
-        select(GeneratedAsset).where(
-            GeneratedAsset.generation_request_id == request.id
-        )
-    ).all()
-    assets = sorted(assets, key=lambda asset: asset.created_at)
+    public = _request_public(session, request)
+    assets = sorted(public.assets, key=lambda asset: asset.created_at)
     return GenerationDetail(
-        **_request_public(request).model_dump(),
-        assets=[_asset_public(asset) for asset in assets],
+        **public.model_dump(exclude={"assets"}),
+        assets=assets,
     )
 
 
@@ -231,7 +235,7 @@ def read_generations(
         )
     ).all()
     requests = sorted(requests, key=lambda request: request.created_at, reverse=True)
-    data = [_request_public(request) for request in requests]
+    data = [_request_public(session, request) for request in requests]
     return GenerationsPublic(data=data, count=len(data))
 
 

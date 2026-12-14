@@ -5,11 +5,13 @@ import {
   ContentService,
   type PlannerFields,
   type PlannerPublic,
+  type PlannerSuggestion,
   ZarnegarService,
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import {
@@ -23,6 +25,7 @@ import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useI18n } from "@/i18n"
 import { addCalendarDays, tehranToday } from "@/lib/tehranDate"
+import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/planner")({
   component: PlannerPage,
@@ -64,6 +67,37 @@ function Planner({ brandId }: { brandId: string }) {
   const drafts = useQuery({
     queryKey: ["drafts", brandId],
     queryFn: async () => (await ContentService.readDrafts({ path })).data,
+  })
+  const [suggestions, setSuggestions] = useState<PlannerSuggestion[]>([])
+  const [picked, setPicked] = useState<Set<number>>(new Set())
+  const suggest = useMutation({
+    mutationFn: async () =>
+      (
+        await ZarnegarService.suggestPlannerEntries({ path })
+      ).data,
+  })
+  const saveSuggestions = useMutation({
+    mutationFn: async () => {
+      for (const suggestion of suggestions.filter((_, index) =>
+        picked.has(index),
+      )) {
+        await ZarnegarService.createPlannerEntry({
+          path,
+          body: {
+            title: suggestion.title,
+            day: suggestion.day,
+            kind: suggestion.kind,
+          },
+        })
+      }
+    },
+    onSuccess: async () => {
+      setSuggestions([])
+      setPicked(new Set())
+      await refresh()
+      showSuccessToast(t("Suggestions added"))
+    },
+    onError: handleError.bind(showErrorToast),
   })
   const reset = () => {
     setEntry(null)
@@ -330,6 +364,95 @@ function Planner({ brandId }: { brandId: string }) {
       {entries.isError ? (
         <p role="alert">{t("Calendar could not load.")}</p>
       ) : null}
+      <Card className="border-dashed">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">{t("AI content ideas")}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {suggest.isPending ? (
+            <p role="status">{t("Thinking...")}</p>
+          ) : suggestions.length === 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => suggest.mutate()}
+                disabled={suggest.isPending}
+              >
+                {t("Suggest content for this week")}
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                {t("Editable proposals are saved only when you confirm them.")}
+              </span>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {suggestions.map((suggestion, index) => (
+                <div
+                  key={index}
+                  className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                >
+                  <Checkbox
+                    aria-label={t("Include {title}", { title: suggestion.title })}
+                    checked={picked.has(index)}
+                    onCheckedChange={(checked) => {
+                      setPicked((previous) => {
+                        const next = new Set(previous)
+                        if (checked) next.add(index)
+                        else next.delete(index)
+                        return next
+                      })
+                    }}
+                  />
+                  <Input
+                    className="h-9 min-w-0 flex-1"
+                    value={suggestion.title}
+                    onChange={(event) =>
+                      setSuggestions((previous) =>
+                        previous.map((item, itemIndex) =>
+                          itemIndex === index
+                            ? { ...item, title: event.target.value }
+                            : item,
+                        ),
+                      )
+                    }
+                  />
+                  <span className="text-sm text-muted-foreground">
+                    {formatDate(`${suggestion.day}T12:00:00Z`, {
+                      dateStyle: "medium",
+                      timeZone: "Asia/Tehran",
+                    })}{" "}
+                    · {t(suggestion.kind ?? "post")}
+                  </span>
+                </div>
+              ))}
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  onClick={() => saveSuggestions.mutate()}
+                  disabled={
+                    saveSuggestions.isPending || picked.size === 0
+                  }
+                >
+                  {saveSuggestions.isPending
+                    ? t("Saving...")
+                    : t("Add selected to calendar")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setSuggestions([])
+                    setPicked(new Set())
+                  }}
+                >
+                  {t("Discard")}
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
       {entries.data?.length === 0 ? (
         <p className="text-muted-foreground">
           {t("Nothing planned this week.")}

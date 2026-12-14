@@ -5,8 +5,10 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  Megaphone,
   Send,
   Sparkles,
+  Wand2,
   XCircle,
 } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -169,10 +171,18 @@ function ContentDetailPage() {
   })
 
   const generate = useMutation({
-    mutationFn: async (force: boolean) =>
+    mutationFn: async (options: {
+      force: boolean
+      kind: "post" | "ad"
+      instruction?: string
+    }) =>
       ContentService.generateCaptionEndpoint({
         path: { brand_id: brand?.id ?? "", draft_id: id },
-        body: { force },
+        body: {
+          force: options.force,
+          kind: options.kind,
+          instruction: options.instruction || null,
+        },
       }),
     onSuccess: async () => {
       await refresh()
@@ -373,10 +383,10 @@ function ContentDetailPage() {
                       ),
                     )
                   ) {
-                    generate.mutate(true)
+                    generate.mutate({ force: true, kind: "post" })
                   }
                 } else {
-                  generate.mutate(false)
+                  generate.mutate({ force: false, kind: "post" })
                 }
               }}
               disabled={generate.isPending || !isEditable}
@@ -385,6 +395,53 @@ function ContentDetailPage() {
               {generate.isPending
                 ? t("Generating caption...")
                 : t("Generate caption")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (
+                  data.user_edited &&
+                  !window.confirm(
+                    t(
+                      "You edited this caption manually. Regenerating will replace your text. Continue?",
+                    ),
+                  )
+                )
+                  return
+                generate.mutate({ force: true, kind: "ad" })
+              }}
+              disabled={generate.isPending || !isEditable}
+            >
+              <Megaphone className="me-2 h-4 w-4" />
+              {generate.isPending && generate.variables?.kind === "ad"
+                ? t("Writing ad copy...")
+                : t("Advertising copy")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    t(
+                      "Rewriting replaces the current caption. Continue?",
+                    ),
+                  )
+                )
+                  return
+                generate.mutate({
+                  force: true,
+                  kind: "post",
+                  instruction: t("Make it shorter and warmer."),
+                })
+              }}
+              disabled={
+                generate.isPending || !isEditable || !data.caption.trim()
+              }
+            >
+              <Wand2 className="me-2 h-4 w-4" />
+              {generate.isPending && generate.variables?.instruction
+                ? t("Rewriting...")
+                : t("Rewrite")}
             </Button>
             {data.user_edited ? (
               <Badge variant="outline">{t("Manually edited")}</Badge>

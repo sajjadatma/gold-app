@@ -234,3 +234,13 @@ All four Phase 2 objectives complete.
 - Brand-aware export: the approved-draft export now applies the active brand profile — first brand color as an 8% canvas tint, the selected logo drawn in the top band (SVG logos drawn via <img> since bitmaps cannot decode SVG), and the profile typography when the browser actually has faces for it, always falling back to Vazirmatn. Two export bugs fixed on the way: quoted font shorthands (multi-word families broke font loading), and document.fonts.check("serif") reporting true for generic families with zero loaded faces, which aborted branded exports; optional chaining on the profile colors could throw before the profile query resolved.
 - Client regenerated from the updated OpenAPI (edit mode, price fields, caption kinds).
 - Verified: backend 188/188 + ruff clean, Playwright 59/59, Storybook 48/48, production build green. Transparent-cutout fidelity with the real provider still needs the approved paid smoke test (no credentials available in this environment).
+
+## 2026-12-15 — Phase 3: library, copy and planning
+
+All four Phase 3 objectives complete.
+
+- Media library: the Recent generations gallery now renders real thumbnails via the existing GeneratedImage component (the generation list response carries assets), and unreferenced generated images can be deleted with confirmation — DELETE /brands/{id}/generations/assets/{asset_id} blocks any asset referenced by a content draft, deletes the storage object, and keeps the completed request row so credit history is preserved. Wrong-brand assets 404.
+- AI copywriter: the draft page gains Advertising copy (hook/benefit/CTA prompt variant, [Ad]-prefixed fake) and Rewrite (sends the existing caption with an instruction; fake provider returns a "Rewritten:" variant proving transport). Manual-edit protection is unchanged (409 without force).
+- Content planner: POST /brands/{id}/planner/suggestions proposes up to three entries — deterministic product-based suggestions on the fake provider, validated JSON from the text model on the real provider, 502 and nothing persisted on invalid output. The planner page shows editable, checkable proposals that are saved one by one through the existing create endpoint only when confirmed.
+- Client regenerated from the updated OpenAPI (assets on generation rows, delete endpoint, suggestion fields).
+- Verified: backend 191/191 + ruff clean, Playwright 59/59, Storybook 48/48, production build green.

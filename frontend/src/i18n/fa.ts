@@ -519,6 +519,28 @@ export const fa: Record<string, string> = {
   "Set up brand profile": "راه‌اندازی پروفایل برند",
   "You have used all of your studio credits.":
     "اعتبارهای استودیوی شما تمام شده است.",
+  "Delete this generated image? This cannot be undone.":
+    "این تصویر تولیدشده حذف شود؟ این کار قابل بازگشت نیست.",
+  "Delete image": "حذف تصویر",
+  "Image deleted": "تصویر حذف شد",
+  "This image is used by a content draft and cannot be deleted.":
+    "این تصویر در یک پیش‌نویس محتوا استفاده شده و قابل حذف نیست.",
+  "Advertising copy": "متن تبلیغاتی",
+  "Writing ad copy...": "در حال نگارش متن تبلیغاتی...",
+  "Rewrite": "بازنویسی",
+  "Rewriting...": "در حال بازنویسی...",
+  "Rewriting replaces the current caption. Continue?":
+    "بازنویسی جایگزین کپشن فعلی می‌شود. ادامه می‌دهید؟",
+  "Make it shorter and warmer.": "کوتاه‌تر و صمیمی‌ترش کن.",
+  "AI content ideas": "ایده‌های هوشمند محتوا",
+  "Thinking...": "در حال فکر کردن...",
+  "Suggest content for this week": "پیشنهاد محتوای این هفته",
+  "Editable proposals are saved only when you confirm them.":
+    "پیشنهادها فقط پس از تأیید شما ذخیره می‌شوند.",
+  "Include {title}": "گنجاندن {title}",
+  "Add selected to calendar": "افزودن انتخاب‌شده‌ها به تقویم",
+  "Suggestions added": "پیشنهادها اضافه شدند",
+  "Discard": "کنار گذاشتن",
   "Source fidelity is prioritized over creative changes.":
     "حفظ اصالت محصول بر تغییرات خلاقانه اولویت دارد.",
   Product: "محصول",

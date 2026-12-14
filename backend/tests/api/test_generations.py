@@ -613,3 +613,20 @@ def test_delete_rejects_other_brand_asset(
         headers=normal_user_token_headers,
     )
     assert response.status_code == 404, response.text
+
+
+def test_generation_list_includes_assets(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    generation = _generate(client, normal_user_token_headers, brand_id, product_id)
+
+    listed = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+    ).json()
+    row = next(item for item in listed["data"] if item["id"] == generation["id"])
+    assert row["assets"]
+    assert row["assets"][0]["id"] == generation["assets"][0]["id"]

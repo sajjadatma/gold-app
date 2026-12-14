@@ -980,6 +980,10 @@ export type GenerationPublic = {
      * Updated At
      */
     updated_at: string;
+    /**
+     * Assets
+     */
+    assets?: Array<GeneratedAssetPublic>;
 };
 
 /**
@@ -1260,6 +1264,24 @@ export type PlannerPublic = {
      * Draft Status
      */
     draft_status: string | null;
+};
+
+/**
+ * PlannerSuggestion
+ */
+export type PlannerSuggestion = {
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Day
+     */
+    day: string;
+    /**
+     * Kind
+     */
+    kind?: 'post' | 'story';
 };
 
 /**
@@ -4328,6 +4350,38 @@ export type productsDownloadProductImageResponses = {
      */
     200: unknown;
 };
+
+export type zarnegarSuggestPlannerEntriesData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/planner/suggestions';
+};
+
+export type zarnegarSuggestPlannerEntriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarSuggestPlannerEntriesError = zarnegarSuggestPlannerEntriesErrors[keyof zarnegarSuggestPlannerEntriesErrors];
+
+export type zarnegarSuggestPlannerEntriesResponses = {
+    /**
+     * Response Zarnegar-Suggest Planner Entries
+     *
+     * Successful Response
+     */
+    200: Array<PlannerSuggestion>;
+};
+
+export type zarnegarSuggestPlannerEntriesResponse = zarnegarSuggestPlannerEntriesResponses[keyof zarnegarSuggestPlannerEntriesResponses];
 
 export type zarnegarListPlannerEntriesData = {
     body?: never;

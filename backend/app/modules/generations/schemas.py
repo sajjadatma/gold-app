@@ -44,6 +44,7 @@ class GenerationPublic(SQLModel):
     error_message: str | None
     created_at: datetime
     updated_at: datetime
+    assets: list[GeneratedAssetPublic] = []
 
 
 class GenerationDetail(GenerationPublic):

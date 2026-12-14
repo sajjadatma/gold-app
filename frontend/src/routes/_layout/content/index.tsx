@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { FileText } from "lucide-react"
+import { FileText, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { ContentService, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
@@ -8,10 +8,13 @@ import { QueryError } from "@/components/Common/QueryError"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
+import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
 import { isApprovedForDownload } from "@/lib/contentExport"
+import { handleError } from "@/utils"
 import { cn } from "@/lib/utils"
 
 export const Route = createFileRoute("/_layout/content/")({
@@ -40,6 +43,8 @@ const STATUS_STYLE: Record<string, string> = {
 function ContentPage() {
   const { brand } = useBrand()
   const { t, formatDate, formatNumber } = useI18n()
+  const { showErrorToast, showSuccessToast } = useCustomToast()
+  const queryClient = useQueryClient()
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["drafts", brand?.id],
     queryFn: async () =>
@@ -49,6 +54,22 @@ function ContentPage() {
         })
       ).data,
     enabled: Boolean(brand),
+  })
+
+  const removeImage = useMutation({
+    mutationFn: async (assetId: string) => {
+      if (!brand) throw new Error(t("No brand selected"))
+      await GenerationsService.deleteGeneratedAsset({
+        path: { brand_id: brand.id, asset_id: assetId },
+      })
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ["generations", brand?.id],
+      })
+      showSuccessToast(t("Image deleted"))
+    },
+    onError: handleError.bind(showErrorToast),
   })
 
   const { data: products } = useQuery({
@@ -115,24 +136,61 @@ function ContentPage() {
           )}
           {generations.isPending && <p role="status">{t("Loading...")}</p>}
           {generations.data?.count === 0 && <p>{t("No generations yet.")}</p>}
-          {generations.data?.data.map((g) => (
-            <Link
-              key={g.id}
-              to="/studio/generations/$id"
-              params={{ id: g.id }}
-              className="rounded-xl border bg-card p-4 hover:border-primary"
-            >
-              <strong>{productNames.get(g.product_id)}</strong> · {t(g.mode)} ·{" "}
-              {g.aspect_ratio}
-              <p className="text-sm text-muted-foreground">
-                {formatDate(g.created_at, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                })}{" "}
-                · {t(g.status)}
-              </p>
-            </Link>
-          ))}
+          {generations.data?.data.map((g) => {
+            const assetId = g.assets?.[0]?.id
+            return (
+              <div
+                key={g.id}
+                className="anim flex gap-4 rounded-xl border bg-card p-4"
+              >
+                <Link
+                  to="/studio/generations/$id"
+                  params={{ id: g.id }}
+                  className="size-20 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary"
+                  aria-label={productNames.get(g.product_id) ?? t("Generation")}
+                >
+                  {assetId ? (
+                    <GeneratedImage brandId={brand.id} assetId={assetId} />
+                  ) : null}
+                </Link>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <Link
+                    to="/studio/generations/$id"
+                    params={{ id: g.id }}
+                    className="min-w-0 truncate font-medium hover:underline"
+                  >
+                    {productNames.get(g.product_id)} · {t(g.mode)}
+                  </Link>
+                  <p className="text-sm text-muted-foreground">
+                    {formatDate(g.created_at, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}{" "}
+                    · {t(g.status)}
+                  </p>
+                  <div className="mt-auto pt-2">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        if (
+                          assetId &&
+                          window.confirm(
+                            t("Delete this generated image? This cannot be undone."),
+                          )
+                        )
+                          removeImage.mutate(assetId)
+                      }}
+                      disabled={!assetId || removeImage.isPending}
+                    >
+                      <Trash2 className="mr-1.5 h-4 w-4" />
+                      {t("Delete image")}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </div>
       ) : (
         <>

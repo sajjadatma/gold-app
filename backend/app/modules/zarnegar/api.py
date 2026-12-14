@@ -1,24 +1,31 @@
+import json
 import uuid
-from datetime import UTC, date
+from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from sqlmodel import select
 
 from app.api.deps import SessionDep
+from app.core.config import settings
+from app.modules.brand_import.models import BrandProfile, ProfileStatus
 from app.modules.brands.deps import BrandMembership
 from app.modules.content.api import get_draft_or_404
 from app.modules.content.models import ContentDraft
 from app.modules.generations.models import GenerationRequest, GenerationStatus
 from app.modules.generations.service import STARTING_UNITS, credit_usage
+from app.modules.products.models import Product
 from app.modules.zarnegar.models import (
     CreditActivity,
     CreditSummary,
     PlannerEntry,
     PlannerFields,
     PlannerPublic,
+    PlannerSuggestion,
     PlannerUpdate,
 )
+from app.providers.ai import generate_text
 
 router = APIRouter(prefix="/brands/{brand_id}", tags=["Zarnegar"])
 
@@ -42,6 +49,58 @@ def _locked_entry(
     if entry.version != version:
         raise HTTPException(409, "Planner entry changed; reload and try again")
     return entry
+
+
+@router.post("/planner/suggestions", status_code=200)
+def suggest_planner_entries(
+    session: SessionDep, membership: BrandMembership
+) -> list[PlannerSuggestion]:
+    """Propose a short list of planner entries for the coming week.
+
+    Fake provider: deterministic suggestions from the brand's products.
+    Real provider: JSON from the text model, validated before use.
+    """
+    products = session.exec(
+        select(Product)
+        .where(Product.brand_id == membership.brand_id)
+        .order_by(Product.created_at)
+    ).all()
+    today = datetime.now(ZoneInfo("Asia/Tehran")).date()
+    if settings.AI_PROVIDER == "openai":
+        profile = session.exec(
+            select(BrandProfile).where(
+                BrandProfile.brand_id == membership.brand_id,
+                BrandProfile.status == ProfileStatus.ACTIVE.value,
+            )
+        ).first()
+        identity = (profile.profile_json if profile else {}).get("identity", {})
+        catalog = ", ".join(product.name for product in products) or "jewelry"
+        prompt = (
+            "Propose up to 3 social media calendar entries for the next 7 days "
+            f"for {identity.get('brand_name', 'a jewelry brand')} ({catalog}). "
+            'Return JSON only: [{"title": string, "day": "YYYY-MM-DD", '
+            '"kind": "post"|"story"}] with day between '
+            f"{today.isoformat()} and {(today + timedelta(days=7)).isoformat()}."
+        )
+        try:
+            payload = json.loads(generate_text("You plan social calendars.", prompt))
+            suggestions = [
+                PlannerSuggestion.model_validate(item) for item in payload
+            ]
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(
+                502, "AI suggestions returned an invalid response. Nothing was saved."
+            ) from exc
+        return suggestions[:3]
+    kinds = ["post", "story", "post"]
+    return [
+        PlannerSuggestion(
+            title=f"{product.name} showcase",
+            day=today + timedelta(days=2 * index),
+            kind=kinds[index % len(kinds)],
+        )
+        for index, product in enumerate(products[:3])
+    ]
 
 
 @router.get("/planner")
