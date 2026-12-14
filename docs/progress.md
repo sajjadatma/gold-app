@@ -165,3 +165,10 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Removed the unconditional TanStack Query and Router devtools from the root route: their floating toggles intercepted clicks on the fixed mobile bottom navigation (RTL-first item) and the query devtools shipped to production. This fixed a failing Persian mobile i18n test that reproduced on a clean tree.
 - Storybook: added stories for the changed primitives — PasswordInput (empty/filled/invalid/disabled + visibility-toggle play), Checkbox (unchecked/checked/disabled/label/toggle), SelectTrigger (unselected/open-and-choose portal play/small). All story tests pass (47).
 - Verification: production build green, 47/47 storybook vitest tests, 59/59 Playwright tests (including the previously failing Persian mobile navigation test), and visual check of FA/dark login (RTL toggle, 44px fields) and planner (aligned selects).
+
+## 2026-12-14 — RTL dropdown fix
+
+- Open Select and dropdown panels rendered LTR inside the RTL Persian interface: Radix primitives default to dir="ltr" and stamp it on their portals, overriding the html direction.
+- Added @radix-ui/react-direction and wrapped the I18nProvider children with DirectionProvider so every Radix portal (Select, dropdown menus) follows the app direction and flips on language change. Selected 1.2.2 to share one module instance with react-select and react-menu (exact-version pins had split the React context).
+- Planner native selects also restyled: browser chevron replaced with the inline-end Material arrow, dark background parity with inputs, and LTR time field.
+- Verified: open brand dropdown renders RTL (text right-aligned, checkmark at inline end, trigger chevron flipped), 47/47 storybook tests, 59/59 Chromium tests, production build green.
