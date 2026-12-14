@@ -172,3 +172,8 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Added @radix-ui/react-direction and wrapped the I18nProvider children with DirectionProvider so every Radix portal (Select, dropdown menus) follows the app direction and flips on language change. Selected 1.2.2 to share one module instance with react-select and react-menu (exact-version pins had split the React context).
 - Planner native selects also restyled: browser chevron replaced with the inline-end Material arrow, dark background parity with inputs, and LTR time field.
 - Verified: open brand dropdown renders RTL (text right-aligned, checkmark at inline end, trigger chevron flipped), 47/47 storybook tests, 59/59 Chromium tests, production build green.
+
+## 2026-12-14 — Material 3 exposed dropdown
+
+- Rebuilt the Radix Select menu on the M3 "Text field - Select" token set: the open menu is exactly as wide as the field with 4dp corners and level-2 elevation; options are 48dp label-size rows that wrap instead of truncating; the selected option is shown as a surface container row with medium weight and no checkmark; the trailing arrow rotates 180° while open.
+- Verified the open dropdown on the brand switcher (RTL, dark): selected brand pinned as the first highlighted row, menu matching field width. 47/47 storybook tests, 59/59 Chromium tests, production build green.
