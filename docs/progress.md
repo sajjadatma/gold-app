@@ -185,3 +185,10 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Group labels render at 11px bold; letter-spacing only on Latin — Persian drops it. Credits meter and its balance moved out of the scrollable nav into the pinned footer above the user row, so they never scroll away.
 - Removed the Settings <details> toggle; i18n tests updated to click the always-visible links. Persian strings added for Overview/Manage/Assets/Import; Create and Admin Persian values refined (ساخت، مدیریت کل).
 - Verified: 47/47 storybook tests, 59/59 Chromium tests (one admin flake passed on rerun and in the final full run), production build green, visual checks in EN dark and FA dark expanded + collapsed.
+
+## 2026-12-14 — Planner select popup fix
+
+- The planner's two native selects opened OS-drawn popups showing the system blue highlight and checkmark, clashing with the dark gold theme; CSS cannot restyle native popups. Both selects (format and linked content) now use the shared M3 Radix Select, matching the rest of the app: themed field-width popup, container-highlighted selected row, rotating chevron, RTL-aware.
+- The empty "Standalone idea" option uses a sentinel value since Radix forbids empty item values; the form value mapping is unchanged.
+- Disambiguated the overloaded Persian "Story": the social format reads استوری, and the brand-profile narrative field has its own key (داستان برند).
+- Verified: 47/47 storybook tests, 59/59 Chromium tests, production build green, open-dropdown visual check in Persian dark mode shows no system blue.
