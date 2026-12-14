@@ -707,9 +707,54 @@ html[dir="rtl"] .font-heading {
   );
 }
 
+/* Form controls must compute border-box deterministically. Tailwind v4's
+   preflight lives in a cascade layer, which loses to MUI's unlayered
+   "* { box-sizing: inherit }" — and a native input's fallback is the initial
+   content-box, so padded inputs would overflow their grid cells. */
+input,
+textarea,
+select,
+button {
+  box-sizing: border-box;
+}
+
 /* Shared touch and focus rules for the studio shell. */
 summary {
   cursor: pointer;
+}
+/* Disclosure toggles: drop the native triangle, add a rotating chevron at
+   the inline end and a 44px touch target. */
+summary::-webkit-details-marker {
+  display: none;
+}
+summary {
+  list-style: none;
+}
+details > summary {
+  position: relative;
+  min-height: 44px;
+}
+details > summary::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 0.25rem;
+  top: 50%;
+  width: 20px;
+  height: 20px;
+  transform: translateY(-50%);
+  background: currentColor;
+  opacity: 0.6;
+  transition: transform 0.2s;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>")
+    center / contain no-repeat;
+}
+details[open] > summary::after {
+  transform: translateY(-50%) rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  details > summary::after {
+    transition: none;
+  }
 }
 :where(a, button, summary, input, select, textarea):focus-visible {
   outline: 2px solid var(--ring);
