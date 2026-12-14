@@ -72,3 +72,36 @@ export const Small: Story = {
     </Select>
   ),
 }
+
+export const FormFieldWidth: Story = {
+  render: () => (
+    <div className="grid w-96 grid-cols-2 gap-4">
+      <div className="grid gap-2">
+        <label htmlFor="demo-name">Name</label>
+        <input
+          id="demo-name"
+          className="h-11 w-full rounded-lg border px-3 text-sm"
+        />
+      </div>
+      <div className="grid gap-2">
+        <label htmlFor="demo-category">Category</label>
+        <Select>
+          <SelectTrigger id="demo-category" aria-label="Category">
+            <SelectValue placeholder="Choose a category" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="rings">Rings</SelectItem>
+            <SelectItem value="necklaces">Necklaces</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const trigger = canvas.getByRole("combobox", { name: "Category" })
+    const input = canvas.getByLabelText("Name")
+    await expect(Math.round(trigger.getBoundingClientRect().width)).toBe(
+      Math.round(input.getBoundingClientRect().width),
+    )
+  },
+}
