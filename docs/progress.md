@@ -177,3 +177,11 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 
 - Rebuilt the Radix Select menu on the M3 "Text field - Select" token set: the open menu is exactly as wide as the field with 4dp corners and level-2 elevation; options are 48dp label-size rows that wrap instead of truncating; the selected option is shown as a surface container row with medium weight and no checkmark; the trailing arrow rotates 180° while open.
 - Verified the open dropdown on the brand switcher (RTL, dark): selected brand pinned as the first highlighted row, menu matching field width. 47/47 storybook tests, 59/59 Chromium tests, production build green.
+
+## 2026-12-14 — Sidebar regroup (approved preview)
+
+- Replaced the flat five-item list + collapsible "Settings" with five labelled, task-based groups: Overview (Home), Create (Products, Studio, Models), Content (Library, Calendar), Brand (Brand Profile, Assets, Import), Manage (Team, Account settings, Admin for superusers). Models moved out of Settings into Create; Brand Assets and Import became first-class rail entries instead of steps inside the profile page.
+- Collapsed mode keeps every destination: group labels hide and become hairline dividers, tooltips carry the names.
+- Group labels render at 11px bold; letter-spacing only on Latin — Persian drops it. Credits meter and its balance moved out of the scrollable nav into the pinned footer above the user row, so they never scroll away.
+- Removed the Settings <details> toggle; i18n tests updated to click the always-visible links. Persian strings added for Overview/Manage/Assets/Import; Create and Admin Persian values refined (ساخت، مدیریت کل).
+- Verified: 47/47 storybook tests, 59/59 Chromium tests (one admin flake passed on rerun and in the final full run), production build green, visual checks in EN dark and FA dark expanded + collapsed.
