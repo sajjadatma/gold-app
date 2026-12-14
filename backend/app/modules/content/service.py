@@ -8,7 +8,7 @@ from app.modules.content.models import ContentDraft, DraftStatus
 from app.modules.content.schemas import CaptionResult
 from app.modules.generations.models import GeneratedAsset, GenerationRequest
 from app.modules.products.models import Product
-from app.providers.ai import generate_caption
+from app.providers.ai import AIProviderError, generate_caption
 
 
 class CaptionGenerationError(Exception):
@@ -43,6 +43,8 @@ def generate_caption_for_draft(
             product.stone_type,
         )
         result = CaptionResult.model_validate(payload)
+    except AIProviderError as exc:
+        raise CaptionGenerationError(str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
         raise CaptionGenerationError(
             "Caption generation returned an invalid response. Nothing was overwritten."

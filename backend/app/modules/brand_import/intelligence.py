@@ -13,7 +13,7 @@ from app.modules.brand_import.models import (
 )
 from app.modules.brand_import.profile import validate_profile_json
 from app.modules.brands.models import Brand
-from app.providers.ai import AnalysisSource, analyze_brand
+from app.providers.ai import AIProviderError, AnalysisSource, analyze_brand
 from app.providers.ocr import OcrError, extract_pdf_text, ocr_available
 from app.providers.storage import get_storage
 
@@ -98,6 +98,8 @@ def analyze_import(
                 *validated.get("uncertainties", []),
                 *ocr_issues,
             ]
+    except AIProviderError as exc:
+        raise ProfileAnalysisError(str(exc)) from exc
     except Exception as exc:  # noqa: BLE001
         raise ProfileAnalysisError(
             "Brand analysis returned an invalid profile. No profile was saved."

@@ -3,7 +3,6 @@ from datetime import UTC, date
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from sqlalchemy import func
 from sqlmodel import select
 
 from app.api.deps import SessionDep
@@ -11,6 +10,7 @@ from app.modules.brands.deps import BrandMembership
 from app.modules.content.api import get_draft_or_404
 from app.modules.content.models import ContentDraft
 from app.modules.generations.models import GenerationRequest, GenerationStatus
+from app.modules.generations.service import STARTING_UNITS, credit_usage
 from app.modules.zarnegar.models import (
     CreditActivity,
     CreditSummary,
@@ -21,7 +21,6 @@ from app.modules.zarnegar.models import (
 )
 
 router = APIRouter(prefix="/brands/{brand_id}", tags=["Zarnegar"])
-STARTING_UNITS = 100
 
 
 def _public(entry: PlannerEntry, draft_status: str | None) -> PlannerPublic:
@@ -124,16 +123,13 @@ def read_credits(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> CreditSummary:
     response.headers["Cache-Control"] = "private, no-store"
-    filters = (
-        GenerationRequest.brand_id == membership.brand_id,
-        GenerationRequest.status == GenerationStatus.COMPLETED.value,
-    )
-    used = session.exec(
-        select(func.count()).select_from(GenerationRequest).where(*filters)
-    ).one()
+    used, in_flight = credit_usage(session, membership.brand_id)
     rows = session.exec(
         select(GenerationRequest.id, GenerationRequest.updated_at)
-        .where(*filters)
+        .where(
+            GenerationRequest.brand_id == membership.brand_id,
+            GenerationRequest.status == GenerationStatus.COMPLETED.value,
+        )
         .order_by(GenerationRequest.updated_at.desc(), GenerationRequest.id.desc())
         .offset(offset)
         .limit(20)
@@ -141,7 +137,7 @@ def read_credits(
     return CreditSummary(
         starting_units=STARTING_UNITS,
         used_units=used,
-        available_units=max(0, STARTING_UNITS - used),
+        available_units=max(0, STARTING_UNITS - used - in_flight),
         activity=[
             CreditActivity(
                 generation_id=generation_id,

@@ -499,6 +499,14 @@ export const fa: Record<string, string> = {
   "Generate branded jewelry imagery with the active brand profile.":
     "با پروفایل فعال برند، تصاویر برند جواهرات تولید کنید.",
   "New generation": "تولید جدید",
+  "Activate your brand profile": "ابتدا پروفایل برند را فعال کنید",
+  "Import your brand material and activate a profile to start generating.":
+    "برای شروع تولید، ابتدا مواد برند خود را وارد کنید و یک پروفایل را فعال کنید.",
+  "Generating unlocks after the brand owner activates a brand profile.":
+    "تولید پس از فعال‌سازی پروفایل برند توسط مالک برند آزاد می‌شود.",
+  "Set up brand profile": "راه‌اندازی پروفایل برند",
+  "You have used all of your studio credits.":
+    "اعتبارهای استودیوی شما تمام شده است.",
   "Source fidelity is prioritized over creative changes.":
     "حفظ اصالت محصول بر تغییرات خلاقانه اولویت دارد.",
   Product: "محصول",

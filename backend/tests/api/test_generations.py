@@ -1,10 +1,15 @@
 import io
+import threading
+import uuid
 
 from fastapi.testclient import TestClient
 from PIL import Image
 from sqlmodel import Session
 
 from app.core.config import settings
+from app.core.db import engine
+from app.main import app
+from app.modules.generations.models import GenerationRequest
 from tests.utils.user import authentication_token_from_email
 from tests.utils.utils import random_email
 
@@ -242,3 +247,174 @@ def test_failed_generation_can_retry(
     )
     assert retried.status_code == 200, retried.text
     assert retried.json()["status"] == "completed"
+
+
+def _seed_requests(
+    brand_id: str, product_id: str, profile_id: str, statuses: list[str]
+) -> list[str]:
+    ids: list[str] = []
+    with Session(engine) as session:
+        for status in statuses:
+            row = GenerationRequest(
+                brand_id=uuid.UUID(brand_id),
+                product_id=uuid.UUID(product_id),
+                brand_profile_id=uuid.UUID(profile_id),
+                mode="studio",
+                status=status,
+            )
+            session.add(row)
+            ids.append(str(row.id))
+        session.commit()
+    return ids
+
+
+CREDIT_ERROR = "credits"
+
+
+def test_credit_limit_blocks_generation_when_all_credits_used(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    generation = _generate(client, normal_user_token_headers, brand_id, product_id)
+    profile_id = generation["brand_profile_id"]
+
+    _seed_requests(brand_id, product_id, profile_id, ["completed"] * 99)
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={"product_id": product_id, "mode": "studio"},
+    )
+    assert response.status_code == 400, response.text
+    assert CREDIT_ERROR in response.json()["detail"]
+
+
+def test_in_flight_generation_counts_against_credit_limit(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    generation = _generate(client, normal_user_token_headers, brand_id, product_id)
+    profile_id = generation["brand_profile_id"]
+
+    # 99 completed + 1 queued: the queued job will consume the last credit.
+    _seed_requests(
+        brand_id,
+        product_id,
+        profile_id,
+        ["completed"] * 98 + ["queued"],
+    )
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={"product_id": product_id, "mode": "studio"},
+    )
+    assert response.status_code == 400, response.text
+    assert CREDIT_ERROR in response.json()["detail"]
+
+
+def test_last_credit_create_race_serializes(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    generation = _generate(client, normal_user_token_headers, brand_id, product_id)
+    profile_id = generation["brand_profile_id"]
+
+    # 99 used, exactly one credit left: only one of two concurrent creates may pass.
+    _seed_requests(brand_id, product_id, profile_id, ["completed"] * 98)
+
+    barrier = threading.Barrier(2)
+    results: list[int] = []
+
+    def create() -> None:
+        with TestClient(app) as thread_client:
+            barrier.wait()
+            response = thread_client.post(
+                f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+                headers=normal_user_token_headers,
+                json={"product_id": product_id, "mode": "studio"},
+            )
+            results.append(response.status_code)
+
+    threads = [threading.Thread(target=create) for _ in range(2)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=120)
+
+    assert sorted(results) == [200, 400]
+
+
+def test_retry_blocked_when_credits_exhausted(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    generation = _generate(client, normal_user_token_headers, brand_id, product_id)
+    profile_id = generation["brand_profile_id"]
+
+    _seed_requests(brand_id, product_id, profile_id, ["completed"] * 99)
+    failed_id = _seed_requests(brand_id, product_id, profile_id, ["failed"])[0]
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations/{failed_id}/retry",
+        headers=normal_user_token_headers,
+    )
+    assert response.status_code == 400, response.text
+    assert CREDIT_ERROR in response.json()["detail"]
+
+
+def test_queue_outage_marks_request_retryable(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    monkeypatch,
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+
+    def boom(*_args, **_kwargs):
+        raise RuntimeError("redis unavailable")
+
+    monkeypatch.setattr("app.modules.generations.api.enqueue_generation", boom)
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={"product_id": product_id, "mode": "studio"},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["status"] == "failed"
+    assert "retry" in (data["error_message"] or "").lower()
+
+
+def test_misconfigured_paid_provider_fails_loudly(
+    client: TestClient,
+    normal_user_token_headers: dict[str, str],
+    monkeypatch,
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+
+    # Setup ran on the default fake provider; the misconfiguration is applied
+    # only for the generation call.
+    monkeypatch.setattr(settings, "AI_PROVIDER", "openai")
+    monkeypatch.setattr(settings, "AI_API_KEY", None)
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={"product_id": product_id, "mode": "studio"},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["status"] == "failed"
+    assert "credentials" in (data["error_message"] or "").lower()

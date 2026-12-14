@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from PIL import Image
+from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.core.config import settings
@@ -17,12 +18,44 @@ from app.modules.generations.models import (
     IntegrityStatus,
 )
 from app.modules.products.models import Product, ProductImage
-from app.providers.ai import evaluate_integrity, generate_image
+from app.providers.ai import (
+    AIProviderError,
+    evaluate_integrity,
+    generate_image,
+)
 from app.providers.storage import build_storage_key, get_storage
 
 
 class GenerationError(Exception):
     pass
+
+
+# Each brand starts with a fixed allowance; one credit is consumed per
+# completed generation image.
+STARTING_UNITS = 100
+
+
+def credit_usage(session: Session, brand_id: uuid.UUID) -> tuple[int, int]:
+    """Return (completed, in_flight) generation counts for a brand."""
+    used = session.exec(
+        select(func.count())
+        .select_from(GenerationRequest)
+        .where(
+            GenerationRequest.brand_id == brand_id,
+            GenerationRequest.status == GenerationStatus.COMPLETED.value,
+        )
+    ).one()
+    in_flight = session.exec(
+        select(func.count())
+        .select_from(GenerationRequest)
+        .where(
+            GenerationRequest.brand_id == brand_id,
+            GenerationRequest.status.in_(
+                [GenerationStatus.QUEUED.value, GenerationStatus.PROCESSING.value]
+            ),
+        )
+    ).one()
+    return used, in_flight
 
 
 def build_prompt(
@@ -167,7 +200,10 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         return request
     except Exception as exc:  # noqa: BLE001
         request.status = GenerationStatus.FAILED.value
-        request.error_message = "Image generation failed. Please retry."
+        if isinstance(exc, AIProviderError):
+            request.error_message = str(exc)
+        else:
+            request.error_message = "Image generation failed. Please retry."
         request.updated_at = datetime.now(UTC)
         session.add(request)
         session.commit()

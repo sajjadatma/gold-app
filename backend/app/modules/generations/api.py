@@ -2,12 +2,13 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Response
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from app.api.deps import SessionDep
 from app.modules.brand_import.models import BrandProfile, ProfileStatus
 from app.modules.brand_models.models import BrandModel, BrandModelStatus
 from app.modules.brands.deps import BrandMembership
+from app.modules.brands.models import Brand
 from app.modules.generations.models import (
     GeneratedAsset,
     GenerationRequest,
@@ -20,12 +21,47 @@ from app.modules.generations.schemas import (
     GenerationPublic,
     GenerationsPublic,
 )
-from app.modules.generations.service import GenerationError
+from app.modules.generations.service import (
+    STARTING_UNITS,
+    credit_usage,
+)
 from app.modules.products.models import Product, ProductImage, ProductStatus
 from app.providers.storage import get_storage
 from app.workers.tasks import enqueue_generation
 
 router = APIRouter(prefix="/brands/{brand_id}/generations", tags=["Generations"])
+
+
+def ensure_credit_allowance(session: Session, brand_id: uuid.UUID) -> None:
+    """Serialize on the brand row, then reject when the allowance is exhausted.
+
+    The row lock makes simultaneous creates take turns: the second one sees
+    the first request's in-flight row and is rejected before spending money.
+    """
+    session.exec(select(Brand).where(Brand.id == brand_id).with_for_update()).one()
+    used, in_flight = credit_usage(session, brand_id)
+    if used + in_flight >= STARTING_UNITS:
+        raise HTTPException(
+            status_code=400,
+            detail="You have used all of your studio credits.",
+        )
+
+
+async def _enqueue_or_fail(session: Session, request: GenerationRequest) -> None:
+    """Queue the job; turn a queue outage into a retryable failed request."""
+    try:
+        await enqueue_generation(request.id)
+    except Exception:  # noqa: BLE001
+        # Eager mode runs the job in its own session: re-read the row before
+        # deciding the queue itself failed, so a real job failure keeps its
+        # own error message.
+        session.refresh(request)
+        if request.status == GenerationStatus.QUEUED.value:
+            request.status = GenerationStatus.FAILED.value
+            request.error_message = "Generation could not be queued. Please retry."
+            request.updated_at = datetime.now(UTC)
+            session.add(request)
+            session.commit()
 
 
 def _asset_public(asset: GeneratedAsset) -> GeneratedAssetPublic:
@@ -139,15 +175,12 @@ async def create_generation(
             "style_notes": request_in.style_notes[:500],
         },
     )
+    ensure_credit_allowance(session, membership.brand_id)
     session.add(request)
     session.commit()
     session.refresh(request)
 
-    try:
-        await enqueue_generation(request.id)
-    except GenerationError:
-        # The persisted request carries the user-visible failure state.
-        pass
+    await _enqueue_or_fail(session, request)
     session.expire_all()
     refreshed = session.get(GenerationRequest, request.id)
     if not refreshed:
@@ -183,15 +216,13 @@ async def retry_generation(
     request = get_request_or_404(session, membership.brand_id, request_id)
     if request.status != GenerationStatus.FAILED.value:
         raise HTTPException(status_code=400, detail="Only failed generations can retry")
+    ensure_credit_allowance(session, membership.brand_id)
     request.status = GenerationStatus.QUEUED.value
     request.error_message = None
     request.updated_at = datetime.now(UTC)
     session.add(request)
     session.commit()
-    try:
-        await enqueue_generation(request.id)
-    except GenerationError:
-        pass
+    await _enqueue_or_fail(session, request)
     session.expire_all()
     refreshed = session.get(GenerationRequest, request.id)
     if not refreshed:

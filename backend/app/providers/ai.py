@@ -11,6 +11,17 @@ from PIL import Image, ImageDraw
 from app.core.config import settings
 
 
+class AIProviderError(Exception):
+    """A paid provider is configured but not usable (missing credentials)."""
+
+
+def _require_paid_credentials() -> None:
+    if not settings.AI_API_KEY:
+        raise AIProviderError(
+            "AI provider is configured but its credentials are missing."
+        )
+
+
 @dataclass
 class AnalysisSource:
     filename: str
@@ -811,7 +822,8 @@ def _real_analysis(brand_name: str, sources: list[AnalysisSource]) -> dict[str, 
 
 
 def analyze_brand(brand_name: str, sources: list[AnalysisSource]) -> dict[str, Any]:
-    if settings.AI_PROVIDER == "openai" and settings.AI_API_KEY:
+    if settings.AI_PROVIDER == "openai":
+        _require_paid_credentials()
         return _real_analysis(brand_name, sources)
     return _fake_analysis(brand_name, sources)
 
@@ -861,7 +873,11 @@ def _real_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
     headers = {"Authorization": f"Bearer {settings.AI_API_KEY}"}
     base = settings.AI_API_BASE.rstrip("/")
     if sources:
-        files = {"image": ("source.png", sources[0], "image/png")}
+        field = "image" if len(sources) == 1 else "image[]"
+        files = [
+            (field, (f"source-{index}.png", source, "image/png"))
+            for index, source in enumerate(sources)
+        ]
         data = {
             "model": settings.AI_IMAGE_MODEL,
             "prompt": prompt,
@@ -890,7 +906,8 @@ def _real_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
 
 
 def generate_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
-    if settings.AI_PROVIDER == "openai" and settings.AI_API_KEY:
+    if settings.AI_PROVIDER == "openai":
+        _require_paid_credentials()
         return _real_image(prompt, sources, aspect_ratio)
     return _fake_image(prompt, sources, aspect_ratio)
 
@@ -906,7 +923,8 @@ def generate_model_previews(
 
 
 def generate_text(system: str, prompt: str) -> str:
-    if settings.AI_PROVIDER == "openai" and settings.AI_API_KEY:
+    if settings.AI_PROVIDER == "openai":
+        _require_paid_credentials()
         response = httpx.post(
             f"{settings.AI_API_BASE.rstrip('/')}/chat/completions",
             headers={"Authorization": f"Bearer {settings.AI_API_KEY}"},
@@ -941,7 +959,8 @@ def _image_difference(source: bytes, generated: bytes) -> float:
 def evaluate_integrity(
     source: bytes, generated: bytes, product_name: str, notes: str = ""
 ) -> dict[str, Any]:
-    if settings.AI_PROVIDER == "openai" and settings.AI_API_KEY:
+    if settings.AI_PROVIDER == "openai":
+        _require_paid_credentials()
         content: list[dict[str, Any]] = [
             {
                 "type": "text",
@@ -1035,7 +1054,8 @@ def generate_caption(
 ) -> dict[str, Any]:
     tone = profile_json.get("tone_of_voice", {})
     identity = profile_json.get("identity", {})
-    if settings.AI_PROVIDER == "openai" and settings.AI_API_KEY:
+    if settings.AI_PROVIDER == "openai":
+        _require_paid_credentials()
         prompt = (
             f"Write social copy for {brand_name}. Product: {product_name} ({category}), "
             f"metal color: {metal_color or 'unknown'}, stone: {stone_type or 'unknown'}. "

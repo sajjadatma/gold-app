@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Camera, Gem, ImagePlus, PartyPopper, Sun, User } from "lucide-react"
 import { useState } from "react"
 import {
+  BrandImportService,
   BrandModelsService,
   type GenerationCreate,
   GenerationsService,
@@ -61,6 +62,7 @@ function StudioPage() {
   const { showErrorToast } = useCustomToast()
   const { t, formatDate } = useI18n()
   const search = Route.useSearch()
+  const isOwner = brand?.role === "owner"
   const [productId, setProductId] = useState(search.product ?? "")
   const [preset, setPreset] = useState("Studio")
   const styles = [
@@ -108,6 +110,25 @@ function StudioPage() {
       ).data,
     enabled: Boolean(brand),
   })
+
+  const { data: profile } = useQuery({
+    queryKey: ["profile", brand?.id],
+    queryFn: async () => {
+      try {
+        return (
+          await BrandImportService.readLatestProfile({
+            path: { brand_id: brand?.id ?? "" },
+          })
+        ).data
+      } catch {
+        // No profile yet (404) or a transient failure: generation stays locked.
+        return null
+      }
+    },
+    enabled: Boolean(brand),
+    retry: false,
+  })
+  const profileActive = profile?.status === "active"
 
   const { data: generations } = useQuery({
     queryKey: ["generations", brand?.id],
@@ -180,6 +201,7 @@ function StudioPage() {
 
       <CreationSteps step={photo ? 2 : 1} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        {profileActive ? (
         <Card className="min-w-0">
           <CardHeader>
             <CardTitle>{t("New generation")}</CardTitle>
@@ -365,6 +387,32 @@ function StudioPage() {
             </div>
           </CardContent>
         </Card>
+        ) : (
+          <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle>{t("Activate your brand profile")}</CardTitle>
+              <CardDescription>
+                {t("Source fidelity is prioritized over creative changes.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-3">
+              <p className="text-sm text-muted-foreground">
+                {isOwner
+                  ? t(
+                      "Import your brand material and activate a profile to start generating.",
+                    )
+                  : t(
+                      "Generating unlocks after the brand owner activates a brand profile.",
+                    )}
+              </p>
+              {isOwner && (
+                <Button asChild className="w-fit">
+                  <Link to="/brand/import">{t("Set up brand profile")}</Link>
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         <div className="space-y-3">
           <div className="grid min-h-44 place-items-center rounded-2xl border bg-card p-4">

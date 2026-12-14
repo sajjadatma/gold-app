@@ -1,9 +1,17 @@
+import base64
 import io
 
+import httpx
+import pytest
 from PIL import Image
 
+from app.core.config import settings
+from app.providers import ai
 from app.providers.ai import (
+    AIProviderError,
+    analyze_brand,
     evaluate_integrity,
+    generate_caption,
     generate_image,
     generate_model_previews,
     generate_text,
@@ -48,3 +56,50 @@ def test_fake_integrity_fails_material_difference() -> None:
 
 def test_fake_text_provider_is_available_without_credentials() -> None:
     assert generate_text("system", "prompt") == "Fake provider response"
+
+
+def test_configured_paid_provider_without_credentials_is_rejected(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(settings, "AI_PROVIDER", "openai")
+    monkeypatch.setattr(settings, "AI_API_KEY", None)
+    with pytest.raises(AIProviderError):
+        generate_image("prompt", [b"image"], "1:1")
+    with pytest.raises(AIProviderError):
+        generate_text("system", "prompt")
+    with pytest.raises(AIProviderError):
+        generate_caption("Maison Or", {}, "Ring", "ring", None, None)
+    with pytest.raises(AIProviderError):
+        analyze_brand("Maison Or", [])
+    with pytest.raises(AIProviderError):
+        evaluate_integrity(b"source", b"generated", "Gold ring")
+
+
+def test_real_image_edits_send_all_reference_images(monkeypatch) -> None:
+    monkeypatch.setattr(settings, "AI_PROVIDER", "openai")
+    monkeypatch.setattr(settings, "AI_API_KEY", "test-key")
+    calls: dict[str, object] = {}
+
+    def fake_post(url: str, **kwargs: object) -> httpx.Response:
+        calls["url"] = url
+        calls["kwargs"] = kwargs
+        png = _png((32, 32), (5, 10, 15))
+        calls["png"] = png
+        return httpx.Response(
+            200,
+            request=httpx.Request("POST", url),
+            json={"data": [{"b64_json": base64.b64encode(png).decode()}]},
+        )
+
+    monkeypatch.setattr(ai.httpx, "post", fake_post)
+    source = _png((64, 64), (1, 2, 3))
+    model_reference = _png((64, 64), (9, 8, 7))
+
+    result = generate_image("prompt", [source, model_reference], "1:1")
+
+    assert Image.open(io.BytesIO(result)).size == (32, 32)
+    kwargs = calls["kwargs"]
+    assert len(kwargs["files"]) == 2  # type: ignore[index]
+    assert kwargs["data"]["model"] == settings.AI_IMAGE_MODEL  # type: ignore[index]
+    assert kwargs["files"][0][1][1] == source  # type: ignore[index]
+    assert kwargs["files"][1][1][1] == model_reference  # type: ignore[index]

@@ -102,9 +102,12 @@ test("Persian mobile navigation, calendar and upload fit the viewport", async ({
   await page.locator("#product-name").fill("انگشتر طلا با نگین الماس سفید")
   await page.getByRole("button", { name: "ساخت محصول" }).click()
   await page.waitForURL(/studio.*product=/)
-  await page.getByRole("button", { name: "لوکس" }).click()
-  await page.getByRole("button", { name: "9:16" }).click()
-  await expect(page.getByRole("button", { name: "تولید تصویر" })).toBeEnabled()
+  // A brand new workspace has no active profile yet: generation must be
+  // locked behind setup instead of failing at the API.
+  await expect(
+    page.getByRole("link", { name: "راه‌اندازی پروفایل برند" }),
+  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "تولید تصویر" })).toHaveCount(0)
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBeLessThanOrEqual(375)
