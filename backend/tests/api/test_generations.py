@@ -418,3 +418,198 @@ def test_misconfigured_paid_provider_fails_loudly(
     data = response.json()
     assert data["status"] == "failed"
     assert "credentials" in (data["error_message"] or "").lower()
+
+
+def test_edit_mode_updates_a_product_image(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    image_id = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/products/{product_id}",
+        headers=normal_user_token_headers,
+    ).json()["images"][0]["id"]
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={
+            "product_id": product_id,
+            "mode": "edit",
+            "aspect_ratio": "1:1",
+            "source_asset_id": image_id,
+            "edit_instruction": (
+                "Remove the background completely and return the jewelry on a transparent background."
+            ),
+        },
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["status"] == "completed"
+    assert data["mode"] == "edit"
+    assert "transparent background" in data["parameters_json"]["prompt"]
+    # The source product image survives the edit.
+    product = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/products/{product_id}",
+        headers=normal_user_token_headers,
+    ).json()
+    assert product["images"][0]["id"] == image_id
+
+
+def test_edit_requires_brand_owned_source(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    other_brand = _brand(client, normal_user_token_headers, name="Other Brand")
+    other_product = _product(client, normal_user_token_headers, other_brand)
+    foreign_image_id = client.get(
+        f"{settings.API_V1_STR}/brands/{other_brand}/products/{other_product}",
+        headers=normal_user_token_headers,
+    ).json()["images"][0]["id"]
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={
+            "product_id": product_id,
+            "mode": "edit",
+            "source_asset_id": foreign_image_id,
+            "edit_instruction": "Make the background lighter.",
+        },
+    )
+    assert response.status_code == 404, response.text
+
+
+def test_edit_requires_instruction(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    image_id = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/products/{product_id}",
+        headers=normal_user_token_headers,
+    ).json()["images"][0]["id"]
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={
+            "product_id": product_id,
+            "mode": "edit",
+            "source_asset_id": image_id,
+        },
+    )
+    assert response.status_code == 400, response.text
+
+
+def test_refine_generated_output_preserves_original(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    original = _generate(client, normal_user_token_headers, brand_id, product_id)
+    original_asset = original["assets"][0]["id"]
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={
+            "product_id": product_id,
+            "mode": "edit",
+            "aspect_ratio": "4:5",
+            "source_asset_id": original_asset,
+            "edit_instruction": "Warm the lighting and darken the backdrop.",
+        },
+    )
+    assert response.status_code == 200, response.text
+    refined = response.json()
+    assert refined["status"] == "completed"
+    assert refined["id"] != original["id"]
+    assert refined["assets"][0]["id"] != original_asset
+
+    # The original generation and its asset are untouched.
+    still_there = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations/{original['id']}",
+        headers=normal_user_token_headers,
+    ).json()
+    assert still_there["status"] == "completed"
+    assert still_there["assets"][0]["id"] == original_asset
+
+
+def test_delete_unreferenced_asset(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    generation = _generate(client, normal_user_token_headers, brand_id, product_id)
+    asset_id = generation["assets"][0]["id"]
+
+    response = client.delete(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations/assets/{asset_id}",
+        headers=normal_user_token_headers,
+    )
+    assert response.status_code == 204, response.text
+
+    download = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations/assets/{asset_id}/download",
+        headers=normal_user_token_headers,
+    )
+    assert download.status_code == 404
+
+    # Usage history is retained: the completed request still counts.
+    credits = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/credits",
+        headers=normal_user_token_headers,
+    ).json()
+    assert credits["used_units"] >= 1
+
+
+def test_delete_blocked_when_referenced_by_draft(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    generation = _generate(client, normal_user_token_headers, brand_id, product_id)
+    asset_id = generation["assets"][0]["id"]
+    draft = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/drafts",
+        headers=normal_user_token_headers,
+        json={"generated_asset_id": asset_id},
+    )
+    assert draft.status_code == 200, draft.text
+
+    response = client.delete(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations/assets/{asset_id}",
+        headers=normal_user_token_headers,
+    )
+    assert response.status_code == 400, response.text
+
+    download = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations/assets/{asset_id}/download",
+        headers=normal_user_token_headers,
+    )
+    assert download.status_code == 200
+
+
+def test_delete_rejects_other_brand_asset(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    _activate_profile(client, normal_user_token_headers, brand_id)
+    product_id = _product(client, normal_user_token_headers, brand_id)
+    generation = _generate(client, normal_user_token_headers, brand_id, product_id)
+    asset_id = generation["assets"][0]["id"]
+
+    other_brand = _brand(client, normal_user_token_headers, name="Delete Other")
+    response = client.delete(
+        f"{settings.API_V1_STR}/brands/{other_brand}/generations/assets/{asset_id}",
+        headers=normal_user_token_headers,
+    )
+    assert response.status_code == 404, response.text

@@ -177,7 +177,13 @@ def generate_caption_endpoint(
     if draft.status in {DraftStatus.PUBLISHED.value, DraftStatus.PUBLISH_FAILED.value}:
         raise HTTPException(status_code=400, detail="Published content cannot be edited")
     try:
-        draft = generate_caption_for_draft(session, draft, force=request_in.force)
+        draft = generate_caption_for_draft(
+            session,
+            draft,
+            force=request_in.force,
+            kind=request_in.kind,
+            instruction=request_in.instruction,
+        )
     except CaptionGenerationError as exc:
         status_code = 409 if (draft.user_edited and not request_in.force) else 400
         raise HTTPException(status_code=status_code, detail=str(exc)) from exc

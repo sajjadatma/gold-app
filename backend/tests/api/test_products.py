@@ -197,3 +197,45 @@ def test_content_manager_can_manage_products(
         json={"name": "Manager Necklace", "category": "necklace"},
     )
     assert response.status_code == 200
+
+
+def test_product_price_round_trips(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    product = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/products",
+        headers=normal_user_token_headers,
+        json={
+            "name": "Emerald Ring",
+            "category": "ring",
+            "price_amount": "1250000",
+            "price_currency": "IRT",
+        },
+    )
+    assert product.status_code == 200, product.text
+    data = product.json()
+    assert data["price_amount"] == "1250000"
+    assert data["price_currency"] == "IRT"
+
+    updated = client.patch(
+        f"{settings.API_V1_STR}/brands/{brand_id}/products/{data['id']}",
+        headers=normal_user_token_headers,
+        json={"price_amount": "980.50", "price_currency": "USD"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["price_amount"] == "980.50"
+    assert updated.json()["price_currency"] == "USD"
+
+
+def test_product_price_rejects_invalid_amount(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id = _brand(client, normal_user_token_headers)
+    for bad in ["12,50", "abc", "-5", "1.999"]:
+        response = client.post(
+            f"{settings.API_V1_STR}/brands/{brand_id}/products",
+            headers=normal_user_token_headers,
+            json={"name": "Ring", "category": "ring", "price_amount": bad},
+        )
+        assert response.status_code == 422, (bad, response.text)

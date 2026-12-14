@@ -15,6 +15,7 @@ class GenerationMode(StrEnum):
     STUDIO = "studio"
     ON_MODEL = "on_model"
     CAMPAIGN = "campaign"
+    EDIT = "edit"
 
 
 class GenerationStatus(StrEnum):

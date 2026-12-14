@@ -215,3 +215,74 @@ def test_content_manager_can_prepare_draft(
         json={},
     )
     assert response.status_code == 200
+
+
+def test_ad_caption_fills_draft(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id, _product_id, asset_id = _setup(client, normal_user_token_headers)
+    draft = _draft(client, normal_user_token_headers, brand_id, asset_id)
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}/generate-caption",
+        headers=normal_user_token_headers,
+        json={"kind": "ad"},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["caption"].startswith("[Ad]")
+    assert data["cta"]
+
+
+def test_rewrite_sends_existing_caption(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id, _product_id, asset_id = _setup(client, normal_user_token_headers)
+    draft = _draft(client, normal_user_token_headers, brand_id, asset_id)
+    client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}/generate-caption",
+        headers=normal_user_token_headers,
+        json={"kind": "post"},
+    )
+
+    response = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}/generate-caption",
+        headers=normal_user_token_headers,
+        json={"kind": "post", "instruction": "Make it shorter and warmer."},
+    )
+    assert response.status_code == 200, response.text
+    data = response.json()
+    assert data["caption"].startswith("Rewritten:")
+    assert "Pearl Drop" in data["caption"] or data["cta"]
+
+
+def test_rewrite_respects_manual_edit_protection(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    brand_id, _product_id, asset_id = _setup(client, normal_user_token_headers)
+    draft = _draft(client, normal_user_token_headers, brand_id, asset_id)
+    client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}/generate-caption",
+        headers=normal_user_token_headers,
+        json={"kind": "post"},
+    )
+    client.patch(
+        f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}",
+        headers=normal_user_token_headers,
+        json={"caption": "My own words."},
+    )
+
+    blocked = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}/generate-caption",
+        headers=normal_user_token_headers,
+        json={"kind": "post", "instruction": "Rewrite"},
+    )
+    assert blocked.status_code == 409, blocked.text
+
+    forced = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}/generate-caption",
+        headers=normal_user_token_headers,
+        json={"kind": "post", "instruction": "Rewrite", "force": True},
+    )
+    assert forced.status_code == 200, forced.text
+    assert forced.json()["caption"].startswith("Rewritten: My own words.")

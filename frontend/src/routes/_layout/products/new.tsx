@@ -76,6 +76,8 @@ function NewProductPage() {
     metal_color: "",
     stone_type: "",
     description: "",
+    price_amount: "",
+    price_currency: "IRT",
   })
 
   const mutation = useMutation({
@@ -92,6 +94,10 @@ function NewProductPage() {
             metal_color: form.metal_color || null,
             stone_type: form.stone_type || null,
             description: form.description || null,
+            price_amount: form.price_amount.trim() || null,
+            price_currency: form.price_amount.trim()
+              ? form.price_currency
+              : null,
           },
         })
       ).data
@@ -228,6 +234,38 @@ function NewProductPage() {
                 {text("metal_type", t("Metal type"), t("e.g. 18k gold"))}
                 {text("metal_color", t("Metal color"), t("e.g. yellow gold"))}
                 {text("stone_type", t("Stone type"), t("e.g. diamond"))}
+                <div className="grid gap-2">
+                  <Label htmlFor="product-price">{t("Price")}</Label>
+                  <Input
+                    id="product-price"
+                    inputMode="decimal"
+                    placeholder="1250000"
+                    value={form.price_amount}
+                    onChange={(event) =>
+                      setForm({ ...form, price_amount: event.target.value })
+                    }
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="product-currency">{t("Currency")}</Label>
+                  <Select
+                    value={form.price_currency}
+                    onValueChange={(value) =>
+                      setForm({ ...form, price_currency: value })
+                    }
+                  >
+                    <SelectTrigger id="product-currency">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {["IRT", "USD", "EUR", "AED"].map((currency) => (
+                        <SelectItem key={currency} value={currency}>
+                          {t(currency)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
                 <div className="grid gap-2 md:col-span-2">
                   <Label htmlFor="product-description">
                     {t("Description")}

@@ -10,7 +10,12 @@ import {
   XCircle,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-import { ContentService, GenerationsService, ProductsService } from "@/client"
+import {
+  BrandImportService,
+  ContentService,
+  GenerationsService,
+  ProductsService,
+} from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Compare } from "@/components/Generations/Compare"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
@@ -117,15 +122,47 @@ function ContentDetailPage() {
     await queryClient.invalidateQueries({ queryKey: ["drafts", brand?.id] })
   }
 
+  const exportProfile = useQuery({
+    queryKey: ["export-profile", brand?.id, generation?.brand_profile_id],
+    queryFn: async () =>
+      (
+        await BrandImportService.readProfile({
+          path: {
+            brand_id: brand?.id ?? "",
+            profile_id: generation?.brand_profile_id ?? "",
+          },
+        })
+      ).data,
+    enabled: Boolean(brand && generation?.brand_profile_id),
+    retry: false,
+  })
+
   const exportImage = useMutation({
     mutationFn: (format: ContentExportFormat) => {
       if (!brand || !data) throw new Error("Missing export source")
+      const profileJson = exportProfile.data?.profile_json as
+        | {
+            colors?: { hex?: string }[]
+            logos?: { asset_id?: string | null }[]
+            typography?: { family?: string }[]
+          }
+        | undefined
       return downloadContentExport({
         brandId: brand.id,
         brandName: brand.name,
         assetId: data.generated_asset_id,
         productName: data.product_name,
         format,
+        branding: {
+          colors: profileJson?.colors
+            ? profileJson.colors
+                .map((color) => color.hex ?? "")
+                .filter(Boolean)
+            : undefined,
+          logoAssetId: profileJson?.logos?.find((logo) => logo.asset_id)
+            ?.asset_id ?? undefined,
+          fontFamily: profileJson?.typography?.[0]?.family,
+        },
       })
     },
     onError: () => showErrorToast(t("Could not create the download.")),

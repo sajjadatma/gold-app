@@ -7,6 +7,14 @@ export const contentExportFormats = {
 
 export type ContentExportFormat = keyof typeof contentExportFormats
 
+export type ExportBranding = {
+  colors?: string[]
+  logoAssetId?: string
+  fontFamily?: string
+}
+
+const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u
+
 export function isApprovedForDownload(draft: {
   approved_at?: string | null
   status: string
@@ -23,16 +31,17 @@ function drawLabel(
   y: number,
   maxSize: number,
   weight: number,
+  fontFamily: string,
 ) {
   const text = value.trim().replace(/\s+/gu, " ")
   if (!text) return
 
   const maxWidth = 912
   let size = maxSize
-  context.font = `${weight} ${size}px Vazirmatn`
+  context.font = `${weight} ${size}px "${fontFamily}"`
   while (size > 32 && context.measureText(text).width > maxWidth) {
     size -= 2
-    context.font = `${weight} ${size}px Vazirmatn`
+    context.font = `${weight} ${size}px "${fontFamily}"`
   }
 
   let label = text
@@ -48,27 +57,74 @@ function drawLabel(
   context.fillText(label, 540, y)
 }
 
+async function resolveFontFamily(family: string | undefined): Promise<string> {
+  if (family) {
+    try {
+      const faces = await document.fonts.load(`700 64px "${family}"`)
+      // Generic families (e.g. "serif") report check()=true but load no
+      // faces; require real faces so the guard below stays consistent.
+      if (faces.length && document.fonts.check(`700 64px "${family}"`)) {
+        return family
+      }
+    } catch {
+      // Fall through to the default typeface.
+    }
+  }
+  return "Vazirmatn"
+}
+
+async function loadLogo(
+  brandId: string,
+  logoAssetId: string | undefined,
+): Promise<ImageBitmap | HTMLImageElement | null> {
+  if (!logoAssetId) return null
+  const path = `/api/v1/brands/${brandId}/assets/${logoAssetId}/preview`
+  try {
+    return await createImageBitmap(await fetchPrivateFile(path))
+  } catch {
+    // SVG previews cannot be decoded as bitmaps; draw them via <img>.
+    try {
+      const blob = await fetchPrivateFile(path)
+      const url = URL.createObjectURL(blob)
+      const image = new Image()
+      await new Promise((resolve, reject) => {
+        image.onload = resolve
+        image.onerror = reject
+        image.src = url
+      })
+      URL.revokeObjectURL(url)
+      return image
+    } catch {
+      return null
+    }
+  }
+}
+
 export async function renderContentExport({
   brandId,
   assetId,
   brandName,
   productName,
   format,
+  branding,
 }: {
   brandId: string
   assetId: string
   brandName: string
   productName: string
   format: ContentExportFormat
+  branding?: ExportBranding
 }) {
-  const [source, fonts] = await Promise.all([
+  const [source, logo, fontFamily] = await Promise.all([
     fetchPrivateFile(
       `/api/v1/brands/${brandId}/generations/assets/${assetId}/download`,
     ),
-    Promise.all([
-      document.fonts.load("500 42px Vazirmatn", brandName),
-      document.fonts.load("700 64px Vazirmatn", productName),
-    ]),
+    loadLogo(brandId, branding?.logoAssetId),
+    resolveFontFamily(branding?.fontFamily),
+  ])
+  const fonts = await Promise.all([
+    document.fonts.load(`500 42px "${fontFamily}"`, brandName),
+    document.fonts.load(`700 64px "${fontFamily}"`, productName),
   ])
   if (fonts.some((faces) => faces.length === 0)) {
     throw new Error("Export font unavailable")
@@ -85,6 +141,28 @@ export async function renderContentExport({
   const photoHeight = height - photoTop - (format === "story" ? 470 : 268)
   context.fillStyle = "#faf7ef"
   context.fillRect(0, 0, width, height)
+  const brandColor = branding?.colors?.find((color) => HEX.test(color))
+  if (brandColor) {
+    context.globalAlpha = 0.08
+    context.fillStyle = brandColor
+    context.fillRect(0, 0, width, height)
+    context.globalAlpha = 1
+  }
+
+  if (logo) {
+    const maxHeight = format === "story" ? 140 : 56
+    const scale = Math.min((width * 0.5) / logo.width, maxHeight / logo.height)
+    const logoWidth = logo.width * scale
+    const logoHeight = logo.height * scale
+    context.drawImage(
+      logo,
+      (width - logoWidth) / 2,
+      (photoTop - logoHeight) / 2 - (format === "story" ? 24 : 0),
+      logoWidth,
+      logoHeight,
+    )
+    logo instanceof ImageBitmap && logo.close?.()
+  }
 
   const photo = await createImageBitmap(source)
   try {
@@ -105,9 +183,9 @@ export async function renderContentExport({
   context.textAlign = "center"
   context.textBaseline = "middle"
   context.fillStyle = "#795524"
-  drawLabel(context, brandName, photoTop + photoHeight + 64, 42, 500)
+  drawLabel(context, brandName, photoTop + photoHeight + 64, 42, 500, fontFamily)
   context.fillStyle = "#241a14"
-  drawLabel(context, productName, photoTop + photoHeight + 142, 64, 700)
+  drawLabel(context, productName, photoTop + photoHeight + 142, 64, 700, fontFamily)
 
   const png = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

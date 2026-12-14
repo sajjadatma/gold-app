@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { ArrowLeft, FileText, RefreshCw } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 import { ContentService, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
@@ -12,6 +12,8 @@ import { ProductImage } from "@/components/Products/ProductImage"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
@@ -38,6 +40,7 @@ function GenerationDetailPage() {
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const { t, formatDate } = useI18n()
+  const [refineInstruction, setRefineInstruction] = useState("")
 
   const { data, isLoading } = useQuery({
     queryKey: ["generation", brand?.id, id],
@@ -108,6 +111,30 @@ function GenerationDetailPage() {
         queryKey: ["generation", brand?.id, id],
       })
       showSuccessToast(t("Generation restarted"))
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
+  const refine = useMutation({
+    mutationFn: async () => {
+      if (!brand || !asset) throw new Error(t("No image to refine"))
+      return (
+        await GenerationsService.createGeneration({
+          path: { brand_id: brand.id },
+          body: {
+            product_id: data?.product_id ?? "",
+            mode: "edit",
+            aspect_ratio:
+              (data?.aspect_ratio ?? "4:5") as "1:1" | "4:5" | "9:16" | "16:9",
+            source_asset_id: asset.id,
+            edit_instruction: refineInstruction.trim(),
+          },
+        })
+      ).data
+    },
+    onSuccess: (generation) => {
+      setRefineInstruction("")
+      navigate({ to: "/studio/generations/$id", params: { id: generation.id } })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -221,6 +248,26 @@ function GenerationDetailPage() {
               {t("Generate again")}
             </Link>
           </Button>
+          <div className="flex w-full flex-wrap items-end gap-2">
+            <div className="grid min-w-0 flex-1 gap-2">
+              <Label htmlFor="refine-instruction">{t("Refine this image")}</Label>
+              <Input
+                id="refine-instruction"
+                value={refineInstruction}
+                placeholder={t("e.g. warmer light, darker backdrop")}
+                onChange={(event) =>
+                  setRefineInstruction(event.target.value)
+                }
+              />
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => refine.mutate()}
+              disabled={!refineInstruction.trim() || refine.isPending}
+            >
+              {refine.isPending ? t("Refining...") : t("Refine")}
+            </Button>
+          </div>
         </div>
       )}
       {asset?.integrity_status === "failed" && (

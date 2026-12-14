@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Upload } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { type ProductCategory, ProductsService } from "@/client"
+import { type ProductCategory, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
@@ -59,6 +59,7 @@ function ProductDetailPage() {
   const { id } = Route.useParams()
   const { brand } = useBrand()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const { t } = useI18n()
   const [file, setFile] = useState<File | null>(null)
@@ -71,6 +72,8 @@ function ProductDetailPage() {
     stone_type: "",
     description: "",
     integrity_notes: "",
+    price_amount: "",
+    price_currency: "IRT",
   })
 
   const { data, isLoading } = useQuery({
@@ -95,6 +98,8 @@ function ProductDetailPage() {
         stone_type: data.stone_type ?? "",
         description: data.description ?? "",
         integrity_notes: data.integrity_notes ?? "",
+        price_amount: data.price_amount ?? "",
+        price_currency: data.price_currency ?? "IRT",
       })
     }
   }, [data])
@@ -119,6 +124,10 @@ function ProductDetailPage() {
           stone_type: form.stone_type || null,
           description: form.description || null,
           integrity_notes: form.integrity_notes || null,
+          price_amount: form.price_amount.trim() || null,
+          price_currency: form.price_amount.trim()
+            ? form.price_currency
+            : null,
         },
       }),
     onSuccess: async () => {
@@ -164,6 +173,32 @@ function ProductDetailPage() {
     onSuccess: async () => {
       await refresh()
       showSuccessToast(t("Product archived"))
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
+  const removeBackground = useMutation({
+    mutationFn: async (imageId: string) => {
+      if (!brand) throw new Error(t("No brand selected"))
+      return (
+        await GenerationsService.createGeneration({
+          path: { brand_id: brand.id },
+          body: {
+            product_id: id,
+            mode: "edit",
+            aspect_ratio: "1:1",
+            source_asset_id: imageId,
+            edit_instruction:
+              "Remove the background completely and return the jewelry on a transparent background.",
+          },
+        })
+      ).data
+    },
+    onSuccess: async (generation) => {
+      await navigate({
+        to: "/studio/generations/$id",
+        params: { id: generation.id },
+      })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -272,6 +307,38 @@ function ProductDetailPage() {
                   setForm({ ...form, sku: event.target.value })
                 }
               />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="price_amount">{t("Price")}</Label>
+              <Input
+                id="price_amount"
+                inputMode="decimal"
+                placeholder="1250000"
+                value={form.price_amount}
+                onChange={(event) =>
+                  setForm({ ...form, price_amount: event.target.value })
+                }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="price_currency">{t("Currency")}</Label>
+              <Select
+                value={form.price_currency}
+                onValueChange={(value) =>
+                  setForm({ ...form, price_currency: value })
+                }
+              >
+                <SelectTrigger id="price_currency">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {["IRT", "USD", "EUR", "AED"].map((currency) => (
+                    <SelectItem key={currency} value={currency}>
+                      {t(currency)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="grid gap-2">
               <Label htmlFor="metal_type">{t("Metal type")}</Label>
@@ -388,18 +455,28 @@ function ProductDetailPage() {
                         >
                           {t(image.quality_status)}
                         </Badge>
-                        {image.is_primary ? (
-                          <Badge>{t("Primary")}</Badge>
-                        ) : (
+                        <div className="flex items-center gap-1">
                           <Button
                             size="sm"
                             variant="ghost"
-                            onClick={() => setPrimary.mutate(image.id)}
-                            disabled={setPrimary.isPending}
+                            onClick={() => removeBackground.mutate(image.id)}
+                            disabled={removeBackground.isPending}
                           >
-                            {t("Set primary")}
+                            {t("Remove background")}
                           </Button>
-                        )}
+                          {image.is_primary ? (
+                            <Badge>{t("Primary")}</Badge>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => setPrimary.mutate(image.id)}
+                              disabled={setPrimary.isPending}
+                            >
+                              {t("Set primary")}
+                            </Button>
+                          )}
+                        </div>
                       </div>
                       {Array.isArray(image.quality_findings_json.warnings) &&
                       image.quality_findings_json.warnings.length ? (

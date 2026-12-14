@@ -58,6 +58,8 @@ def _product_public(session: SessionDep, product: Product) -> ProductPublic:
         stone_type=product.stone_type,
         description=product.description,
         integrity_notes=product.integrity_notes,
+        price_amount=product.price_amount,
+        price_currency=product.price_currency,
         status=product.status,
         images=[_image_public(image) for image in images],
         created_at=product.created_at,
@@ -109,6 +111,8 @@ def create_product(
         stone_type=product_in.stone_type,
         description=product_in.description,
         integrity_notes=product_in.integrity_notes,
+        price_amount=product_in.price_amount,
+        price_currency=product_in.price_currency,
     )
     session.add(product)
     session.commit()

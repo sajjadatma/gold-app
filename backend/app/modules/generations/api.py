@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
 from sqlmodel import Session, select
@@ -9,6 +10,7 @@ from app.modules.brand_import.models import BrandProfile, ProfileStatus
 from app.modules.brand_models.models import BrandModel, BrandModelStatus
 from app.modules.brands.deps import BrandMembership
 from app.modules.brands.models import Brand
+from app.modules.content.models import ContentDraft
 from app.modules.generations.models import (
     GeneratedAsset,
     GenerationRequest,
@@ -62,6 +64,22 @@ async def _enqueue_or_fail(session: Session, request: GenerationRequest) -> None
             request.updated_at = datetime.now(UTC)
             session.add(request)
             session.commit()
+
+
+def _owned_edit_source(
+    session: Session, brand_id: uuid.UUID, source_asset_id: uuid.UUID | None
+) -> bool:
+    if not source_asset_id:
+        return False
+    image = session.get(ProductImage, source_asset_id)
+    if image:
+        product = session.get(Product, image.product_id)
+        return bool(product and product.brand_id == brand_id)
+    asset = session.get(GeneratedAsset, source_asset_id)
+    if asset:
+        request = session.get(GenerationRequest, asset.generation_request_id)
+        return bool(request and request.brand_id == brand_id)
+    return False
 
 
 def _asset_public(asset: GeneratedAsset) -> GeneratedAssetPublic:
@@ -140,17 +158,6 @@ async def create_generation(
         or product.status != ProductStatus.ACTIVE.value
     ):
         raise HTTPException(status_code=404, detail="Product not found")
-    images = session.exec(
-        select(ProductImage).where(ProductImage.product_id == product.id)
-    ).all()
-    if not images:
-        raise HTTPException(
-            status_code=400, detail="Add a source product image before generating"
-        )
-    if request_in.source_image_id and not any(
-        image.id == request_in.source_image_id for image in images
-    ):
-        raise HTTPException(status_code=400, detail="Source image not found")
 
     model: BrandModel | None = None
     if request_in.brand_model_id:
@@ -162,6 +169,35 @@ async def create_generation(
     if request_in.mode == "on_model" and not model:
         raise HTTPException(status_code=400, detail="On-model mode requires a brand model")
 
+    parameters: dict[str, Any] = {
+        "source_image_id": str(request_in.source_image_id or ""),
+        "style_notes": request_in.style_notes[:500],
+    }
+    if request_in.mode == "edit":
+        instruction = (request_in.edit_instruction or "").strip()
+        if not instruction:
+            raise HTTPException(
+                status_code=400, detail="Describe the edit you want"
+            )
+        if not _owned_edit_source(session, membership.brand_id, request_in.source_asset_id):
+            raise HTTPException(status_code=404, detail="Edit source not found")
+        parameters = {
+            "source_asset_id": str(request_in.source_asset_id or ""),
+            "edit_instruction": instruction[:500],
+        }
+    else:
+        images = session.exec(
+            select(ProductImage).where(ProductImage.product_id == product.id)
+        ).all()
+        if not images:
+            raise HTTPException(
+                status_code=400, detail="Add a source product image before generating"
+            )
+        if request_in.source_image_id and not any(
+            image.id == request_in.source_image_id for image in images
+        ):
+            raise HTTPException(status_code=400, detail="Source image not found")
+
     request = GenerationRequest(
         brand_id=membership.brand_id,
         product_id=product.id,
@@ -170,10 +206,7 @@ async def create_generation(
         mode=request_in.mode,
         aspect_ratio=request_in.aspect_ratio,
         status=GenerationStatus.QUEUED.value,
-        parameters_json={
-            "source_image_id": str(request_in.source_image_id or ""),
-            "style_notes": request_in.style_notes[:500],
-        },
+        parameters_json=parameters,
     )
     ensure_credit_allowance(session, membership.brand_id)
     session.add(request)
@@ -228,6 +261,29 @@ async def retry_generation(
     if not refreshed:
         raise HTTPException(status_code=500, detail="Generation request lost")
     return _detail(session, refreshed)
+
+
+@router.delete("/assets/{asset_id}", status_code=204)
+def delete_generated_asset(
+    session: SessionDep, membership: BrandMembership, asset_id: uuid.UUID
+) -> None:
+    asset = session.get(GeneratedAsset, asset_id)
+    if not asset:
+        raise HTTPException(status_code=404, detail="Generated asset not found")
+    request = session.get(GenerationRequest, asset.generation_request_id)
+    if not request or request.brand_id != membership.brand_id:
+        raise HTTPException(status_code=404, detail="Generated asset not found")
+    referenced = session.exec(
+        select(ContentDraft).where(ContentDraft.generated_asset_id == asset.id)
+    ).first()
+    if referenced:
+        raise HTTPException(
+            status_code=400,
+            detail="This image is used by a content draft and cannot be deleted.",
+        )
+    get_storage().delete(asset.storage_key)
+    session.delete(asset)
+    session.commit()
 
 
 @router.get("/assets/{asset_id}/download")

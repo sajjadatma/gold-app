@@ -103,3 +103,16 @@ def test_real_image_edits_send_all_reference_images(monkeypatch) -> None:
     assert kwargs["data"]["model"] == settings.AI_IMAGE_MODEL  # type: ignore[index]
     assert kwargs["files"][0][1][1] == source  # type: ignore[index]
     assert kwargs["files"][1][1][1] == model_reference  # type: ignore[index]
+
+
+def test_fake_transparent_background_edit_returns_rgba() -> None:
+    source = _png((120, 90), (180, 150, 110))
+    result = generate_image(
+        "Remove the background completely and return the jewelry on a transparent background.",
+        [source],
+        "1:1",
+    )
+    image = Image.open(io.BytesIO(result))
+    assert image.mode == "RGBA"
+    alpha_min = image.getextrema()[3][0]
+    assert alpha_min < 255

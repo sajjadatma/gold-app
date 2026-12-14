@@ -43,6 +43,8 @@ class Product(SQLModel, table=True):
     stone_type: str | None = Field(default=None, max_length=128)
     description: str | None = Field(default=None, max_length=2000)
     integrity_notes: str | None = Field(default=None, max_length=2000)
+    price_amount: str | None = Field(default=None, max_length=32)
+    price_currency: str | None = Field(default=None, max_length=8)
     status: str = Field(default=ProductStatus.ACTIVE.value, max_length=32)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)

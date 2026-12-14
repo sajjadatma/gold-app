@@ -58,6 +58,13 @@ def credit_usage(session: Session, brand_id: uuid.UUID) -> tuple[int, int]:
     return used, in_flight
 
 
+_FIDELITY = (
+    "Preserve the jewelry exactly: silhouette, major geometry, visible stone count, "
+    "stone placement, band/chain/pendant structure, metal color, and decorative elements. "
+    "Do not add or remove major elements. No text, no watermark, no extra jewelry."
+)
+
+
 def build_prompt(
     mode: str,
     profile_json: dict[str, Any],
@@ -81,11 +88,7 @@ def build_prompt(
         f"Stone: {product.stone_type or 'unknown'}. "
         f"Notes: {product.integrity_notes or 'none'}."
     )
-    fidelity = (
-        "Preserve the jewelry exactly: silhouette, major geometry, visible stone count, "
-        "stone placement, band/chain/pendant structure, metal color, and decorative elements. "
-        "Do not add or remove major elements. No text, no watermark, no extra jewelry."
-    )
+    fidelity = _FIDELITY
     mode_text = {
         GenerationMode.STUDIO.value: (
             "Create a high-end studio product photograph of this exact jewelry piece."
@@ -110,6 +113,17 @@ def build_prompt(
     )
 
 
+def build_edit_prompt(
+    profile_json: dict[str, Any], product: Product, instruction: str
+) -> str:
+    identity = profile_json.get("identity", {})
+    return (
+        f"Edit this exact jewelry photograph. Instruction: {instruction}. "
+        f"Brand: {identity.get('brand_name', '')}. Product: {product.name}. "
+        f"{_FIDELITY}"
+    )
+
+
 def _pick_source_image(
     session: Session, product_id: uuid.UUID, image_id: uuid.UUID | None
 ) -> ProductImage:
@@ -125,6 +139,23 @@ def _pick_source_image(
         return chosen
     primary = next((image for image in images if image.is_primary), None)
     return primary or images[0]
+
+
+def _edit_source_bytes(
+    session: Session, brand_id: uuid.UUID, source_asset_id: uuid.UUID
+) -> bytes:
+    """Read a brand-owned product image or generated asset for edit mode."""
+    image = session.get(ProductImage, source_asset_id)
+    if image:
+        product = session.get(Product, image.product_id)
+        if product and product.brand_id == brand_id:
+            return get_storage().read(image.storage_key)
+    asset = session.get(GeneratedAsset, source_asset_id)
+    if asset:
+        request = session.get(GenerationRequest, asset.generation_request_id)
+        if request and request.brand_id == brand_id:
+            return get_storage().read(asset.storage_key)
+    raise GenerationError("Edit source not found")
 
 
 def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest:
@@ -145,32 +176,45 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
 
     try:
         parameters = request.parameters_json or {}
-        source_image = _pick_source_image(
-            session,
-            product.id,
-            uuid.UUID(parameters["source_image_id"])
-            if parameters.get("source_image_id")
-            else None,
-        )
-        source_bytes = get_storage().read(source_image.storage_key)
-        sources = [source_bytes]
-        if model:
-            references = session.exec(
-                select(BrandModelReference).where(
-                    BrandModelReference.brand_model_id == model.id,
-                    BrandModelReference.is_canonical.is_(True),  # type: ignore[attr-defined]
-                )
-            ).all()
-            if references:
-                sources.append(get_storage().read(references[0].storage_key))
+        if request.mode == GenerationMode.EDIT.value:
+            source_bytes = _edit_source_bytes(
+                session,
+                request.brand_id,
+                uuid.UUID(parameters["source_asset_id"]),
+            )
+            sources = [source_bytes]
+            prompt = build_edit_prompt(
+                profile.profile_json,
+                product,
+                str(parameters.get("edit_instruction", "")),
+            )
+        else:
+            source_image = _pick_source_image(
+                session,
+                product.id,
+                uuid.UUID(parameters["source_image_id"])
+                if parameters.get("source_image_id")
+                else None,
+            )
+            source_bytes = get_storage().read(source_image.storage_key)
+            sources = [source_bytes]
+            if model:
+                references = session.exec(
+                    select(BrandModelReference).where(
+                        BrandModelReference.brand_model_id == model.id,
+                        BrandModelReference.is_canonical.is_(True),  # type: ignore[attr-defined]
+                    )
+                ).all()
+                if references:
+                    sources.append(get_storage().read(references[0].storage_key))
 
-        prompt = build_prompt(
-            request.mode,
-            profile.profile_json,
-            product,
-            model,
-            str(parameters.get("style_notes", "")),
-        )
+            prompt = build_prompt(
+                request.mode,
+                profile.profile_json,
+                product,
+                model,
+                str(parameters.get("style_notes", "")),
+            )
         image_bytes = generate_image(prompt, sources, request.aspect_ratio)
         with Image.open(io.BytesIO(image_bytes)) as image:
             width, height = image.size

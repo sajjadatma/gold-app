@@ -499,6 +499,18 @@ export const fa: Record<string, string> = {
   "Generate branded jewelry imagery with the active brand profile.":
     "با پروفایل فعال برند، تصاویر برند جواهرات تولید کنید.",
   "New generation": "تولید جدید",
+  "Price": "قیمت",
+  "Currency": "واحد پول",
+  IRT: "تومان",
+  USD: "دلار آمریکا",
+  EUR: "یورو",
+  AED: "درهم امارات",
+  "Remove background": "حذف پس‌زمینه",
+  "Refine this image": "بهبود همین تصویر",
+  "Refine": "بهبود",
+  "Refining...": "در حال بهبود...",
+  "e.g. warmer light, darker backdrop": "مثلاً نور گرم‌تر، پس‌زمینه تیره‌تر",
+  "No image to refine": "تصویری برای بهبود نیست",
   "Activate your brand profile": "ابتدا پروفایل برند را فعال کنید",
   "Import your brand material and activate a profile to start generating.":
     "برای شروع تولید، ابتدا مواد برند خود را وارد کنید و یک پروفایل را فعال کنید.",

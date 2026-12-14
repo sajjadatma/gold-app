@@ -470,6 +470,14 @@ export type CaptionGenerateRequest = {
      * Force
      */
     force?: boolean;
+    /**
+     * Kind
+     */
+    kind?: 'post' | 'ad';
+    /**
+     * Instruction
+     */
+    instruction?: string | null;
 };
 
 /**
@@ -807,7 +815,7 @@ export type GenerationCreate = {
     /**
      * Mode
      */
-    mode?: 'studio' | 'on_model' | 'campaign';
+    mode?: 'studio' | 'on_model' | 'campaign' | 'edit';
     /**
      * Aspect Ratio
      */
@@ -820,6 +828,14 @@ export type GenerationCreate = {
      * Source Image Id
      */
     source_image_id?: string | null;
+    /**
+     * Source Asset Id
+     */
+    source_asset_id?: string | null;
+    /**
+     * Edit Instruction
+     */
+    edit_instruction?: string | null;
     /**
      * Style Notes
      */
@@ -1336,6 +1352,14 @@ export type ProductCreate = {
      * Integrity Notes
      */
     integrity_notes?: string | null;
+    /**
+     * Price Amount
+     */
+    price_amount?: string | null;
+    /**
+     * Price Currency
+     */
+    price_currency?: string | null;
 };
 
 /**
@@ -1423,6 +1447,14 @@ export type ProductPublic = {
      */
     integrity_notes: string | null;
     /**
+     * Price Amount
+     */
+    price_amount: string | null;
+    /**
+     * Price Currency
+     */
+    price_currency: string | null;
+    /**
      * Status
      */
     status: string;
@@ -1473,6 +1505,14 @@ export type ProductUpdate = {
      * Integrity Notes
      */
     integrity_notes?: string | null;
+    /**
+     * Price Amount
+     */
+    price_amount?: string | null;
+    /**
+     * Price Currency
+     */
+    price_currency?: string | null;
 };
 
 /**
@@ -3485,6 +3525,40 @@ export type generationsRetryGenerationResponses = {
 };
 
 export type generationsRetryGenerationResponse = generationsRetryGenerationResponses[keyof generationsRetryGenerationResponses];
+
+export type generationsDeleteGeneratedAssetData = {
+    body?: never;
+    path: {
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/generations/assets/{asset_id}';
+};
+
+export type generationsDeleteGeneratedAssetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type generationsDeleteGeneratedAssetError = generationsDeleteGeneratedAssetErrors[keyof generationsDeleteGeneratedAssetErrors];
+
+export type generationsDeleteGeneratedAssetResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type generationsDeleteGeneratedAssetResponse = generationsDeleteGeneratedAssetResponses[keyof generationsDeleteGeneratedAssetResponses];
 
 export type generationsDownloadGeneratedAssetData = {
     body?: never;

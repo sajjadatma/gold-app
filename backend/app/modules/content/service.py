@@ -16,7 +16,11 @@ class CaptionGenerationError(Exception):
 
 
 def generate_caption_for_draft(
-    session: Session, draft: ContentDraft, force: bool = False
+    session: Session,
+    draft: ContentDraft,
+    force: bool = False,
+    kind: str = "post",
+    instruction: str | None = None,
 ) -> ContentDraft:
     if draft.user_edited and not force:
         raise CaptionGenerationError(
@@ -41,6 +45,9 @@ def generate_caption_for_draft(
             product.category,
             product.metal_color,
             product.stone_type,
+            kind=kind,
+            existing=draft.caption if instruction else None,
+            instruction=instruction,
         )
         result = CaptionResult.model_validate(payload)
     except AIProviderError as exc:

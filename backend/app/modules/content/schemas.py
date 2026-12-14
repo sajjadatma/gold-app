@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field as PydanticField
 from sqlmodel import SQLModel
@@ -19,6 +19,8 @@ class ContentDraftUpdate(SQLModel):
 
 class CaptionGenerateRequest(SQLModel):
     force: bool = False
+    kind: Literal["post", "ad"] = "post"
+    instruction: str | None = PydanticField(default=None, max_length=500)
 
 
 class CaptionResult(SQLModel):

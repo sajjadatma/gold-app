@@ -847,6 +847,22 @@ def _fake_canvas(width: int, height: int) -> Image.Image:
 
 def _fake_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
     width, height = ASPECT_SIZES.get(aspect_ratio, (1024, 1024))
+    if "transparent background" in prompt.lower():
+        canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        if sources:
+            try:
+                source = Image.open(io.BytesIO(sources[0])).convert("RGBA")
+                source.thumbnail((int(width * 0.62), int(height * 0.62)))
+                x = (width - source.width) // 2
+                y = (height - source.height) // 2
+                canvas.paste(source, (x, y), source)
+            except Exception:  # noqa: BLE001
+                pass
+        draw = ImageDraw.Draw(canvas)
+        draw.text((24, height - 36), "Fake edit preview (transparent)", fill=(70, 62, 52))
+        buffer = io.BytesIO()
+        canvas.save(buffer, format="PNG")
+        return buffer.getvalue()
     canvas = _fake_canvas(width, height)
     if sources:
         try:
@@ -1051,13 +1067,27 @@ def generate_caption(
     category: str,
     metal_color: str | None,
     stone_type: str | None,
+    kind: str = "post",
+    existing: str | None = None,
+    instruction: str | None = None,
 ) -> dict[str, Any]:
     tone = profile_json.get("tone_of_voice", {})
     identity = profile_json.get("identity", {})
     if settings.AI_PROVIDER == "openai":
         _require_paid_credentials()
+        task = (
+            f"Rewrite this caption. Instruction: {instruction}. "
+            f"Existing caption: {existing}. Keep the product facts; do not invent claims."
+            if existing and instruction
+            else (
+                "Write advertising copy for {brand_name} with a clear hook, benefit, "
+                "and call to action."
+                if kind == "ad"
+                else f"Write social copy for {brand_name}."
+            )
+        )
         prompt = (
-            f"Write social copy for {brand_name}. Product: {product_name} ({category}), "
+            f"{task} Product: {product_name} ({category}), "
             f"metal color: {metal_color or 'unknown'}, stone: {stone_type or 'unknown'}. "
             f"Brand identity: {identity}. Tone rules: {tone}. "
             "Return JSON: {primary_caption, alternatives: [two strings], cta, hashtags: [strings]}. "
@@ -1094,6 +1124,18 @@ def generate_caption(
         + (f" with {stone_type}" if stone_type else "")
         + "."
     )
+    if existing and instruction:
+        return {
+            "primary_caption": f"Rewritten: {existing}"[:1000],
+            "alternatives": [
+                f"Rewritten: {existing} (shorter)"[:1000],
+                f"Rewritten: {existing} (warmer)"[:1000],
+            ],
+            "cta": cta if (cta := tone.get("cta_style")) else "Discover the piece.",
+            "hashtags": [f"#{brand_name.replace(' ', '')}", f"#{category}"],
+        }
+    if kind == "ad":
+        primary = f"[Ad] Special offer — {primary}"
     alternatives = [
         f"Meet the {product_name}: {tagline}.",
         f"Quiet detail, lasting presence. The {product_name} in {metal_color or 'gold'}.",

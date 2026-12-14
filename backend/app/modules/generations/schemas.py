@@ -7,10 +7,14 @@ from sqlmodel import SQLModel
 
 class GenerationCreate(SQLModel):
     product_id: uuid.UUID
-    mode: Literal["studio", "on_model", "campaign"] = "studio"
+    mode: Literal["studio", "on_model", "campaign", "edit"] = "studio"
     aspect_ratio: Literal["1:1", "4:5", "9:16", "16:9"] = "4:5"
     brand_model_id: uuid.UUID | None = None
     source_image_id: uuid.UUID | None = None
+    # Edit mode: the brand-owned image to restyle (a product image or a
+    # previously generated asset) and the user instruction.
+    source_asset_id: uuid.UUID | None = None
+    edit_instruction: str | None = None
     style_notes: str = ""
 
 
