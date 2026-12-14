@@ -192,3 +192,10 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - The empty "Standalone idea" option uses a sentinel value since Radix forbids empty item values; the form value mapping is unchanged.
 - Disambiguated the overloaded Persian "Story": the social format reads استوری, and the brand-profile narrative field has its own key (داستان برند).
 - Verified: 47/47 storybook tests, 59/59 Chromium tests, production build green, open-dropdown visual check in Persian dark mode shows no system blue.
+
+## 2026-12-14 — RTL form overlap fix
+
+- Padded inputs in RTL forms overflowed their grid cells (SKU, metal type, metal color, stone type rendered 26px wider than their 351px cells and painted over the neighbor). Root cause: MUI CssBaseline's unlayered "* { box-sizing: inherit }" out-cascades Tailwind v4's layered preflight, and a native input's fallback box-sizing is the initial content-box; the win order varied per page load, making the overlap intermittent.
+- Added an unlayered border-box rule for input, textarea, select and button in index.css so form controls never depend on cascade order. All advanced product fields now measure exactly their cell width in both directions and themes.
+- Replaced the native details/summary triangle with a rotating inline-end chevron and a 44px summary target across products, studio and generation pages, honoring reduced motion.
+- Verified: 47/47 storybook tests, 59/59 Chromium tests, production build green, grid tracks and inputs measured in the browser.
