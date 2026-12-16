@@ -145,3 +145,9 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 
 - From 10 previewed C-pairing variants, user picked "Classic greige": ground #f1f0ec, canvas #fdfcfa, tinted cards/muted #f7f5f1, borders #e8e6e1 (light mode only; dark untouched).
 - Preview-first workflow: 10-panel live comparison, user picked, applied to tokens, verified in browser (EN light + FA), suite 65/65.
+
+## Persian localization — Stage 1 (locale foundation) — 2026-12-16
+- Backend: per-user locale profile on User (language/calendar/digits, Literal-validated in API schemas), Alembic migration a3f1c2d4e5b6 with fa/jalali/persian defaults; tests 171/171.
+- Frontend adapter layer: lib/persianDate.ts (jalaali-js conversions incl. Esfand-30 leap, Jalali weekday Sat-first, Tehran today), lib/persianNumber.ts (digit folding fa/ar→latin, Persian separators), lib/persianText.ts (ي→ی ك→ک search folding, ZWNJ strip); tehranDate.ts delegates to it.
+- i18n: calendar + digits prefs in I18nProvider; formatDate/Number honor prefs (English always Latin digits); settings panel "Language & region" persists to /users/me; UserLocaleSync adopts server profile after login.
+- Frontend unit harness: vitest (48 tests) with jsdom polyfills for Radix; E2E deferred to Phase 9.

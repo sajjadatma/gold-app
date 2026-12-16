@@ -1,5 +1,6 @@
 import uuid
 from datetime import UTC, datetime
+from typing import Literal
 
 from pydantic import EmailStr
 from sqlmodel import Field, Relationship, SQLModel
@@ -15,6 +16,11 @@ class UserBase(SQLModel):
     is_active: bool = True
     is_superuser: bool = False
     full_name: str | None = Field(default=None, max_length=255)
+    # Per-user locale profile. Storage-only strings; API schemas validate the
+    # allowed values so the database never arbitrates locale rules.
+    language: str = Field(default="fa", max_length=16)
+    calendar: str = Field(default="jalali", max_length=16)
+    digits: str = Field(default="persian", max_length=16)
 
 
 # Properties to receive via API on creation
@@ -35,11 +41,17 @@ class UserUpdate(SQLModel):
     is_superuser: bool | None = None
     full_name: str | None = Field(default=None, max_length=255)
     password: str | None = Field(default=None, min_length=8, max_length=128)
+    language: Literal["fa", "en"] | None = None
+    calendar: Literal["jalali", "gregorian"] | None = None
+    digits: Literal["persian", "latin"] | None = None
 
 
 class UserUpdateMe(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
     email: EmailStr | None = Field(default=None, max_length=255)
+    language: Literal["fa", "en"] | None = None
+    calendar: Literal["jalali", "gregorian"] | None = None
+    digits: Literal["persian", "latin"] | None = None
 
 
 class UpdatePassword(SQLModel):
