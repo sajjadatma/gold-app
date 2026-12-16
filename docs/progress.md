@@ -162,3 +162,9 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - PriceInput: accepts Persian/Arabic/Latin digits, stores plain Latin digits, live grouped Toman preview; no Rial↔Toman conversion.
 - Ruling: mvp-1 has no pricing fields yet (they exist on design/m3-expressive); PriceInput integration deferred until pricing merges.
 - Shared UI components converted to logical CSS properties (ps/pe/ms/me/text-start) so RTL and LTR both hold.
+
+## Persian localization — Stage 4–5 (AI content language + emails + E2E) — 2026-12-16
+- Brand content_language (fa|en): model+migration, owner-only PATCH /brands/{id}, caption prompts and fake provider produce Persian or English independently of each viewer's UI language; client regenerated.
+- Emails localized per recipient: Persian/English password-recovery and new-account templates with RTL direction, driven by the user's language.
+- Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
+- Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
