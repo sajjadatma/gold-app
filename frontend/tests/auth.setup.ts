@@ -9,8 +9,8 @@ setup("authenticate", async ({ page }) => {
   await page.getByTestId("password-input").fill(firstSuperuserPassword)
   await page.getByRole("button", { name: "Log In" }).click()
   await page.waitForURL("/")
-  // Language switches in tests persist to the server profile; reset the
-  // suite's account to English mode so every run starts from a known state.
+  // English specs rely on the shared account being in English for the run;
+  // global teardown restores the Persian product default afterwards.
   await page.evaluate(async (apiUrl) => {
     const token = localStorage.getItem("access_token")
     await fetch(`${apiUrl}/api/v1/users/me`, {

@@ -328,3 +328,8 @@ All four Phase 3 objectives complete.
 - Removed the centered `max-w-[1600px]` app shell wrapper so the glass sidebar sits a consistent 20px from the viewport edge and the toolbar spans the full workspace beside it. Main content remains capped at 1220px but aligns to the sidebar-side edge (`me-auto`) with matching 20px desktop gutters, instead of floating centered on wide screens.
 - Added `tests/wide-layout.spec.ts` checking 1920px RTL and LTR geometry: sidebar edge inset, toolbar width/alignment, content cap, and alignment with the toolbar's inner edge.
 - Verified: build green, Vitest 119/119, Storybook 50/50, Playwright 62/62 at two workers.
+
+## 2026-12-17 — Keep Persian as the default after the English test suite
+
+- English Playwright scenarios no longer leave the shared local account in English: `auth.setup` still switches it for the run, and a new `tests/global-teardown.ts` restores `language: "fa", calendar: "jalali", digits: "persian"` after all specs finish. The fresh-session fallback was already Persian and remains covered by `tests/default-locale.spec.ts`.
+- Verified: Playwright 62/62 at two workers, and the live `/users/me` profile reads `fa / jalali / persian` after teardown.
