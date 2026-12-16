@@ -47,6 +47,33 @@ test("uses the Apple HIG palette, glass chrome, and photo-led dashboard", async 
   expect(light.headerBlur).not.toBe("none")
   expect(light.headingWeight).toBe("800")
 
+  const toolbar = await page.evaluate(() => {
+    const box = (el: Element | null) => {
+      if (!el) return null
+      const r = el.getBoundingClientRect()
+      return { width: r.width, height: r.height, top: r.top }
+    }
+    return {
+      header: box(document.querySelector("header")),
+      sidebar: box(document.querySelector("aside[data-collapsed]")),
+      brand: box(document.querySelector("header [data-slot=select-trigger]")),
+      add: box(document.querySelector('header button[title="New brand"]')),
+      language: box(
+        document.querySelector('header button[aria-label="Language"]'),
+      ),
+      theme: box(document.querySelector("header [data-testid=theme-button]")),
+    }
+  })
+  expect(toolbar.header?.height).toBe(72)
+  expect(toolbar.sidebar?.top).toBe(toolbar.header?.top)
+  expect(toolbar.brand?.height).toBe(44)
+  expect(toolbar.brand?.width).toBeGreaterThanOrEqual(220)
+  expect(toolbar.brand?.width).toBeLessThanOrEqual(286)
+  for (const control of [toolbar.add, toolbar.language, toolbar.theme]) {
+    expect(control?.width).toBe(44)
+    expect(control?.height).toBe(44)
+  }
+
   await page.getByTestId("theme-button").click()
   await page.getByTestId("dark-mode").click()
   await expect(page.locator("html")).toHaveClass(/dark/)

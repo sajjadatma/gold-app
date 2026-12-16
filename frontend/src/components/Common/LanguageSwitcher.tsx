@@ -28,7 +28,7 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
+          variant={compact ? "outline" : "ghost"}
           size={compact ? "icon" : "sm"}
           aria-label={t("Language")}
           className="text-muted-foreground"

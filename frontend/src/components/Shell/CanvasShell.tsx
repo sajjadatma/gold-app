@@ -41,7 +41,7 @@ export function CanvasShell() {
         {/* The canvas */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top bar — actions only, no nav (sidebar owns navigation) */}
-          <header className="apple-glass sticky top-0 z-20 flex h-[72px] items-center gap-1 border-b px-2 sm:gap-3 sm:px-5 md:top-0 md:rounded-b-[22px]">
+          <header className="apple-glass sticky top-0 z-20 flex h-[72px] items-center gap-2 rounded-b-[22px] border-b px-2 sm:gap-3 sm:px-5 md:top-3 md:rounded-[22px]">
             <button
               type="button"
               className="apple-press flex size-11 shrink-0 items-center justify-center rounded-full bg-card/70 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:hidden"

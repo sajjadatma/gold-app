@@ -1,3 +1,5 @@
+import { Plus } from "lucide-react"
+
 import { CreateBrandDialog } from "@/components/Brand/CreateBrandDialog"
 import { Button } from "@/components/ui/button"
 import {
@@ -15,11 +17,11 @@ export function BrandSwitcher() {
   const { t } = useI18n()
   if (!brands.length) return null
   return (
-    <div className="flex w-full min-w-0 items-center gap-1 sm:max-w-60 sm:gap-2">
+    <div className="flex w-full min-w-0 items-center gap-2 sm:max-w-[286px]">
       <Select value={brand?.id} onValueChange={selectBrand}>
         <SelectTrigger
           aria-label={t("Select brand")}
-          className="h-9 min-w-0 flex-1 [&_span]:truncate"
+          className="min-w-0 flex-1 font-medium [&_span]:truncate"
         >
           <SelectValue placeholder={t("Select brand")} />
         </SelectTrigger>
@@ -36,11 +38,11 @@ export function BrandSwitcher() {
           <Button
             variant="outline"
             size="icon"
-            className="size-8 shrink-0"
+            className="shrink-0"
             title={t("New brand")}
             aria-label={t("New brand")}
           >
-            +
+            <Plus aria-hidden />
           </Button>
         }
       />

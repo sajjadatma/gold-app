@@ -309,3 +309,9 @@ All four Phase 3 objectives complete.
   - Shared controls restyled across Badge, Button, Card, Checkbox, Dialog, DropdownMenu, Input, Select, Skeleton, Tabs, Textarea; product cards, planner day cells, empty states, logo, and MUI theme reconciled.
 - Tests added: `frontend/tests/apple-hig.spec.ts` verifies palette, glass chrome, heading weight, hero photo, and dark switch; `AppleTheme.stories.tsx` verifies computed button/card/input styles in Storybook. Existing button color check updated to the new gold token.
 - Verified: production build green, Vitest 118/118, Storybook 49/49, Playwright 60/60 with 3 workers (full run); previous full run had one reset-password contention failure that passed immediately in isolation.
+
+## 2026-12-17 — Apple HIG toolbar sizing follow-up
+
+- Top-toolbar controls now share one clear size language: the brand switcher is a 44px-tall select with a wider 234px field (286px max cluster), the add-brand action is a 44×44 outlined circle with a consistent plus icon, and language/theme are matching 44×44 outlined circles with 12px spacing. The 72px glass toolbar uses fully rounded corners on desktop and the sidebar header is aligned to the same 72px height; mobile keeps 44px controls inside the compact header.
+- Regression coverage added in `tests/apple-hig.spec.ts` for header height, sidebar alignment, brand field width, and 44px hit areas on add, language, and theme controls.
+- Verified: build green, Vitest 118/118, Storybook 49/49, apple-hig Playwright spec passes; final full Playwright rerun 60/60 at two workers (an earlier three-worker run hit the known reset-password contention flake, which passed immediately in isolation).

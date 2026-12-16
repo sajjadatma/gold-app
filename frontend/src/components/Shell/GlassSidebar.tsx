@@ -147,10 +147,12 @@ export function GlassSidebar({
       {/* Logo + collapse */}
       <div
         className={cn(
-          "flex shrink-0 pb-2 pt-3",
-          collapsed
-            ? "flex-col items-center gap-2 px-2"
-            : "items-center gap-3 px-4",
+          "flex shrink-0",
+          inDrawer
+            ? "pb-2 pt-3"
+            : collapsed
+              ? "flex-col items-center gap-2 px-2 pb-2 pt-3"
+              : "h-[72px] items-center gap-3 px-4",
         )}
       >
         <div className="flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-container)] text-primary">
