@@ -35,7 +35,6 @@ function UserSettings() {
   const { user: currentUser } = useAuth()
   const { t } = useI18n()
   const tabs = tabsConfig(t)
-  const finalTabs = currentUser?.is_superuser ? tabs.slice(0, 3) : tabs
 
   if (!currentUser) {
     return null
@@ -50,13 +49,13 @@ function UserSettings() {
 
       <Tabs defaultValue="my-profile">
         <TabsList>
-          {finalTabs.map((tab) => (
+          {tabs.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>
               {tab.title}
             </TabsTrigger>
           ))}
         </TabsList>
-        {finalTabs.map((tab) => (
+        {tabs.map((tab) => (
           <TabsContent key={tab.value} value={tab.value}>
             <tab.component />
           </TabsContent>

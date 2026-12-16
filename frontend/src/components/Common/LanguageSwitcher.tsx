@@ -1,5 +1,6 @@
 import { Languages } from "lucide-react"
 
+import { UsersService } from "@/client"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -12,6 +13,16 @@ import { useI18n } from "@/i18n"
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { language, setLanguage, t } = useI18n()
   const label = language === "fa" ? "فارسی" : "English"
+
+  const switchTo = (next: "fa" | "en") => {
+    setLanguage(next)
+    // Persist for signed-in users so the choice follows the account.
+    if (localStorage.getItem("access_token")) {
+      UsersService.updateUserMe({ body: { language: next } }).catch(() => {
+        // Best-effort; the settings panel surfaces real errors.
+      })
+    }
+  }
 
   return (
     <DropdownMenu modal={false}>
@@ -27,10 +38,10 @@ export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setLanguage("en")}>
+        <DropdownMenuItem onClick={() => switchTo("en")}>
           English
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setLanguage("fa")}>
+        <DropdownMenuItem onClick={() => switchTo("fa")}>
           فارسی
         </DropdownMenuItem>
       </DropdownMenuContent>

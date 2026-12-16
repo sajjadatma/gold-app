@@ -186,20 +186,31 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [persist],
   )
 
-  const adoptProfile = useCallback(
-    (profile: LocaleProfile) => {
-      if (profile.language && profile.language !== language) {
-        setLanguage(profile.language)
+  // Stable identity: adopting must never re-trigger the sync effect that
+  // applies it, so the server profile can't revert a fresh local choice.
+  const adoptProfile = useCallback((profile: LocaleProfile) => {
+    setLanguageState((prev) => {
+      if (profile.language && profile.language !== prev) {
+        localStorage.setItem(LANGUAGE_KEY, profile.language)
+        return profile.language
       }
-      if (profile.calendar && profile.calendar !== calendar) {
-        setCalendar(profile.calendar)
+      return prev
+    })
+    setCalendarState((prev) => {
+      if (profile.calendar && profile.calendar !== prev) {
+        localStorage.setItem(CALENDAR_KEY, profile.calendar)
+        return profile.calendar
       }
-      if (profile.digits && profile.digits !== digits) {
-        setDigits(profile.digits)
+      return prev
+    })
+    setDigitsState((prev) => {
+      if (profile.digits && profile.digits !== prev) {
+        localStorage.setItem(DIGITS_KEY, profile.digits)
+        return profile.digits
       }
-    },
-    [language, calendar, digits, setLanguage, setCalendar, setDigits],
-  )
+      return prev
+    })
+  }, [])
 
   const t = useCallback(
     (key: string, vars?: Vars) => {
