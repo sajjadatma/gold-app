@@ -18,5 +18,12 @@
     { "action": "shell", "resource": "docker volume rm*", "effect": "ask" },
     { "action": "shell", "resource": "docker compose down -v*", "effect": "ask" },
     { "action": "shell", "resource": "rm -rf /*", "effect": "ask" }
-  ]
+  ],
+  "mcp": {
+    "inspicado": {
+      "type": "remote",
+      "url": "https://inspicado.com/api/mcp",
+      "enabled": true
+    }
+  }
 }

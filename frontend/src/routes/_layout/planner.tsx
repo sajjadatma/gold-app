@@ -75,6 +75,10 @@ function Planner({ brandId }: { brandId: string }) {
       (
         await ZarnegarService.suggestPlannerEntries({ path })
       ).data,
+    onSuccess: (data) => {
+      setSuggestions(data ?? [])
+      setPicked(new Set(data?.length ? new Set(data.keys()) : new Set()))
+    },
   })
   const saveSuggestions = useMutation({
     mutationFn: async () => {
