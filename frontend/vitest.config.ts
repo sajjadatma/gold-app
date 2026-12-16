@@ -11,6 +11,17 @@ export default defineConfig({
         resolve: {
           alias: { "@": path.resolve(import.meta.dirname, "./src") },
         },
+        test: {
+          name: "unit",
+          environment: "node",
+          include: ["src/**/*.test.{ts,tsx}"],
+          setupFiles: ["./src/test/setup.ts"],
+        },
+      },
+      {
+        resolve: {
+          alias: { "@": path.resolve(import.meta.dirname, "./src") },
+        },
         plugins: [tailwindcss(), storybookTest({ configDir: ".storybook" })],
         test: {
           name: "storybook",

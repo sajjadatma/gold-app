@@ -29,7 +29,7 @@ function LoadingButton({
       disabled={loading || disabled}
       {...props}
     >
-      {loading && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+      {loading && <Loader2 className="me-2 h-5 w-5 animate-spin" />}
       <Slottable>{children}</Slottable>
     </Comp>
   )

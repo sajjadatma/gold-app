@@ -9,11 +9,19 @@ import {
   useState,
 } from "react"
 
+import {
+  formatNumber as formatNumberByDigits,
+  toLatinDigits,
+  toPersianDigits,
+} from "@/lib/persianNumber"
 import { fa } from "./fa"
+import type { CalendarPref, DigitsPref, Language } from "./language"
 
-export type Language = "en" | "fa"
+export type { CalendarPref, DigitsPref, Language }
 
-const STORAGE_KEY = "app_language"
+const LANGUAGE_KEY = "app_language"
+const CALENDAR_KEY = "app_calendar"
+const DIGITS_KEY = "app_digits"
 
 const enLabels: Record<string, string> = {
   active: "Active",
@@ -86,11 +94,22 @@ const enLabels: Record<string, string> = {
 
 type Vars = Record<string, string | number>
 
+type LocaleProfile = {
+  language?: Language
+  calendar?: CalendarPref
+  digits?: DigitsPref
+}
+
 type I18nContextValue = {
   language: Language
+  calendar: CalendarPref
+  digits: DigitsPref
   dir: "ltr" | "rtl"
   locale: string
   setLanguage: (language: Language) => void
+  setCalendar: (calendar: CalendarPref) => void
+  setDigits: (digits: DigitsPref) => void
+  adoptProfile: (profile: LocaleProfile) => void
   t: (key: string, vars?: Vars) => string
   formatNumber: (value: number) => string
   formatDate: (
@@ -102,9 +121,21 @@ type I18nContextValue = {
 const I18nContext = createContext<I18nContextValue | null>(null)
 
 function initialLanguage(): Language {
-  const saved = localStorage.getItem(STORAGE_KEY)
+  const saved = localStorage.getItem(LANGUAGE_KEY)
   if (saved === "fa" || saved === "en") return saved
   return "fa"
+}
+
+function initialCalendar(): CalendarPref {
+  const saved = localStorage.getItem(CALENDAR_KEY)
+  if (saved === "jalali" || saved === "gregorian") return saved
+  return "jalali"
+}
+
+function initialDigits(): DigitsPref {
+  const saved = localStorage.getItem(DIGITS_KEY)
+  if (saved === "persian" || saved === "latin") return saved
+  return "persian"
 }
 
 function interpolate(template: string, vars?: Vars): string {
@@ -116,17 +147,70 @@ function interpolate(template: string, vars?: Vars): string {
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(initialLanguage)
+  const [calendar, setCalendarState] = useState<CalendarPref>(initialCalendar)
+  const [digits, setDigitsState] = useState<DigitsPref>(initialDigits)
   const dir = language === "fa" ? "rtl" : "ltr"
-  const locale = language === "fa" ? "fa-IR" : "en-US"
+  // The calendar preference drives the calendar system; the language drives
+  // month names, direction and labels.
+  const locale = calendar === "jalali" ? `${language}-u-ca-persian` : language
 
   useEffect(() => {
     document.documentElement.lang = language
     document.documentElement.dir = dir
   }, [language, dir])
 
-  const setLanguage = useCallback((next: Language) => {
-    localStorage.setItem(STORAGE_KEY, next)
-    setLanguageState(next)
+  const persist = useCallback((key: string, value: string) => {
+    localStorage.setItem(key, value)
+  }, [])
+
+  const setLanguage = useCallback(
+    (next: Language) => {
+      setLanguageState(next)
+      persist(LANGUAGE_KEY, next)
+    },
+    [persist],
+  )
+
+  const setCalendar = useCallback(
+    (next: CalendarPref) => {
+      setCalendarState(next)
+      persist(CALENDAR_KEY, next)
+    },
+    [persist],
+  )
+
+  const setDigits = useCallback(
+    (next: DigitsPref) => {
+      setDigitsState(next)
+      persist(DIGITS_KEY, next)
+    },
+    [persist],
+  )
+
+  // Stable identity: adopting must never re-trigger the sync effect that
+  // applies it, so the server profile can't revert a fresh local choice.
+  const adoptProfile = useCallback((profile: LocaleProfile) => {
+    setLanguageState((prev) => {
+      if (profile.language && profile.language !== prev) {
+        localStorage.setItem(LANGUAGE_KEY, profile.language)
+        return profile.language
+      }
+      return prev
+    })
+    setCalendarState((prev) => {
+      if (profile.calendar && profile.calendar !== prev) {
+        localStorage.setItem(CALENDAR_KEY, profile.calendar)
+        return profile.calendar
+      }
+      return prev
+    })
+    setDigitsState((prev) => {
+      if (profile.digits && profile.digits !== prev) {
+        localStorage.setItem(DIGITS_KEY, profile.digits)
+        return profile.digits
+      }
+      return prev
+    })
   }, [])
 
   const t = useCallback(
@@ -138,6 +222,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [language],
   )
 
+  // Digit glyphs: English UI is always Latin; Persian UI follows the digits
+  // preference. Keeps mixed preferences predictable.
+  const effectiveDigits: DigitsPref = language === "en" ? "latin" : digits
+
+  const formatNumber = useCallback(
+    (value: number) => formatNumberByDigits(value, effectiveDigits),
+    [effectiveDigits],
+  )
+
   const formatDate = useCallback(
     (
       value: string | number | Date,
@@ -146,29 +239,46 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         month: "short",
         day: "numeric",
       },
-    ) =>
-      new Intl.DateTimeFormat(locale, options).format(
+    ) => {
+      const formatted = new Intl.DateTimeFormat(locale, options).format(
         value instanceof Date ? value : new Date(value),
-      ),
-    [locale],
-  )
-
-  const formatNumber = useCallback(
-    (value: number) => new Intl.NumberFormat(locale).format(value),
-    [locale],
+      )
+      return effectiveDigits === "persian"
+        ? toPersianDigits(formatted)
+        : toLatinDigits(formatted)
+    },
+    [locale, effectiveDigits],
   )
 
   const value = useMemo(
     () => ({
       language,
+      calendar,
+      digits,
       dir: dir as "ltr" | "rtl",
       locale,
       setLanguage,
+      setCalendar,
+      setDigits,
+      adoptProfile,
       t,
       formatNumber,
       formatDate,
     }),
-    [language, dir, locale, setLanguage, t, formatDate, formatNumber],
+    [
+      language,
+      calendar,
+      digits,
+      dir,
+      locale,
+      setLanguage,
+      setCalendar,
+      setDigits,
+      adoptProfile,
+      t,
+      formatNumber,
+      formatDate,
+    ],
   )
 
   return (

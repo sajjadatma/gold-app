@@ -251,3 +251,26 @@ All four Phase 3 objectives complete.
 - Verified: backend 191/191 + ruff clean, Storybook 48/48, Playwright 59/59 (extended journey included), production build green, migration applied.
 - MVP1 implementation is now 41/41 (100%) of the scored capabilities, verified on the fake provider. The single remaining external gate before selling is the approved minimal paid smoke test of the real AI provider (image quality, two-reference transport, cost) — no credentials are available in this environment, so it was not run.
 - Environment note: backend test sessions wipe the dev superuser (template conftest teardown); run `cd backend && uv run python -m app.initial_data` after pytest before any browser work.
+
+## Persian localization — Stage 1 (locale foundation) — 2026-12-16
+- Backend: per-user locale profile on User (language/calendar/digits, Literal-validated in API schemas), Alembic migration a3f1c2d4e5b6 with fa/jalali/persian defaults; tests 171/171.
+- Frontend adapter layer: lib/persianDate.ts (jalaali-js conversions incl. Esfand-30 leap, Jalali weekday Sat-first, Tehran today), lib/persianNumber.ts (digit folding fa/ar→latin, Persian separators), lib/persianText.ts (ي→ی ك→ک search folding, ZWNJ strip); tehranDate.ts delegates to it.
+- i18n: calendar + digits prefs in I18nProvider; formatDate/Number honor prefs (English always Latin digits); settings panel "Language & region" persists to /users/me; UserLocaleSync adopts server profile after login.
+- Frontend unit harness: vitest (48 tests) with jsdom polyfills for Radix; E2E deferred to Phase 9.
+
+## Persian localization — Stage 2 (Jalali calendar + time) — 2026-12-16
+- DateCalendar: react-day-picker v10 + date-fns-jalali adapter; Jalali grid with Persian month names, Saturday-first, RTL; Gregorian mode for English; ISO Gregorian in/out (API contract unchanged).
+- TimePicker: 24h hour + 5-minute-step selects, Persian-digit labels by default, "HH:mm" contract.
+- Planner: native date/time inputs replaced; optional time via checkbox; entry list times digit-aware.
+- Frontend unit tests 60/60 (vitest); timezone-safe ISO extraction (local fields) pinned by tests.
+
+## Persian localization — Stage 3 (price input + RTL utilities) — 2026-12-16
+- PriceInput: accepts Persian/Arabic/Latin digits, stores plain Latin digits, live grouped Toman preview; no Rial↔Toman conversion.
+- Ruling: mvp-1 had no pricing fields yet (they exist on design/m3-expressive); PriceInput integration completed by this merge.
+- Shared UI components converted to logical CSS properties (ps/pe/ms/me/text-start) so RTL and LTR both hold.
+
+## Persian localization — Stage 4–5 (AI content language + emails + E2E) — 2026-12-16
+- Brand content_language (fa|en): model+migration, owner-only PATCH /brands/{id}, caption prompts and fake provider produce Persian or English independently of each viewer's UI language; client regenerated.
+- Emails localized per recipient: Persian/English password-recovery and new-account templates with RTL direction, driven by the user's language.
+- Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
+- Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.

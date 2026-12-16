@@ -7,11 +7,18 @@ from sqlmodel import func, select
 from app.api.deps import CurrentUser, SessionDep
 from app.models import User
 from app.modules.brands.deps import BrandMembership, BrandOwner
-from app.modules.brands.models import Brand, BrandStatus, MemberRole, Membership
+from app.modules.brands.models import (
+    Brand,
+    BrandStatus,
+    MemberRole,
+    Membership,
+    utcnow,
+)
 from app.modules.brands.schemas import (
     BrandCreate,
     BrandPublic,
     BrandsPublic,
+    BrandUpdate,
     MemberCreate,
     MemberPublic,
     MembersPublic,
@@ -32,6 +39,7 @@ def _brand_public(brand: Brand, role: str) -> BrandPublic:
         name=brand.name,
         slug=brand.slug,
         status=brand.status,
+        content_language=brand.content_language,
         role=MemberRole(role),
         created_at=brand.created_at,
         updated_at=brand.updated_at,
@@ -60,7 +68,12 @@ def create_brand(
     name = brand_in.name.strip()
     if not name:
         raise HTTPException(status_code=422, detail="Brand name is required")
-    brand = Brand(name=name, slug=_slugify(name), status=BrandStatus.ACTIVE.value)
+    brand = Brand(
+        name=name,
+        slug=_slugify(name),
+        status=BrandStatus.ACTIVE.value,
+        content_language=brand_in.content_language,
+    )
     session.add(brand)
     session.flush()
     membership = Membership(
@@ -82,6 +95,27 @@ def read_brand(
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
     return _brand_public(brand, membership.role)
+
+
+@router.patch("/{brand_id}", response_model=BrandPublic)
+def update_brand(
+    *,
+    session: SessionDep,
+    brand_owner: BrandOwner,
+    brand_in: BrandUpdate,
+) -> BrandPublic:
+    """Update brand settings (owner only). Currently: content language."""
+    brand = session.get(Brand, brand_owner.brand_id)
+    if not brand:
+        raise HTTPException(status_code=404, detail="Brand not found")
+    data = brand_in.model_dump(exclude_unset=True)
+    for key, value in data.items():
+        setattr(brand, key, value)
+    brand.updated_at = utcnow()
+    session.add(brand)
+    session.commit()
+    session.refresh(brand)
+    return _brand_public(brand, brand_owner.role)
 
 
 @router.get("/{brand_id}/members", response_model=MembersPublic)

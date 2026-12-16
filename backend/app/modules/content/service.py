@@ -4,6 +4,7 @@ from sqlmodel import Session
 
 from app.modules.brand_import.models import BrandProfile
 from app.modules.brand_models.models import BrandModel
+from app.modules.brands.models import Brand
 from app.modules.content.models import ContentDraft, DraftStatus
 from app.modules.content.schemas import CaptionResult
 from app.modules.generations.models import GeneratedAsset, GenerationRequest
@@ -36,6 +37,7 @@ def generate_caption_for_draft(
     profile = session.get(BrandProfile, request.brand_profile_id)
     if not product or not profile:
         raise CaptionGenerationError("Caption inputs are missing")
+    brand = session.get(Brand, request.brand_id)
     brand_name = str(profile.profile_json.get("identity", {}).get("brand_name", ""))
     try:
         payload = generate_caption(
@@ -48,6 +50,7 @@ def generate_caption_for_draft(
             kind=kind,
             existing=draft.caption if instruction else None,
             instruction=instruction,
+            content_language=brand.content_language,
         )
         result = CaptionResult.model_validate(payload)
     except AIProviderError as exc:

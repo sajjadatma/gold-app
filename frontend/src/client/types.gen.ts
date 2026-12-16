@@ -142,6 +142,10 @@ export type BrandCreate = {
      * Name
      */
     name: string;
+    /**
+     * Content Language
+     */
+    content_language?: 'fa' | 'en';
 };
 
 /**
@@ -427,6 +431,10 @@ export type BrandPublic = {
      * Status
      */
     status: string;
+    /**
+     * Content Language
+     */
+    content_language: string;
     role: MemberRole;
     /**
      * Created At
@@ -436,6 +444,16 @@ export type BrandPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * BrandUpdate
+ */
+export type BrandUpdate = {
+    /**
+     * Content Language
+     */
+    content_language?: 'fa' | 'en' | null;
 };
 
 /**
@@ -1738,6 +1756,18 @@ export type UserCreate = {
      */
     full_name?: string | null;
     /**
+     * Language
+     */
+    language?: string;
+    /**
+     * Calendar
+     */
+    calendar?: string;
+    /**
+     * Digits
+     */
+    digits?: string;
+    /**
      * Password
      */
     password: string;
@@ -1763,6 +1793,18 @@ export type UserPublic = {
      * Full Name
      */
     full_name?: string | null;
+    /**
+     * Language
+     */
+    language?: string;
+    /**
+     * Calendar
+     */
+    calendar?: string;
+    /**
+     * Digits
+     */
+    digits?: string;
     /**
      * Id
      */
@@ -1815,6 +1857,18 @@ export type UserUpdate = {
      * Password
      */
     password?: string | null;
+    /**
+     * Language
+     */
+    language?: 'fa' | 'en' | null;
+    /**
+     * Calendar
+     */
+    calendar?: 'jalali' | 'gregorian' | null;
+    /**
+     * Digits
+     */
+    digits?: 'persian' | 'latin' | null;
 };
 
 /**
@@ -1829,6 +1883,18 @@ export type UserUpdateMe = {
      * Email
      */
     email?: string | null;
+    /**
+     * Language
+     */
+    language?: 'fa' | 'en' | null;
+    /**
+     * Calendar
+     */
+    calendar?: 'jalali' | 'gregorian' | null;
+    /**
+     * Digits
+     */
+    digits?: 'persian' | 'latin' | null;
 };
 
 /**
@@ -2522,6 +2588,36 @@ export type brandsReadBrandResponses = {
 };
 
 export type brandsReadBrandResponse = brandsReadBrandResponses[keyof brandsReadBrandResponses];
+
+export type brandsUpdateBrandData = {
+    body: BrandUpdate;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}';
+};
+
+export type brandsUpdateBrandErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type brandsUpdateBrandError = brandsUpdateBrandErrors[keyof brandsUpdateBrandErrors];
+
+export type brandsUpdateBrandResponses = {
+    /**
+     * Successful Response
+     */
+    200: BrandPublic;
+};
+
+export type brandsUpdateBrandResponse = brandsUpdateBrandResponses[keyof brandsUpdateBrandResponses];
 
 export type brandsReadMembersData = {
     body?: never;

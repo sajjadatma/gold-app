@@ -24,6 +24,9 @@ class Brand(SQLModel, table=True):
     name: str = Field(max_length=255)
     slug: str = Field(unique=True, index=True, max_length=255)
     status: str = Field(default=BrandStatus.ACTIVE.value, max_length=32)
+    # Language of AI-generated content for this brand. Independent from any
+    # viewer's UI language. Storage-only string; API schemas validate values.
+    content_language: str = Field(default="fa", max_length=16)
     created_at: datetime = Field(default_factory=utcnow)
     updated_at: datetime = Field(default_factory=utcnow)
 

@@ -22,6 +22,62 @@ class EmailData:
     subject: str
 
 
+# Email copy localized per recipient language (fa/en). Subjects carry the
+# project name separately, so they hold no project-specific text.
+EMAIL_STRINGS: dict[str, dict[str, dict[str, str]]] = {
+    "reset_password": {
+        "fa": {
+            "subject": f"بازیابی رمز عبور",
+            "heading": "بازنشانی رمز عبور",
+            "greeting": "سلام",
+            "body": "درخواستی برای بازنشانی رمز عبور حساب شما دریافت کردیم. با کلیک روی دکمه زیر رمز جدیدی انتخاب کنید:",
+            "button": "بازنشانی رمز عبور",
+            "copy_link": "یا این پیوند را در مرورگر خود بچسبانید:",
+            "expiry": "این پیوند تا",
+            "hours": "ساعت اعتبار دارد.",
+            "ignore": "اگر درخواست بازیابی رمز عبور نداده‌اید، این ایمیل را نادیده بگیرید.",
+            "rights": "تمام حقوق محفوظ است.",
+        },
+        "en": {
+            "subject": "Password recovery",
+            "heading": "Reset your password",
+            "greeting": "Hi",
+            "body": "We've received a request to reset the password for your account. Choose a new one by clicking the button below:",
+            "button": "Reset password",
+            "copy_link": "Or copy and paste this link into your browser:",
+            "expiry": "This link will expire in",
+            "hours": "hours.",
+            "ignore": "If you didn't request a password recovery, you can safely ignore this email.",
+            "rights": "All rights reserved.",
+        },
+    },
+    "new_account": {
+        "fa": {
+            "subject": "حساب کاربری جدید",
+            "heading": "به زرنگار خوش آمدید!",
+            "body": "حساب شما با موفقیت ساخته شد و آماده استفاده است. اطلاعات ورود شما:",
+            "username_label": "نام کاربری",
+            "password_label": "رمز عبور",
+            "get_started": "برای شروع، وارد داشبورد شوید:",
+            "button": "ورود به داشبورد",
+            "security_note": "به دلایل امنیتی، پس از اولین ورود رمز عبور خود را تغییر دهید.",
+            "rights": "تمام حقوق محفوظ است.",
+        },
+        "en": {
+            "subject": "New account",
+            "heading": "Welcome!",
+            "body": "Your account has been successfully created and is ready to use. These are your credentials:",
+            "username_label": "Username",
+            "password_label": "Password",
+            "get_started": "Get started by signing in to your dashboard:",
+            "button": "Go to Dashboard",
+            "security_note": "For security reasons, change your password after your first sign in.",
+            "rights": "All rights reserved.",
+        },
+    },
+}
+
+
 def render_email_template(*, template_name: str, context: dict[str, Any]) -> str:
     template_str = (
         Path(__file__).parent / "email-templates" / template_name
@@ -67,9 +123,12 @@ def generate_test_email(email_to: str) -> EmailData:
     return EmailData(html_content=html_content, subject=subject)
 
 
-def generate_reset_password_email(email_to: str, email: str, token: str) -> EmailData:
+def generate_reset_password_email(
+    email_to: str, email: str, token: str, language: str = "fa"
+) -> EmailData:
     project_name = settings.PROJECT_NAME
-    subject = f"{project_name} - Password recovery for user {email}"
+    texts = EMAIL_STRINGS["reset_password"][language]
+    subject = f"{project_name} - {texts['subject']}"
     link = f"{settings.FRONTEND_HOST}/reset-password?token={token}"
     html_content = render_email_template(
         template_name="reset_password.html",
@@ -79,16 +138,20 @@ def generate_reset_password_email(email_to: str, email: str, token: str) -> Emai
             "email": email_to,
             "valid_hours": settings.EMAIL_RESET_TOKEN_EXPIRE_HOURS,
             "link": link,
+            "dir": "rtl" if language == "fa" else "ltr",
+            "lang": "fa" if language == "fa" else "en",
+            "texts": texts,
         },
     )
     return EmailData(html_content=html_content, subject=subject)
 
 
 def generate_new_account_email(
-    email_to: str, username: str, password: str
+    email_to: str, username: str, password: str, language: str = "fa"
 ) -> EmailData:
     project_name = settings.PROJECT_NAME
-    subject = f"{project_name} - New account for user {username}"
+    texts = EMAIL_STRINGS["new_account"][language]
+    subject = f"{project_name} - {texts['subject']}"
     html_content = render_email_template(
         template_name="new_account.html",
         context={
@@ -97,6 +160,9 @@ def generate_new_account_email(
             "password": password,
             "email": email_to,
             "link": settings.FRONTEND_HOST,
+            "dir": "rtl" if language == "fa" else "ltr",
+            "lang": "fa" if language == "fa" else "en",
+            "texts": texts,
         },
     )
     return EmailData(html_content=html_content, subject=subject)

@@ -62,7 +62,10 @@ def recover_password(email: str, session: SessionDep) -> Message:
     if user:
         password_reset_token = generate_password_reset_token(email=email)
         email_data = generate_reset_password_email(
-            email_to=user.email, email=email, token=password_reset_token
+            email_to=user.email,
+            email=email,
+            token=password_reset_token,
+            language=user.language,
         )
         send_email(
             email_to=user.email,

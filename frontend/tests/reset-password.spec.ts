@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test"
 import { test } from "./english-test"
 import { waitForEmailHtml } from "./utils/mailpit"
+import { setUserLocaleEnglish } from "./utils/privateApi"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser, signUpNewUser } from "./utils/user"
 
@@ -41,6 +42,8 @@ test("User can reset password successfully using the link", async ({
 
   // Sign up a new user
   await signUpNewUser(page, fullName, email, password)
+  // UI signup defaults to Persian; this suite asserts English labels.
+  await setUserLocaleEnglish(email)
 
   await page.goto("/recover-password")
   await page.getByTestId("email-input").fill(email)
@@ -89,6 +92,8 @@ test("Weak new password validation", async ({ page, request }) => {
 
   // Sign up a new user
   await signUpNewUser(page, fullName, email, password)
+  // UI signup defaults to Persian; this suite asserts English labels.
+  await setUserLocaleEnglish(email)
 
   await page.goto("/recover-password")
   await page.getByTestId("email-input").fill(email)
