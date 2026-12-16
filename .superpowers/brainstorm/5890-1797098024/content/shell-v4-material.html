@@ -1,0 +1,131 @@
+<style>
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);} }
+  .anim-card { animation: fadeUp .5s cubic-bezier(.2,.8,.2,1) both; }
+  .anim-1 { animation-delay:.05s } .anim-2 { animation-delay:.12s } .anim-3 { animation-delay:.2s } .anim-4 { animation-delay:.28s }
+  .nav-item { position:relative; transition: background-color .2s ease; border-radius:28px; cursor:pointer; padding:12px 16px; font-weight:500; }
+  .nav-item:hover { background:rgba(103,80,164,.08); }
+  .nav-item.active { background:#eaddff; }
+  .nav-item.active::before { content:''; position:absolute; left:8px; top:50%; transform:translateY(-50%); width:4px; height:28px; border-radius:2px; background:#6750a4; }
+  .m3-btn { border-radius:20px; padding:9px 20px; font-weight:600; font-size:14px; cursor:pointer; transition: box-shadow .2s ease, transform .1s ease; position:relative; overflow:hidden; }
+  .m3-btn:hover { box-shadow:0 1px 3px rgba(0,0,0,.25); }
+  .m3-btn:active { transform:scale(.98); }
+  .m3-filled { background:#6750a4; color:#fff; }
+  .m3-tonal { background:#eaddff; color:#21005d; }
+  .m3-card { border-radius:12px; transition: box-shadow .25s cubic-bezier(.2,.8,.2,1), transform .2s ease; }
+  .m3-card:hover { box-shadow:0 3px 8px rgba(0,0,0,.14), 0 1px 2px rgba(0,0,0,.18); transform:translateY(-1px); }
+  .searchbar { background:#e6e0e9; border-radius:28px; padding:11px 18px; color:#49454f; font-size:14px; }
+  @keyframes ripple { from { transform:scale(0); opacity:.35; } to { transform:scale(2.6); opacity:0; } }
+  .ripple { position:absolute; width:24px; height:24px; border-radius:50%; background:#fff; top:50%; left:50%; margin:-12px; animation:ripple .5s ease-out infinite; }
+  @keyframes growBar { from { height:0; } }
+  .chart-bar { animation: growBar .7s cubic-bezier(.2,.8,.2,1) both; border-radius:8px 8px 0 0; }
+</style>
+
+<h2>Preview: the same dashboard in Material Design 3</h2>
+<p class="subtitle">Material's language: pill buttons with ripple, navigation drawer with the pill-shaped active indicator, 12px cards, purple baseline palette (we'd theme it to your brand — a gold/jewelry scheme is one config change), Roboto type.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — Material Design 3 (MUI)</div>
+  <div class="mockup-body" style="padding:0; background:#fcf8fd; font-family:Roboto,-apple-system,'Segoe UI',sans-serif; color:#1d1b20;">
+
+    <!-- Top app bar -->
+    <div style="height:64px; display:flex; align-items:center; padding:0 16px; gap:10px;">
+      <span style="font-size:20px; color:#49454f; cursor:pointer;">☰</span>
+      <div style="font-size:22px; font-weight:400;">Gold Studio</div>
+      <div style="flex:1;"></div>
+      <div class="searchbar" style="width:280px; cursor:pointer;">🔍 Search</div>
+      <div class="m3-btn m3-filled" style="position:relative;">＋ New<span class="ripple"></span></div>
+      <div style="width:36px; height:36px; border-radius:50%; background:#6750a4; color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; border:2px solid #eaddff;">S</div>
+    </div>
+
+    <div style="display:flex; height:460px; border-top:1px solid #e6e0e9;">
+      <!-- Navigation drawer -->
+      <div style="width:230px; padding:12px 12px; font-size:14px; border-right:1px solid #e6e0e9;">
+        <div class="nav-item active anim-card anim-1">▦ Dashboard</div>
+        <div class="nav-item">✨ Studio</div>
+        <div class="nav-item">💠 Brands</div>
+        <div class="nav-item">🏷 Products</div>
+        <div class="nav-item">📦 Items</div>
+        <div class="nav-item">📐 Models</div>
+        <div class="nav-item">💬 Social</div>
+        <div class="nav-item">👥 Team</div>
+        <div class="nav-item">⚙ Settings</div>
+      </div>
+
+      <!-- Main -->
+      <div style="flex:1; padding:24px 32px; overflow:hidden;">
+        <div style="display:flex; align-items:flex-start; gap:12px;" class="anim-card anim-1">
+          <div>
+            <div style="font-size:28px; font-weight:400;">Dashboard</div>
+            <div style="color:#49454f; font-size:14px; margin-top:2px;">Overview of Lumin Jewels</div>
+          </div>
+          <div style="flex:1;"></div>
+          <div class="m3-btn m3-tonal">New product</div>
+          <div class="m3-btn m3-filled" style="position:relative;">Generate ✨<span class="ripple"></span></div>
+        </div>
+
+        <div style="display:flex; gap:16px; margin-top:20px;">
+          <div class="m3-card anim-card anim-2" style="flex:1; background:#f3edf7; padding:18px; cursor:pointer;">
+            <div style="font-size:14px; color:#49454f; font-weight:500;">Products</div>
+            <div style="font-size:30px; font-weight:500; margin-top:6px; color:#6750a4;">24</div>
+            <div style="margin-top:10px;"><span style="background:#e6f4ea; color:#146c2e; border-radius:8px; padding:4px 12px; font-size:12px; font-weight:600;">▲ 3 this week</span></div>
+          </div>
+          <div class="m3-card anim-card anim-3" style="flex:1; background:#f3edf7; padding:18px; cursor:pointer;">
+            <div style="font-size:14px; color:#49454f; font-weight:500;">AI generations</div>
+            <div style="font-size:30px; font-weight:500; margin-top:6px; color:#6750a4;">132</div>
+            <div style="margin-top:10px;"><span style="background:#e8def8; color:#4a4458; border-radius:8px; padding:4px 12px; font-size:12px; font-weight:600;">8 pending</span></div>
+          </div>
+          <div class="m3-card anim-card anim-4" style="flex:1; background:#f3edf7; padding:18px; cursor:pointer;">
+            <div style="font-size:14px; color:#49454f; font-weight:500;">Social posts</div>
+            <div style="font-size:30px; font-weight:500; margin-top:6px; color:#6750a4;">17</div>
+            <div style="margin-top:10px;"><span style="background:#fef7e0; color:#7a5900; border-radius:8px; padding:4px 12px; font-size:12px; font-weight:600;">2 need review</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:16px; margin-top:20px;">
+          <!-- generations list -->
+          <div class="m3-card anim-card anim-3" style="flex:1.4; background:#fff; border:1px solid #e6e0e9;">
+            <div style="padding:16px 18px; font-weight:600; font-size:16px;">Recent generations</div>
+            <div style="padding:14px 18px; font-size:14px; color:#49454f; border-top:1px solid #f3edf7;">Necklace hero shot — <span style="background:#e6f4ea; color:#146c2e; border-radius:8px; padding:3px 12px; font-size:12px; font-weight:600;">✔ Done</span></div>
+            <div style="padding:14px 18px; font-size:14px; color:#49454f; border-top:1px solid #f3edf7;">
+              Ring lifestyle set — <span style="background:#e8def8; color:#4a4458; border-radius:8px; padding:3px 12px; font-size:12px; font-weight:600;">◌ Running</span>
+              <div style="height:6px; border-radius:3px; background:#e6e0e9; margin-top:10px; overflow:hidden;"><div style="height:100%; width:64%; border-radius:3px; background:#6750a4;"></div></div>
+            </div>
+            <div style="padding:14px 18px; font-size:14px; color:#49454f; border-top:1px solid #f3edf7;">
+              Earring flat lay — <span style="background:#fce8e6; color:#a80710; border-radius:8px; padding:3px 12px; font-size:12px; font-weight:600;">✕ Failed</span>
+            </div>
+            <div style="padding:14px 18px; border-top:1px solid #f3edf7;">
+              <div style="height:14px; width:70%; background:#e6e0e9; border-radius:8px;"></div>
+              <div style="height:14px; width:45%; background:#e6e0e9; border-radius:8px; margin-top:8px;"></div>
+            </div>
+          </div>
+          <!-- chart card -->
+          <div class="m3-card anim-card anim-4" style="flex:1; background:#fff; border:1px solid #e6e0e9; padding:18px;">
+            <div style="font-weight:600; font-size:16px;">Generations per day</div>
+            <div style="display:flex; align-items:flex-end; gap:12px; height:110px; margin-top:16px;">
+              <div class="chart-bar" style="width:26px; height:34%; background:#e9c8f5; animation-delay:.1s"></div>
+              <div class="chart-bar" style="width:26px; height:55%; background:#e9c8f5; animation-delay:.18s"></div>
+              <div class="chart-bar" style="width:26px; height:40%; background:#e9c8f5; animation-delay:.26s"></div>
+              <div class="chart-bar" style="width:26px; height:78%; background:#d0a8e8; animation-delay:.34s"></div>
+              <div class="chart-bar" style="width:26px; height:100%; background:linear-gradient(180deg,#6750a4,#d0a8e8); animation-delay:.42s"></div>
+              <div style="width:26px; height:60%; background:#e6e0e9; border-radius:8px 8px 0 0;"></div>
+              <div style="width:26px; height:44%; background:#e6e0e9; border-radius:8px 8px 0 0;"></div>
+            </div>
+            <div style="display:flex; gap:12px; margin-top:6px; font-size:11px; color:#49454f;">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">Quick three-way recap:</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>Atlaskit</b> — crisp, blue, enterprise-dense; actively maintained ✅</li>
+    <li><b>Gestalt</b> — soft, neutral, red accent; beautiful but end-of-life ⚠️</li>
+    <li><b>Material 3 (MUI)</b> — pill buttons, drawer indicator, tonal surfaces; the most mature ecosystem ✅ (MUI X data grid + charts, 16M weekly downloads, React 19 + RTL + dark mode all first-class)</li>
+  </ul>
+  <p style="color:#626f86; font-size:14px;">Note: shown in M3's baseline purple. For a jewelry studio we'd theme it with your brand colors — Material makes that a single theme config, and Roboto has no Persian glyphs, so FA mode keeps Vazirmatn (same plan as before).</p>
+</div>

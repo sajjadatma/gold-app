@@ -376,11 +376,11 @@
 :root {
   --radius: 1.25rem;
   /* surfaces (tonal elevation) */
-  --background: #fff8f1;        /* surface */
-  --surface-lowest: #ffffff;    /* surface-container-lowest */
-  --card: #fbf2e9;              /* surface-container-low */
-  --card-foreground: #1e1b16;   /* on-surface */
-  --popover: #fffbf6;           /* surface-container-lowest */
+  --background: #fff8f1; /* surface */
+  --surface-lowest: #ffffff; /* surface-container-lowest */
+  --card: #fbf2e9; /* surface-container-low */
+  --card-foreground: #1e1b16; /* on-surface */
+  --popover: #fffbf6; /* surface-container-lowest */
   --popover-foreground: #1e1b16;
   --foreground: #1e1b16;
   /* primary role (gold seed 40) */
@@ -389,16 +389,16 @@
   --primary-container: #ffdf9e;
   --on-primary-container: #261a00;
   /* secondary / tonal */
-  --secondary: #f0e1c4;         /* secondary-container */
+  --secondary: #f0e1c4; /* secondary-container */
   --secondary-foreground: #241a00;
-  --muted: #f5ece2;             /* surface-container */
-  --muted-foreground: #4f4539;  /* on-surface-variant */
+  --muted: #f5ece2; /* surface-container */
+  --muted-foreground: #4f4539; /* on-surface-variant */
   --accent: #f0e1c4;
   --accent-foreground: #241a00;
   --destructive: #ba1a1a;
   --on-destructive: #ffffff;
   /* structure */
-  --border: #d3c5b4;            /* outline-variant */
+  --border: #d3c5b4; /* outline-variant */
   --outline: #817567;
   --input: #d3c5b4;
   --ring: #7a5900;
@@ -433,26 +433,26 @@
 
 /* Material 3 Expressive — gold seed, dark scheme (M3 color roles) */
 .dark {
-  --background: #16130c;        /* surface */
+  --background: #16130c; /* surface */
   --surface-lowest: #100d07;
-  --card: #1f1b13;              /* surface-container-low */
-  --card-foreground: #eae1d6;   /* on-surface */
-  --popover: #221e16;           /* surface-container */
+  --card: #1f1b13; /* surface-container-low */
+  --card-foreground: #eae1d6; /* on-surface */
+  --popover: #221e16; /* surface-container */
   --popover-foreground: #eae1d6;
   --foreground: #eae1d6;
   --primary: #f2bf48;
   --primary-foreground: #412d00;
   --primary-container: #5d4200;
   --on-primary-container: #ffdf9e;
-  --secondary: #4d4224;         /* secondary-container */
+  --secondary: #4d4224; /* secondary-container */
   --secondary-foreground: #f0e1c4;
-  --muted: #262118;             /* surface-container */
-  --muted-foreground: #d1c5b4;  /* on-surface-variant */
+  --muted: #262118; /* surface-container */
+  --muted-foreground: #d1c5b4; /* on-surface-variant */
   --accent: #4d4224;
   --accent-foreground: #f0e1c4;
   --destructive: #ffb4ab;
   --on-destructive: #690005;
-  --border: #4e4539;            /* outline-variant */
+  --border: #4e4539; /* outline-variant */
   --outline: #9a8e7f;
   --input: #5c5245;
   --ring: #f2bf48;
@@ -745,7 +745,8 @@ details > summary::after {
   background: currentColor;
   opacity: 0.6;
   transition: transform 0.2s;
-  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>")
+  mask:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>")
     center / contain no-repeat;
 }
 details[open] > summary::after {

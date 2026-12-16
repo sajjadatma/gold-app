@@ -12,16 +12,48 @@ type NavItem = { icon: string; label: string; path: string }
 type NavGroup = { label: string; items: NavItem[] }
 
 const home: NavItem = { icon: "dashboard", label: "Home", path: "/" }
-const products: NavItem = { icon: "diamond", label: "Products", path: "/products" }
-const studio: NavItem = { icon: "auto_awesome", label: "Studio", path: "/studio" }
+const products: NavItem = {
+  icon: "diamond",
+  label: "Products",
+  path: "/products",
+}
+const studio: NavItem = {
+  icon: "auto_awesome",
+  label: "Studio",
+  path: "/studio",
+}
 const models: NavItem = { icon: "person", label: "Models", path: "/models" }
-const library: NavItem = { icon: "description", label: "Library", path: "/content" }
-const calendar: NavItem = { icon: "calendar_month", label: "Calendar", path: "/planner" }
-const brandProfile: NavItem = { icon: "palette", label: "Brand Profile", path: "/brand/profile" }
-const brandAssets: NavItem = { icon: "photo_library", label: "Assets", path: "/brand/assets" }
-const brandImport: NavItem = { icon: "upload_file", label: "Import", path: "/brand/import" }
+const library: NavItem = {
+  icon: "description",
+  label: "Library",
+  path: "/content",
+}
+const calendar: NavItem = {
+  icon: "calendar_month",
+  label: "Calendar",
+  path: "/planner",
+}
+const brandProfile: NavItem = {
+  icon: "palette",
+  label: "Brand Profile",
+  path: "/brand/profile",
+}
+const brandAssets: NavItem = {
+  icon: "photo_library",
+  label: "Assets",
+  path: "/brand/assets",
+}
+const brandImport: NavItem = {
+  icon: "upload_file",
+  label: "Import",
+  path: "/brand/import",
+}
 const team: NavItem = { icon: "group", label: "Team", path: "/team" }
-const account: NavItem = { icon: "manage_accounts", label: "Account settings", path: "/settings" }
+const account: NavItem = {
+  icon: "manage_accounts",
+  label: "Account settings",
+  path: "/settings",
+}
 
 const admin: NavItem = {
   icon: "admin_panel_settings",
@@ -183,13 +215,17 @@ export function GlassSidebar({
             { label: "Brand", items: [brandProfile, brandAssets, brandImport] },
             {
               label: "Manage",
-              items: user?.is_superuser ? [team, account, admin] : [team, account],
+              items: user?.is_superuser
+                ? [team, account, admin]
+                : [team, account],
             },
           ] as NavGroup[]
         ).map((group, index) => (
           <div
             key={group.label}
-            className={cn(index > 0 && collapsed && "border-t border-white/10 pt-3")}
+            className={cn(
+              index > 0 && collapsed && "border-t border-white/10 pt-3",
+            )}
           >
             {!collapsed && (
               <p

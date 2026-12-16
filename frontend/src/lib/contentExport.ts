@@ -183,9 +183,23 @@ export async function renderContentExport({
   context.textAlign = "center"
   context.textBaseline = "middle"
   context.fillStyle = "#795524"
-  drawLabel(context, brandName, photoTop + photoHeight + 64, 42, 500, fontFamily)
+  drawLabel(
+    context,
+    brandName,
+    photoTop + photoHeight + 64,
+    42,
+    500,
+    fontFamily,
+  )
   context.fillStyle = "#241a14"
-  drawLabel(context, productName, photoTop + photoHeight + 142, 64, 700, fontFamily)
+  drawLabel(
+    context,
+    productName,
+    photoTop + photoHeight + 142,
+    64,
+    700,
+    fontFamily,
+  )
 
   const png = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

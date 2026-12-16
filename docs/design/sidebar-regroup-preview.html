@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zarnegar — Sidebar regroup preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Noto+Naskh+Arabic:wght@400;500;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/material-symbols@0.31.0/rounded.css" />
+<style>
+  :root {
+    --gold-hi: #e7b84c;
+    --gold-lo: #9a6a00;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #131311;
+    color: #eae1d6;
+    font-family: "Manrope", "Noto Naskh Arabic", system-ui, sans-serif;
+    padding: 40px 32px 72px;
+  }
+  h1 { font-family: "Fraunces", serif; font-size: 28px; font-weight: 600; margin-bottom: 6px; }
+  .sub { color: #b7a996; font-size: 14px; margin-bottom: 36px; max-width: 760px; line-height: 1.55; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; margin-bottom: 44px; align-items: flex-start; }
+  .frame { background: #1d1b18; border: 1px solid #37322b; border-radius: 20px; padding: 20px; flex: 0 1 auto; }
+  .frame h2 { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #b7a996; margin-bottom: 14px; }
+  .frame h2 b { color: var(--gold-hi); }
+  .page { border-radius: 16px; }
+  /* ── Sidebar (matches GlassSidebar.tsx) ─────────────── */
+  .sb {
+    width: 240px; height: 640px; display: flex; flex-direction: column;
+    background: #1b1b1d; border: 1px solid rgba(255,255,255,.1);
+    border-radius: 16px; overflow: hidden; color: #fff; direction: ltr;
+    font-size: 14px;
+  }
+  .sb.rtl { direction: rtl; }
+  .sb-head { display: flex; align-items: center; gap: 12px; padding: 18px 16px 12px; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--gold-hi), var(--gold-lo));
+  }
+  .logo .ms { font-size: 17px; color: #fff; font-variation-settings: "FILL" 1; }
+  .brand-name { font-family: "Fraunces", serif; font-size: 16px; color: #fafaf9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+  .grp-label { font-size: 11px; font-weight: 700; letter-spacing: .09em; color: #8f857a; padding: 6px 12px 2px; }
+  .sb.rtl .grp-label { letter-spacing: 0; }
+  .items { display: grid; gap: 2px; }
+  .it {
+    position: relative; display: flex; align-items: center; gap: 12px;
+    min-height: 44px; padding: 0 12px; border-radius: 8px; color: #d2c9bd;
+    text-decoration: none; white-space: nowrap;
+  }
+  .it .ms { font-size: 19px; font-variation-settings: "FILL" 0; transition: font-variation-settings .2s; }
+  .it:hover { background: rgba(255,255,255,.07); color: #fff; }
+  .it.active { background: rgba(255,255,255,.1); color: #fff; font-weight: 700; }
+  .it.active .ms { color: var(--gold-hi); font-variation-settings: "FILL" 1; }
+  .it.active::before {
+    content: ""; position: absolute; inset-inline-start: 0; top: 50%;
+    width: 3px; height: 16px; transform: translateY(-50%);
+    border-radius: 0 99px 99px 0; background: var(--gold-hi);
+  }
+  .sb.rtl .it.active::before { border-radius: 99px 0 0 99px; }
+  .sb.tall { height: 1050px; }
+  .divider { border-top: 1px solid rgba(255,255,255,.1); }
+  .foot { border-top: 1px solid rgba(255,255,255,.1); padding: 10px 12px; }
+  .credits-line { padding: 4px 12px; font-size: 13px; color: var(--gold-hi); }
+  .user { display: flex; align-items: center; gap: 10px; padding: 6px 12px 4px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; background: #3a3a3c; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #d2c9bd; flex-shrink: 0; }
+  .user .who { line-height: 1.2; min-width: 0; }
+  .user .who b { display: block; font-size: 13px; color: #fafaf9; }
+  .user .who span { font-size: 11px; color: #8f857a; }
+  .ms { font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; display: inline-block; line-height: 1; -webkit-font-smoothing: antialiased; }
+
+  /* collapsed */
+  .sb.collapsed { width: 68px; }
+  .sb.collapsed .brand-name, .sb.collapsed .grp-label, .sb.collapsed .credits-line, .sb.collapsed .user .who { display: none; }
+  .sb.collapsed .it span:not(.ms) { display: none; }
+  .sb.collapsed .sb-head { flex-direction: column; gap: 8px; padding: 16px 8px 8px; }
+  .sb.collapsed .it { width: 44px; justify-content: center; padding: 0; margin: 0 auto; }
+  .sb.collapsed nav { padding: 4px 8px 8px; }
+  .sb.collapsed .foot { display: flex; justify-content: center; }
+  .sb.collapsed .user { padding: 0; }
+  .sb.collapsed .credits-line { display: none; }
+
+  /* light page context */
+  .page { padding: 18px; height: auto; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .page.light { background: #f1f0ec; }
+  .page.dark { background: #171410; }
+  .note { font-size: 12.5px; color: #b7a996; margin-top: 12px; line-height: 1.5; max-width: 240px; }
+  .tag { display: inline-block; background: rgba(231,184,76,.14); color: var(--gold-hi); border-radius: 99px; padding: 2px 10px; font-size: 11px; font-weight: 700; margin-inline-start: 6px; }
+</style>
+</head>
+<body>
+  <h1>Sidebar regroup — proposed categories</h1>
+  <p class="sub">Same five pinned destinations, same dark glass rail — but every destination now lives in a task-based group. Models moves out of Settings into <b>Create</b> (it is a creative asset Studio consumes), Brand Assets &amp; Import get real entries instead of hiding inside the profile page, and Account-level items split from brand-level ones.</p>
+
+  <div class="row">
+    <!-- CURRENT -->
+    <div class="frame">
+      <h2>Current</h2>
+      <div class="page light">
+        <div class="sb">
+          <div class="sb-head">
+            <div class="logo"><span class="ms">diamond</span></div>
+            <span class="brand-name">Zarnegar</span>
+          </div>
+          <nav>
+            <div class="items">
+              <a class="it"><span class="ms">dashboard</span><span>Home</span></a>
+              <a class="it"><span class="ms">diamond</span><span>Products</span></a>
+              <a class="it active"><span class="ms">auto_awesome</span><span>Studio</span></a>
+              <a class="it"><span class="ms">description</span><span>Library</span></a>
+              <a class="it"><span class="ms">calendar_month</span><span>Calendar</span></a>
+            </div>
+            <div class="divider"></div>
+            <div class="grp-label" style="padding-top:10px;">Settings</div>
+            <div class="items">
+              <a class="it"><span class="ms">palette</span><span>Brand Profile</span></a>
+              <a class="it"><span class="ms">person</span><span>Models</span></a>
+              <a class="it"><span class="ms">group</span><span>Team</span></a>
+              <a class="it"><span class="ms">manage_accounts</span><span>Account settings</span></a>
+            </div>
+          </nav>
+          <div class="foot">
+            <div class="items"><a class="it"><span class="ms">token</span><span>Studio credits</span></a></div>
+            <div class="credits-line">Available credits · 100</div>
+            <div class="user"><div class="avatar">A</div><div class="who"><b>admin</b><span>admin@example.com</span></div></div>
+          </div>
+        </div>
+        <p class="note">Problems: "Models" sits under Settings though it is creative material; Brand Assets &amp; Import are unreachable from the rail; one flat list of five + a catch-all "Settings".</p>
+      </div>
+    </div>
+
+    <!-- PROPOSED LIGHT EN -->
+    <div class="frame">
+      <h2>Proposed <b>· light · EN</b></h2>
+      <div class="page light">
+        <div class="sb tall">
+          <div class="sb-head">
+            <div class="logo"><span class="ms">diamond</span></div>
+            <span class="brand-name">Zarnegar</span>
+          </div>
+          <nav>
+            <div class="grp-label">Overview</div>
+            <div class="items">
+              <a class="it"><span class="ms">dashboard</span><span>Home</span></a>
+            </div>
+            <div class="grp-label">Create</div>
+            <div class="items">
+              <a class="it"><span class="ms">diamond</span><span>Products</span></a>
+              <a class="it active"><span class="ms">auto_awesome</span><span>Studio</span></a>
+              <a class="it"><span class="ms">person</span><span>Models</span></a>
+            </div>
+            <div class="grp-label">Content</div>
+            <div class="items">
+              <a class="it"><span class="ms">description</span><span>Library</span></a>
+              <a class="it"><span class="ms">calendar_month</span><span>Calendar</span></a>
+            </div>
+            <div class="grp-label">Brand</div>
+            <div class="items">
+              <a class="it"><span class="ms">palette</span><span>Brand Profile</span></a>
+              <a class="it"><span class="ms">photo_library</span><span>Assets</span></a>
+              <a class="it"><span class="ms">upload_file</span><span>Import</span></a>
+            </div>
+            <div class="grp-label">Manage</div>
+            <div class="items">
+              <a class="it"><span class="ms">group</span><span>Team</span></a>
+              <a class="it"><span class="ms">manage_accounts</span><span>Account settings</span></a>
+              <a class="it"><span class="ms">admin_panel_settings</span><span>Admin</span></a>
+            </div>
+          </nav>
+          <div class="foot">
+            <div class="items"><a class="it"><span class="ms">token</span><span>Studio credits</span></a></div>
+            <div class="credits-line">Available credits · 100</div>
+            <div class="user"><div class="avatar">A</div><div class="who"><b>admin</b><span>admin@example.com</span></div></div>
+          </div>
+        </div>
+        <p class="note">Five labelled groups, task-named. Studio active — its gold bar and filled icon now sit inside a scannable "Create" group.</p>
+      </div>
+    </div>
+
+    <!-- PROPOSED COLLAPSED -->
+    <div class="frame">
+      <h2>Proposed <b>· collapsed</b></h2>
+      <div class="page dark">
+        <div class="sb collapsed">
+          <div class="sb-head">
+            <div class="logo"><span class="ms">diamond</span></div>
+          </div>
+          <nav>
+            <div class="items">
+              <a class="it" title="Home"><span class="ms">dashboard</span><span>Home</span></a>
+            </div>
+            <div class="divider"></div>
+            <div class="items">
+              <a class="it" title="Products"><span class="ms">diamond</span><span>Products</span></a>
+              <a class="it active" title="Studio"><span class="ms">auto_awesome</span><span>Studio</span></a>
+              <a class="it" title="Models"><span class="ms">person</span><span>Models</span></a>
+            </div>
+            <div class="divider"></div>
+            <div class="items">
+              <a class="it" title="Library"><span class="ms">description</span><span>Library</span></a>
+              <a class="it" title="Calendar"><span class="ms">calendar_month</span><span>Calendar</span></a>
+            </div>
+            <div class="divider"></div>
+            <div class="items">
+              <a class="it" title="Brand Profile"><span class="ms">palette</span><span>Brand Profile</span></a>
+              <a class="it" title="Assets"><span class="ms">photo_library</span><span>Assets</span></a>
+              <a class="it" title="Import"><span class="ms">upload_file</span><span>Import</span></a>
+            </div>
+            <div class="divider"></div>
+            <div class="items">
+              <a class="it" title="Team"><span class="ms">group</span><span>Team</span></a>
+              <a class="it" title="Account settings"><span class="ms">manage_accounts</span><span>Account settings</span></a>
+              <a class="it" title="Admin"><span class="ms">admin_panel_settings</span><span>Admin</span></a>
+            </div>
+          </nav>
+          <div class="foot">
+            <div class="items"><a class="it" title="Studio credits"><span class="ms">token</span><span>Credits</span></a></div>
+            <div class="user"><div class="avatar">A</div><div class="who"><b>admin</b><span>admin@example.com</span></div></div>
+          </div>
+        </div>
+        <p class="note">Collapsed keeps every destination visible — group headers become hairline dividers; icon tooltips carry the names.</p>
+      </div>
+    </div>
+
+    <!-- PROPOSED DARK FA RTL -->
+    <div class="frame">
+      <h2>Proposed <b>· dark · فارسی · RTL</b></h2>
+      <div class="page dark">
+        <div class="sb rtl tall" lang="fa">
+          <div class="sb-head">
+            <div class="logo"><span class="ms">diamond</span></div>
+            <span class="brand-name">زرنگار</span>
+          </div>
+          <nav>
+            <div class="grp-label">نمای کلی</div>
+            <div class="items">
+              <a class="it"><span class="ms">dashboard</span><span>خانه</span></a>
+            </div>
+            <div class="grp-label">ساخت</div>
+            <div class="items">
+              <a class="it"><span class="ms">diamond</span><span>محصولات</span></a>
+              <a class="it active"><span class="ms">auto_awesome</span><span>استودیو</span></a>
+              <a class="it"><span class="ms">person</span><span>مدل‌ها</span></a>
+            </div>
+            <div class="grp-label">محتوا</div>
+            <div class="items">
+              <a class="it"><span class="ms">description</span><span>کتابخانه</span></a>
+              <a class="it"><span class="ms">calendar_month</span><span>تقویم</span></a>
+            </div>
+            <div class="grp-label">برند</div>
+            <div class="items">
+              <a class="it"><span class="ms">palette</span><span>پروفایل برند</span></a>
+              <a class="it"><span class="ms">photo_library</span><span>دارایی‌ها</span></a>
+              <a class="it"><span class="ms">upload_file</span><span>ورود برند</span></a>
+            </div>
+            <div class="grp-label">مدیریت</div>
+            <div class="items">
+              <a class="it"><span class="ms">group</span><span>تیم</span></a>
+              <a class="it"><span class="ms">manage_accounts</span><span>تنظیمات حساب</span></a>
+              <a class="it"><span class="ms">admin_panel_settings</span><span>مدیریت کل</span></a>
+            </div>
+          </nav>
+          <div class="foot">
+            <div class="items"><a class="it"><span class="ms">token</span><span>اعتبار استودیو</span></a></div>
+            <div class="credits-line">اعتبار باقی‌مانده · ۱۰۰</div>
+            <div class="user"><div class="avatar">A</div><div class="who"><b>admin</b><span>admin@example.com</span></div></div>
+          </div>
+        </div>
+        <p class="note">RTL mirrors the active gold bar to the inline start; group labels lose letter-spacing in Persian.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

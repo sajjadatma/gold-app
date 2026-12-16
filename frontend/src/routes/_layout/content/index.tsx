@@ -14,8 +14,8 @@ import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
 import { isApprovedForDownload } from "@/lib/contentExport"
-import { handleError } from "@/utils"
 import { cn } from "@/lib/utils"
+import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/content/")({
   component: ContentPage,
@@ -176,7 +176,9 @@ function ContentPage() {
                         if (
                           assetId &&
                           window.confirm(
-                            t("Delete this generated image? This cannot be undone."),
+                            t(
+                              "Delete this generated image? This cannot be undone.",
+                            ),
                           )
                         )
                           removeImage.mutate(assetId)

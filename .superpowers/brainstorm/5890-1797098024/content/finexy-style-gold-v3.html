@@ -1,0 +1,230 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,300..600,0..1,0&display=swap');
+
+  .body { font-family:'Manrope',sans-serif; letter-spacing:-0.005em; }
+  .display { font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.02em; color:#17140f; }
+  .ms { font-family:'Material Symbols Rounded'; font-weight:normal; font-style:normal; line-height:1; letter-spacing:normal; text-transform:none; display:inline-block; white-space:nowrap; direction:ltr; -webkit-font-feature-settings:'liga'; -webkit-font-smoothing:antialiased; font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24; }
+  .ms.fill { font-variation-settings:'FILL' 1,'wght' 500,'GRAD' 0,'opsz' 24; }
+
+  .canvas { background:#ffffff; border-radius:24px; box-shadow: 0 24px 70px -32px rgba(30,22,8,.28); }
+  .page { background:
+    radial-gradient(50% 40% at 85% 0%, rgba(233,166,60,.07), transparent 60%),
+    radial-gradient(45% 40% at 5% 100%, rgba(233,166,60,.06), transparent 60%),
+    #f4f2ee; }
+
+  .pillnav { display:inline-flex; align-items:center; gap:2px; background:#f4f3f0; border:1px solid #ecebe7; border-radius:999px; padding:4px; }
+  .pillnav a { padding:9px 20px; border-radius:999px; font-size:13.5px; font-weight:500; color:#6f6a60; text-decoration:none; cursor:pointer; transition: all .18s; display:flex; align-items:center; gap:7px; }
+  .pillnav a:hover { color:#17140f; }
+  .pillnav a.on { background:#17140f; color:#ffffff; font-weight:600; box-shadow:0 4px 12px -4px rgba(23,20,15,.45); }
+  .icobtn { width:38px; height:38px; border-radius:999px; background:#fff; border:1px solid #ecebe7; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; transition: all .15s; }
+  .icobtn:hover { border-color:#dcd8cf; }
+  .userpill { display:inline-flex; align-items:center; gap:10px; background:#fff; border:1px solid #ecebe7; border-radius:999px; padding:5px 14px 5px 5px; cursor:pointer; }
+  .rail { background:#fff; border:1px solid #ecebe7; border-radius:999px; padding:10px 6px; display:flex; flex-direction:column; gap:10px; align-items:center;
+    box-shadow: 0 12px 34px -20px rgba(30,22,8,.28); }
+  .rail .ic { width:40px; height:40px; border-radius:999px; display:flex; align-items:center; justify-content:center; color:#8d867a; cursor:pointer; transition: all .15s; }
+  .rail .ic:hover { background:#f4f3f0; color:#17140f; }
+  .rail .ic.on { background:#17140f; color:#fff; box-shadow:0 4px 10px -4px rgba(23,20,15,.5); }
+  .rail .ic.on .ms { font-variation-settings:'FILL' 1,'wght' 500,'opsz' 24; }
+
+  .card { background:#fff; border:1px solid #ecebe7; border-radius:18px; padding:20px; transition: box-shadow .2s ease, transform .18s ease; }
+  .card.hover { cursor:pointer; }
+  .card.hover:hover { transform:translateY(-2px); box-shadow:0 14px 30px -18px rgba(30,22,8,.25); }
+  .card-soft { background:#f8f7f4; border:1px solid #efece6; border-radius:14px; padding:14px; }
+
+  .goldcard { border-radius:18px; padding:20px; color:#2b1d06; position:relative; overflow:hidden; cursor:pointer;
+    transition: transform .18s ease, box-shadow .2s ease;
+    background: linear-gradient(140deg, #ffd98a, #f0a63c 38%, #c87e12 78%, #9a5c08);
+    box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 16px 34px -14px rgba(160,100,10,.55); }
+  .goldcard:hover { transform:translateY(-2px); box-shadow:0 1px 0 rgba(255,255,255,.75) inset, 0 20px 40px -14px rgba(160,100,10,.6); }
+  .goldcard::after { content:''; position:absolute; inset:-40%; background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.5) 50%, transparent 60%); transform:translateX(-80%); animation: sheen 6s ease-in-out 1s infinite; pointer-events:none; }
+  @keyframes sheen { 0%,55% { transform:translateX(-80%);} 90%,100% { transform:translateX(80%);} }
+
+  .btn-ink { display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#17140f; color:#fff; border-radius:999px; padding:11px 22px; font-size:14px; font-weight:600; cursor:pointer; transition: all .15s; }
+  .btn-ink:hover { background:#2e2921; }
+  .btn-soft { display:inline-flex; align-items:center; justify-content:center; gap:8px; background:#f4f3f0; color:#17140f; border:1px solid #ecebe7; border-radius:999px; padding:11px 22px; font-size:14px; font-weight:600; cursor:pointer; transition: background .15s; }
+  .btn-soft:hover { background:#ecebe7; }
+
+  .chip-up { display:inline-flex; align-items:center; gap:4px; background:#e8f3e6; color:#2f6b2a; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:600; }
+  .chip-warn { display:inline-flex; align-items:center; gap:4px; background:#fdf1e2; color:#9a5c08; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:600; }
+  .chip-on { display:inline-flex; align-items:center; gap:6px; background:#e8f3e6; color:#2f6b2a; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:600; }
+  .chip-draft { display:inline-flex; align-items:center; gap:6px; background:#f4f3f0; color:#6f6a60; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:600; }
+
+  .wallet { flex:1; background:#f8f7f4; border:1px solid #efece6; border-radius:14px; padding:12px; }
+  .searchbar { display:flex; align-items:center; gap:8px; background:#f8f7f4; border:1px solid #ecebe7; border-radius:999px; padding:8px 16px; color:#a09a8d; font-size:13px; width:200px; }
+  .bar { border-radius:5px 5px 0 0; }
+  .table-row { display:grid; grid-template-columns: 110px 1fr 100px 120px 160px 24px; gap:12px; align-items:center; padding:11px 16px; font-size:13.5px; color:#2e2a22; }
+  .table-row:hover { background:#f8f7f4; }
+  .dot-status { width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:7px; }
+  .mono { font-family:ui-monospace,'SF Mono',monospace; font-size:12.5px; color:#6f6a60; }
+</style>
+
+<h2>Manrope + Material Symbols — the full system</h2>
+<p class="subtitle">Manrope carries the UI (its wide, even rhythm suits the canvas), Fraunces keeps the display voice, and every icon is now a Material Symbols Rounded glyph with proper filled states on active items.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — refined palette · Manrope · Material Symbols Rounded</div>
+  <div class="mockup-body body page" style="padding:24px;">
+
+    <div class="canvas" style="display:flex; gap:18px; padding:18px;">
+
+      <div class="rail" style="justify-content:flex-start;">
+        <div class="ic" title="Light mode"><span class="ms" style="font-size:19px;">light_mode</span></div>
+        <div class="ic" title="Dark mode"><span class="ms" style="font-size:19px;">dark_mode</span></div>
+        <div style="width:26px; height:1px; background:#ecebe7;"></div>
+        <div class="ic on" title="Dashboard"><span class="ms" style="font-size:19px;">dashboard</span></div>
+        <div class="ic" title="Studio"><span class="ms" style="font-size:19px;">auto_awesome</span></div>
+        <div class="ic" title="Products"><span class="ms" style="font-size:19px;">diamond</span></div>
+        <div class="ic" title="Content"><span class="ms" style="font-size:19px;">description</span></div>
+        <div class="ic" title="Social"><span class="ms" style="font-size:19px;">share</span></div>
+        <div class="ic" title="Team"><span class="ms" style="font-size:19px;">group</span></div>
+        <div style="flex:1"></div>
+        <div class="ic" title="Help"><span class="ms" style="font-size:19px;">help</span></div>
+        <div class="ic" title="Log out"><span class="ms" style="font-size:19px;">logout</span></div>
+      </div>
+
+      <div style="flex:1; min-width:0;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #ecebe7; border-radius:999px; padding:6px 18px 6px 8px;">
+            <div style="width:34px; height:34px; border-radius:999px; background:linear-gradient(135deg,#ffd98a,#f0a63c 45%,#9a5c08); display:flex; align-items:center; justify-content:center;">
+              <span class="ms fill" style="font-size:17px; color:#fff;">diamond</span>
+            </div>
+            <span class="display" style="font-size:16px;">Gold Studio</span>
+          </div>
+          <nav class="pillnav">
+            <a class="on"><span class="ms" style="font-size:17px;">dashboard</span>Dashboard</a>
+            <a><span class="ms" style="font-size:17px;">auto_awesome</span>Studio</a>
+            <a><span class="ms" style="font-size:17px;">diamond</span>Products</a>
+            <a><span class="ms" style="font-size:17px;">description</span>Content</a>
+            <a><span class="ms" style="font-size:17px;">share</span>Social</a>
+            <a><span class="ms" style="font-size:17px;">group</span>Team</a>
+          </nav>
+          <div style="flex:1"></div>
+          <div class="icobtn"><span class="ms" style="font-size:19px;">search</span></div>
+          <div class="icobtn"><span class="ms" style="font-size:19px;">notifications</span></div>
+          <div class="icobtn"><span class="ms" style="font-size:19px;">help</span></div>
+          <div class="userpill">
+            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#ffd98a,#9a5c08);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;">S</div>
+            <div style="line-height:1.2;">
+              <div style="font-size:13px; font-weight:600; color:#17140f;">Sajad</div>
+              <div style="font-size:10.5px; color:#a09a8d;">admin@example…</div>
+            </div>
+            <span class="ms" style="font-size:17px; color:#a09a8d;">expand_more</span>
+          </div>
+        </div>
+
+        <div style="margin-top:18px;">
+          <h1 class="display" style="font-size:30px; margin:0;">Good morning, Sajad</h1>
+          <p style="color:#8d867a; font-size:14px; margin:6px 0 0;">Stay on top of your collection, generations, and posts.</p>
+        </div>
+
+        <!-- Bento row 1 -->
+        <div style="display:flex; gap:16px; margin-top:16px; align-items:stretch;">
+          <div class="card" style="flex:1.25;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:13px; color:#8d867a; font-weight:500;">Catalog value</span>
+              <span class="icobtn" style="width:32px;height:32px;font-size:11px;background:#f4f3f0; gap:4px; width:auto; padding:0 10px;"><span class="ms" style="font-size:15px;">public</span><span style="font-size:12px; font-weight:600;">USD</span><span class="ms" style="font-size:15px;">expand_more</span></span>
+            </div>
+            <div class="display" style="font-size:36px; margin-top:4px;">$48,200.00</div>
+            <div style="margin-top:6px;"><span class="chip-up"><span class="ms" style="font-size:13px;">trending_up</span> 12% <span style="font-weight:500; color:#8d867a;">than last month</span></span></div>
+            <div style="display:flex; gap:10px; margin-top:14px;">
+              <div class="btn-ink" style="flex:1;"><span class="ms" style="font-size:17px;">swap_horiz</span> Transfer</div>
+              <div class="btn-soft" style="flex:1;"><span class="ms" style="font-size:17px;">add</span> Request</div>
+            </div>
+            <div class="card-soft" style="margin-top:14px;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:12.5px; color:#8d867a; font-weight:500;">Brands <span style="color:#d8d4cb;">|</span> Total 4 brands</div>
+              <div style="display:flex; gap:8px; margin-top:10px;">
+                <div class="wallet"><div style="font-size:10.5px; color:#8d867a; display:flex; align-items:center; gap:4px;"><span class="ms" style="font-size:13px;">storefront</span> Lumin Jewels</div><div style="font-weight:700; font-size:14px; margin-top:2px; color:#17140f;">$12,400</div><div class="chip-on" style="margin-top:5px;"><span class="ms" style="font-size:12px;">check</span>Active</div></div>
+                <div class="wallet"><div style="font-size:10.5px; color:#8d867a; display:flex; align-items:center; gap:4px;"><span class="ms" style="font-size:13px;">storefront</span> Aurum Line</div><div style="font-weight:700; font-size:14px; margin-top:2px; color:#17140f;">$8,950</div><div class="chip-on" style="margin-top:5px;"><span class="ms" style="font-size:12px;">check</span>Active</div></div>
+                <div class="wallet"><div style="font-size:10.5px; color:#8d867a; display:flex; align-items:center; gap:4px;"><span class="ms" style="font-size:13px;">storefront</span> Noor Gold</div><div style="font-weight:700; font-size:14px; margin-top:2px; color:#17140f;">$6,120</div><div class="chip-draft" style="margin-top:5px;">Draft</div></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="flex:1.15; display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="goldcard" style="grid-row:span 2;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:13px; font-weight:600;">AI Generations</span>
+                <span style="width:28px;height:28px;border-radius:999px;background:rgba(43,29,6,.14); display:flex;align-items:center;justify-content:center;"><span class="ms fill" style="font-size:17px;">auto_awesome</span></span>
+              </div>
+              <div style="font-size:34px; font-weight:700; margin-top:6px; font-family:'Fraunces',serif;">132</div>
+              <div style="margin-top:8px;"><span style="background:rgba(43,29,6,.14); color:#2b1d06; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; display:inline-flex; align-items:center; gap:3px;"><span class="ms" style="font-size:13px;">trending_up</span>7% this month</span></div>
+              <div style="position:absolute; left:20px; right:20px; bottom:18px;">
+                <div style="height:6px; border-radius:3px; background:rgba(43,29,6,.18);"><div style="height:100%; width:64%; border-radius:3px; background:#2b1d06;"></div></div>
+                <div style="font-size:10.5px; color:#5c4310; margin-top:6px; font-weight:500;">64 of 100 monthly quota</div>
+              </div>
+            </div>
+            <div class="card hover" style="padding:16px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;"><span style="font-size:12.5px; color:#8d867a; font-weight:500;">Products</span><span class="ms" style="font-size:19px; color:#c9bfa8;">diamond</span></div>
+              <div style="font-size:26px; font-weight:700; font-family:'Fraunces',serif; margin-top:6px; color:#17140f;">24</div>
+              <div style="margin-top:4px;"><span class="chip-up"><span class="ms" style="font-size:13px;">trending_up</span>3</span></div>
+            </div>
+            <div class="card hover" style="padding:16px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;"><span style="font-size:12.5px; color:#8d867a; font-weight:500;">Social posts</span><span class="ms" style="font-size:19px; color:#c9bfa8;">chat_bubble</span></div>
+              <div style="font-size:26px; font-weight:700; font-family:'Fraunces',serif; margin-top:6px; color:#17140f;">17</div>
+              <div style="margin-top:4px;"><span class="chip-warn"><span class="ms" style="font-size:13px;">error</span>2 review</span></div>
+            </div>
+          </div>
+
+          <div class="card" style="flex:1.1;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-weight:600; font-size:15px; color:#17140f;">Generations</span>
+              <div style="display:flex; gap:10px; font-size:11px; color:#8d867a;"><span><span style="color:#f0a63c;">●</span> Done</span><span><span style="color:#17140f;">●</span> Running</span></div>
+            </div>
+            <div style="font-size:12px; color:#a09a8d; margin-top:2px;">Output across the last 8 days</div>
+            <div style="display:flex; align-items:flex-end; gap:9px; height:120px; margin-top:14px;">
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:26px;background:#17140f;"></div><div class="bar" style="width:100%;height:34px;background:linear-gradient(180deg,#ffd98a,#f0a63c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:18px;background:#17140f;"></div><div class="bar" style="width:100%;height:46px;background:linear-gradient(180deg,#ffd98a,#f0a63c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:40px;background:linear-gradient(180deg,#ffd98a,#f0a63c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:22px;background:#17140f;"></div><div class="bar" style="width:100%;height:52px;background:linear-gradient(180deg,#ffd98a,#f0a63c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:64px;background:linear-gradient(180deg,#ffd98a,#f0a63c 45%,#c87e12);box-shadow:0 6px 14px -6px rgba(160,100,10,.5);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:20px;background:#17140f;"></div><div class="bar" style="width:100%;height:38px;background:linear-gradient(180deg,#ffd98a,#f0a63c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:30px;background:linear-gradient(180deg,#ffd98a,#f0a63c);"></div></div>
+            </div>
+            <div style="display:flex; gap:9px; font-size:10.5px; color:#a09a8d; margin-top:6px;"><span style="flex:1;text-align:center">05</span><span style="flex:1;text-align:center">06</span><span style="flex:1;text-align:center">07</span><span style="flex:1;text-align:center">08</span><span style="flex:1;text-align:center">09</span><span style="flex:1;text-align:center">10</span><span style="flex:1;text-align:center">11</span></div>
+          </div>
+        </div>
+
+        <!-- Bento row 2 -->
+        <div style="display:flex; gap:16px; margin-top:16px; align-items:stretch;">
+          <div class="card" style="width:300px;">
+            <div style="font-weight:600; font-size:15px; color:#17140f;">Monthly generation limit</div>
+            <div style="margin-top:12px; height:7px; border-radius:4px; background:#f0eee9; overflow:hidden;"><div style="height:100%; width:64%; border-radius:4px; background:linear-gradient(90deg,#ffd98a,#c87e12);"></div></div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#8d867a; margin-top:8px;"><span><b style="color:#17140f;">64</b> used</span><span>100 total</span></div>
+            <div class="card-soft" style="margin-top:14px; display:flex; align-items:center; gap:12px;">
+              <span class="ms fill" style="font-size:20px; color:#c87e12;">auto_awesome</span>
+              <div style="font-size:12.5px; color:#6f6a60; line-height:1.5;">Approvals are on you: <b style="color:#17140f;">2 posts</b> await review in Content.</div>
+            </div>
+          </div>
+
+          <div class="card" style="flex:1; padding:0; overflow:hidden;">
+            <div style="display:flex; align-items:center; gap:12px; padding:16px 16px 10px;">
+              <span style="font-weight:600; font-size:15px; color:#17140f;">Recent generations</span>
+              <div style="flex:1"></div>
+              <div class="searchbar"><span class="ms" style="font-size:18px;">search</span>Search</div>
+              <div class="icobtn" style="width:36px; height:36px;"><span class="ms" style="font-size:18px;">filter_list</span></div>
+            </div>
+            <div style="padding:0 8px 10px;">
+              <div class="table-row" style="color:#a09a8d; font-size:12px; border-bottom:1px solid #f0ece4;">
+                <span>Request</span><span>Product</span><span>Mode</span><span>Status</span><span>Date</span><span></span>
+              </div>
+              <div class="table-row"><span class="mono">REQ-0078</span><span style="font-weight:500; display:flex; align-items:center; gap:6px;"><span class="ms" style="font-size:16px; color:#c9bfa8;">diamond</span>Emerald Pendant Necklace</span><span style="color:#8d867a;">Studio</span><span><span class="dot-status" style="background:#2f6b2a;"></span>Completed</span><span style="color:#8d867a;">12 Dec, 9:48 PM</span><span class="ms" style="font-size:17px; color:#a09a8d;">more_horiz</span></div>
+              <div class="table-row"><span class="mono">REQ-0077</span><span style="font-weight:500; display:flex; align-items:center; gap:6px;"><span class="ms" style="font-size:16px; color:#c9bfa8;">diamond</span>Emerald Pendant Necklace</span><span style="color:#8d867a;">Studio</span><span><span class="dot-status" style="background:#c87e12;"></span>Running</span><span style="color:#8d867a;">12 Dec, 9:20 PM</span><span class="ms" style="font-size:17px; color:#a09a8d;">more_horiz</span></div>
+              <div class="table-row"><span class="mono">REQ-0076</span><span style="font-weight:500; display:flex; align-items:center; gap:6px;"><span class="ms" style="font-size:16px; color:#c9bfa8;">diamond</span>Emerald Pendant Necklace</span><span style="color:#8d867a;">Studio</span><span><span class="dot-status" style="background:#b3401f;"></span>Failed</span><span style="color:#8d867a;">11 Dec, 6:06 PM</span><span class="ms" style="font-size:17px; color:#a09a8d;">more_horiz</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">System notes:</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>Manrope</b> — extra-bold 800 headroom, even rhythm, slightly wider than DM Sans; UI text, numbers and chips all in it; Fraunces stays for display headings and the big numerals</li>
+    <li><b>Material Symbols Rounded</b> — variable icon font with optical size, weight and fill axes; icons use the outline style at rest and <b>fill on active/selected</b> states (the icon rail's active item and the gold card sparkle)</li>
+    <li><b>Icon discipline</b> — real glyphs everywhere (no emoji): nav, actions, chips, table rows; sizes align to the type scale (16–20px)</li>
+    <li><b>For the real app</b> — Material Symbols ships as a self-hostable variable font, same licensing as the rest of the stack; Manrope is SIL OFL</li>
+  </ul>
+</div>

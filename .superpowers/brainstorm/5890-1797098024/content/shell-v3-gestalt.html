@@ -1,0 +1,135 @@
+<style>
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);} }
+  .anim-card { animation: fadeUp .5s ease both; }
+  .anim-1 { animation-delay:.05s } .anim-2 { animation-delay:.12s } .anim-3 { animation-delay:.2s } .anim-4 { animation-delay:.28s }
+  .wash { transition: background-color .2s ease; border-radius:12px; }
+  .wash:hover { background:#e9e9e9; }
+  .card-lift { transition: transform .18s ease, box-shadow .18s ease; }
+  .card-lift:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.10); }
+  .pill-btn { transition: filter .15s ease, transform .1s ease; }
+  .pill-btn:hover { filter: brightness(.92); }
+  .pill-btn:active { transform: scale(.97); }
+  .search-pill { transition: background-color .15s ease, box-shadow .15s ease; }
+  .search-pill:hover { background:#f1f1f1; box-shadow: 0 1px 6px rgba(0,0,0,.12); }
+  @keyframes growBar { from { height:0; } }
+  .chart-bar { animation: growBar .7s cubic-bezier(.2,.8,.2,1) both; }
+</style>
+
+<h2>Preview: the same dashboard in Pinterest's Gestalt</h2>
+<p class="subtitle">Gestalt look: pill buttons, 16px-radius cards, Pinterest's neutral surfaces and red brand accents, soft hover washes. Compare with the Atlaskit mockup you saw before.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — Gestalt style</div>
+  <div class="mockup-body" style="padding:0; background:#fff; font-family:-apple-system,'Helvetica Neue','Segoe UI',sans-serif; color:#111;">
+
+    <!-- Top bar -->
+    <div style="height:56px; background:#fff; display:flex; align-items:center; padding:0 16px; gap:10px;">
+      <div style="width:32px; height:32px; border-radius:50%; background:#e60023; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px;">G</div>
+      <div style="font-weight:700; font-size:15px;">Gold Studio</div>
+      <div class="wash" style="padding:8px 12px; font-size:14px; font-weight:600; cursor:pointer;">Lumin Jewels ▾</div>
+      <div style="flex:1;"></div>
+      <div class="search-pill" style="background:#f1f1f1; border-radius:24px; padding:10px 16px; color:#767676; font-size:14px; width:260px; cursor:pointer;">🔍 Search ideas</div>
+      <div class="wash" style="width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:17px; cursor:pointer;">🔔</div>
+      <div style="width:32px; height:32px; border-radius:50%; background:#111; color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;">SJ</div>
+    </div>
+
+    <div style="display:flex; height:460px; border-top:1px solid #f1f1f1;">
+      <!-- Side navigation -->
+      <div style="width:220px; padding:12px 8px; font-size:14px; border-right:1px solid #f1f1f1;">
+        <div class="wash anim-card anim-1" style="padding:10px 12px; font-weight:600; background:#f1f1f1;">▦ Dashboard</div>
+        <div class="wash" style="padding:10px 12px; font-weight:600;">✨ Studio</div>
+        <div class="wash" style="padding:10px 12px; font-weight:600;">💠 Brands</div>
+        <div class="wash" style="padding:10px 12px; font-weight:600;">🏷 Products</div>
+        <div class="wash" style="padding:10px 12px; font-weight:600;">📦 Items</div>
+        <div class="wash" style="padding:10px 12px; font-weight:600;">📐 Models</div>
+        <div class="wash" style="padding:10px 12px; font-weight:600;">💬 Social</div>
+        <div class="wash" style="padding:10px 12px; font-weight:600;">👥 Team</div>
+        <div class="wash" style="padding:10px 12px; font-weight:600;">⚙ Settings</div>
+        <div style="margin-top:14px; padding:10px 12px;">
+          <div style="font-size:11px; color:#767676; font-weight:600;">COLLABORATORS</div>
+          <div style="display:flex; margin-top:8px;">
+            <div style="width:28px; height:28px; border-radius:50%; background:#e60023; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;">M</div>
+            <div style="width:28px; height:28px; border-radius:50%; background:#0074e4; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; margin-left:-6px;">A</div>
+            <div style="width:28px; height:28px; border-radius:50%; background:#f9a620; color:#fff; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700; margin-left:-6px;">K</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main -->
+      <div style="flex:1; padding:24px 32px; overflow:hidden; background:#fff;">
+        <div style="display:flex; align-items:flex-start; gap:12px;" class="anim-card anim-1">
+          <div>
+            <div style="font-size:26px; font-weight:700; letter-spacing:-.3px;">Dashboard</div>
+            <div style="color:#767676; font-size:14px; margin-top:2px;">Overview of Lumin Jewels</div>
+          </div>
+          <div style="flex:1;"></div>
+          <div style="border:0; background:#f1f1f1; border-radius:24px; padding:10px 18px; font-size:14px; font-weight:600; cursor:pointer;">New product</div>
+          <div class="pill-btn" style="background:#e60023; color:#fff; border-radius:24px; padding:10px 18px; font-size:14px; font-weight:600; cursor:pointer;">Generate ✨</div>
+        </div>
+
+        <div style="display:flex; gap:16px; margin-top:20px;">
+          <div class="card-lift anim-card anim-2" style="flex:1; border:1px solid #f1f1f1; border-radius:16px; padding:18px; cursor:pointer;">
+            <div style="font-size:13px; color:#767676; font-weight:600;">Products</div>
+            <div style="font-size:30px; font-weight:700; margin-top:6px;">24</div>
+            <div style="margin-top:8px;"><span style="background:#e0f2e9; color:#0a6b3d; border-radius:12px; padding:3px 10px; font-size:12px; font-weight:600;">▲ 3 this week</span></div>
+          </div>
+          <div class="card-lift anim-card anim-3" style="flex:1; border:1px solid #f1f1f1; border-radius:16px; padding:18px; cursor:pointer;">
+            <div style="font-size:13px; color:#767676; font-weight:600;">AI generations</div>
+            <div style="font-size:30px; font-weight:700; margin-top:6px;">132</div>
+            <div style="margin-top:8px;"><span style="background:#f1f1f1; color:#111; border-radius:12px; padding:3px 10px; font-size:12px; font-weight:600;">8 pending</span></div>
+          </div>
+          <div class="card-lift anim-card anim-4" style="flex:1; border:1px solid #f1f1f1; border-radius:16px; padding:18px; cursor:pointer;">
+            <div style="font-size:13px; color:#767676; font-weight:600;">Social posts</div>
+            <div style="font-size:30px; font-weight:700; margin-top:6px;">17</div>
+            <div style="margin-top:8px;"><span style="background:#fdf0d5; color:#8a5a00; border-radius:12px; padding:3px 10px; font-size:12px; font-weight:600;">2 need review</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:16px; margin-top:20px;">
+          <!-- generations list -->
+          <div style="flex:1.4; border:1px solid #f1f1f1; border-radius:16px;" class="anim-card anim-3">
+            <div style="padding:14px 18px; border-bottom:1px solid #f1f1f1; font-weight:700; font-size:15px;">Recent generations</div>
+            <div style="padding:12px 18px; font-size:14px; color:#767676;">Necklace hero shot — <span style="background:#e0f2e9; color:#0a6b3d; border-radius:12px; padding:3px 10px; font-size:12px; font-weight:700;">✔ Done</span></div>
+            <div style="padding:12px 18px; font-size:14px; color:#767676; border-top:1px solid #fff;">
+              Ring lifestyle set — <span style="background:#f1f1f1; color:#111; border-radius:12px; padding:3px 10px; font-size:12px; font-weight:700;">◌ Running</span>
+              <div style="height:6px; border-radius:3px; background:#f1f1f1; margin-top:10px; overflow:hidden;"><div style="height:100%; width:64%; border-radius:3px; background:#e60023;"></div></div>
+            </div>
+            <div style="padding:12px 18px; font-size:14px; color:#767676; border-top:1px solid #fff;">
+              Earring flat lay — <span style="background:#fbe4e4; color:#a50e0e; border-radius:12px; padding:3px 10px; font-size:12px; font-weight:700;">✕ Failed</span>
+            </div>
+            <div style="padding:12px 18px; border-top:1px solid #f1f1f1;">
+              <div style="height:14px; width:70%; background:#f1f1f1; border-radius:8px;"></div>
+              <div style="height:14px; width:45%; background:#f1f1f1; border-radius:8px; margin-top:8px;"></div>
+            </div>
+          </div>
+          <!-- chart card -->
+          <div style="flex:1; border:1px solid #f1f1f1; border-radius:16px; padding:18px;" class="anim-card anim-4">
+            <div style="font-weight:700; font-size:15px;">Generations per day</div>
+            <div style="display:flex; align-items:flex-end; gap:12px; height:110px; margin-top:16px;">
+              <div class="chart-bar" style="width:26px; height:34%; background:#ffd1d8; border-radius:6px 6px 0 0; animation-delay:.1s"></div>
+              <div class="chart-bar" style="width:26px; height:55%; background:#ffd1d8; border-radius:6px 6px 0 0; animation-delay:.18s"></div>
+              <div class="chart-bar" style="width:26px; height:40%; background:#ffd1d8; border-radius:6px 6px 0 0; animation-delay:.26s"></div>
+              <div class="chart-bar" style="width:26px; height:78%; background:#ff8a9b; border-radius:6px 6px 0 0; animation-delay:.34s"></div>
+              <div class="chart-bar" style="width:26px; height:100%; background:linear-gradient(180deg,#e60023,#ff8a9b); border-radius:6px 6px 0 0; animation-delay:.42s"></div>
+              <div style="width:26px; height:60%; background:#f1f1f1; border-radius:6px 6px 0 0;"></div>
+              <div style="width:26px; height:44%; background:#f1f1f1; border-radius:6px 6px 0 0;"></div>
+            </div>
+            <div style="display:flex; gap:12px; margin-top:6px; font-size:11px; color:#767676;">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">How to compare (Atlaskit vs Gestalt):</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>Shape</b> — Atlaskit: crisp rectangles, 3-4px radius, hard 1px borders. Gestalt: soft 16px cards, pill buttons, rounded everything.</li>
+    <li><b>Color</b> — Atlaskit: blue-forward enterprise palette. Gestalt: near-neutral surfaces with a single red accent.</li>
+    <li><b>Type</b> — Atlaskit: Charlie Sans (no Persian). Gestalt: system font stack (Persian falls back cleanly).</li>
+    <li><b>Fit</b> — both have side nav, page header, tables, toasts, banners; Gestalt additionally has Masonry + Charts, nice for the studio gallery.</li>
+  </ul>
+</div>

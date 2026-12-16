@@ -22,11 +22,16 @@ export const NavGlyphs: Story = {
   args: { name: "dashboard" },
   render: () => (
     <div className="flex items-center gap-4 text-muted-foreground">
-      {["dashboard", "auto_awesome", "diamond", "description", "share", "group"].map(
-        (name) => (
-          <MaterialSymbol key={name} name={name} size={22} />
-        ),
-      )}
+      {[
+        "dashboard",
+        "auto_awesome",
+        "diamond",
+        "description",
+        "share",
+        "group",
+      ].map((name) => (
+        <MaterialSymbol key={name} name={name} size={22} />
+      ))}
     </div>
   ),
 }

@@ -22,7 +22,6 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { TimePicker } from "@/components/ui/time-picker"
 import {
   Select,
   SelectContent,
@@ -30,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { TimePicker } from "@/components/ui/time-picker"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useI18n } from "@/i18n"
@@ -402,12 +402,9 @@ function Planner({ brandId }: { brandId: string }) {
             </div>
           </form>
         </CardContent>
-      </Card>
-
-      {entries.isPending ? <p role="status">{t("Loading...")}</p> : null}
-      {entries.isError ? (
+      </Card>entries.isPending ? <p role="status">{t("Loading...")}</p> : nullentries.isError ? (
         <p role="alert">{t("Calendar could not load.")}</p>
-      ) : null}
+      ) : null
       <Card className="border-dashed">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">{t("AI content ideas")}</CardTitle>
@@ -496,12 +493,11 @@ function Planner({ brandId }: { brandId: string }) {
             </div>
           )}
         </CardContent>
-      </Card>
-      {entries.data?.length === 0 ? (
+      </Card>entries.data?.length === 0 ? (
         <p className="text-muted-foreground">
           {t("Nothing planned this week.")}
         </p>
-      ) : null}
+      ) : null
       <ul className="space-y-2">
         {entries.data?.map((row) => (
           <li

@@ -157,12 +157,11 @@ function ContentDetailPage() {
         format,
         branding: {
           colors: profileJson?.colors
-            ? profileJson.colors
-                .map((color) => color.hex ?? "")
-                .filter(Boolean)
+            ? profileJson.colors.map((color) => color.hex ?? "").filter(Boolean)
             : undefined,
-          logoAssetId: profileJson?.logos?.find((logo) => logo.asset_id)
-            ?.asset_id ?? undefined,
+          logoAssetId:
+            profileJson?.logos?.find((logo) => logo.asset_id)?.asset_id ??
+            undefined,
           fontFamily: profileJson?.typography?.[0]?.family,
         },
       })
@@ -422,9 +421,7 @@ function ContentDetailPage() {
               onClick={() => {
                 if (
                   !window.confirm(
-                    t(
-                      "Rewriting replaces the current caption. Continue?",
-                    ),
+                    t("Rewriting replaces the current caption. Continue?"),
                   )
                 )
                   return

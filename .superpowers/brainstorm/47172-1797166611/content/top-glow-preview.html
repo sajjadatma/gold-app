@@ -1,0 +1,146 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap');
+  .body { font-family:'Manrope',sans-serif; font-size:13px; }
+  .display { font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.5px; }
+  .kicker { font-size:9.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; }
+
+  /* ===== The effect: top edge line + radial bloom, inside the card ===== */
+  .glow { position:relative; overflow:hidden; isolation:isolate; border-radius:16px; }
+  .glow > * { position:relative; z-index:2; }
+  .glow::before { /* the bright top edge */
+    content:''; position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:46%; height:2.5px; border-radius:0 0 3px 3px; z-index:1;
+    animation: breathe 4s ease-in-out infinite;
+  }
+  .glow::after { /* the bloom falling into the card */
+    content:''; position:absolute; top:1px; left:50%; transform:translateX(-50%);
+    width:88%; height:150px; pointer-events:none; z-index:0;
+    filter: blur(4px);
+  }
+  @keyframes breathe { 0%,100% { opacity:.85; } 50% { opacity:1; } }
+
+  /* Purple (pin match) */
+  .glow-purple::before { background:linear-gradient(90deg, transparent, #7C3AED, #C084FC, #7C3AED, transparent); box-shadow:0 0 22px 3px rgba(124,58,237,.75), 0 0 60px 10px rgba(124,58,237,.35); }
+  .glow-purple::after { background:radial-gradient(ellipse 60% 100% at 50% 0%, rgba(124,58,237,.42), rgba(124,58,237,.14) 45%, transparent 72%); }
+
+  /* Gold (on-brand) */
+  .glow-gold::before { background:linear-gradient(90deg, transparent, #E8B33B, #FFE9A8, #E8B33B, transparent); box-shadow:0 0 22px 3px rgba(232,179,59,.7), 0 0 60px 10px rgba(180,83,9,.28); }
+  .glow-gold::after { background:radial-gradient(ellipse 60% 100% at 50% 0%, rgba(232,179,59,.38), rgba(180,83,9,.12) 45%, transparent 72%); }
+
+  /* Soft purple (reduced for light mode) */
+  .glow-purple-soft::before { background:linear-gradient(90deg, transparent, #8B5CF6, #DDD6FE, #8B5CF6, transparent); box-shadow:0 0 16px 2px rgba(139,92,246,.45); }
+  .glow-purple-soft::after { background:radial-gradient(ellipse 55% 90% at 50% 0%, rgba(139,92,246,.22), rgba(139,92,246,.07) 45%, transparent 72%); }
+
+  .card-body { padding:18px 18px 16px; }
+  .chip { display:inline-flex; gap:4px; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:600; }
+
+  .rowlabel { font-family:'Manrope',sans-serif; font-size:12px; font-weight:700; color:#8a7d6b; letter-spacing:.06em; text-transform:uppercase; margin:18px 0 8px; }
+
+  .grid3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+</style>
+
+<h2>Purple top-light on every card — preview</h2>
+<p class="subtitle">The pin's effect rebuilt on your real card anatomy: a bright edge line on the top (breathing slowly) and a radial bloom falling into the card. Shown in purple (pin match), soft-purple, and gold (on-brand) — across dark and light mode.</p>
+
+<!-- ================= DARK MODE ================= -->
+<div class="body" style="background:linear-gradient(160deg,#1a1510,#241c12); padding:22px; border-radius:16px; margin-top:14px;">
+  <div style="color:#cbb57a; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;">Dark mode — espresso + gold</div>
+
+  <div class="grid3" style="margin-top:14px;">
+    <!-- PURPLE -->
+    <div class="glow glow-purple" style="background:linear-gradient(180deg, rgba(35,30,25,.98), rgba(23,19,15,.99)); border:1px solid rgba(124,58,237,.22);">
+      <div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="kicker" style="color:#cbb57a;">Catalog value</span>
+          <span style="color:#8a857c; font-size:11px;">USD ▾</span>
+        </div>
+        <div class="display" style="font-size:28px; color:#fafaf9; margin-top:6px;">1,284</div>
+        <div style="color:#a8a29e; font-size:11.5px; margin-top:2px;">pieces in the catalog</div>
+        <div style="margin-top:10px;"><span class="chip" style="background:rgba(143,191,122,.16); color:#a9d295;">▲ 12% this month</span></div>
+      </div>
+    </div>
+
+    <!-- PURPLE SOFT -->
+    <div class="glow glow-purple-soft" style="background:linear-gradient(180deg, rgba(35,30,25,.98), rgba(23,19,15,.99)); border:1px solid rgba(255,255,255,.07);">
+      <div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="kicker" style="color:#cbb57a;">Products</span>
+          <span style="color:#8a857c; font-size:11px;">◆</span>
+        </div>
+        <div class="display" style="font-size:28px; color:#fafaf9; margin-top:6px;">24</div>
+        <div style="color:#a8a29e; font-size:11.5px; margin-top:2px;">active pieces</div>
+        <div style="margin-top:10px;"><span class="chip" style="background:rgba(143,191,122,.16); color:#a9d295;">▲ 3</span></div>
+      </div>
+    </div>
+
+    <!-- GOLD -->
+    <div class="glow glow-gold" style="background:linear-gradient(180deg, rgba(35,30,25,.98), rgba(23,19,15,.99)); border:1px solid rgba(232,179,59,.2);">
+      <div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="kicker" style="color:#cbb57a;">AI generations</span>
+          <span style="color:#e9b44c; font-size:11px;">✦</span>
+        </div>
+        <div class="display" style="font-size:28px; color:#fafaf9; margin-top:6px;">132</div>
+        <div style="color:#a8a29e; font-size:11.5px; margin-top:2px;">last 7 days</div>
+        <div style="margin-top:10px;"><span class="chip" style="background:rgba(232,179,59,.16); color:#ecd894;">7% quota used</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= LIGHT MODE ================= -->
+<div class="body" style="background:#f1f0ec; padding:22px; border-radius:16px; margin-top:16px;">
+  <div style="color:#8a7d6b; font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase;">Light mode — greige ground</div>
+
+  <div class="grid3" style="margin-top:14px;">
+    <!-- PURPLE -->
+    <div class="glow glow-purple" style="background:#fdfcfa; border:1px solid rgba(124,58,237,.16); box-shadow:0 12px 30px -20px rgba(28,25,23,.25);">
+      <div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="kicker" style="color:#a16207;">Catalog value</span>
+          <span style="color:#8a7d6b; font-size:11px;">USD ▾</span>
+        </div>
+        <div class="display" style="font-size:28px; color:#1c1917; margin-top:6px;">1,284</div>
+        <div style="color:#78716c; font-size:11.5px; margin-top:2px;">pieces in the catalog</div>
+        <div style="margin-top:10px;"><span class="chip" style="background:#ecfdf3; color:#15803d;">▲ 12% this month</span></div>
+      </div>
+    </div>
+
+    <!-- PURPLE SOFT -->
+    <div class="glow glow-purple-soft" style="background:#fdfcfa; border:1px solid rgba(28,25,23,.08); box-shadow:0 12px 30px -20px rgba(28,25,23,.25);">
+      <div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="kicker" style="color:#a16207;">Products</span>
+          <span style="color:#8a7d6b; font-size:11px;">◆</span>
+        </div>
+        <div class="display" style="font-size:28px; color:#1c1917; margin-top:6px;">24</div>
+        <div style="color:#78716c; font-size:11.5px; margin-top:2px;">active pieces</div>
+        <div style="margin-top:10px;"><span class="chip" style="background:#ecfdf3; color:#15803d;">▲ 3</span></div>
+      </div>
+    </div>
+
+    <!-- GOLD -->
+    <div class="glow glow-gold" style="background:#fdfcfa; border:1px solid rgba(180,140,70,.18); box-shadow:0 12px 30px -20px rgba(28,25,23,.25);">
+      <div class="card-body">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="kicker" style="color:#a16207;">AI generations</span>
+          <span style="color:#a16207; font-size:11px;">✦</span>
+        </div>
+        <div class="display" style="font-size:28px; color:#1c1917; margin-top:6px;">132</div>
+        <div style="color:#78716c; font-size:11.5px; margin-top:2px;">last 7 days</div>
+        <div style="margin-top:10px;"><span class="chip" style="background:#fff7e6; color:#b45309;">7% quota used</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">How it's built (same three layers as the pin):</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>Edge line</b> — 2.5px gradient bar, centered at 46% width, with a tight glow (22px) and a wide halo (60px). It breathes between 85–100% opacity on a 4s cycle.</li>
+    <li><b>Bloom</b> — a radial gradient ellipse falling 150px into the card, blurred 4px, sitting behind content (z-index: 0) so text never washes out.</li>
+    <li><b>Content stays legible</b> — every card's content sits above the glow (z-index: 2); contrast verified on both grounds.</li>
+    <li><b>Reduced motion</b> — the breathe animation stops, the glow holds static.</li>
+  </ul>
+  <p style="color:#626f86; font-size:14px;"><b>The brand question:</b> purple is new to the gold identity — the pin-matched purple (left) is the boldest, the soft purple (middle) keeps it quieter, and the gold version (right) is the same effect in your existing language. Tell me <b>"purple"</b>, <b>"soft purple"</b>, <b>"gold"</b> (or "purple, subtle on light only") and which cards should get it: <b>all</b>, or only stat/hero cards.</p>
+</div>

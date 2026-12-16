@@ -1,0 +1,2328 @@
+[
+ {
+  "name": "dashboard",
+  "path": "/",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "سلام، admin",
+  "probe": {
+   "cards": [],
+   "grid": [
+    {
+     "x": 541,
+     "y": 96,
+     "w": 1200,
+     "h": 43
+    },
+    {
+     "x": 541,
+     "y": 163,
+     "w": 1200,
+     "h": 170
+    }
+   ],
+   "heroInner": null,
+   "recentLinks": 0
+  }
+ },
+ {
+  "name": "products",
+  "path": "/products",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "product-detail",
+  "path": "/products/48365922-e87d-48fc-870f-cdbaff345e91",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "product-long",
+  "path": "/products/9df11909-8e06-4051-8b73-3ef6e0d69905",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "product-new",
+  "path": "/products/new",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصول جدید",
+  "probe": {}
+ },
+ {
+  "name": "studio",
+  "path": "/studio",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "استودیوی عکاسی هوش مصنوعی",
+  "probe": {}
+ },
+ {
+  "name": "generation",
+  "path": "/studio/generations/7aba54fc-b430-4947-a91c-5948256afc19",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "content",
+  "path": "/content",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "کتابخانه",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "draft-approved",
+  "path": "/content/47850d2c-4e85-43e4-8839-6ee6cfad64df",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "draft-new",
+  "path": "/content/438f17ff-cf6e-41ae-bfab-1a7af4064603",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "planner",
+  "path": "/planner",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تقویم محتوا",
+  "probe": {
+   "inputs": [
+    {
+     "type": "date",
+     "x": 730,
+     "y": 223,
+     "w": 890,
+     "h": 44,
+     "r": 1620
+    },
+    {
+     "type": "text",
+     "x": 1147,
+     "y": 522,
+     "w": 569,
+     "h": 44,
+     "r": 1716
+    },
+    {
+     "type": "time",
+     "x": 566,
+     "y": 522,
+     "w": 569,
+     "h": 44,
+     "r": 1135
+    }
+   ],
+   "buttons": [
+    {
+     "text": "هفتهٔ قبل",
+     "x": 1628,
+     "y": 223,
+     "w": 88,
+     "h": 44,
+     "r": 1716
+    },
+    {
+     "text": "هفتهٔ بعد",
+     "x": 635,
+     "y": 223,
+     "w": 87,
+     "h": 44,
+     "r": 722
+    },
+    {
+     "text": "امروز",
+     "x": 566,
+     "y": 223,
+     "w": 62,
+     "h": 44,
+     "r": 627
+    },
+    {
+     "text": "س۲۴",
+     "x": 1555,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 1716
+    },
+    {
+     "text": "چ۲۵",
+     "x": 1390,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 1551
+    },
+    {
+     "text": "پ۲۶",
+     "x": 1225,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 1386
+    },
+    {
+     "text": "ج۲۷",
+     "x": 1060,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 1221
+    },
+    {
+     "text": "ش۲۸",
+     "x": 895,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 1056
+    }
+   ],
+   "entries": 0
+  }
+ },
+ {
+  "name": "brand",
+  "path": "/brand",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {}
+ },
+ {
+  "name": "brand-profile",
+  "path": "/brand/profile",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "هنوز پروفایل برندی وجود ندارد",
+  "probe": {}
+ },
+ {
+  "name": "brand-import",
+  "path": "/brand/import",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "ورود دارایی‌های برند",
+  "probe": {}
+ },
+ {
+  "name": "import-detail",
+  "path": "/brand/imports/05870ee5-1869-4901-802e-08b60cd82cba",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "brand-assets",
+  "path": "/brand/assets",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "دارایی‌های برند",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "models",
+  "path": "/models",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "مدل‌های برند",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "model-detail",
+  "path": "/models/4a54a7de-bfdc-4201-a880-e37fb98b4f9a",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "models-new",
+  "path": "/models/new",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "مدل جدید برند",
+  "probe": {}
+ },
+ {
+  "name": "credits",
+  "path": "/credits",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "اعتبار استودیو",
+  "probe": {}
+ },
+ {
+  "name": "team",
+  "path": "/team",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تیم",
+  "probe": {
+   "rows": [
+    {
+     "x": 541,
+     "y": 187,
+     "w": 1200,
+     "h": 78,
+     "r": 1741
+    }
+   ],
+   "selects": [
+    {
+     "label": "نقش عضو",
+     "x": 618,
+     "y": 204,
+     "w": 160,
+     "h": 44,
+     "r": 778
+    }
+   ],
+   "removeButtons": [
+    {
+     "label": "نقش عضو",
+     "x": 618,
+     "y": 204,
+     "w": 160,
+     "h": 44,
+     "r": 778
+    },
+    {
+     "label": "حذف admin@example.com",
+     "x": 558,
+     "y": 204,
+     "w": 44,
+     "h": 44,
+     "r": 602
+    }
+   ]
+  }
+ },
+ {
+  "name": "settings",
+  "path": "/settings",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تنظیمات کاربر",
+  "probe": {}
+ },
+ {
+  "name": "admin",
+  "path": "/admin",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "کاربران",
+  "probe": {}
+ },
+ {
+  "name": "items",
+  "path": "/items",
+  "contentWidth": 1200,
+  "viewport": 2545,
+  "docWidth": 2545,
+  "bodyScrollWidth": 2545,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصولات",
+  "probe": {}
+ },
+ {
+  "name": "dashboard",
+  "path": "/",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "سلام، admin",
+  "probe": {
+   "cards": [
+    {
+     "x": 632,
+     "y": 379,
+     "w": 392,
+     "h": 161,
+     "r": 1024
+    },
+    {
+     "x": 1036,
+     "y": 379,
+     "w": 392,
+     "h": 161,
+     "r": 1428
+    },
+    {
+     "x": 228,
+     "y": 379,
+     "w": 392,
+     "h": 161,
+     "r": 620
+    }
+   ],
+   "grid": [
+    {
+     "x": 228,
+     "y": 96,
+     "w": 1200,
+     "h": 67
+    },
+    {
+     "x": 228,
+     "y": 379,
+     "w": 1200,
+     "h": 161
+    },
+    {
+     "x": 228,
+     "y": 624,
+     "w": 1200,
+     "h": 28
+    },
+    {
+     "x": 228,
+     "y": 672,
+     "w": 1200,
+     "h": 65
+    }
+   ],
+   "heroInner": {
+    "x": 264,
+    "y": 279,
+    "w": 1128,
+    "h": 44,
+    "r": 1392
+   },
+   "recentLinks": 0
+  }
+ },
+ {
+  "name": "products",
+  "path": "/products",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصولات",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "product-detail",
+  "path": "/products/48365922-e87d-48fc-870f-cdbaff345e91",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "product-long",
+  "path": "/products/9df11909-8e06-4051-8b73-3ef6e0d69905",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "product-new",
+  "path": "/products/new",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصول جدید",
+  "probe": {}
+ },
+ {
+  "name": "studio",
+  "path": "/studio",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "استودیوی عکاسی هوش مصنوعی",
+  "probe": {}
+ },
+ {
+  "name": "generation",
+  "path": "/studio/generations/7aba54fc-b430-4947-a91c-5948256afc19",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "content",
+  "path": "/content",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "کتابخانه",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "draft-approved",
+  "path": "/content/47850d2c-4e85-43e4-8839-6ee6cfad64df",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "draft-new",
+  "path": "/content/438f17ff-cf6e-41ae-bfab-1a7af4064603",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "planner",
+  "path": "/planner",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تقویم محتوا",
+  "probe": {
+   "inputs": [
+    {
+     "type": "date",
+     "x": 417,
+     "y": 223,
+     "w": 890,
+     "h": 44,
+     "r": 1307
+    },
+    {
+     "type": "text",
+     "x": 834,
+     "y": 522,
+     "w": 569,
+     "h": 44,
+     "r": 1403
+    },
+    {
+     "type": "time",
+     "x": 253,
+     "y": 522,
+     "w": 569,
+     "h": 44,
+     "r": 822
+    }
+   ],
+   "buttons": [
+    {
+     "text": "هفتهٔ قبل",
+     "x": 1315,
+     "y": 223,
+     "w": 88,
+     "h": 44,
+     "r": 1403
+    },
+    {
+     "text": "هفتهٔ بعد",
+     "x": 323,
+     "y": 223,
+     "w": 87,
+     "h": 44,
+     "r": 409
+    },
+    {
+     "text": "امروز",
+     "x": 253,
+     "y": 223,
+     "w": 62,
+     "h": 44,
+     "r": 315
+    },
+    {
+     "text": "س۲۴",
+     "x": 1242,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 1403
+    },
+    {
+     "text": "چ۲۵",
+     "x": 1077,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 1238
+    },
+    {
+     "text": "پ۲۶",
+     "x": 912,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 1073
+    },
+    {
+     "text": "ج۲۷",
+     "x": 748,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 908
+    },
+    {
+     "text": "ش۲۸",
+     "x": 583,
+     "y": 283,
+     "w": 161,
+     "h": 72,
+     "r": 744
+    }
+   ],
+   "entries": 0
+  }
+ },
+ {
+  "name": "brand",
+  "path": "/brand",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {}
+ },
+ {
+  "name": "brand-profile",
+  "path": "/brand/profile",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "هنوز پروفایل برندی وجود ندارد",
+  "probe": {}
+ },
+ {
+  "name": "brand-import",
+  "path": "/brand/import",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "ورود دارایی‌های برند",
+  "probe": {}
+ },
+ {
+  "name": "import-detail",
+  "path": "/brand/imports/05870ee5-1869-4901-802e-08b60cd82cba",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "brand-assets",
+  "path": "/brand/assets",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "دارایی‌های برند",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "models",
+  "path": "/models",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "مدل‌های برند",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "model-detail",
+  "path": "/models/4a54a7de-bfdc-4201-a880-e37fb98b4f9a",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "models-new",
+  "path": "/models/new",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "مدل جدید برند",
+  "probe": {}
+ },
+ {
+  "name": "credits",
+  "path": "/credits",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "اعتبار استودیو",
+  "probe": {}
+ },
+ {
+  "name": "team",
+  "path": "/team",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تیم",
+  "probe": {
+   "rows": [
+    {
+     "x": 228,
+     "y": 187,
+     "w": 1200,
+     "h": 78,
+     "r": 1428
+    }
+   ],
+   "selects": [
+    {
+     "label": "نقش عضو",
+     "x": 305,
+     "y": 204,
+     "w": 160,
+     "h": 44,
+     "r": 465
+    }
+   ],
+   "removeButtons": [
+    {
+     "label": "نقش عضو",
+     "x": 305,
+     "y": 204,
+     "w": 160,
+     "h": 44,
+     "r": 465
+    },
+    {
+     "label": "حذف admin@example.com",
+     "x": 245,
+     "y": 204,
+     "w": 44,
+     "h": 44,
+     "r": 289
+    }
+   ]
+  }
+ },
+ {
+  "name": "settings",
+  "path": "/settings",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تنظیمات کاربر",
+  "probe": {}
+ },
+ {
+  "name": "admin",
+  "path": "/admin",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "کاربران",
+  "probe": {}
+ },
+ {
+  "name": "items",
+  "path": "/items",
+  "contentWidth": 1200,
+  "viewport": 1920,
+  "docWidth": 1920,
+  "bodyScrollWidth": 1920,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصولات",
+  "probe": {}
+ },
+ {
+  "name": "dashboard",
+  "path": "/",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "سلام، admin",
+  "probe": {
+   "cards": [
+    {
+     "x": 405,
+     "y": 379,
+     "w": 365,
+     "h": 161,
+     "r": 771
+    },
+    {
+     "x": 783,
+     "y": 379,
+     "w": 365,
+     "h": 161,
+     "r": 1148
+    },
+    {
+     "x": 28,
+     "y": 379,
+     "w": 365,
+     "h": 161,
+     "r": 393
+    }
+   ],
+   "grid": [
+    {
+     "x": 28,
+     "y": 96,
+     "w": 1120,
+     "h": 67
+    },
+    {
+     "x": 28,
+     "y": 379,
+     "w": 1120,
+     "h": 161
+    },
+    {
+     "x": 28,
+     "y": 624,
+     "w": 1120,
+     "h": 28
+    },
+    {
+     "x": 28,
+     "y": 672,
+     "w": 1120,
+     "h": 65
+    }
+   ],
+   "heroInner": {
+    "x": 64,
+    "y": 279,
+    "w": 1048,
+    "h": 44,
+    "r": 1112
+   },
+   "recentLinks": 0
+  }
+ },
+ {
+  "name": "products",
+  "path": "/products",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصولات",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "product-detail",
+  "path": "/products/48365922-e87d-48fc-870f-cdbaff345e91",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "product-long",
+  "path": "/products/9df11909-8e06-4051-8b73-3ef6e0d69905",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "product-new",
+  "path": "/products/new",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصول جدید",
+  "probe": {}
+ },
+ {
+  "name": "studio",
+  "path": "/studio",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "استودیوی عکاسی هوش مصنوعی",
+  "probe": {}
+ },
+ {
+  "name": "generation",
+  "path": "/studio/generations/7aba54fc-b430-4947-a91c-5948256afc19",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "content",
+  "path": "/content",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "کتابخانه",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "draft-approved",
+  "path": "/content/47850d2c-4e85-43e4-8839-6ee6cfad64df",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "draft-new",
+  "path": "/content/438f17ff-cf6e-41ae-bfab-1a7af4064603",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "planner",
+  "path": "/planner",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تقویم محتوا",
+  "probe": {
+   "inputs": [
+    {
+     "type": "date",
+     "x": 217,
+     "y": 223,
+     "w": 810,
+     "h": 44,
+     "r": 1027
+    },
+    {
+     "type": "text",
+     "x": 594,
+     "y": 522,
+     "w": 529,
+     "h": 44,
+     "r": 1123
+    },
+    {
+     "type": "time",
+     "x": 53,
+     "y": 522,
+     "w": 529,
+     "h": 44,
+     "r": 582
+    }
+   ],
+   "buttons": [
+    {
+     "text": "هفتهٔ قبل",
+     "x": 1035,
+     "y": 223,
+     "w": 88,
+     "h": 44,
+     "r": 1123
+    },
+    {
+     "text": "هفتهٔ بعد",
+     "x": 123,
+     "y": 223,
+     "w": 87,
+     "h": 44,
+     "r": 209
+    },
+    {
+     "text": "امروز",
+     "x": 53,
+     "y": 223,
+     "w": 62,
+     "h": 44,
+     "r": 115
+    },
+    {
+     "text": "س۲۴",
+     "x": 974,
+     "y": 283,
+     "w": 149,
+     "h": 72,
+     "r": 1123
+    },
+    {
+     "text": "چ۲۵",
+     "x": 820,
+     "y": 283,
+     "w": 149,
+     "h": 72,
+     "r": 970
+    },
+    {
+     "text": "پ۲۶",
+     "x": 667,
+     "y": 283,
+     "w": 149,
+     "h": 72,
+     "r": 816
+    },
+    {
+     "text": "ج۲۷",
+     "x": 513,
+     "y": 283,
+     "w": 149,
+     "h": 72,
+     "r": 663
+    },
+    {
+     "text": "ش۲۸",
+     "x": 360,
+     "y": 283,
+     "w": 149,
+     "h": 72,
+     "r": 509
+    }
+   ],
+   "entries": 0
+  }
+ },
+ {
+  "name": "brand",
+  "path": "/brand",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {}
+ },
+ {
+  "name": "brand-profile",
+  "path": "/brand/profile",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "هنوز پروفایل برندی وجود ندارد",
+  "probe": {}
+ },
+ {
+  "name": "brand-import",
+  "path": "/brand/import",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "ورود دارایی‌های برند",
+  "probe": {}
+ },
+ {
+  "name": "import-detail",
+  "path": "/brand/imports/05870ee5-1869-4901-802e-08b60cd82cba",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "brand-assets",
+  "path": "/brand/assets",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "دارایی‌های برند",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "models",
+  "path": "/models",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "مدل‌های برند",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "model-detail",
+  "path": "/models/4a54a7de-bfdc-4201-a880-e37fb98b4f9a",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "models-new",
+  "path": "/models/new",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "مدل جدید برند",
+  "probe": {}
+ },
+ {
+  "name": "credits",
+  "path": "/credits",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "اعتبار استودیو",
+  "probe": {}
+ },
+ {
+  "name": "team",
+  "path": "/team",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تیم",
+  "probe": {
+   "rows": [
+    {
+     "x": 28,
+     "y": 187,
+     "w": 1120,
+     "h": 78,
+     "r": 1148
+    }
+   ],
+   "selects": [
+    {
+     "label": "نقش عضو",
+     "x": 105,
+     "y": 204,
+     "w": 160,
+     "h": 44,
+     "r": 265
+    }
+   ],
+   "removeButtons": [
+    {
+     "label": "نقش عضو",
+     "x": 105,
+     "y": 204,
+     "w": 160,
+     "h": 44,
+     "r": 265
+    },
+    {
+     "label": "حذف admin@example.com",
+     "x": 45,
+     "y": 204,
+     "w": 44,
+     "h": 44,
+     "r": 89
+    }
+   ]
+  }
+ },
+ {
+  "name": "settings",
+  "path": "/settings",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تنظیمات کاربر",
+  "probe": {}
+ },
+ {
+  "name": "admin",
+  "path": "/admin",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "کاربران",
+  "probe": {}
+ },
+ {
+  "name": "items",
+  "path": "/items",
+  "contentWidth": 1120,
+  "viewport": 1440,
+  "docWidth": 1440,
+  "bodyScrollWidth": 1440,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصولات",
+  "probe": {}
+ },
+ {
+  "name": "dashboard",
+  "path": "/",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 3,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "سلام، admin",
+  "probe": {
+   "cards": [
+    {
+     "x": 186,
+     "y": 565,
+     "w": 158,
+     "h": 153,
+     "r": 344
+    },
+    {
+     "x": 16,
+     "y": 388,
+     "w": 328,
+     "h": 165,
+     "r": 344
+    },
+    {
+     "x": 16,
+     "y": 565,
+     "w": 158,
+     "h": 153,
+     "r": 174
+    }
+   ],
+   "grid": [
+    {
+     "x": 16,
+     "y": 88,
+     "w": 328,
+     "h": 56
+    },
+    {
+     "x": 16,
+     "y": 388,
+     "w": 328,
+     "h": 330
+    },
+    {
+     "x": 16,
+     "y": 802,
+     "w": 328,
+     "h": 28
+    },
+    {
+     "x": 16,
+     "y": 850,
+     "w": 328,
+     "h": 89
+    }
+   ],
+   "heroInner": {
+    "x": 40,
+    "y": 244,
+    "w": 280,
+    "h": 100,
+    "r": 320
+   },
+   "recentLinks": 0
+  }
+ },
+ {
+  "name": "products",
+  "path": "/products",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصولات",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "product-detail",
+  "path": "/products/48365922-e87d-48fc-870f-cdbaff345e91",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "product-long",
+  "path": "/products/9df11909-8e06-4051-8b73-3ef6e0d69905",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "product-new",
+  "path": "/products/new",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصول جدید",
+  "probe": {}
+ },
+ {
+  "name": "studio",
+  "path": "/studio",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "استودیوی عکاسی هوش مصنوعی",
+  "probe": {}
+ },
+ {
+  "name": "generation",
+  "path": "/studio/generations/7aba54fc-b430-4947-a91c-5948256afc19",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "content",
+  "path": "/content",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "کتابخانه",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "draft-approved",
+  "path": "/content/47850d2c-4e85-43e4-8839-6ee6cfad64df",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "draft-new",
+  "path": "/content/438f17ff-cf6e-41ae-bfab-1a7af4064603",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "planner",
+  "path": "/planner",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تقویم محتوا",
+  "probe": {
+   "inputs": [
+    {
+     "type": "date",
+     "x": 33,
+     "y": 235,
+     "w": 294,
+     "h": 44,
+     "r": 327
+    },
+    {
+     "type": "text",
+     "x": 33,
+     "y": 586,
+     "w": 294,
+     "h": 44,
+     "r": 327
+    },
+    {
+     "type": "time",
+     "x": 33,
+     "y": 660,
+     "w": 294,
+     "h": 44,
+     "r": 327
+    }
+   ],
+   "buttons": [
+    {
+     "text": "هفتهٔ قبل",
+     "x": 234,
+     "y": 287,
+     "w": 93,
+     "h": 44,
+     "r": 327
+    },
+    {
+     "text": "هفتهٔ بعد",
+     "x": 134,
+     "y": 287,
+     "w": 93,
+     "h": 44,
+     "r": 226
+    },
+    {
+     "text": "امروز",
+     "x": 33,
+     "y": 287,
+     "w": 93,
+     "h": 44,
+     "r": 126
+    },
+    {
+     "text": "س۲۴",
+     "x": 288,
+     "y": 347,
+     "w": 39,
+     "h": 72,
+     "r": 327
+    },
+    {
+     "text": "چ۲۵",
+     "x": 246,
+     "y": 347,
+     "w": 39,
+     "h": 72,
+     "r": 284
+    },
+    {
+     "text": "پ۲۶",
+     "x": 203,
+     "y": 347,
+     "w": 39,
+     "h": 72,
+     "r": 242
+    },
+    {
+     "text": "ج۲۷",
+     "x": 161,
+     "y": 347,
+     "w": 39,
+     "h": 72,
+     "r": 199
+    },
+    {
+     "text": "ش۲۸",
+     "x": 118,
+     "y": 347,
+     "w": 39,
+     "h": 72,
+     "r": 157
+    }
+   ],
+   "entries": 0
+  }
+ },
+ {
+  "name": "brand",
+  "path": "/brand",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {}
+ },
+ {
+  "name": "brand-profile",
+  "path": "/brand/profile",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "هنوز پروفایل برندی وجود ندارد",
+  "probe": {}
+ },
+ {
+  "name": "brand-import",
+  "path": "/brand/import",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "ورود دارایی‌های برند",
+  "probe": {}
+ },
+ {
+  "name": "import-detail",
+  "path": "/brand/imports/05870ee5-1869-4901-802e-08b60cd82cba",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "brand-assets",
+  "path": "/brand/assets",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "دارایی‌های برند",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "models",
+  "path": "/models",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "مدل‌های برند",
+  "probe": {
+   "cardsInGrid": 0,
+   "columnXs": [],
+   "cardSample": null,
+   "gridBox": null,
+   "gridOverflowX": null,
+   "widestCard": 0,
+   "textOverflowCount": 0
+  }
+ },
+ {
+  "name": "model-detail",
+  "path": "/models/4a54a7de-bfdc-4201-a880-e37fb98b4f9a",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "",
+  "probe": {
+   "imgs": [],
+   "cards": [],
+   "svgs": 0
+  }
+ },
+ {
+  "name": "models-new",
+  "path": "/models/new",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "مدل جدید برند",
+  "probe": {}
+ },
+ {
+  "name": "credits",
+  "path": "/credits",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "اعتبار استودیو",
+  "probe": {}
+ },
+ {
+  "name": "team",
+  "path": "/team",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 462,
+  "bodyScrollWidth": 462,
+  "unclipped": [
+   "li.anim flex items-center gap-4 rounded L-102 R344 W446 \"ANo name yetadmin@example.comمالک\"",
+   "button.border-input data-[placeholder]:text L-25 R135 W160 \"مالک\"",
+   "svg.[object SVGAnimatedString] L-12 R4 W16 \"\"",
+   "button.inline-flex items-center justify-cen L-85 R-41 W44 \"\"",
+   "svg.[object SVGAnimatedString] L-71 R-55 W16 \"\""
+  ],
+  "clippedCount": 3,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تیم",
+  "probe": {
+   "rows": [
+    {
+     "x": -102,
+     "y": 244,
+     "w": 446,
+     "h": 78,
+     "r": 344
+    }
+   ],
+   "selects": [
+    {
+     "label": "نقش عضو",
+     "x": -25,
+     "y": 261,
+     "w": 160,
+     "h": 44,
+     "r": 135
+    }
+   ],
+   "removeButtons": [
+    {
+     "label": "نقش عضو",
+     "x": -25,
+     "y": 261,
+     "w": 160,
+     "h": 44,
+     "r": 135
+    },
+    {
+     "label": "حذف admin@example.com",
+     "x": -85,
+     "y": 261,
+     "w": 44,
+     "h": 44,
+     "r": -41
+    }
+   ]
+  }
+ },
+ {
+  "name": "settings",
+  "path": "/settings",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "تنظیمات کاربر",
+  "probe": {}
+ },
+ {
+  "name": "admin",
+  "path": "/admin",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 148,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "کاربران",
+  "probe": {}
+ },
+ {
+  "name": "items",
+  "path": "/items",
+  "contentWidth": 328,
+  "viewport": 360,
+  "docWidth": 360,
+  "bodyScrollWidth": 360,
+  "unclipped": [],
+  "clippedCount": 0,
+  "dir": "rtl",
+  "lang": "fa",
+  "h1": "محصولات",
+  "probe": {}
+ }
+]

@@ -1,0 +1,238 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&family=Caveat:wght@500&display=swap');
+
+  body, .mockup-body { font-family: 'Inter', sans-serif; }
+
+  /* ===== Liquid glass vocabulary ===== */
+  .glass {
+    position: relative;
+    background: linear-gradient(135deg, rgba(255,255,255,.58), rgba(255,255,255,.22) 55%, rgba(255,244,214,.30));
+    backdrop-filter: blur(22px) saturate(1.6);
+    -webkit-backdrop-filter: blur(22px) saturate(1.6);
+    border-radius: 20px;
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.85) inset,      /* top specular */
+      0 -1px 0 rgba(255,255,255,.30) inset,     /* bottom bounce */
+      0 12px 32px -12px rgba(120,80,20,.25);    /* soft drop */
+    border: 1px solid rgba(255,255,255,.55);
+    overflow: hidden;
+  }
+  /* liquid edge: thin gold gradient rim */
+  .glass::before {
+    content:''; position:absolute; inset:0; border-radius:20px; padding:1px;
+    background: linear-gradient(135deg, rgba(233,180,76,.85), rgba(255,255,255,.15) 35%, rgba(255,255,255,.05) 60%, rgba(217,142,43,.55));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    pointer-events:none;
+  }
+  /* moving liquid sheen */
+  .glass::after {
+    content:''; position:absolute; inset:-40%;
+    background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.5) 50%, transparent 58%);
+    transform: translateX(-70%);
+    animation: sheen 7s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes sheen { 0%, 55% { transform: translateX(-70%);} 85%, 100% { transform: translateX(70%);} }
+
+  .glass-gold {
+    background: linear-gradient(135deg, rgba(233,180,76,.50), rgba(217,142,43,.28) 55%, rgba(255,220,150,.35));
+    backdrop-filter: blur(22px) saturate(1.7);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    box-shadow:
+      0 1px 0 rgba(255,255,255,.9) inset,
+      0 -1px 0 rgba(178,110,20,.35) inset,
+      0 14px 34px -12px rgba(178,120,20,.45);
+    border: 1px solid rgba(255,235,190,.65);
+  }
+
+  .scene { position:relative; border-radius:20px; overflow:hidden; }
+  .scene .bg {
+    position:absolute; inset:0;
+    background:
+      radial-gradient(60% 55% at 18% 20%, rgba(233,180,76,.55), transparent 60%),
+      radial-gradient(50% 45% at 85% 15%, rgba(255,214,140,.45), transparent 65%),
+      radial-gradient(55% 60% at 78% 88%, rgba(201,111,74,.35), transparent 60%),
+      radial-gradient(45% 50% at 12% 85%, rgba(255,255,255,.5), transparent 60%),
+      linear-gradient(160deg, #fdf8f0, #f5e8cf);
+  }
+  .glass-navitem { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:14px; font-size:14px; color:#4b4237; cursor:pointer; transition: background .2s; position:relative; }
+  .glass-navitem:hover { background: rgba(255,255,255,.45); }
+  .glass-navitem.active {
+    background: linear-gradient(135deg, rgba(255,255,255,.75), rgba(255,236,190,.5));
+    color:#3d362c; font-weight:600;
+    box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 6px 16px -8px rgba(160,110,30,.4);
+  }
+  .glass-navitem.active::before { content:''; position:absolute; left:6px; top:50%; transform:translateY(-50%); width:3px; height:20px; border-radius:2px;
+    background: linear-gradient(180deg, #f3d9a4, #d98e2b); }
+  .btn-glass {
+    display:inline-flex; align-items:center; gap:8px; padding:10px 22px; border-radius:999px;
+    font-size:14px; font-weight:600; color:#fff; cursor:pointer; position:relative; overflow:hidden;
+    text-shadow: 0 1px 2px rgba(140,90,10,.35);
+    background: linear-gradient(135deg, #f3d9a4, #e9b44c 40%, #c97f22);
+    box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 10px 24px -10px rgba(180,120,20,.65);
+    transition: transform .15s ease, box-shadow .2s ease;
+  }
+  .btn-glass:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 14px 30px -10px rgba(180,120,20,.75); }
+  .btn-glass:active { transform: scale(.97); }
+  .btn-ghost { display:inline-flex; align-items:center; gap:8px; padding:10px 20px; border-radius:999px; font-size:14px; font-weight:500; color:#4b4237; cursor:pointer;
+    background: rgba(255,255,255,.4); border:1px solid rgba(255,255,255,.6); backdrop-filter: blur(12px); box-shadow: 0 1px 0 rgba(255,255,255,.7) inset; }
+  .stat-num { font-family:'Fraunces',serif; font-size:32px; font-weight:600; background: linear-gradient(135deg, #8a5a1a, #d98e2b 55%, #b3763a); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .avatar { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#e8c39e,#c96f4a); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600;
+    box-shadow: 0 0 0 2px rgba(255,255,255,.65) inset, 0 4px 10px -4px rgba(120,70,20,.5); }
+  .bar { border-radius:6px 6px 0 0; }
+</style>
+
+<h2>Liquid Glass × Gold — preview on the real app shell</h2>
+<p class="subtitle">The Atelier world, re-materialized: warm gradient backdrop, frosted glass panels with gold gradient rims, liquid sheen, and glass-gold buttons. Watch the sheen drift across the panels.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — Liquid Gold Glass (light)</div>
+  <div class="mockup-body scene" style="height:560px; padding:14px;">
+    <div class="bg"></div>
+
+    <div style="position:relative; display:flex; gap:14px; height:100%;">
+      <!-- Glass sidebar -->
+      <aside class="glass" style="width:228px; padding:16px 10px; display:flex; flex-direction:column; gap:2px;">
+        <div style="display:flex; align-items:center; gap:10px; padding:0 8px 12px;">
+          <div style="width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#f3d9a4,#d98e2b 60%,#a3641f);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px rgba(160,110,30,.6), 0 0 0 1px rgba(255,255,255,.6) inset;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="6.5" stroke="#fff" stroke-width="2.2"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>
+          </div>
+          <span class="serif" style="font-family:'Fraunces',serif;font-weight:600;font-size:17px;color:#3d362c;">Gold Studio</span>
+        </div>
+        <div class="glass-navitem" style="font-size:13px; color:#8a7d6b;">Lumin Jewels ▾</div>
+        <div class="glass-navitem active">▦ Dashboard</div>
+        <div class="glass-navitem">✨ Studio</div>
+        <div class="glass-navitem">💠 Brands</div>
+        <div class="glass-navitem">Products</div>
+        <div class="glass-navitem">Models</div>
+        <div class="glass-navitem">Social</div>
+        <div class="glass-navitem">Team</div>
+        <div class="glass-navitem">Settings</div>
+      </aside>
+
+      <div style="flex:1; display:flex; flex-direction:column; gap:14px; min-width:0;">
+        <!-- Glass top bar -->
+        <div class="glass" style="height:58px; display:flex; align-items:center; padding:0 16px; gap:12px;">
+          <span style="font-size:18px;color:#8a7d6b;">☰</span>
+          <div class="btn-ghost" style="padding:7px 16px; font-size:13px; color:#8a7d6b;">⌕ Search the collection</div>
+          <div style="flex:1"></div>
+          <div class="avatar">SJ</div>
+        </div>
+
+        <div style="flex:1; display:flex; flex-direction:column; gap:14px; overflow:hidden;">
+          <!-- Greeting + actions -->
+          <div class="glass" style="padding:18px 22px; display:flex; align-items:center;">
+            <div>
+              <div style="font-family:'Fraunces',serif;font-size:24px;font-weight:600;color:#3d362c;">Good morning, Sajad</div>
+              <div style="font-family:'Caveat',cursive;font-size:16px;color:#a3855a;">the studio is glowing today.</div>
+            </div>
+            <div style="flex:1"></div>
+            <div class="btn-ghost">＋ New piece</div>
+            <div class="btn-glass">Generate ✦</div>
+          </div>
+
+          <!-- Stat cards -->
+          <div style="display:flex; gap:14px;">
+            <div class="glass" style="flex:1; padding:16px 18px;">
+              <div style="font-size:11px; letter-spacing:.12em; color:#a3855a; font-weight:600;">COLLECTION</div>
+              <div class="stat-num" style="margin-top:4px;">24</div>
+              <div style="font-size:12px;color:#8a7d6b;">pieces in the catalog</div>
+            </div>
+            <div class="glass glass-gold" style="flex:1; padding:16px 18px;">
+              <div style="font-size:11px; letter-spacing:.12em; color:#6b4d12; font-weight:600;">STUDIO</div>
+              <div class="stat-num" style="margin-top:4px; background:linear-gradient(135deg,#6b4d12,#8a5a1a); -webkit-background-clip:text; color:transparent;">132</div>
+              <div style="font-size:12px;color:#6b5a3a;">AI generations</div>
+            </div>
+            <div class="glass" style="flex:1; padding:16px 18px;">
+              <div style="font-size:11px; letter-spacing:.12em; color:#a3855a; font-weight:600;">HOUSE VOICE</div>
+              <div class="stat-num" style="margin-top:4px;">17</div>
+              <div style="font-size:12px;color:#8a7d6b;">social posts</div>
+            </div>
+          </div>
+
+          <!-- Ledger + chart -->
+          <div style="display:flex; gap:14px; flex:1; min-height:0;">
+            <div class="glass" style="flex:1.4; padding:0;">
+              <div style="padding:14px 18px; font-family:'Fraunces',serif; font-weight:600; color:#3d362c; border-bottom:1px solid rgba(255,255,255,.5);">Fresh from the studio</div>
+              <div style="padding:10px 18px; font-size:13px; color:#6b6257; display:flex; align-items:center; gap:10px;">
+                <span style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#f3d9a4,#d98e2b);"></span>
+                Necklace hero shot <span style="flex:1"></span>
+                <span style="background:rgba(74,124,47,.15);color:#4a7c2f;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;">Done</span>
+              </div>
+              <div style="padding:10px 18px; font-size:13px; color:#6b6257; display:flex; align-items:center; gap:10px; border-top:1px solid rgba(255,255,255,.4);">
+                <span style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#efe2d0,#d9c3a4);"></span>
+                Ring lifestyle set <span style="flex:1"></span>
+                <span style="background:rgba(163,133,26,.18);color:#8a6d1a;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:700;">Running…</span>
+              </div>
+            </div>
+            <div class="glass" style="flex:1; padding:16px 18px;">
+              <div style="font-size:11px; letter-spacing:.12em; color:#a3855a; font-weight:600;">GENERATIONS PER DAY</div>
+              <div style="display:flex; align-items:flex-end; gap:10px; height:74px; margin-top:12px;">
+                <div class="bar" style="width:24px;height:36%;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div>
+                <div class="bar" style="width:24px;height:58%;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div>
+                <div class="bar" style="width:24px;height:44%;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div>
+                <div class="bar" style="width:24px;height:80%;background:linear-gradient(180deg,#e9b44c,#c97f22);"></div>
+                <div class="bar" style="width:24px;height:100%;background:linear-gradient(180deg,#f3d9a4,#d98e2b 45%,#a3641f);box-shadow:0 6px 16px -6px rgba(180,120,20,.6);"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mockup" style="margin-top:16px;">
+  <div class="mockup-header">After dark — the same glass at night (espresso + gold)</div>
+  <div class="mockup-body scene" style="height:300px; padding:14px;">
+    <div class="bg" style="background:
+      radial-gradient(55% 50% at 20% 15%, rgba(233,180,76,.28), transparent 60%),
+      radial-gradient(50% 55% at 80% 80%, rgba(201,111,74,.30), transparent 60%),
+      linear-gradient(160deg, #171310, #241c12);"></div>
+    <div style="position:relative; display:flex; gap:14px; height:100%;">
+      <aside class="glass" style="width:210px; padding:14px 10px;
+        background:linear-gradient(135deg, rgba(255,236,190,.10), rgba(255,255,255,.04) 60%, rgba(233,180,76,.10));
+        border-color: rgba(233,180,76,.25);">
+        <div style="display:flex;align-items:center;gap:10px;padding:0 8px 12px;">
+          <div style="width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,#f3d9a4,#d98e2b 60%,#a3641f);"></div>
+          <span style="font-family:'Fraunces',serif;font-weight:600;font-size:16px;color:#f3efe6;">Gold Studio</span>
+        </div>
+        <div class="glass-navitem active" style="color:#f3efe6; background:linear-gradient(135deg, rgba(255,236,190,.22), rgba(233,180,76,.12)); box-shadow:0 1px 0 rgba(255,255,255,.25) inset;">▦ Dashboard</div>
+        <div class="glass-navitem" style="color:#cbb57a;">✨ Studio</div>
+        <div class="glass-navitem" style="color:#cbb57a;">Products</div>
+      </aside>
+      <div style="flex:1; display:flex; flex-direction:column; gap:14px;">
+        <div class="glass" style="padding:16px 20px; display:flex; align-items:center; background:linear-gradient(135deg, rgba(255,236,190,.12), rgba(255,255,255,.04)); border-color:rgba(233,180,76,.25);">
+          <div>
+            <div style="font-family:'Fraunces',serif;font-size:21px;font-weight:600;color:#f3efe6;">Good evening, Sajad</div>
+            <div style="font-size:13px;color:#cbb57a;">the boutique glows after hours.</div>
+          </div>
+          <div style="flex:1"></div>
+          <div class="btn-glass">Generate ✦</div>
+        </div>
+        <div style="display:flex; gap:14px;">
+          <div class="glass" style="flex:1; padding:14px 16px; background:linear-gradient(135deg, rgba(255,236,190,.10), rgba(255,255,255,.03)); border-color:rgba(233,180,76,.22);">
+            <div style="font-size:10px; letter-spacing:.12em; color:#cbb57a; font-weight:600;">COLLECTION</div>
+            <div class="stat-num" style="margin-top:4px; background:linear-gradient(135deg,#f3d9a4,#e9b44c); -webkit-background-clip:text; color:transparent;">24</div>
+          </div>
+          <div class="glass" style="flex:1; padding:14px 16px; background:linear-gradient(135deg, rgba(255,236,190,.10), rgba(255,255,255,.03)); border-color:rgba(233,180,76,.22);">
+            <div style="font-size:10px; letter-spacing:.12em; color:#cbb57a; font-weight:600;">HOUSE VOICE</div>
+            <div class="stat-num" style="margin-top:4px; background:linear-gradient(135deg,#f3d9a4,#e9b44c); -webkit-background-clip:text; color:transparent;">17</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">The vocabulary, in detail:</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>Glass panels</b> — frosted translucency (22px blur + saturation) over a warm gold/terracotta gradient scene; hairline specular top edge, gold gradient rim around each panel</li>
+    <li><b>Liquid sheen</b> — a slow highlight drifts across every panel (7s, paused under reduced motion in the real app)</li>
+    <li><b>Glass-gold</b> — the accent panels and buttons get a translucent gold gradient fill with an inner top highlight, like polished metal under glass</li>
+    <li><b>Gold numerals</b> — stat numbers pick up a gold gradient text fill</li>
+    <li><b>Practical notes</b> — backdrop-filter is GPU-cheap, but stacking many glass layers needs a solid-color fallback for older browsers and reduced-transparency support (iOS/Windows)</li>
+  </ul>
+</div>

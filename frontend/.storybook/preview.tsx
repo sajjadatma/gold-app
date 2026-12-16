@@ -1,5 +1,5 @@
-import { definePreview } from "@storybook/react-vite"
 import { withThemeByClassName } from "@storybook/addon-themes"
+import { definePreview } from "@storybook/react-vite"
 import type { ReactNode } from "react"
 
 import { I18nProvider } from "../src/i18n"

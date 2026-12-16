@@ -1,0 +1,186 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap');
+  @keyframes fadeUp { from { opacity:0; transform:translateY(12px);} to {opacity:1; transform:translateY(0);} }
+  @keyframes drawLine { from { width:0; } to { width:56px; } }
+  @keyframes sheen { 0% { transform:translateX(-120%);} 100% { transform:translateX(220%);} }
+  .anim { animation: fadeUp .6s cubic-bezier(.2,.8,.2,1) both; }
+  .d1 { animation-delay:.06s } .d2 { animation-delay:.14s } .d3 { animation-delay:.22s } .d4 { animation-delay:.30s }
+  .serif { font-family:'Fraunces',Georgia,serif; }
+  .body { font-family:'Inter',-apple-system,sans-serif; }
+  .kicker { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#8a7b52; font-weight:600; }
+  .navlink { display:block; padding:9px 14px; border-radius:8px; font-size:14px; color:#44403c; cursor:pointer; position:relative; transition:color .18s ease, background .18s ease; }
+  .navlink:hover { background:#f3efe6; color:#1c1917; }
+  .navlink.active { color:#1c1917; font-weight:600; }
+  .navlink.active::after { content:''; position:absolute; left:14px; bottom:3px; width:56px; height:1.5px; background:#b08d2e; animation: drawLine .5s ease both; }
+  .plate { background:#fff; border:1px solid #e8e2d8; border-radius:14px; transition: box-shadow .25s ease, transform .25s ease; position:relative; overflow:hidden; }
+  .plate:hover { box-shadow:0 10px 30px rgba(28,25,23,.10); transform:translateY(-2px); }
+  .btn-ink { background:#1c1917; color:#faf7f2; border-radius:999px; padding:10px 20px; font-size:14px; font-weight:500; cursor:pointer; position:relative; overflow:hidden; transition: transform .12s ease, box-shadow .2s ease; }
+  .btn-ink:hover { box-shadow:0 4px 14px rgba(28,25,23,.25); }
+  .btn-ink:active { transform:scale(.98); }
+  .btn-gold { background:#b08d2e; color:#fff; border-radius:999px; padding:10px 20px; font-size:14px; font-weight:600; cursor:pointer; transition: filter .15s ease, transform .12s ease; }
+  .btn-gold:hover { filter:brightness(1.06); }
+  .btn-gold:active { transform:scale(.98); }
+  .sheen::after { content:''; position:absolute; inset:0; background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%); transform:translateX(-120%); animation: sheen 3.2s ease-in-out 1.2s infinite; }
+  .stat { font-size:32px; font-weight:500; color:#1c1917; }
+  .chip-done { background:#e9f2e4; color:#3d6b2f; border-radius:999px; padding:3px 12px; font-size:12px; font-weight:600; }
+  .chip-run { background:#faf3dd; color:#8a6d1a; border-radius:999px; padding:3px 12px; font-size:12px; font-weight:600; }
+  .chip-fail { background:#f7e6df; color:#a44a24; border-radius:999px; padding:3px 12px; font-size:12px; font-weight:600; }
+  @keyframes growBar { from { height:0; } }
+  .bar { animation: growBar .8s cubic-bezier(.2,.8,.2,1) both; border-radius:4px 4px 0 0; }
+  .hairline { height:1px; background:linear-gradient(90deg,#e8e2d8,transparent); }
+</style>
+
+<h2>"Atelier" — an out-of-the-box world for Gold Studio</h2>
+<p class="subtitle">Material's reliable bones underneath; the soul comes from a bespoke world: ivory paper, warm ink, a single gold accent, serif display type, gallery-plate cards, a slow gold sheen. Built for a jewelry house, not a SaaS template.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — Atelier world (light)</div>
+  <div class="mockup-body" style="padding:0; background:#faf7f2;" class="body">
+
+    <!-- Top bar -->
+    <div style="height:68px; display:flex; align-items:center; padding:0 24px; gap:12px; background:#faf7f2; border-bottom:1px solid #e8e2d8;">
+      <div>
+        <div class="serif" style="font-size:20px; font-weight:600; color:#1c1917;">Gold Studio</div>
+        <div class="kicker">atelier · lumin jewels</div>
+      </div>
+      <div style="flex:1;"></div>
+      <div style="background:#fff; border:1px solid #e8e2d8; border-radius:999px; padding:9px 18px; color:#8a8378; font-size:14px; width:260px; cursor:pointer;">⌕ Search the collection</div>
+      <div class="btn-ink">＋ New piece</div>
+      <div style="width:34px; height:34px; border-radius:50%; background:#1c1917; color:#faf7f2; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600;" class="serif">SJ</div>
+    </div>
+
+    <div style="display:flex; height:470px;">
+      <!-- Sidebar -->
+      <div style="width:225px; padding:20px 14px; border-right:1px solid #e8e2d8;">
+        <div class="kicker" style="padding:0 14px 8px;">Workspace</div>
+        <div class="navlink active">▦ Dashboard</div>
+        <div class="navlink">✨ Studio</div>
+        <div class="kicker" style="padding:16px 14px 8px;">Catalog</div>
+        <div class="navlink">💠 Brands</div>
+        <div class="navlink">Products</div>
+        <div class="navlink">Items</div>
+        <div class="navlink">Models</div>
+        <div class="kicker" style="padding:16px 14px 8px;">House</div>
+        <div class="navlink">Social</div>
+        <div class="navlink">Team</div>
+        <div class="navlink">Settings</div>
+      </div>
+
+      <!-- Main -->
+      <div style="flex:1; padding:28px 36px; overflow:hidden;">
+        <div class="anim d1" style="display:flex; align-items:flex-end; gap:14px;">
+          <div>
+            <div class="serif" style="font-size:30px; font-weight:600; color:#1c1917; letter-spacing:-.3px;">Good morning, Sajad</div>
+            <div style="color:#78716c; font-size:14px; margin-top:4px;">Here is how the house is doing today.</div>
+          </div>
+          <div style="flex:1;"></div>
+          <div class="btn-gold sheen">Generate ✦</div>
+        </div>
+        <div class="hairline" style="margin:18px 0 22px;"></div>
+
+        <!-- stat plates -->
+        <div style="display:flex; gap:16px;">
+          <div class="plate anim d2" style="flex:1; padding:20px;">
+            <div class="kicker">Collection</div>
+            <div class="stat" style="margin-top:8px;">24</div>
+            <div style="font-size:13px; color:#78716c; margin-top:6px;">pieces in catalog</div>
+            <div style="margin-top:10px;"><span class="chip-done">▲ 3 this week</span></div>
+          </div>
+          <div class="plate anim d3" style="flex:1; padding:20px;">
+            <div class="kicker">Studio</div>
+            <div class="stat" style="margin-top:8px;">132</div>
+            <div style="font-size:13px; color:#78716c; margin-top:6px;">AI generations</div>
+            <div style="margin-top:10px;"><span class="chip-run">8 in progress</span></div>
+          </div>
+          <div class="plate anim d4" style="flex:1; padding:20px;">
+            <div class="kicker">House voice</div>
+            <div class="stat" style="margin-top:8px;">17</div>
+            <div style="font-size:13px; color:#78716c; margin-top:6px;">social posts</div>
+            <div style="margin-top:10px;"><span class="chip-fail">2 need review</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:16px; margin-top:20px;">
+          <!-- generations ledger -->
+          <div class="plate anim d3" style="flex:1.4;">
+            <div style="padding:16px 20px; display:flex; align-items:center; gap:10px;">
+              <span class="serif" style="font-size:17px; font-weight:600;">Recent generations</span>
+              <div style="flex:1;"></div>
+              <span style="font-size:13px; color:#b08d2e; font-weight:600; cursor:pointer;">View all →</span>
+            </div>
+            <div style="padding:14px 20px; border-top:1px solid #f3efe6; display:flex; align-items:center; gap:10px;">
+              <div style="width:36px; height:36px; border-radius:8px; background:linear-gradient(135deg,#e9dfc8,#d8c39a);"></div>
+              <span style="font-size:14px; color:#44403c;">Necklace hero shot</span>
+              <div style="flex:1;"></div><span class="chip-done">Done</span>
+            </div>
+            <div style="padding:14px 20px; border-top:1px solid #f3efe6; display:flex; align-items:center; gap:10px;">
+              <div style="width:36px; height:36px; border-radius:8px; background:linear-gradient(135deg,#f0e9d8,#e2d5b4);"></div>
+              <span style="font-size:14px; color:#44403c;">Ring lifestyle set</span>
+              <div style="flex:1;"></div><span class="chip-run">Running</span>
+            </div>
+            <div style="padding:14px 20px; border-top:1px solid #f3efe6; display:flex; align-items:center; gap:10px;">
+              <div style="width:36px; height:36px; border-radius:8px; background:linear-gradient(135deg,#eee7db,#ded2b8);"></div>
+              <span style="font-size:14px; color:#44403c;">Earring flat lay</span>
+              <div style="flex:1;"></div><span class="chip-fail">Failed</span>
+            </div>
+            <div style="padding:14px 20px; border-top:1px solid #f3efe6;">
+              <div style="height:13px; width:60%; background:#f3efe6; border-radius:6px;"></div>
+            </div>
+          </div>
+          <!-- chart -->
+          <div class="plate anim d4" style="flex:1; padding:20px;">
+            <div class="kicker">Generations per day</div>
+            <div style="display:flex; align-items:flex-end; gap:12px; height:100px; margin-top:18px;">
+              <div class="bar" style="width:24px; height:34%; background:#e9dfc8; animation-delay:.15s"></div>
+              <div class="bar" style="width:24px; height:55%; background:#e9dfc8; animation-delay:.23s"></div>
+              <div class="bar" style="width:24px; height:40%; background:#e9dfc8; animation-delay:.31s"></div>
+              <div class="bar" style="width:24px; height:78%; background:#d9c184; animation-delay:.39s"></div>
+              <div class="bar" style="width:24px; height:100%; background:linear-gradient(180deg,#b08d2e,#d9c184); animation-delay:.47s"></div>
+              <div style="width:24px; height:60%; background:#f3efe6; border-radius:4px 4px 0 0;"></div>
+              <div style="width:24px; height:44%; background:#f3efe6; border-radius:4px 4px 0 0;"></div>
+            </div>
+            <div style="display:flex; gap:12px; margin-top:6px; font-size:11px; color:#8a8378;">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="mockup" style="margin-top:16px;">
+  <div class="mockup-header">The same world at night — dark mode teaser</div>
+  <div class="mockup-body" style="padding:20px 24px; background:#14110d;" class="body">
+    <div style="display:flex; gap:14px; align-items:center;">
+      <div class="serif" style="color:#f3efe6; font-size:18px;">Good evening, Sajad</div>
+      <div style="flex:1;"></div>
+      <div style="background:#f3efe6; color:#14110d; border-radius:999px; padding:8px 18px; font-size:13px; font-weight:500;">＋ New piece</div>
+      <div style="background:linear-gradient(135deg,#b08d2e,#8a6d1a); color:#fff; border-radius:999px; padding:8px 18px; font-size:13px; font-weight:600;">Generate ✦</div>
+    </div>
+    <div style="display:flex; gap:14px; margin-top:16px;">
+      <div style="flex:1; background:#1f1a14; border:1px solid #332b1f; border-radius:12px; padding:16px;">
+        <div class="kicker" style="color:#cbb57a;">Collection</div>
+        <div class="stat" style="color:#f3efe6; font-size:26px; margin-top:6px;">24</div>
+      </div>
+      <div style="flex:1; background:#1f1a14; border:1px solid #332b1f; border-radius:12px; padding:16px;">
+        <div class="kicker" style="color:#cbb57a;">Studio</div>
+        <div class="stat" style="color:#f3efe6; font-size:26px; margin-top:6px;">132</div>
+      </div>
+      <div style="flex:1; background:#1f1a14; border:1px solid #332b1f; border-radius:12px; padding:16px;">
+        <div class="kicker" style="color:#cbb57a;">House voice</div>
+        <div class="stat" style="color:#f3efe6; font-size:26px; margin-top:6px;">17</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">Where the soul comes from (and what stays safe underneath):</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>Palette</b> — ivory paper, warm ink, one gold accent. No default blues, no purple, no gradient soup.</li>
+    <li><b>Type</b> — Fraunces (a warm editorial serif) for headings and numerals; Inter for UI text. FA mode: Vazirmatn pairs beautifully.</li>
+    <li><b>Details</b> — hairline rules, letter-spaced small-caps labels, gallery plates with thumbnails, a slow gold sheen on the primary CTA, gold underline that draws on the active nav item.</li>
+    <li><b>Underneath</b> — still MUI components + theme tokens, so tables, dialogs, RTL, dark mode, tests all keep Material's reliability. The world is a theme layer, not a fork.</li>
+  </ul>
+</div>

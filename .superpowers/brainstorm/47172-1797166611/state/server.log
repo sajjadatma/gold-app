@@ -1,0 +1,14 @@
+{"type":"server-started","port":62288,"host":"127.0.0.1","url_host":"localhost","url":"http://localhost:62288/?key=82ce49bc18305d52c2061b3406d55336d960e469d0e4647aa7ef873403ada7a6","screen_dir":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content","state_dir":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/state","idle_timeout_ms":14400000}
+{"type":"screen-added","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/motion-spec-preview.html"}
+{"type":"screen-updated","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/motion-spec-preview.html"}
+{"type":"screen-updated","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/motion-spec-preview.html"}
+{"type":"screen-added","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-bg-candidates.html"}
+{"type":"screen-updated","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-bg-candidates.html"}
+{"type":"screen-updated","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-bg-candidates.html"}
+{"type":"screen-added","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-surfaces-pairings.html"}
+{"type":"screen-updated","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-surfaces-pairings.html"}
+{"type":"screen-updated","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-surfaces-pairings.html"}
+{"type":"screen-added","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-surfaces-10.html"}
+{"type":"screen-updated","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-surfaces-10.html"}
+{"type":"screen-updated","file":"/Users/sajad/Documents/Tasks/Projects/gold/.superpowers/brainstorm/47172-1797166611/content/light-surfaces-10.html"}
+{"type":"server-stopped","reason":"idle timeout"}

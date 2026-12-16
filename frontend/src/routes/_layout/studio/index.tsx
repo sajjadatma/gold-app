@@ -202,191 +202,193 @@ function StudioPage() {
       <CreationSteps step={photo ? 2 : 1} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {profileActive ? (
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>{t("New generation")}</CardTitle>
-            <CardDescription>
-              {t("Source fidelity is prioritized over creative changes.")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <div className="grid min-w-0 gap-2">
-              <div className="flex flex-wrap items-center justify-between">
-                <Label htmlFor="product">{t("Product")}</Label>
-                <Button size="sm" variant="ghost" asChild>
-                  <Link to="/products/new">
-                    <ImagePlus />
-                    {t("New product")}
-                  </Link>
-                </Button>
-              </div>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(64px,1fr))] gap-2">
-                {pieces.slice(0, 4).map((piece) => {
-                  const image =
-                    piece.images.find((i) => i.is_primary) ?? piece.images[0]
-                  return (
-                    <button
-                      type="button"
-                      key={piece.id}
-                      className="choice"
-                      aria-pressed={productId === piece.id}
-                      onClick={() => setProductId(piece.id)}
-                    >
-                      <span className="block h-20 w-full overflow-hidden rounded-lg">
-                        {image ? (
-                          <ProductImage
-                            brandId={brand.id}
-                            productId={piece.id}
-                            imageId={image.id}
-                            alt=""
-                            className="size-full object-contain"
-                          />
-                        ) : (
-                          <ImagePlus className="mx-auto mt-4" />
-                        )}
-                      </span>
-                      <span className="w-full truncate">{piece.name}</span>
-                    </button>
-                  )
-                })}
-              </div>
-              <Select value={productId} onValueChange={setProductId}>
-                <SelectTrigger
-                  id="product"
-                  className="w-full min-w-0 [&_span]:truncate"
-                >
-                  <SelectValue placeholder={t("Select a product")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {pieces.map((product) => (
-                    <SelectItem key={product.id} value={product.id}>
-                      {product.name} (
-                      {t(
-                        product.images.length === 1
-                          ? "{count} source image"
-                          : "{count} source images",
-                        { count: product.images.length },
-                      )}
-                      )
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {selected && !photo && (
-              <Link
-                className="underline"
-                to="/products/$id"
-                params={{ id: selected.id }}
-              >
-                {t("Add a photo")}
-              </Link>
-            )}
-            <fieldset>
-              <legend className="mb-2 font-medium">
-                {t("Photography style")}
-              </legend>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
-                {styles.map(([label, value, Icon]) => (
-                  <button
-                    key={label}
-                    className="choice"
-                    type="button"
-                    aria-pressed={preset === label}
-                    onClick={() => {
-                      setMode(value)
-                      setPreset(label)
-                    }}
+          <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle>{t("New generation")}</CardTitle>
+              <CardDescription>
+                {t("Source fidelity is prioritized over creative changes.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+              <div className="grid min-w-0 gap-2">
+                <div className="flex flex-wrap items-center justify-between">
+                  <Label htmlFor="product">{t("Product")}</Label>
+                  <Button size="sm" variant="ghost" asChild>
+                    <Link to="/products/new">
+                      <ImagePlus />
+                      {t("New product")}
+                    </Link>
+                  </Button>
+                </div>
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(64px,1fr))] gap-2">
+                  {pieces.slice(0, 4).map((piece) => {
+                    const image =
+                      piece.images.find((i) => i.is_primary) ?? piece.images[0]
+                    return (
+                      <button
+                        type="button"
+                        key={piece.id}
+                        className="choice"
+                        aria-pressed={productId === piece.id}
+                        onClick={() => setProductId(piece.id)}
+                      >
+                        <span className="block h-20 w-full overflow-hidden rounded-lg">
+                          {image ? (
+                            <ProductImage
+                              brandId={brand.id}
+                              productId={piece.id}
+                              imageId={image.id}
+                              alt=""
+                              className="size-full object-contain"
+                            />
+                          ) : (
+                            <ImagePlus className="mx-auto mt-4" />
+                          )}
+                        </span>
+                        <span className="w-full truncate">{piece.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <Select value={productId} onValueChange={setProductId}>
+                  <SelectTrigger
+                    id="product"
+                    className="w-full min-w-0 [&_span]:truncate"
                   >
-                    <Icon size={22} />
-                    {t(label)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="mb-2 font-medium">{t("Aspect ratio")}</legend>
-              <div className="grid grid-cols-4 gap-2">
-                {(["1:1", "4:5", "9:16", "16:9"] as const).map((ratio) => (
-                  <button
-                    key={ratio}
-                    className="choice"
-                    type="button"
-                    aria-pressed={aspectRatio === ratio}
-                    onClick={() => setAspectRatio(ratio)}
-                  >
-                    <span className="grid size-8 place-items-center">
-                      <span
-                        className="rounded-sm border-2 border-current"
-                        style={{
-                          aspectRatio: ratio.replace(":", "/"),
-                          ...(ratio === "16:9"
-                            ? { width: 30 }
-                            : { height: 26 }),
-                        }}
-                      />
-                    </span>
-                    <bdi dir="ltr">{ratio}</bdi>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-            {mode === "on_model" ? (
-              <div className="grid gap-2">
-                <Label htmlFor="model">{t("Brand model")}</Label>
-                <Select value={modelId} onValueChange={setModelId}>
-                  <SelectTrigger id="model">
-                    <SelectValue placeholder={t("Select a ready model")} />
+                    <SelectValue placeholder={t("Select a product")} />
                   </SelectTrigger>
                   <SelectContent>
-                    {readyModels.map((model) => (
-                      <SelectItem key={model.id} value={model.id}>
-                        {model.name} ({t(model.type)})
+                    {pieces.map((product) => (
+                      <SelectItem key={product.id} value={product.id}>
+                        {product.name} (
+                        {t(
+                          product.images.length === 1
+                            ? "{count} source image"
+                            : "{count} source images",
+                          { count: product.images.length },
+                        )}
+                        )
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {readyModels.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    {t("No ready models. Create and prepare a model first.")}
-                  </p>
-                ) : null}
               </div>
-            ) : null}
 
-            <details>
-              <summary className="py-3">{t("Advanced settings")}</summary>
-              <div className="grid gap-2">
-                <Label htmlFor="notes">{t("Style notes (optional)")}</Label>
-                <Textarea
-                  id="notes"
-                  maxLength={420}
-                  rows={2}
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                  placeholder={t("e.g. keep the background warm ivory")}
-                />
+              {selected && !photo && (
+                <Link
+                  className="underline"
+                  to="/products/$id"
+                  params={{ id: selected.id }}
+                >
+                  {t("Add a photo")}
+                </Link>
+              )}
+              <fieldset>
+                <legend className="mb-2 font-medium">
+                  {t("Photography style")}
+                </legend>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
+                  {styles.map(([label, value, Icon]) => (
+                    <button
+                      key={label}
+                      className="choice"
+                      type="button"
+                      aria-pressed={preset === label}
+                      onClick={() => {
+                        setMode(value)
+                        setPreset(label)
+                      }}
+                    >
+                      <Icon size={22} />
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-2 font-medium">
+                  {t("Aspect ratio")}
+                </legend>
+                <div className="grid grid-cols-4 gap-2">
+                  {(["1:1", "4:5", "9:16", "16:9"] as const).map((ratio) => (
+                    <button
+                      key={ratio}
+                      className="choice"
+                      type="button"
+                      aria-pressed={aspectRatio === ratio}
+                      onClick={() => setAspectRatio(ratio)}
+                    >
+                      <span className="grid size-8 place-items-center">
+                        <span
+                          className="rounded-sm border-2 border-current"
+                          style={{
+                            aspectRatio: ratio.replace(":", "/"),
+                            ...(ratio === "16:9"
+                              ? { width: 30 }
+                              : { height: 26 }),
+                          }}
+                        />
+                      </span>
+                      <bdi dir="ltr">{ratio}</bdi>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              {mode === "on_model" ? (
+                <div className="grid gap-2">
+                  <Label htmlFor="model">{t("Brand model")}</Label>
+                  <Select value={modelId} onValueChange={setModelId}>
+                    <SelectTrigger id="model">
+                      <SelectValue placeholder={t("Select a ready model")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {readyModels.map((model) => (
+                        <SelectItem key={model.id} value={model.id}>
+                          {model.name} ({t(model.type)})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {readyModels.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      {t("No ready models. Create and prepare a model first.")}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
+
+              <details>
+                <summary className="py-3">{t("Advanced settings")}</summary>
+                <div className="grid gap-2">
+                  <Label htmlFor="notes">{t("Style notes (optional)")}</Label>
+                  <Textarea
+                    id="notes"
+                    maxLength={420}
+                    rows={2}
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    placeholder={t("e.g. keep the background warm ivory")}
+                  />
+                </div>
+              </details>
+              <div className="action-dock flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-muted-foreground">
+                  {t("One credit per successful image")}
+                </span>
+                <Button
+                  onClick={() => create.mutate()}
+                  disabled={
+                    !photo ||
+                    create.isPending ||
+                    (mode === "on_model" && !modelId)
+                  }
+                >
+                  <Camera className="mr-2 h-4 w-4" />
+                  {create.isPending ? t("Generating...") : t("Generate image")}
+                </Button>
               </div>
-            </details>
-            <div className="action-dock flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs text-muted-foreground">
-                {t("One credit per successful image")}
-              </span>
-              <Button
-                onClick={() => create.mutate()}
-                disabled={
-                  !photo ||
-                  create.isPending ||
-                  (mode === "on_model" && !modelId)
-                }
-              >
-                <Camera className="mr-2 h-4 w-4" />
-                {create.isPending ? t("Generating...") : t("Generate image")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
         ) : (
           <Card className="min-w-0">
             <CardHeader>

@@ -1,7 +1,6 @@
 export const fa: Record<string, string> = {
   Home: "خانه",
   Library: "کتابخانه",
-  Calendar: "تقویم",
   "Quick access": "دسترسی سریع",
   "Account settings": "تنظیمات حساب",
   "Create new content": "ساخت محتوای جدید",
@@ -499,15 +498,14 @@ export const fa: Record<string, string> = {
   "Generate branded jewelry imagery with the active brand profile.":
     "با پروفایل فعال برند، تصاویر برند جواهرات تولید کنید.",
   "New generation": "تولید جدید",
-  "Price": "قیمت",
-  "Currency": "واحد پول",
+  Currency: "واحد پول",
   IRT: "تومان",
   USD: "دلار آمریکا",
   EUR: "یورو",
   AED: "درهم امارات",
   "Remove background": "حذف پس‌زمینه",
   "Refine this image": "بهبود همین تصویر",
-  "Refine": "بهبود",
+  Refine: "بهبود",
   "Refining...": "در حال بهبود...",
   "e.g. warmer light, darker backdrop": "مثلاً نور گرم‌تر، پس‌زمینه تیره‌تر",
   "No image to refine": "تصویری برای بهبود نیست",
@@ -527,7 +525,7 @@ export const fa: Record<string, string> = {
     "این تصویر در یک پیش‌نویس محتوا استفاده شده و قابل حذف نیست.",
   "Advertising copy": "متن تبلیغاتی",
   "Writing ad copy...": "در حال نگارش متن تبلیغاتی...",
-  "Rewrite": "بازنویسی",
+  Rewrite: "بازنویسی",
   "Rewriting...": "در حال بازنویسی...",
   "Rewriting replaces the current caption. Continue?":
     "بازنویسی جایگزین کپشن فعلی می‌شود. ادامه می‌دهید؟",
@@ -540,7 +538,7 @@ export const fa: Record<string, string> = {
   "Include {title}": "گنجاندن {title}",
   "Add selected to calendar": "افزودن انتخاب‌شده‌ها به تقویم",
   "Suggestions added": "پیشنهادها اضافه شدند",
-  "Discard": "کنار گذاشتن",
+  Discard: "کنار گذاشتن",
   "Source fidelity is prioritized over creative changes.":
     "حفظ اصالت محصول بر تغییرات خلاقانه اولویت دارد.",
   Product: "محصول",

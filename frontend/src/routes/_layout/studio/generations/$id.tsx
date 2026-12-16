@@ -124,8 +124,11 @@ function GenerationDetailPage() {
           body: {
             product_id: data?.product_id ?? "",
             mode: "edit",
-            aspect_ratio:
-              (data?.aspect_ratio ?? "4:5") as "1:1" | "4:5" | "9:16" | "16:9",
+            aspect_ratio: (data?.aspect_ratio ?? "4:5") as
+              | "1:1"
+              | "4:5"
+              | "9:16"
+              | "16:9",
             source_asset_id: asset.id,
             edit_instruction: refineInstruction.trim(),
           },
@@ -250,14 +253,14 @@ function GenerationDetailPage() {
           </Button>
           <div className="flex w-full flex-wrap items-end gap-2">
             <div className="grid min-w-0 flex-1 gap-2">
-              <Label htmlFor="refine-instruction">{t("Refine this image")}</Label>
+              <Label htmlFor="refine-instruction">
+                {t("Refine this image")}
+              </Label>
               <Input
                 id="refine-instruction"
                 value={refineInstruction}
                 placeholder={t("e.g. warmer light, darker backdrop")}
-                onChange={(event) =>
-                  setRefineInstruction(event.target.value)
-                }
+                onChange={(event) => setRefineInstruction(event.target.value)}
               />
             </div>
             <Button

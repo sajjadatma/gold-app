@@ -3,7 +3,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Upload } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { type ProductCategory, GenerationsService, ProductsService } from "@/client"
+import {
+  GenerationsService,
+  type ProductCategory,
+  ProductsService,
+} from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
@@ -125,9 +129,7 @@ function ProductDetailPage() {
           description: form.description || null,
           integrity_notes: form.integrity_notes || null,
           price_amount: form.price_amount.trim() || null,
-          price_currency: form.price_amount.trim()
-            ? form.price_currency
-            : null,
+          price_currency: form.price_amount.trim() ? form.price_currency : null,
         },
       }),
     onSuccess: async () => {

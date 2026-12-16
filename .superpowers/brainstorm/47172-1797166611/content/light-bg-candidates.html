@@ -1,0 +1,101 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap');
+  .body { font-family:'Manrope',sans-serif; color:#1C1917; font-size:14px; }
+  .display { font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.5px; }
+  .kicker { font-size:10px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:#a16207; }
+  .card { background:#fff; border:1px solid rgba(28,25,23,.08); border-radius:16px; padding:14px; box-shadow:0 10px 30px -18px rgba(28,25,23,.25); }
+  .chip { display:inline-flex; align-items:center; gap:4px; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:600; }
+
+  .candidate { border-radius:18px; overflow:hidden; border:1px solid rgba(28,25,23,.1); }
+  .cand-head { padding:12px 16px; display:flex; align-items:center; justify-content:space-between; }
+  .cand-body { position:relative; height:190px; }
+  .cand-body .canvas-fake { position:absolute; inset:14px 14px 0; background:#fff; border-radius:12px 12px 0 0; padding:14px; box-shadow:0 18px 40px -24px rgba(28,25,23,.35); }
+  .blob { position:absolute; border-radius:50%; filter:blur(50px); will-change:transform; }
+
+  /* A — warm cream, amber bloom (DB: Notes & Writing palette) */
+  .bgA { position:absolute; inset:0; background:#FFFBEB; }
+  .bgA .b1 { width:260px; height:260px; top:-80px; right:-60px; background:radial-gradient(circle, rgba(217,119,6,.28), transparent 70%); animation: driftA 24s ease-in-out infinite alternate; }
+  .bgA .b2 { width:220px; height:220px; bottom:-90px; left:-50px; background:radial-gradient(circle, rgba(251,191,36,.32), transparent 70%); animation: driftB 30s ease-in-out infinite alternate; }
+  .bgA .b3 { width:180px; height:180px; top:40%; left:45%; background:radial-gradient(circle, rgba(244,114,94,.14), transparent 70%); animation: driftC 28s ease-in-out infinite alternate; }
+
+  /* B — porcelain alive (current, amplified) */
+  .bgB { position:absolute; inset:0; background:linear-gradient(160deg, #fafaf9, #f3f1ec); }
+  .bgB .b1 { width:280px; height:280px; top:-90px; right:-70px; background:radial-gradient(circle, rgba(232,179,59,.5), transparent 70%); animation: driftB 26s ease-in-out infinite alternate; }
+  .bgB .b2 { width:240px; height:240px; bottom:-100px; left:-60px; background:radial-gradient(circle, rgba(217,142,43,.34), transparent 70%); animation: driftC 32s ease-in-out infinite alternate; }
+  .bgB .b3 { width:200px; height:200px; top:35%; left:40%; background:radial-gradient(circle, rgba(232,179,59,.22), transparent 70%); animation: driftA 29s ease-in-out infinite alternate; }
+
+  /* C — layered linen: champagne + blush veil, slow cross-drift */
+  .bgC { position:absolute; inset:0; background:linear-gradient(155deg, #fdfcf8, #f7f3ea 55%, #f6efe2); }
+  .bgC .b1 { width:300px; height:300px; top:-100px; left:20%; background:radial-gradient(circle, rgba(232,179,59,.34), transparent 70%); animation: driftA 32s ease-in-out infinite alternate; }
+  .bgC .b2 { width:240px; height:240px; bottom:-90px; right:-40px; background:radial-gradient(circle, rgba(226,178,140,.30), transparent 70%); animation: driftB 36s ease-in-out infinite alternate; }
+  .bgC .b3 { width:200px; height:200px; bottom:-60px; left:20%; background:radial-gradient(circle, rgba(255,244,214,.7), transparent 70%); animation: driftC 30s ease-in-out infinite alternate; }
+
+  @keyframes driftA { from { transform:translate(0,0) scale(1); } to { transform:translate(-70px,50px) scale(1.1); } }
+  @keyframes driftB { from { transform:translate(0,0) scale(1); } to { transform:translate(60px,-45px) scale(1.09); } }
+  @keyframes driftC { from { transform:translate(0,0); } to { transform:translate(-55px,-60px); } }
+
+  .gold-card { margin-top:10px; border-radius:12px; padding:10px 12px; color:#231a04; background:linear-gradient(140deg, #e8b33b, #d9950f 40%, #b45309); font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:space-between; }
+  .vote { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:#6f6a60; cursor:pointer; padding:6px 12px; border-radius:999px; border:1px solid rgba(28,25,23,.12); }
+  .vote:hover { border-color:#a16207; color:#a16207; }
+  @media (prefers-reduced-motion: reduce) { .blob { animation:none !important; } }
+</style>
+
+<h2>Light-mode ground — three living candidates</h2>
+<p class="subtitle">All animated (26–36s drift loops, transform-only). Each panel shows the ground with a corner of the white canvas and the gold hero card, so you judge it in context. Pick a letter in the chat.</p>
+
+<div class="body" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:16px; margin-top:14px;">
+  <div class="candidate">
+    <div class="cand-head"><span class="display" style="font-size:15px;">A · Warm cream</span><span class="vote">A</span></div>
+    <div class="cand-body">
+      <div class="bgA"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+      <div class="canvas-fake">
+        <div class="kicker">Catalog value</div>
+        <div class="display" style="font-size:22px;">1,284</div>
+        <div class="gold-card"><span>AI generations</span><span>132 ✦</span></div>
+      </div>
+    </div>
+    <div style="padding:10px 16px; font-size:12.5px; color:#6f6a60;">
+      DB-validated palette (Notes &amp; Writing): true cream <code>#FFFBEB</code> ground, one amber bloom + one blush whisper. Warmest, most inviting; canvas pops hardest.
+    </div>
+  </div>
+
+  <div class="candidate">
+    <div class="cand-head"><span class="display" style="font-size:15px;">B · Porcelain alive</span><span class="vote">B</span></div>
+    <div class="cand-body">
+      <div class="bgB"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+      <div class="canvas-fake">
+        <div class="kicker">Catalog value</div>
+        <div class="display" style="font-size:22px;">1,284</div>
+        <div class="gold-card"><span>AI generations</span><span>132 ✦</span></div>
+      </div>
+    </div>
+    <div style="padding:10px 16px; font-size:12.5px; color:#6f6a60;">
+      The current porcelain, amplified: stone base with a confident champagne field and amber counter-glow. Most neutral-professional; gold reads richest here.
+    </div>
+  </div>
+
+  <div class="candidate">
+    <div class="cand-head"><span class="display" style="font-size:15px;">C · Layered linen</span><span class="vote">C</span></div>
+    <div class="cand-body">
+      <div class="bgC"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+      <div class="canvas-fake">
+        <div class="kicker">Catalog value</div>
+        <div class="display" style="font-size:22px;">1,284</div>
+        <div class="gold-card"><span>AI generations</span><span>132 ✦</span></div>
+      </div>
+    </div>
+    <div style="padding:10px 16px; font-size:12.5px; color:#6f6a60;">
+      Diagonal linen gradient (champagne → ivory) with a blush-sand counter field. Most editorial; echoes the silk-thread sidebar. Softer contrast under the canvas.
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">Shared rules across all three:</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li>Animated via <b>transform-only drift loops</b> (24–36s, alternating) — the same living-gradient system dark mode already uses, retuned for light</li>
+    <li>White canvas keeps its shadow so it floats; blobs sit <b>behind</b> it, never under text</li>
+    <li>Under <code>prefers-reduced-motion</code> the drift freezes and the gradient holds its resting state</li>
+    <li>RTL: blobs are positioned with logical edges where they hug corners, mirrored automatically</li>
+  </ul>
+</div>

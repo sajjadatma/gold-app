@@ -1,0 +1,135 @@
+<style>
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px);} to {opacity:1; transform:translateY(0);} }
+  @keyframes shimmer { 0% {background-position:-200px 0;} 100% {background-position:200px 0;} }
+  @keyframes pulse { 0%,100% {opacity:1;} 50% {opacity:.55;} }
+  @keyframes spinSlow { to { transform: rotate(360deg);} }
+  .anim-card { animation: fadeUp .5s ease both; }
+  .anim-1 { animation-delay:.05s } .anim-2 { animation-delay:.12s } .anim-3 { animation-delay:.2s } .anim-4 { animation-delay:.28s }
+  .hover-lift { transition: transform .18s ease, box-shadow .18s ease; }
+  .hover-lift:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(9,30,66,.15); }
+  .nav-item { transition: background .15s ease, color .15s ease; cursor:pointer; }
+  .nav-item:hover { background:#eef0f3; }
+  .btn-primary { transition: background .15s ease, transform .1s ease; }
+  .btn-primary:hover { background:#0055cc; }
+  .btn-primary:active { transform: scale(.97); }
+  .running-badge { animation: pulse 1.6s ease-in-out infinite; }
+  .skeleton { background: linear-gradient(90deg,#ebecf0 25%,#f4f5f7 50%,#ebecf0 75%); background-size:400px 100%; animation: shimmer 1.4s linear infinite; border-radius:6px; }
+  .progress-bar { height:6px; border-radius:3px; background:#e9f2ff; overflow:hidden; }
+  .progress-fill { height:100%; width:64%; border-radius:3px; background:linear-gradient(90deg,#0c66e4,#579dff); animation: shimmer 2s linear infinite; background-size:200px 100%; }
+  .chart-bar { transition: height .6s cubic-bezier(.2,.8,.2,1); border-radius:3px 3px 0 0; }
+</style>
+
+<h2>New shell — with color and motion</h2>
+<p class="subtitle">Atlassian brand colors + the motion language the ADS uses (fade-up entrances, hover lift, shimmer skeletons, pulsing status). Watch the page for a second — things animate in.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — new shell, richer colors</div>
+  <div class="mockup-body" style="padding:0; background:#f7f8f9; font-family:-apple-system,'Segoe UI',sans-serif; color:#172b4d;">
+
+    <!-- Top bar -->
+    <div style="height:48px; background:#fff; border-bottom:1px solid #dcdfe4; display:flex; align-items:center; padding:0 12px; gap:8px;">
+      <div style="width:28px; height:28px; border-radius:6px; background:linear-gradient(135deg,#0c66e4,#7b59ff); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; box-shadow:0 2px 6px rgba(12,102,228,.35);">G</div>
+      <span style="font-weight:600; font-size:14px;">Gold Studio</span>
+      <span style="color:#626f86; font-size:13px;">›  <span style="color:#0c66e4; font-weight:500;">Lumin Jewels</span></span>
+      <div style="flex:1;"></div>
+      <div style="background:#f7f8f9; border-radius:6px; padding:4px 10px; color:#626f86; font-size:13px; width:220px;">🔍 Search</div>
+      <div class="btn-primary" style="background:#0c66e4; color:#fff; border-radius:6px; padding:5px 12px; font-size:13px; font-weight:500; cursor:pointer;">＋ Create</div>
+      <div style="width:28px; height:28px; border-radius:50%; background:linear-gradient(135deg,#d9822b,#f8991d); color:#fff; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:600;">SJ</div>
+    </div>
+
+    <div style="display:flex; height:460px;">
+      <!-- Sidebar -->
+      <div style="width:220px; background:#fff; border-right:1px solid #dcdfe4; padding:8px; font-size:13px;">
+        <div style="color:#626f86; font-size:11px; font-weight:700; letter-spacing:.4px; padding:8px;">WORKSPACE</div>
+        <div class="nav-item anim-card anim-1" style="padding:7px 8px; border-radius:6px; background:#e9f2ff; color:#0c66e4; font-weight:500;">▦ Dashboard</div>
+        <div class="nav-item" style="padding:7px 8px; border-radius:6px;">✨ <span style="color:#7b59ff;">Studio</span></div>
+        <div style="color:#626f86; font-size:11px; font-weight:700; letter-spacing:.4px; padding:8px; margin-top:6px;">CATALOG</div>
+        <div class="nav-item" style="padding:7px 8px; border-radius:6px;"><span style="color:#22a06b;">◈</span> Brands</div>
+        <div class="nav-item" style="padding:7px 8px; border-radius:6px;"><span style="color:#f8991d;">🏷</span> Products</div>
+        <div class="nav-item" style="padding:7px 8px; border-radius:6px;"><span style="color:#0c66e4;">📦</span> Items</div>
+        <div class="nav-item" style="padding:7px 8px; border-radius:6px;"><span style="color:#bf63f3;">📐</span> Models</div>
+        <div style="color:#626f86; font-size:11px; font-weight:700; letter-spacing:.4px; padding:8px; margin-top:6px;">INSIGHTS</div>
+        <div class="nav-item" style="padding:7px 8px; border-radius:6px;"><span style="color:#e2483d;">💬</span> Social</div>
+        <div style="color:#626f86; font-size:11px; font-weight:700; letter-spacing:.4px; padding:8px; margin-top:6px;">ADMIN</div>
+        <div class="nav-item" style="padding:7px 8px; border-radius:6px;">👥 Team</div>
+        <div class="nav-item" style="padding:7px 8px; border-radius:6px;">⚙ Settings</div>
+      </div>
+
+      <!-- Main -->
+      <div style="flex:1; padding:24px 32px; overflow:hidden;">
+        <div style="display:flex; align-items:flex-start; gap:12px;" class="anim-card anim-1">
+          <div>
+            <div style="font-size:22px; font-weight:600;">Dashboard</div>
+            <div style="color:#626f86; font-size:13px; margin-top:2px;">Overview of Lumin Jewels</div>
+          </div>
+          <div style="flex:1;"></div>
+          <div style="border:1px solid #dcdfe4; background:#fff; border-radius:6px; padding:6px 12px; font-size:13px;">New product</div>
+          <div class="btn-primary" style="background:#0c66e4; color:#fff; border-radius:6px; padding:6px 12px; font-size:13px; cursor:pointer;">Generate</div>
+        </div>
+
+        <div style="display:flex; gap:16px; margin-top:20px;">
+          <div class="hover-lift anim-card anim-2" style="flex:1; background:linear-gradient(135deg,#ffffff,#f0f6ff); border:1px solid #dcdfe4; border-radius:8px; padding:16px; cursor:pointer;">
+            <div style="font-size:12px; color:#626f86; font-weight:600;">Products</div>
+            <div style="font-size:26px; font-weight:600; margin-top:6px; color:#0c66e4;">24</div>
+            <div style="font-size:12px; color:#22a06b; margin-top:4px;">▲ 3 this week</div>
+          </div>
+          <div class="hover-lift anim-card anim-3" style="flex:1; background:linear-gradient(135deg,#ffffff,#f5f1ff); border:1px solid #dcdfe4; border-radius:8px; padding:16px; cursor:pointer;">
+            <div style="font-size:12px; color:#626f86; font-weight:600;">AI generations</div>
+            <div style="font-size:26px; font-weight:600; margin-top:6px; color:#7b59ff;">132</div>
+            <div style="font-size:12px; color:#626f86; margin-top:4px;">8 pending</div>
+          </div>
+          <div class="hover-lift anim-card anim-4" style="flex:1; background:linear-gradient(135deg,#ffffff,#fff8f0); border:1px solid #dcdfe4; border-radius:8px; padding:16px; cursor:pointer;">
+            <div style="font-size:12px; color:#626f86; font-weight:600;">Social posts</div>
+            <div style="font-size:26px; font-weight:600; margin-top:6px; color:#f8991d;">17</div>
+            <div style="font-size:12px; color:#a54800; margin-top:4px;">2 need review</div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:16px; margin-top:20px;">
+          <!-- generations list -->
+          <div style="flex:1.4; background:#fff; border:1px solid #dcdfe4; border-radius:8px;" class="anim-card anim-3">
+            <div style="padding:14px 16px; border-bottom:1px solid #dcdfe4; font-weight:600; font-size:14px;">Recent generations</div>
+            <div style="padding:12px 16px; font-size:13px; color:#626f86;">Necklace hero shot — <span style="background:#dcfff1; color:#1f845a; border-radius:3px; padding:2px 6px; font-size:11px; font-weight:700;">✔ DONE</span></div>
+            <div style="padding:12px 16px; font-size:13px; color:#626f86; border-top:1px solid #f7f8f9;">
+              Ring lifestyle set — <span class="running-badge" style="background:#fff7d6; color:#a54800; border-radius:3px; padding:2px 6px; font-size:11px; font-weight:700;">◌ RUNNING</span>
+              <div class="progress-bar" style="margin-top:8px;"><div class="progress-fill"></div></div>
+            </div>
+            <div style="padding:12px 16px; font-size:13px; color:#626f86; border-top:1px solid #f7f8f9;">
+              Earring flat lay — <span style="background:#ffebe6; color:#ae2e24; border-radius:3px; padding:2px 6px; font-size:11px; font-weight:700;">✕ FAILED</span>
+            </div>
+            <div style="padding:12px 16px; border-top:1px solid #f7f8f9;">
+              <div class="skeleton" style="height:14px; width:70%;"></div>
+              <div class="skeleton" style="height:14px; width:45%; margin-top:8px;"></div>
+            </div>
+          </div>
+          <!-- chart card -->
+          <div style="flex:1; background:#fff; border:1px solid #dcdfe4; border-radius:8px; padding:16px;" class="anim-card anim-4">
+            <div style="font-weight:600; font-size:14px;">Generations per day</div>
+            <div style="display:flex; align-items:flex-end; gap:10px; height:110px; margin-top:14px;">
+              <div class="chart-bar" style="width:22px; height:34%; background:#b3d4ff;"></div>
+              <div class="chart-bar" style="width:22px; height:55%; background:#b3d4ff;"></div>
+              <div class="chart-bar" style="width:22px; height:40%; background:#b3d4ff;"></div>
+              <div class="chart-bar" style="width:22px; height:78%; background:#579dff;"></div>
+              <div class="chart-bar" style="width:22px; height:100%; background:linear-gradient(180deg,#0c66e4,#579dff);"></div>
+              <div class="skeleton" style="width:22px; height:60%;"></div>
+              <div class="skeleton" style="width:22px; height:44%;"></div>
+            </div>
+            <div style="display:flex; gap:10px; margin-top:6px; font-size:11px; color:#626f86;">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">Motion shown here (all in ADS's restrained style):</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li>Staggered <b>fade-up</b> on page load</li>
+    <li><b>Hover lift + shadow</b> on cards, <b>color shift</b> on buttons/nav</li>
+    <li><b>Pulse</b> on running status, <b>shimmer</b> skeletons for loading, animated <b>progress bar</b></li>
+    <li>In the real app: also collapsible sidebar animation and reduced-motion support</li>
+  </ul>
+</div>

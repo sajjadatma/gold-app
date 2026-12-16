@@ -81,7 +81,7 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Create content draft" }),
   ).toBeVisible({ timeout: 20000 })
-  const editUrl = page.url()
+  const _editUrl = page.url()
 
   // Studio generation
   await page.goto("/studio")

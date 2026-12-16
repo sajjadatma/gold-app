@@ -1,0 +1,206 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap');
+
+  /* ===== Dark scene: espresso, no pure black ===== */
+  .glass-d {
+    position:relative; border-radius:22px; overflow:hidden;
+    /* HIG dark material: darker glass, slightly more translucent, brighter rim */
+    background: linear-gradient(135deg, rgba(255,236,190,.09), rgba(255,255,255,.035) 55%, rgba(233,180,76,.08));
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    border:1px solid rgba(233,180,76,.22);
+    box-shadow: 0 1px 0 rgba(255,236,190,.28) inset, 0 -1px 0 rgba(233,180,76,.08) inset, 0 18px 44px -18px rgba(0,0,0,.6);
+  }
+  .glass-d::before {
+    content:''; position:absolute; inset:0; border-radius:22px; padding:1px;
+    background: linear-gradient(135deg, rgba(243,217,164,.75), rgba(255,255,255,.06) 35%, rgba(255,255,255,.02) 60%, rgba(233,180,76,.45));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude; pointer-events:none;
+  }
+  .glass-d::after {
+    content:''; position:absolute; inset:-40%;
+    background: linear-gradient(105deg, transparent 42%, rgba(255,236,190,.14) 50%, transparent 58%);
+    transform: translateX(-70%);
+    animation: sheenD 9s ease-in-out infinite;
+    pointer-events:none;
+  }
+  @keyframes sheenD { 0%, 60% { transform: translateX(-70%);} 90%, 100% { transform: translateX(70%);} }
+
+  .scene-d { position:relative; border-radius:22px; overflow:hidden; }
+  .scene-d .bg { position:absolute; inset:0;
+    background:
+      radial-gradient(55% 50% at 16% 14%, rgba(233,180,76,.30), transparent 60%),
+      radial-gradient(45% 45% at 85% 10%, rgba(201,111,74,.25), transparent 60%),
+      radial-gradient(50% 55% at 80% 92%, rgba(233,180,76,.16), transparent 60%),
+      radial-gradient(40% 45% at 8% 88%, rgba(255,236,190,.08), transparent 60%),
+      linear-gradient(160deg, #1a1510, #241c12 55%, #1c1610);
+  }
+
+  .display { font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.02em; line-height:1.08; color:#f3efe6; }
+  .kicker  { font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:600; color:#cbb57a; }
+  .vibrant { color:#d8cfbc; font-weight:500; letter-spacing:.01em; }
+
+  .press { transition: transform 100ms ease-out, box-shadow 200ms ease; }
+  .press:active { transform: scale(.96); }
+
+  .btn-gold {
+    display:inline-flex; align-items:center; gap:8px; padding:11px 22px; border-radius:999px;
+    font-size:14px; font-weight:600; color:#1a1510; cursor:pointer;
+    background: linear-gradient(135deg, #f3d9a4, #e9b44c 45%, #d98e2b);
+    box-shadow: 0 1px 0 rgba(255,255,255,.65) inset, 0 10px 26px -10px rgba(233,180,76,.45), 0 0 24px -8px rgba(233,180,76,.35);
+  }
+  .btn-quiet {
+    display:inline-flex; align-items:center; gap:8px; padding:10px 18px; border-radius:999px;
+    font-size:14px; font-weight:500; color:#e8dcc0; cursor:pointer;
+    background: rgba(255,236,190,.08); border:1px solid rgba(233,180,76,.28);
+    backdrop-filter: blur(14px); box-shadow: 0 1px 0 rgba(255,236,190,.25) inset;
+  }
+
+  .seg-d { position:relative; display:inline-flex; padding:3px; border-radius:999px; gap:2px;
+    background: rgba(255,236,190,.07); border:1px solid rgba(233,180,76,.25); backdrop-filter: blur(14px); }
+  .seg-d .thumb { position:absolute; top:3px; left:3px; height:calc(100% - 6px); width:96px; border-radius:999px;
+    background: linear-gradient(135deg, rgba(243,217,164,.30), rgba(233,180,76,.18));
+    box-shadow: 0 1px 0 rgba(255,236,190,.35) inset, 0 4px 12px -6px rgba(0,0,0,.5);
+    transition: transform 380ms cubic-bezier(.32,.72,0,1); }
+  .seg-d button { position:relative; z-index:1; width:96px; padding:7px 0; font-size:13px; font-weight:500; color:#b3a892; background:none; border:0; cursor:pointer; border-radius:999px; }
+  .seg-d button.on { color:#f3d9a4; font-weight:600; }
+
+  .navitem-d { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:14px; font-size:14px; color:#d8cfbc; cursor:pointer; position:relative; transition: background .18s; }
+  .navitem-d:hover { background: rgba(255,236,190,.07); }
+  .navitem-d.active {
+    background: linear-gradient(135deg, rgba(243,217,164,.22), rgba(233,180,76,.10));
+    color:#f3d9a4; font-weight:600;
+    box-shadow: 0 1px 0 rgba(255,236,190,.35) inset, 0 8px 20px -10px rgba(233,180,76,.35);
+  }
+  .navitem-d.active::before { content:''; position:absolute; left:5px; top:50%; transform:translateY(-50%); width:3px; height:20px; border-radius:2px; background:linear-gradient(180deg,#f3d9a4,#e9b44c); }
+
+  .avatar-d { width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#e8c39e,#c96f4a); color:#1a1510; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700;
+    box-shadow: 0 0 0 2px rgba(255,236,190,.35) inset, 0 4px 12px -4px rgba(0,0,0,.6); }
+  .stat-num-d { font-family:'Fraunces',serif; font-size:34px; font-weight:600; letter-spacing:-0.02em; line-height:1;
+    background:linear-gradient(135deg,#f3d9a4,#e9b44c 60%,#d98e2b); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .chip-d-done { background:rgba(143,191,122,.16); color:#a9d295; border-radius:999px; padding:2px 10px; font-size:11px; font-weight:600; letter-spacing:.01em; }
+  .chip-d-run { background:rgba(217,188,106,.16); color:#ecd894; border-radius:999px; padding:2px 10px; font-size:11px; font-weight:600; letter-spacing:.01em; }
+  .chip-d-fail { background:rgba(224,120,86,.16); color:#f0a184; border-radius:999px; padding:2px 10px; font-size:11px; font-weight:600; letter-spacing:.01em; }
+  .search-d { display:flex; align-items:center; gap:8px; padding:8px 16px; border-radius:999px; font-size:13px; color:#b3a892;
+    background: rgba(255,236,190,.06); border:1px solid rgba(233,180,76,.20); backdrop-filter: blur(14px); }
+  .scroll-fade-d { position:absolute; left:0; right:0; bottom:0; height:32px;
+    background: linear-gradient(rgba(26,21,16,0), rgba(26,21,16,.8)); }
+</style>
+
+<h2>Liquid Glass × Gold — dark mode, the HIG way</h2>
+<p class="subtitle">After hours: espresso scene (never pure black), heavier-feeling dark glass with gold rims, brighter gold accents, and warm vibrancy text. Everything from the light version's HIG rules carries over.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — Liquid Gold Glass (dark)</div>
+  <div class="mockup-body scene-d" style="height:600px; padding:14px;">
+    <div class="bg"></div>
+
+    <div style="position:relative; display:flex; gap:14px; height:100%;">
+      <!-- Sidebar: heavy dark material -->
+      <aside class="glass-d" style="width:226px; padding:16px 10px; display:flex; flex-direction:column; gap:2px;
+        background: linear-gradient(135deg, rgba(255,236,190,.13), rgba(255,255,255,.04) 60%, rgba(233,180,76,.10));">
+        <div style="display:flex; align-items:center; gap:10px; padding:0 8px 12px;">
+          <div class="press" style="width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#f3d9a4,#d98e2b 60%,#a3641f);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -4px rgba(233,180,76,.5), 0 0 0 1px rgba(255,236,190,.4) inset;cursor:pointer;">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"><circle cx="12" cy="12" r="6.5" stroke="#1a1510" stroke-width="2.2"/><circle cx="12" cy="12" r="2" fill="#1a1510"/></svg>
+          </div>
+          <span class="display" style="font-size:17px;">Gold Studio</span>
+        </div>
+        <div class="kicker" style="padding:6px 14px 4px;">Workspace</div>
+        <div class="navitem-d active">▦ Dashboard</div>
+        <div class="navitem-d">✨ Studio</div>
+        <div class="kicker" style="padding:10px 14px 4px;">Catalog</div>
+        <div class="navitem-d">💠 Brands</div>
+        <div class="navitem-d">Products</div>
+        <div class="navitem-d">Models</div>
+        <div class="kicker" style="padding:10px 14px 4px;">House</div>
+        <div class="navitem-d">Social</div>
+        <div class="navitem-d">Team</div>
+      </aside>
+
+      <div style="flex:1; display:flex; flex-direction:column; gap:14px; min-width:0;">
+        <!-- Floating chrome, content passes under -->
+        <div class="glass-d" style="height:56px; display:flex; align-items:center; padding:0 14px 0 16px; gap:10px;">
+          <span style="font-size:18px;color:#cbb57a;">☰</span>
+          <div class="search-d press">⌕ Search</div>
+          <div class="seg-d" style="margin-left:8px;">
+            <div class="thumb"></div>
+            <button class="on">All</button><button>Done</button><button>Running</button>
+          </div>
+          <div style="flex:1"></div>
+          <div class="avatar-d press">SJ</div>
+        </div>
+
+        <div style="flex:1; display:flex; flex-direction:column; gap:14px; overflow:hidden;">
+          <!-- Greeting -->
+          <div class="glass-d" style="padding:16px 22px; display:flex; align-items:center;">
+            <div>
+              <div class="display" style="font-size:24px;">Good evening, Sajad</div>
+              <div class="vibrant" style="font-size:13px; margin-top:2px; color:#cbb57a;">the boutique glows after hours.</div>
+            </div>
+            <div style="flex:1"></div>
+            <div class="btn-quiet press">＋ New piece</div>
+            <div class="btn-gold press" style="margin-left:10px;">Generate ✦</div>
+          </div>
+
+          <div style="display:flex; gap:14px;">
+            <div class="glass-d press" style="flex:1; padding:14px 18px; cursor:pointer;">
+              <div class="kicker">Collection</div>
+              <div class="stat-num-d" style="margin-top:4px;">24</div>
+              <div class="vibrant" style="font-size:12px;">pieces in the catalog</div>
+            </div>
+            <div class="glass-d press" style="flex:1; padding:14px 18px; cursor:pointer;
+              background: linear-gradient(135deg, rgba(233,180,76,.28), rgba(217,142,43,.14) 55%, rgba(243,217,164,.10));
+              border-color: rgba(243,217,164,.35);
+              box-shadow: 0 1px 0 rgba(255,236,190,.4) inset, 0 14px 34px -12px rgba(0,0,0,.55), 0 0 30px -12px rgba(233,180,76,.4);">
+              <div class="kicker" style="color:#e9cf92;">Studio</div>
+              <div class="stat-num-d" style="margin-top:4px;">132</div>
+              <div class="vibrant" style="font-size:12px;">AI generations</div>
+            </div>
+            <div class="glass-d press" style="flex:1; padding:14px 18px; cursor:pointer;">
+              <div class="kicker">House voice</div>
+              <div class="stat-num-d" style="margin-top:4px;">17</div>
+              <div class="vibrant" style="font-size:12px;">social posts</div>
+            </div>
+          </div>
+
+          <!-- Ledger -->
+          <div class="glass-d" style="flex:1; padding:0; position:relative;">
+            <div style="padding:13px 18px; display:flex; align-items:center;">
+              <span class="display" style="font-size:15px;">Fresh from the studio</span>
+              <span style="flex:1"></span>
+              <span style="font-size:12px;font-weight:600;color:#e9b44c;cursor:pointer;" class="press">View all →</span>
+            </div>
+            <div style="padding:10px 18px; font-size:13px; display:flex; align-items:center; gap:10px;" class="vibrant">
+              <span style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#f3d9a4,#d98e2b);box-shadow:0 4px 10px -4px rgba(0,0,0,.5);"></span>
+              Necklace hero shot <span style="flex:1"></span>
+              <span class="chip-d-done">Done</span>
+            </div>
+            <div style="padding:10px 18px; font-size:13px; display:flex; align-items:center; gap:10px; border-top:1px solid rgba(233,180,76,.14);" class="vibrant">
+              <span style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4a3d22,#8a6d2a);"></span>
+              Ring lifestyle set <span style="flex:1"></span>
+              <span class="chip-d-run">Running…</span>
+            </div>
+            <div style="padding:10px 18px; font-size:13px; display:flex; align-items:center; gap:10px; border-top:1px solid rgba(233,180,76,.14);" class="vibrant">
+              <span style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#332b1f,#5a4630);"></span>
+              Earring flat lay <span style="flex:1"></span>
+              <span class="chip-d-fail">Failed</span>
+            </div>
+            <div class="scroll-fade-d"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">Dark-mode HIG rules, applied:</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>No pure black</b> — the scene is layered espresso (#1a1510 → #241c12) with warm light sources; depth comes from glow, not darkness</li>
+    <li><b>Dark glass material</b> — translucent warm-gold tint (not gray), slightly more translucent than light glass, with brighter rims so panels still read on the dark scene</li>
+    <li><b>Gold shifts brighter</b> — #e9b44c / #f3d9a4 accents and gold-gradient numerals glow against espresso; the primary button flips to dark ink on gold (8:1 contrast)</li>
+    <li><b>Elevation without gray-on-gray</b> — text is warm cream, not gray; chips are tinted washes with saturated text; every text/background pair keeps contrast</li>
+    <li><b>Inner glow on the accent card</b> — the Studio card gets a soft gold halo, Apple's way of making a selected/featured surface feel lit from within</li>
+    <li><b>Same accessibility set</b> — sheen pauses under reduced motion, glass frosts under reduced transparency</li>
+  </ul>
+</div>

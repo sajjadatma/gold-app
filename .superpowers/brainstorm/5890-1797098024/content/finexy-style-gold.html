@@ -1,0 +1,215 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=Caveat:wght@500&display=swap');
+  .body { font-family:'Inter',sans-serif; }
+  .display { font-family:'Fraunces',serif; font-weight:600; letter-spacing:-0.02em; color:#1c1917; }
+
+  .canvas { background:#fff; border-radius:24px; box-shadow: 0 20px 60px -30px rgba(60,40,10,.25); }
+  .pillnav { display:inline-flex; align-items:center; gap:2px; background:#f4f1ec; border-radius:999px; padding:4px; }
+  .pillnav a { padding:9px 20px; border-radius:999px; font-size:14px; font-weight:500; color:#5c5548; text-decoration:none; cursor:pointer; transition: all .18s; }
+  .pillnav a:hover { color:#1c1917; }
+  .pillnav a.on { background:#1c1917; color:#fdf8f0; font-weight:600; box-shadow:0 4px 12px -4px rgba(28,25,23,.4); }
+  .icobtn { width:40px; height:40px; border-radius:999px; background:#f4f1ec; display:inline-flex; align-items:center; justify-content:center; font-size:15px; color:#5c5548; cursor:pointer; transition: background .15s; }
+  .icobtn:hover { background:#eae5dc; }
+  .userpill { display:inline-flex; align-items:center; gap:10px; background:#f4f1ec; border-radius:999px; padding:6px 14px 6px 6px; cursor:pointer; }
+  .rail { position:relative; background:#fff; border-radius:999px; padding:10px 6px; display:flex; flex-direction:column; gap:10px; align-items:center;
+    box-shadow: 0 10px 30px -18px rgba(60,40,10,.25); }
+  .rail .ic { width:40px; height:40px; border-radius:999px; display:flex; align-items:center; justify-content:center; color:#8a7d6b; cursor:pointer; font-size:16px; transition: all .15s; }
+  .rail .ic:hover { background:#f4f1ec; }
+  .rail .ic.on { background:#1c1917; color:#fdf8f0; box-shadow:0 4px 10px -4px rgba(28,25,23,.5); }
+
+  .card { background:#fff; border:1px solid #eee8dd; border-radius:18px; padding:20px; }
+  .card-soft { background:#faf7f1; border:1px solid #f0e9dc; border-radius:16px; padding:16px; }
+  .goldcard { border-radius:18px; padding:20px; color:#fff; position:relative; overflow:hidden; cursor:pointer; transition: transform .18s ease, box-shadow .2s ease;
+    background: linear-gradient(135deg, #f3d9a4, #e9b44c 42%, #d98e2b 78%, #b3641f);
+    box-shadow: 0 1px 0 rgba(255,255,255,.55) inset, 0 14px 30px -12px rgba(180,120,20,.55); }
+  .goldcard:hover { transform:translateY(-2px); box-shadow:0 1px 0 rgba(255,255,255,.6) inset, 0 18px 36px -12px rgba(180,120,20,.65); }
+  .goldcard::after { content:''; position:absolute; inset:-40%; background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.35) 50%, transparent 60%); transform:translateX(-80%); animation: sheen 6s ease-in-out 1s infinite; pointer-events:none; }
+  @keyframes sheen { 0%,55% { transform:translateX(-80%);} 90%,100% { transform:translateX(80%);} }
+  .btn-ink { display:inline-flex; align-items:center; gap:8px; background:#1c1917; color:#fdf8f0; border-radius:999px; padding:11px 22px; font-size:14px; font-weight:600; cursor:pointer; transition: all .15s; }
+  .btn-ink:hover { background:#332e26; }
+  .btn-soft { display:inline-flex; align-items:center; gap:8px; background:#f4f1ec; color:#3d362c; border-radius:999px; padding:11px 22px; font-size:14px; font-weight:600; cursor:pointer; transition: background .15s; }
+  .btn-soft:hover { background:#eae5dc; }
+  .chip-up { display:inline-flex; align-items:center; gap:4px; background:#e9f2e4; color:#4a7c2f; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:600; }
+  .chip-down { display:inline-flex; align-items:center; gap:4px; background:#f9e4d8; color:#b05c30; border-radius:999px; padding:3px 10px; font-size:11.5px; font-weight:600; }
+  .chip-on { display:inline-flex; align-items:center; gap:6px; background:#e9f2e4; color:#4a7c2f; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:600; }
+  .wallet { flex:1; background:#fff; border:1px solid #eee8dd; border-radius:14px; padding:12px; }
+  .searchbar { display:flex; align-items:center; gap:8px; background:#fff; border:1px solid #eee8dd; border-radius:999px; padding:9px 16px; color:#a89e8f; font-size:13.5px; width:230px; }
+  .goldnum { font-family:'Fraunces',serif; font-weight:600; }
+  .bar { border-radius:5px 5px 0 0; }
+  .table-row { display:grid; grid-template-columns: 120px 1fr 110px 120px 170px 24px; gap:12px; align-items:center; padding:11px 16px; font-size:13.5px; color:#3d362c; }
+  .table-row:hover { background:#faf7f1; }
+  .dot-status { width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:7px; }
+</style>
+
+<h2>Preview — Gold Studio in the Finexy dashboard language</h2>
+<p class="subtitle">The reference's structure, translated to your product: one big ivory canvas, horizontal pill nav with a dark active pill, floating icon rail, bento grid with one gold-gradient hero card, quota progress, and a searchable activities table. Warm Atelier tones stay.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — "one canvas" layout, gold identity</div>
+  <div class="mockup-body body" style="padding:24px; background:linear-gradient(160deg,#f4efe6,#ece3d2);">
+
+    <!-- The canvas -->
+    <div class="canvas" style="display:flex; gap:18px; padding:18px;">
+
+      <!-- Floating icon rail -->
+      <div class="rail" style="justify-content:flex-start;">
+        <div class="ic" title="Light mode">☀</div>
+        <div class="ic" title="Dark mode">☾</div>
+        <div style="width:26px; height:1px; background:#eee8dd;"></div>
+        <div class="ic on" title="Dashboard">▦</div>
+        <div class="ic" title="Studio">✨</div>
+        <div class="ic" title="Products">💎</div>
+        <div class="ic" title="Content">📄</div>
+        <div class="ic" title="Social">🔗</div>
+        <div class="ic" title="Team">👥</div>
+        <div style="flex:1"></div>
+        <div class="ic" title="Help">?</div>
+        <div class="ic" title="Log out">⏻</div>
+      </div>
+
+      <div style="flex:1; min-width:0;">
+        <!-- Top bar: logo pill + horizontal nav + actions -->
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="display:flex; align-items:center; gap:10px; background:#fff; border:1px solid #eee8dd; border-radius:999px; padding:6px 18px 6px 8px;">
+            <div style="width:34px; height:34px; border-radius:999px; background:linear-gradient(135deg,#f3d9a4,#e9b44c 50%,#b3641f); display:flex; align-items:center; justify-content:center;">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><circle cx="12" cy="12" r="6" stroke="#fff" stroke-width="2.4"/><circle cx="12" cy="12" r="2" fill="#fff"/></svg>
+            </div>
+            <span class="display" style="font-size:16px;">Gold Studio</span>
+          </div>
+          <nav class="pillnav">
+            <a class="on">Dashboard</a><a>Studio</a><a>Products</a><a>Content</a><a>Social</a><a>Team</a>
+          </nav>
+          <div style="flex:1"></div>
+          <div class="icobtn">⌕</div>
+          <div class="icobtn">🔔</div>
+          <div class="icobtn">?</div>
+          <div class="userpill">
+            <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#e8c39e,#c96f4a);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:600;">SJ</div>
+            <div style="line-height:1.2;">
+              <div style="font-size:13px; font-weight:600; color:#1c1917;">Sajad</div>
+              <div style="font-size:10.5px; color:#a89e8f;">admin@example…</div>
+            </div>
+            <span style="color:#a89e8f; font-size:10px;">▾</span>
+          </div>
+        </div>
+
+        <!-- Greeting -->
+        <div style="margin-top:18px;">
+          <h1 class="display" style="font-size:30px; margin:0;">Good morning, Sajad</h1>
+          <p style="color:#8a7d6b; font-size:14px; margin:6px 0 0;">Stay on top of your collection, generations, and posts.</p>
+        </div>
+
+        <!-- Bento row 1 -->
+        <div style="display:flex; gap:16px; margin-top:16px; align-items:stretch;">
+          <!-- Balance equivalent -->
+          <div class="card" style="flex:1.25;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:13px; color:#8a7d6b; font-weight:500;">Catalog value</span>
+              <span class="icobtn" style="width:32px;height:32px;font-size:12px;">USD ▾</span>
+            </div>
+            <div class="goldnum" style="font-size:34px; margin-top:4px;">$48,200.00</div>
+            <div style="margin-top:6px;"><span class="chip-up">▲ 12% <span style="font-weight:500; color:#8a7d6b;">than last month</span></span></div>
+            <div style="display:flex; gap:10px; margin-top:14px;">
+              <div class="btn-ink" style="flex:1; justify-content:center;">↔ Transfer</div>
+              <div class="btn-soft" style="flex:1; justify-content:center;">＋ Request</div>
+            </div>
+            <div class="card-soft" style="margin-top:14px;">
+              <div style="display:flex; align-items:center; gap:6px; font-size:12.5px; color:#8a7d6b; font-weight:500;">Brands <span style="color:#c9bda8;">|</span> Total 4 brands</div>
+              <div style="display:flex; gap:8px; margin-top:10px;">
+                <div class="wallet"><div style="font-size:10.5px; color:#8a7d6b;">◆ Lumin Jewels</div><div style="font-weight:700; font-size:14px; margin-top:2px;">$12,400</div><div class="chip-on" style="margin-top:4px;">Active</div></div>
+                <div class="wallet"><div style="font-size:10.5px; color:#8a7d6b;">◆ Aurum Line</div><div style="font-weight:700; font-size:14px; margin-top:2px;">$8,950</div><div class="chip-on" style="margin-top:4px;">Active</div></div>
+                <div class="wallet"><div style="font-size:10.5px; color:#8a7d6b;">◆ Noor Gold</div><div style="font-weight:700; font-size:14px; margin-top:2px;">$6,120</div><div style="margin-top:4px;"><span style="background:#f9e4d8;color:#b05c30;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:600;">Draft</span></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stats cluster: one gold hero -->
+          <div style="flex:1.15; display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+            <div class="goldcard" style="grid-row:span 2;">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:13px; font-weight:600; opacity:.95;">AI Generations</span>
+                <span style="width:28px;height:28px;border-radius:999px;background:rgba(255,255,255,.25); display:flex;align-items:center;justify-content:center;">✦</span>
+              </div>
+              <div style="font-size:32px; font-weight:700; margin-top:6px; font-family:'Fraunces',serif;">132</div>
+              <div style="margin-top:8px;"><span style="background:rgba(255,255,255,.25); border-radius:999px; padding:3px 10px; font-size:11px; font-weight:600;">↑ 7% this month</span></div>
+              <div style="position:absolute; left:20px; right:20px; bottom:18px;">
+                <div style="height:6px; border-radius:3px; background:rgba(255,255,255,.3);"><div style="height:100%; width:64%; border-radius:3px; background:#fff;"></div></div>
+                <div style="font-size:10.5px; opacity:.9; margin-top:6px;">64 of 100 monthly quota</div>
+              </div>
+            </div>
+            <div class="card" style="padding:16px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;"><span style="font-size:12.5px; color:#8a7d6b; font-weight:500;">Products</span><span style="font-size:13px;">💎</span></div>
+              <div style="font-size:24px; font-weight:700; font-family:'Fraunces',serif; margin-top:6px;">24</div>
+              <div style="margin-top:4px;"><span class="chip-up">▲ 3</span></div>
+            </div>
+            <div class="card" style="padding:16px;">
+              <div style="display:flex; align-items:center; justify-content:space-between;"><span style="font-size:12.5px; color:#8a7d6b; font-weight:500;">Social posts</span><span style="font-size:13px;">💬</span></div>
+              <div style="font-size:24px; font-weight:700; font-family:'Fraunces',serif; margin-top:6px;">17</div>
+              <div style="margin-top:4px;"><span class="chip-down">● 2 review</span></div>
+            </div>
+          </div>
+
+          <!-- Chart card -->
+          <div class="card" style="flex:1.1;">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-weight:600; font-size:15px; color:#1c1917;">Generations</span>
+              <div style="display:flex; gap:10px; font-size:11px; color:#8a7d6b;"><span><span style="color:#e9b44c;">■</span> Done</span><span><span style="color:#1c1917;">■</span> Running</span></div>
+            </div>
+            <div style="font-size:12px; color:#a89e8f; margin-top:2px;">Output across the last 8 days</div>
+            <div style="display:flex; align-items:flex-end; gap:9px; height:120px; margin-top:14px;">
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:26px;background:#1c1917;"></div><div class="bar" style="width:100%;height:34px;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:18px;background:#1c1917;"></div><div class="bar" style="width:100%;height:46px;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:40px;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:22px;background:#1c1917;"></div><div class="bar" style="width:100%;height:52px;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:64px;background:linear-gradient(180deg,#f3d9a4,#e9b44c 55%,#d98e2b);box-shadow:0 6px 14px -6px rgba(180,120,20,.5);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:20px;background:#1c1917;"></div><div class="bar" style="width:100%;height:38px;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div></div>
+              <div style="flex:1; display:flex; flex-direction:column-reverse; align-items:center; gap:3px;"><div class="bar" style="width:100%;height:30px;background:linear-gradient(180deg,#f3d9a4,#e9b44c);"></div></div>
+            </div>
+            <div style="display:flex; gap:9px; font-size:10.5px; color:#a89e8f; margin-top:6px;"><span style="flex:1;text-align:center">05</span><span style="flex:1;text-align:center">06</span><span style="flex:1;text-align:center">07</span><span style="flex:1;text-align:center">08</span><span style="flex:1;text-align:center">09</span><span style="flex:1;text-align:center">10</span><span style="flex:1;text-align:center">11</span></div>
+          </div>
+        </div>
+
+        <!-- Bento row 2 -->
+        <div style="display:flex; gap:16px; margin-top:16px; align-items:stretch;">
+          <!-- Monthly limit equivalent -->
+          <div class="card" style="width:300px;">
+            <div style="font-weight:600; font-size:15px;">Monthly generation limit</div>
+            <div style="margin-top:12px; height:7px; border-radius:4px; background:#f0e9dc; overflow:hidden;"><div style="height:100%; width:64%; border-radius:4px; background:linear-gradient(90deg,#e9b44c,#d98e2b);"></div></div>
+            <div style="display:flex; justify-content:space-between; font-size:12px; color:#8a7d6b; margin-top:8px;"><span><b style="color:#1c1917;">64</b> used</span><span>100 total</span></div>
+            <div class="card-soft" style="margin-top:14px; display:flex; align-items:center; gap:12px;">
+              <span style="font-size:17px;">✦</span>
+              <div style="font-size:12.5px; color:#8a7d6b; line-height:1.5;">Approvals are on you: <b style="color:#1c1917;">2 posts</b> await review in Content.</div>
+            </div>
+          </div>
+
+          <!-- Recent activities -->
+          <div class="card" style="flex:1; padding:0; overflow:hidden;">
+            <div style="display:flex; align-items:center; gap:12px; padding:16px 16px 10px;">
+              <span style="font-weight:600; font-size:15px;">Recent generations</span>
+              <div style="flex:1"></div>
+              <div class="searchbar" style="width:190px; padding:7px 14px;">⌕ Search</div>
+              <div class="icobtn" style="width:36px; height:36px; font-size:12px; border:1px solid #eee8dd; background:#fff;">Filter</div>
+            </div>
+            <div style="padding:0 8px 10px;">
+              <div class="table-row" style="color:#a89e8f; font-size:12px; border-bottom:1px solid #f0e9dc;">
+                <span>Request</span><span>Product</span><span>Mode</span><span>Status</span><span>Date</span><span></span>
+              </div>
+              <div class="table-row"><span style="font-family:ui-monospace,monospace; font-size:12.5px;">REQ-0078</span><span>💠 Emerald Pendant Necklace</span><span style="color:#8a7d6b;">Studio</span><span><span class="dot-status" style="background:#4a7c2f;"></span>Completed</span><span style="color:#8a7d6b;">12 Dec, 9:48 PM</span><span style="color:#a89e8f;">⋯</span></div>
+              <div class="table-row"><span style="font-family:ui-monospace,monospace; font-size:12.5px;">REQ-0077</span><span>💠 Emerald Pendant Necklace</span><span style="color:#8a7d6b;">Studio</span><span><span class="dot-status" style="background:#a3851a;"></span>Running</span><span style="color:#8a7d6b;">12 Dec, 9:20 PM</span><span style="color:#a89e8f;">⋯</span></div>
+              <div class="table-row"><span style="font-family:ui-monospace,monospace; font-size:12.5px;">REQ-0076</span><span>💠 Emerald Pendant Necklace</span><span style="color:#8a7d6b;">Studio</span><span><span class="dot-status" style="background:#b05c30;"></span>Failed</span><span style="color:#8a7d6b;">11 Dec, 6:06 PM</span><span style="color:#a89e8f;">⋯</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">What came from the reference vs. what stayed yours:</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>From Finexy</b> — the single white canvas, horizontal pill nav with the dark active pill, floating icon rail (with theme toggles), bento grid, the one accent-colored hero card, quota progress with "used / total", searchable status table, wallets row → your <b>brands row</b></li>
+    <li><b>Kept Gold Studio</b> — ivory warmth, Fraunces headings, gold-gradient hero (the orange card's role), the ring mark, real data concepts (products, generations, quota, approvals)</li>
+    <li><b>The accent</b> — exactly one gold card per view carries the gradient + sheen; everything else stays quiet ivory. That's what makes the reference feel expensive</li>
+  </ul>
+</div>

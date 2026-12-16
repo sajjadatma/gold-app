@@ -1,0 +1,166 @@
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=Caveat:wght@500;600&display=swap');
+  @keyframes floatUp { from { opacity:0; transform:translateY(14px) scale(.98);} to {opacity:1; transform:translateY(0) scale(1);} }
+  @keyframes drawLine { from { width:0; } }
+  @keyframes twinkle { 0%,100% { opacity:.4; transform:scale(1);} 50% { opacity:1; transform:scale(1.25);} }
+  @keyframes steam { 0%,100% { transform:translateY(0); opacity:.7;} 50% { transform:translateY(-3px); opacity:1;} }
+  .anim { animation: floatUp .55s cubic-bezier(.2,.8,.2,1) both; }
+  .d1 { animation-delay:.06s } .d2 { animation-delay:.14s } .d3 { animation-delay:.22s } .d4 { animation-delay:.30s }
+  .serif { font-family:'Fraunces',Georgia,serif; }
+  .body { font-family:'Inter',-apple-system,sans-serif; }
+  .script { font-family:'Caveat',cursive; }
+  .kicker { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:#a3855a; font-weight:600; }
+  .navlink { display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:16px; font-size:14px; color:#6b6257; cursor:pointer; transition: all .2s ease; margin-bottom:2px; }
+  .navlink:hover { background:#f7ecdf; color:#3d362c; transform:translateX(2px); }
+  .navlink.active { background:#fff; color:#3d362c; font-weight:600; box-shadow:0 2px 10px rgba(160,120,60,.12); }
+  .navlink.active .dot { opacity:1; transform:scale(1); }
+  .dot { width:8px; height:8px; border-radius:50%; background:#e9b44c; opacity:0; transform:scale(0); transition: all .25s ease; margin-left:auto; }
+  .card { border-radius:22px; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease; }
+  .card:hover { transform:translateY(-3px) rotate(-.4deg); box-shadow:0 12px 28px rgba(160,120,60,.16); }
+  .btn-honey { background:linear-gradient(135deg,#e9b44c,#d98e2b); color:#fff; border-radius:999px; padding:11px 22px; font-size:14px; font-weight:600; cursor:pointer; box-shadow:0 4px 14px rgba(217,142,43,.35); transition: transform .15s ease, box-shadow .2s ease; }
+  .btn-honey:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(217,142,43,.45); }
+  .btn-honey:active { transform:scale(.97); }
+  .btn-soft { background:#fff; color:#6b6257; border:1.5px solid #eadfd0; border-radius:999px; padding:11px 22px; font-size:14px; font-weight:500; cursor:pointer; transition: all .2s ease; }
+  .btn-soft:hover { background:#f7ecdf; color:#3d362c; }
+  .chip { border-radius:999px; padding:4px 12px; font-size:12px; font-weight:600; }
+  @keyframes growBar { from { height:0; } }
+  .bar { animation: growBar .8s cubic-bezier(.2,.8,.2,1) both; border-radius:8px 8px 0 0; }
+</style>
+
+<h2>"Warm Atelier" — same soul, cozier heart</h2>
+<p class="subtitle">Less gallery, more sunlit workshop: cream and blush, honey-gold, rounded everything, a handwritten hello, tiny sparkles, and copy that talks like a friend. Material still underneath.</p>
+
+<div class="mockup">
+  <div class="mockup-header">Dashboard — Warm Atelier</div>
+  <div class="mockup-body" style="padding:0; background:#fdf8f0;" class="body">
+
+    <!-- Top bar -->
+    <div style="height:70px; display:flex; align-items:center; padding:0 24px; gap:12px;">
+      <div style="width:40px; height:40px; border-radius:14px; background:linear-gradient(135deg,#f3d9a4,#e9b44c); display:flex; align-items:center; justify-content:center; font-size:19px; box-shadow:0 2px 8px rgba(217,142,43,.25);">💍</div>
+      <div>
+        <div class="serif" style="font-size:19px; font-weight:600; color:#3d362c;">Gold Studio</div>
+        <div class="script" style="font-size:15px; color:#a3855a; margin-top:-2px;">atelier · lumin jewels</div>
+      </div>
+      <div style="flex:1;"></div>
+      <div style="background:#fff; border:1.5px solid #eadfd0; border-radius:999px; padding:10px 18px; color:#a89e8f; font-size:14px; width:250px; cursor:pointer; box-shadow:0 1px 4px rgba(160,120,60,.06);">⌕ Search the collection</div>
+      <div class="btn-soft">＋ New piece</div>
+      <div style="width:36px; height:36px; border-radius:50%; background:#f7ecdf; display:flex; align-items:center; justify-content:center; font-size:15px; cursor:pointer; border:1.5px solid #eadfd0;">🔔</div>
+      <div style="width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,#e8c39e,#c96f4a); color:#fff; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:600; cursor:pointer;">SJ</div>
+    </div>
+
+    <div style="display:flex; height:478px; border-top:1.5px solid #f3e9da;">
+      <!-- Sidebar -->
+      <div style="width:225px; padding:18px 12px;">
+        <div class="kicker" style="padding:0 14px 10px;">Workspace</div>
+        <div class="navlink active anim d1">▦ Dashboard <span class="dot"></span></div>
+        <div class="navlink">✨ Studio <span class="dot"></span></div>
+        <div class="kicker" style="padding:14px 14px 10px;">Catalog</div>
+        <div class="navlink">💠 Brands <span class="dot"></span></div>
+        <div class="navlink">Products <span class="dot"></span></div>
+        <div class="navlink">Items <span class="dot"></span></div>
+        <div class="navlink">Models <span class="dot"></span></div>
+        <div class="kicker" style="padding:14px 14px 10px;">House</div>
+        <div class="navlink">Social <span class="dot"></span></div>
+        <div class="navlink">Team <span class="dot"></span></div>
+        <div class="navlink">Settings <span class="dot"></span></div>
+        <div style="margin:18px 8px 0; background:#fff; border:1.5px solid #eadfd0; border-radius:16px; padding:12px 14px; position:relative;">
+          <span class="script" style="font-size:15px; color:#a3855a;">☕ Tea note</span>
+          <div style="font-size:12px; color:#8a7d6b; margin-top:4px; line-height:1.5;">2 posts still need a look before the weekend drop.</div>
+          <span style="position:absolute; top:-7px; right:12px; color:#e9b44c; font-size:14px; animation: twinkle 2.4s ease-in-out infinite;">✦</span>
+        </div>
+      </div>
+
+      <!-- Main -->
+      <div style="flex:1; padding:26px 34px; overflow:hidden;">
+        <div class="anim d1" style="display:flex; align-items:flex-end; gap:14px;">
+          <div>
+            <div class="serif" style="font-size:28px; font-weight:600; color:#3d362c; letter-spacing:-.3px;">Good morning, Sajad <span style="font-size:22px;">☀️</span></div>
+            <div class="script" style="font-size:18px; color:#a3855a; margin-top:2px;">the studio's looking lovely today —</div>
+            <div style="color:#8a7d6b; font-size:14px; margin-top:1px;">here's how the house is doing.</div>
+          </div>
+          <div style="flex:1;"></div>
+          <div class="btn-honey">Generate ✦</div>
+        </div>
+
+        <!-- stat cards -->
+        <div style="display:flex; gap:16px; margin-top:22px;">
+          <div class="card anim d2" style="flex:1; background:linear-gradient(160deg,#fff7e8,#ffefd3); padding:20px; cursor:pointer;">
+            <div style="display:flex; align-items:center; gap:8px;"><span style="font-size:16px;">🏷</span><span class="kicker">Collection</span></div>
+            <div class="serif" style="font-size:34px; font-weight:600; color:#3d362c; margin-top:6px;">24</div>
+            <div style="font-size:13px; color:#8a7d6b; margin-top:2px;">pieces in the catalog</div>
+            <div style="margin-top:12px;"><span class="chip" style="background:#ddefd3; color:#4a7c2f;">▲ 3 this week</span></div>
+          </div>
+          <div class="card anim d3" style="flex:1; background:linear-gradient(160deg,#f6efff,#ece1fb); padding:20px; cursor:pointer;">
+            <div style="display:flex; align-items:center; gap:8px;"><span style="font-size:16px;">✨</span><span class="kicker">Studio</span></div>
+            <div class="serif" style="font-size:34px; font-weight:600; color:#3d362c; margin-top:6px;">132</div>
+            <div style="font-size:13px; color:#8a7d6b; margin-top:2px;">AI generations</div>
+            <div style="margin-top:12px;"><span class="chip" style="background:#e4d9f7; color:#6b4fa0;">8 in progress</span></div>
+          </div>
+          <div class="card anim d4" style="flex:1; background:linear-gradient(160deg,#fdeee6,#f9ded0); padding:20px; cursor:pointer;">
+            <div style="display:flex; align-items:center; gap:8px;"><span style="font-size:16px;">💬</span><span class="kicker">House voice</span></div>
+            <div class="serif" style="font-size:34px; font-weight:600; color:#3d362c; margin-top:6px;">17</div>
+            <div style="font-size:13px; color:#8a7d6b; margin-top:2px;">social posts</div>
+            <div style="margin-top:12px;"><span class="chip" style="background:#f6d9c9; color:#b05c30;">2 need review</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:16px; margin-top:20px;">
+          <!-- generations ledger -->
+          <div class="card anim d3" style="flex:1.4; background:#fff; border:1.5px solid #f3e9da;">
+            <div style="padding:16px 20px; display:flex; align-items:center; gap:10px;">
+              <span class="serif" style="font-size:17px; font-weight:600;">Fresh from the studio</span>
+              <div style="flex:1;"></div>
+              <span class="script" style="font-size:16px; color:#d98e2b; cursor:pointer;">see them all →</span>
+            </div>
+            <div style="padding:13px 20px; border-top:1.5px solid #fdf8f0; display:flex; align-items:center; gap:12px;">
+              <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#f3d9a4,#e0b877);"></div>
+              <div><div style="font-size:14px; color:#3d362c; font-weight:500;">Necklace hero shot</div><div style="font-size:12px; color:#a89e8f;">2 hours ago</div></div>
+              <div style="flex:1;"></div><span class="chip" style="background:#ddefd3; color:#4a7c2f;">Done ✓</span>
+            </div>
+            <div style="padding:13px 20px; border-top:1.5px solid #fdf8f0; display:flex; align-items:center; gap:12px;">
+              <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#efe2d0,#d9c3a4);"></div>
+              <div><div style="font-size:14px; color:#3d362c; font-weight:500;">Ring lifestyle set</div><div style="font-size:12px; color:#a89e8f;">just now</div></div>
+              <div style="flex:1;"></div><span class="chip" style="background:#f6ecd0; color:#a3851a; animation: steam 2s ease-in-out infinite;">Running…</span>
+            </div>
+            <div style="padding:13px 20px; border-top:1.5px solid #fdf8f0; display:flex; align-items:center; gap:12px;">
+              <div style="width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,#e8ddd4,#cbb7a8);"></div>
+              <div><div style="font-size:14px; color:#3d362c; font-weight:500;">Earring flat lay</div><div style="font-size:12px; color:#a89e8f;">yesterday</div></div>
+              <div style="flex:1;"></div><span class="chip" style="background:#f6d9c9; color:#b05c30;">Failed ✕</span>
+            </div>
+            <div style="padding:14px 20px; border-top:1.5px solid #fdf8f0;">
+              <div style="height:13px; width:55%; background:#f7ecdf; border-radius:8px;"></div>
+            </div>
+          </div>
+          <!-- chart -->
+          <div class="card anim d4" style="flex:1; background:#fff; border:1.5px solid #f3e9da; padding:20px;">
+            <div class="kicker">Generations per day</div>
+            <div style="display:flex; align-items:flex-end; gap:13px; height:96px; margin-top:18px;">
+              <div class="bar" style="width:26px; height:34%; background:#f3d9a4; animation-delay:.15s"></div>
+              <div class="bar" style="width:26px; height:55%; background:#f3d9a4; animation-delay:.23s"></div>
+              <div class="bar" style="width:26px; height:40%; background:#f3d9a4; animation-delay:.31s"></div>
+              <div class="bar" style="width:26px; height:78%; background:#e9b44c; animation-delay:.39s"></div>
+              <div class="bar" style="width:26px; height:100%; background:linear-gradient(180deg,#d98e2b,#e9b44c); animation-delay:.47s"></div>
+              <div style="width:26px; height:60%; background:#f7ecdf; border-radius:8px 8px 0 0;"></div>
+              <div style="width:26px; height:44%; background:#f7ecdf; border-radius:8px 8px 0 0;"></div>
+            </div>
+            <div style="display:flex; gap:13px; margin-top:6px; font-size:11px; color:#a89e8f;">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+            </div>
+            <div class="script" style="font-size:15px; color:#a3855a; margin-top:10px;">Friday was a busy day ✦</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section" style="margin-top:16px;">
+  <p class="subtitle">What changed from the formal Atelier:</p>
+  <ul style="color:#626f86; font-size:14px;">
+    <li><b>Warmer palette</b> — cream, blush, honey-gold; tinted stat cards instead of white plates; soft warm shadows.</li>
+    <li><b>Rounder, softer</b> — 22px cards, rounded nav with a honey dot marking where you are; cards tilt ever so slightly on hover, like a photo on a table.</li>
+    <li><b>Handwritten moments</b> — Caveat script for the greeting, "tea note" card, "see them all →", "Friday was a busy day ✦". Personality in small doses.</li>
+    <li><b>Friendly copy</b> — "Fresh from the studio", "Running…" with a gentle pulse, sparkles that twinkle.</li>
+    <li><b>Still Material underneath</b> — same MUI base, RTL, dark mode, Data Grid, tests. The coziness is a theme + tone layer.</li>
+  </ul>
+</div>
