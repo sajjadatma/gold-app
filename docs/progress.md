@@ -151,3 +151,9 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - Frontend adapter layer: lib/persianDate.ts (jalaali-js conversions incl. Esfand-30 leap, Jalali weekday Sat-first, Tehran today), lib/persianNumber.ts (digit folding fa/ar→latin, Persian separators), lib/persianText.ts (ي→ی ك→ک search folding, ZWNJ strip); tehranDate.ts delegates to it.
 - i18n: calendar + digits prefs in I18nProvider; formatDate/Number honor prefs (English always Latin digits); settings panel "Language & region" persists to /users/me; UserLocaleSync adopts server profile after login.
 - Frontend unit harness: vitest (48 tests) with jsdom polyfills for Radix; E2E deferred to Phase 9.
+
+## Persian localization — Stage 2 (Jalali calendar + time) — 2026-12-16
+- DateCalendar: react-day-picker v10 + date-fns-jalali adapter; Jalali grid with Persian month names, Saturday-first, RTL; Gregorian mode for English; ISO Gregorian in/out (API contract unchanged).
+- TimePicker: 24h hour + 5-minute-step selects, Persian-digit labels by default, "HH:mm" contract.
+- Planner: native date/time inputs replaced; optional time via checkbox; entry list times digit-aware.
+- Frontend unit tests 60/60 (vitest); timezone-safe ISO extraction (local fields) pinned by tests.
