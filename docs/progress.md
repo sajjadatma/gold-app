@@ -315,3 +315,10 @@ All four Phase 3 objectives complete.
 - Top-toolbar controls now share one clear size language: the brand switcher is a 44px-tall select with a wider 234px field (286px max cluster), the add-brand action is a 44×44 outlined circle with a consistent plus icon, and language/theme are matching 44×44 outlined circles with 12px spacing. The 72px glass toolbar uses fully rounded corners on desktop and the sidebar header is aligned to the same 72px height; mobile keeps 44px controls inside the compact header.
 - Regression coverage added in `tests/apple-hig.spec.ts` for header height, sidebar alignment, brand field width, and 44px hit areas on add, language, and theme controls.
 - Verified: build green, Vitest 118/118, Storybook 49/49, apple-hig Playwright spec passes; final full Playwright rerun 60/60 at two workers (an earlier three-worker run hit the known reset-password contention flake, which passed immediately in isolation).
+
+## 2026-12-17 — Persian default check and header date/time
+
+- Confirmed Persian remains the fallback language for new sessions with no stored preference (initial HTML/lang/dir and i18n provider were already `fa`/RTL/Jalali). Added `tests/default-locale.spec.ts` with fresh browser storage to lock the first-visit `/login` experience to Persian.
+- Added `HeaderDateTime` to the desktop toolbar beside the language and appearance controls. It renders the current date and 24-hour time in Tehran time using the selected interface language, calendar (Jalali/Gregorian) and digit rules, updates every 30 seconds, and stays hidden below the `lg` breakpoint to avoid crowding tablet/mobile toolbars.
+- Added deterministic Storybook coverage (`HeaderDateTime.stories.tsx`) and toolbar placement/44px size assertions in `apple-hig.spec.ts`.
+- Verified: build green, Vitest 119/119 + Storybook 50/50, Playwright 61/61 at three workers (an earlier hot run hit environmental contention in unrelated specs; those specs passed independently and on the final full rerun).

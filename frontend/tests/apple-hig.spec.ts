@@ -74,6 +74,28 @@ test("uses the Apple HIG palette, glass chrome, and photo-led dashboard", async 
     expect(control?.height).toBe(44)
   }
 
+  const clock = page.locator("[data-header-clock]")
+  await expect(clock).toBeVisible()
+  await expect(clock).toContainText(/\d{2}:\d{2}/)
+  const cluster = await page.evaluate(() => {
+    const box = (selector: string) => {
+      const r = document.querySelector(selector)?.getBoundingClientRect()
+      return r ? { left: r.left, right: r.right, height: r.height } : null
+    }
+    return {
+      clock: box("[data-header-clock]"),
+      language: box('header button[aria-label="Language"]'),
+      theme: box("header [data-testid=theme-button]"),
+    }
+  })
+  expect(cluster.clock?.height).toBe(44)
+  expect(
+    (cluster.language?.left ?? 0) - (cluster.clock?.right ?? 0),
+  ).toBeLessThanOrEqual(16)
+  expect(
+    (cluster.theme?.left ?? 0) - (cluster.language?.right ?? 0),
+  ).toBeLessThanOrEqual(16)
+
   await page.getByTestId("theme-button").click()
   await page.getByTestId("dark-mode").click()
   await expect(page.locator("html")).toHaveClass(/dark/)

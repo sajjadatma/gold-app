@@ -7,6 +7,7 @@ import { Appearance } from "@/components/Common/Appearance"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
 import { GlassSidebar } from "@/components/Shell/GlassSidebar"
+import { HeaderDateTime } from "@/components/Shell/HeaderDateTime"
 import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
@@ -57,6 +58,7 @@ export function CanvasShell() {
             </div>
             {!isMobile && (
               <>
+                <HeaderDateTime className="hidden lg:flex" />
                 <LanguageSwitcher compact />
                 <Appearance />
               </>
