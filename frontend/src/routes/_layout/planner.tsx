@@ -399,9 +399,11 @@ function Planner({ brandId }: { brandId: string }) {
           </form>
         </CardContent>
       </Card>
-      entries.isPending ? <p role="status">{t("Loading...")}</p> :
-      nullentries.isError ? (<p role="alert">{t("Calendar could not load.")}</p>
-      ) : null
+      {entries.isPending ? (
+        <p role="status">{t("Loading...")}</p>
+      ) : entries.isError ? (
+        <p role="alert">{t("Calendar could not load.")}</p>
+      ) : null}
       <Card className="border-dashed">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">{t("AI content ideas")}</CardTitle>
@@ -491,9 +493,11 @@ function Planner({ brandId }: { brandId: string }) {
           )}
         </CardContent>
       </Card>
-      entries.data?.length === 0 ? (
-      <p className="text-muted-foreground">{t("Nothing planned this week.")}</p>
-      ) : null
+      {entries.data?.length === 0 ? (
+        <p className="text-muted-foreground">
+          {t("Nothing planned this week.")}
+        </p>
+      ) : null}
       <ul className="space-y-2">
         {entries.data?.map((row) => (
           <li
