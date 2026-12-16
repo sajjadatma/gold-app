@@ -13,6 +13,18 @@ test("uses the Apple HIG palette, glass chrome, and photo-led dashboard", async 
     timeout: 15000,
   })
 
+  const guide = page.locator("[data-first-run]")
+  await expect(guide).toBeVisible()
+  await expect(
+    guide.getByRole("link", { name: "Upload a product photo" }),
+  ).toBeVisible()
+
+  await page.goto("/products/new")
+  await page.locator("#product-name").fill("Hero product")
+  await page.getByRole("button", { name: "Create product" }).click()
+  await page.waitForURL(/\/products\//)
+  await page.goto("/")
+
   const hero = page.locator("[data-dashboard-hero]")
   await expect(hero).toBeVisible()
   await expect(

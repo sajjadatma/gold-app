@@ -141,12 +141,12 @@ function ContentPage() {
             return (
               <div
                 key={g.id}
-                className="anim flex gap-4 rounded-xl border bg-card p-4"
+                className="apple-card anim flex gap-4 rounded-[22px] bg-card p-4"
               >
                 <Link
                   to="/studio/generations/$id"
                   params={{ id: g.id }}
-                  className="size-20 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary"
+                  className="size-20 shrink-0 overflow-hidden rounded-[14px] bg-muted"
                   aria-label={productNames.get(g.product_id) ?? t("Generation")}
                 >
                   {assetId ? (
@@ -218,66 +218,70 @@ function ContentPage() {
                 "No content drafts yet. Generate an image in Studio, then create a draft from it.",
               )}
               action={
-                <Link
-                  to="/studio"
-                  className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
-                >
-                  <span className="inline-flex items-center gap-1">
-                    {t("Open the Studio")} <span className="rtl-flip">→</span>
-                  </span>
-                </Link>
+                <Button asChild>
+                  <Link to="/studio">{t("Open the Studio")}</Link>
+                </Button>
               }
             />
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {drafts.map((draft) => (
-                <Link
-                  key={draft.id}
-                  to="/content/$id"
-                  params={{ id: draft.id }}
-                >
-                  <article
-                    className={cn(
-                      "anim flex h-full gap-4 rounded-[14px] border border-border bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]",
-                    )}
+              {drafts.map((draft) => {
+                const nextAction =
+                  draft.status === "needs_approval"
+                    ? t("Review draft")
+                    : isApprovedForDownload(draft)
+                      ? t("Download content")
+                      : t("Continue editing")
+                return (
+                  <Link
+                    key={draft.id}
+                    to="/content/$id"
+                    params={{ id: draft.id }}
                   >
-                    <div className="size-24 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary">
-                      <GeneratedImage
-                        brandId={brand.id}
-                        assetId={draft.generated_asset_id}
-                      />
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h2 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold text-foreground">
-                          {productNames.get(draft.product_id) ??
-                            t("Content draft")}
-                        </h2>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold capitalize",
-                            STATUS_STYLE[draft.status] ??
-                              "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {t(draft.status)}
-                        </span>
+                    <article className="apple-card apple-card-hover anim flex h-full gap-4 rounded-[22px] bg-card p-4">
+                      <div className="size-24 shrink-0 overflow-hidden rounded-[16px] bg-muted">
+                        <GeneratedImage
+                          brandId={brand.id}
+                          assetId={draft.generated_asset_id}
+                        />
                       </div>
-                      <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">
-                        {draft.caption || t("No caption yet.")}
-                      </p>
-                      <p className="mt-auto pt-2 text-xs text-muted-foreground">
-                        {t("Updated {date}", {
-                          date: formatDate(draft.updated_at, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }),
-                        })}
-                      </p>
-                    </div>
-                  </article>
-                </Link>
-              ))}
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <h2 className="min-w-0 flex-1 truncate font-heading text-[16px] font-bold text-foreground">
+                            {productNames.get(draft.product_id) ??
+                              t("Content draft")}
+                          </h2>
+                          <span
+                            className={cn(
+                              "shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold capitalize",
+                              STATUS_STYLE[draft.status] ??
+                                "bg-muted text-muted-foreground",
+                            )}
+                          >
+                            {t(draft.status)}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">
+                          {draft.caption || t("No caption yet.")}
+                        </p>
+                        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
+                          <p className="text-xs text-muted-foreground">
+                            {t("Updated {date}", {
+                              date: formatDate(draft.updated_at, {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              }),
+                            })}
+                          </p>
+                          <span className="text-xs font-semibold text-primary">
+                            {nextAction}
+                          </span>
+                        </div>
+                      </div>
+                    </article>
+                  </Link>
+                )
+              })}
             </div>
           )}
         </>

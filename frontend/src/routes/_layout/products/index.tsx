@@ -87,6 +87,7 @@ function ProductsPage() {
   if (isError) return <QueryError onRetry={() => refetch()} />
 
   const count = data?.count ?? data?.data.length ?? 0
+  const hasProducts = (data?.data.length ?? 0) > 0
 
   return (
     <div className="space-y-6">
@@ -94,22 +95,26 @@ function ProductsPage() {
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
-          <Button asChild>
-            <Link to="/products/new">
-              <Plus className="mr-2 h-4 w-4" /> {t("New product")}
-            </Link>
-          </Button>
+          hasProducts ? (
+            <Button asChild>
+              <Link to="/products/new">
+                <Plus className="mr-2 h-4 w-4" /> {t("New product")}
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
-      <p className="anim -mt-2 text-sm text-muted-foreground">
-        {t(
-          count === 1
-            ? "{count} piece in the catalog"
-            : "{count} pieces in the catalog",
-          { count: formatNumber(count) },
-        )}
-      </p>
+      {hasProducts ? (
+        <p className="anim -mt-2 text-sm text-muted-foreground">
+          {t(
+            count === 1
+              ? "{count} piece in the catalog"
+              : "{count} pieces in the catalog",
+            { count: formatNumber(count) },
+          )}
+        </p>
+      ) : null}
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -125,9 +130,9 @@ function ProductsPage() {
             "No products yet. Add a jewelry piece and at least one source photo.",
           )}
           action={
-            <Button asChild variant="secondary">
+            <Button asChild>
               <Link to="/products/new">
-                <Plus className="mr-2 h-4 w-4" /> {t("New product")}
+                <Plus className="mr-2 h-4 w-4" /> {t("Add your first product")}
               </Link>
             </Button>
           }
@@ -164,15 +169,27 @@ function ProductsPage() {
                       <h2 className="min-w-0 truncate font-heading text-[16px] font-bold text-foreground">
                         {product.name}
                       </h2>
-                      <Badge variant="outline" className="capitalize">
-                        {t(product.category)}
+                      <Badge
+                        variant={
+                          product.images.length ? "secondary" : "outline"
+                        }
+                      >
+                        {t(
+                          product.images.length
+                            ? "Ready for photography"
+                            : "Missing photo",
+                        )}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
+                      {t(product.category)}
                       {product.sku ? (
-                        <span className="font-mono">{product.sku}</span>
+                        <>
+                          {" · "}
+                          <span className="font-mono">{product.sku}</span>
+                        </>
                       ) : null}
-                      {product.sku && product.images.length ? " · " : null}
+                      {" · "}
                       {t(
                         product.images.length === 1
                           ? "{count} source image"

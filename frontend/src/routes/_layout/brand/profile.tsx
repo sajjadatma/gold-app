@@ -285,6 +285,16 @@ function BrandProfilePage() {
   const patch = (updates: Partial<ProfileData>) =>
     setForm({ ...form, ...updates })
 
+  const colorCount = form.colors.length
+  const logoCount = form.logos.filter((logo) => logo.asset_id).length
+  const photographyRuleCount = [
+    form.photography.lighting,
+    form.photography.backgrounds,
+    form.photography.composition,
+    form.photography.retouching,
+    form.photography.prohibited_styles,
+  ].filter((items) => items.length > 0).length
+
   return (
     <div className="space-y-6 pb-16">
       <PageHeader
@@ -301,38 +311,88 @@ function BrandProfilePage() {
               })}
             </Badge>
             {isOwner ? (
-              <>
-                <Button onClick={() => save.mutate()} disabled={save.isPending}>
-                  <Save className="mr-2 h-4 w-4" />
-                  {save.isPending ? t("Saving...") : t("Save changes")}
-                </Button>
-                {data.status !== "active" ? (
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          t(
-                            "Activate this profile? The previous active profile will be archived.",
-                          ),
-                        )
-                      ) {
-                        activate.mutate()
-                      }
-                    }}
-                    disabled={activate.isPending}
-                  >
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
-                    {t("Activate")}
-                  </Button>
-                ) : null}
-              </>
+              <Button onClick={() => save.mutate()} disabled={save.isPending}>
+                <Save className="mr-2 h-4 w-4" />
+                {save.isPending ? t("Saving...") : t("Save changes")}
+              </Button>
             ) : (
               <Badge variant="outline">{t("Owner can edit")}</Badge>
             )}
           </>
         }
       />
+
+      <Card className="bg-secondary/60">
+        <CardContent className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0 space-y-2">
+            <p className="text-xs font-semibold text-primary">
+              {t("Brand profile summary")}
+            </p>
+            <h2 className="font-heading text-xl font-extrabold text-foreground">
+              {form.identity.brand_name || brand.name}
+            </h2>
+            <p className="line-clamp-2 max-w-2xl text-sm text-muted-foreground">
+              {form.identity.tagline ||
+                form.identity.story ||
+                t("Review the identity, photography and voice details below.")}
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Badge
+                variant={data.status === "active" ? "secondary" : "outline"}
+              >
+                {t(data.status)}
+              </Badge>
+              <Badge variant="outline">
+                {t("{count} colors", { count: formatNumber(colorCount) })}
+              </Badge>
+              <Badge variant="outline">
+                {t("{count} logos", { count: formatNumber(logoCount) })}
+              </Badge>
+              <Badge variant="outline">
+                {t("{count} photography rules", {
+                  count: formatNumber(photographyRuleCount),
+                })}
+              </Badge>
+            </div>
+          </div>
+          <div className="flex max-w-sm flex-col gap-2 lg:items-end lg:text-end">
+            <p className="text-sm text-muted-foreground">
+              {data.status === "active"
+                ? t(
+                    "This profile is active and guides AI photography and captions.",
+                  )
+                : t(
+                    "Review the profile below, then activate it to unlock AI photography and captions.",
+                  )}
+            </p>
+            {data.status === "active" ? (
+              <Button asChild variant="outline">
+                <Link to="/studio">{t("Open AI studio")}</Link>
+              </Button>
+            ) : isOwner ? (
+              <Button
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      t(
+                        "Activate this profile? The previous active profile will be archived.",
+                      ),
+                    )
+                  ) {
+                    activate.mutate()
+                  }
+                }}
+                disabled={activate.isPending}
+              >
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                {activate.isPending ? t("Activating...") : t("Activate")}
+              </Button>
+            ) : (
+              <Badge variant="outline">{t("Owner can edit")}</Badge>
+            )}
+          </div>
+        </CardContent>
+      </Card>
 
       {data.profile_json.uncertainties &&
       (data.profile_json.uncertainties as string[]).length ? (

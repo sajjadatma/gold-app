@@ -1004,4 +1004,66 @@ export const fa: Record<string, string> = {
   "Something went wrong.": "مشکلی پیش آمد.",
   "From a product photo to a studio-ready image.":
     "از عکس محصول، تصویری آمادهٔ استودیو بسازید.",
+  // Content guidance pass.
+  "Getting started": "شروع کار",
+  "Set up {brand} for its first image.":
+    "برند {brand} را برای اولین تصویر آماده کنید.",
+  "Complete these steps to unlock AI photography and your first content draft.":
+    "برای فعال‌شدن عکاسی هوش مصنوعی و اولین پیش‌نویس محتوا این مراحل را کامل کنید.",
+  "{done} of {total} steps complete": "{done} از {total} مرحله کامل شد",
+  "Set up your brand profile": "راه‌اندازی پروفایل برند",
+  "Add your logo, colors and photography style so images match your brand.":
+    "لوگو، رنگ‌ها و سبک عکاسی برند را اضافه کنید تا تصاویر با هویت برند هماهنگ شوند.",
+  "Add your first product": "افزودن اولین محصول",
+  "Add a jewelry piece with a clear source photo for AI photography.":
+    "یک قطعه جواهر با عکس منبع واضح برای عکاسی هوش مصنوعی اضافه کنید.",
+  "Generate your first image": "ساخت اولین تصویر",
+  "Pick the product and a style in AI Photography to create your first visual.":
+    "محصول و سبک را در عکاسی هوش مصنوعی انتخاب کنید و اولین تصویر را بسازید.",
+  "Open AI studio": "باز کردن استودیوی هوش مصنوعی",
+  "No products yet": "هنوز محصولی ندارید",
+  "Ready for photography": "آمادهٔ عکاسی",
+  "Missing photo": "بدون عکس",
+  "Source photo": "عکس منبع",
+  "This product has no photo yet.": "این محصول هنوز عکسی ندارد.",
+  "Choose a product to begin": "برای شروع یک محصول انتخاب کنید",
+  "Your generated images will appear here after you create your first image.":
+    "تصاویر تولیدشده پس از ساخت اولین تصویر اینجا نمایش داده می‌شوند.",
+  "Brand profile summary": "خلاصهٔ پروفایل برند",
+  "{count} colors": "{count} رنگ",
+  "{count} logos": "{count} لوگو",
+  "{count} photography rules": "{count} قاعدهٔ عکاسی",
+  "Review the identity, photography and voice details below.":
+    "جزئیات هویت، عکاسی و لحن برند را در ادامه بررسی کنید.",
+  "This profile is active and guides AI photography and captions.":
+    "این پروفایل فعال است و راهنمای عکاسی هوش مصنوعی و کپشن‌هاست.",
+  "Review the profile below, then activate it to unlock AI photography and captions.":
+    "پروفایل را در ادامه بررسی کنید و سپس آن را فعال کنید تا عکاسی هوش مصنوعی و کپشن‌ها فعال شوند.",
+  "Activating...": "در حال فعال‌سازی...",
+  "Review draft": "بررسی پیش‌نویس",
+  "Download content": "دانلود محتوا",
+  "Continue editing": "ادامهٔ ویرایش",
+  "Review the image and caption, then approve or reject.":
+    "تصویر و کپشن را بررسی کنید و سپس تأیید یا رد کنید.",
+  "This content is approved. Download the image and copy the caption.":
+    "این محتوا تأیید شده است. تصویر را دانلود و کپشن را کپی کنید.",
+  "Revise the caption, then submit it for approval again.":
+    "کپشن را اصلاح کنید و دوباره برای تأیید ارسال کنید.",
+  "Edit the caption, then submit it for approval.":
+    "کپشن را ویرایش کنید و سپس برای تأیید ارسال کنید.",
+  "Selected day": "روز انتخاب‌شده",
+  "Add entry": "افزودن برنامه",
+  "Nothing planned for this day yet.":
+    "برای این روز هنوز برنامه‌ای ثبت نشده است.",
+  Planned: "برنامه‌ریزی‌شده",
+  "Dates appear like this: {date}": "تاریخ‌ها این‌گونه نمایش داده می‌شوند: {date}",
+  "Ready for new images": "آماده برای تصاویر جدید",
+  "Consumed by completed images": "مصرف‌شده برای تصاویر تکمیل‌شده",
+  "Pilot balance": "اعتبار آزمایشی",
+  "Queued images reserve one credit; failed images release it.":
+    "تصاویر در صف یک اعتبار را رزرو می‌کنند و تصاویر ناموفق آن را آزاد می‌کنند.",
+  "Owners can manage brand settings and members.":
+    "مالکان می‌توانند تنظیمات برند و اعضا را مدیریت کنند.",
+  "Content managers can add products, generate images and prepare content.":
+    "مدیران محتوا می‌توانند محصول اضافه کنند، تصویر بسازند و محتوا آماده کنند.",
 }

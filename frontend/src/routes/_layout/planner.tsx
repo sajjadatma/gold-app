@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { useState } from "react"
+import { Plus } from "lucide-react"
+import { useEffect, useState } from "react"
 import {
   ContentService,
   type PlannerFields,
@@ -9,6 +10,7 @@ import {
   ZarnegarService,
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -58,6 +60,7 @@ function Planner({ brandId }: { brandId: string }) {
     setSelectedDay(undefined)
   }
   const [entry, setEntry] = useState<PlannerPublic | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
   const [title, setTitle] = useState("")
   const [time, setTime] = useState("")
   const [hasTime, setHasTime] = useState(false)
@@ -114,6 +117,7 @@ function Planner({ brandId }: { brandId: string }) {
   })
   const reset = () => {
     setEntry(null)
+    setFormOpen(false)
     setTitle("")
     setTime("")
     setHasTime(false)
@@ -122,13 +126,16 @@ function Planner({ brandId }: { brandId: string }) {
   }
   const edit = (row: PlannerPublic) => {
     setEntry(row)
+    setFormOpen(true)
     setTitle(row.title)
     setTime(row.planned_time?.slice(0, 5) ?? "")
     setHasTime(Boolean(row.planned_time))
     setKind(row.kind ?? "post")
     setDraftId(row.draft_id ?? "")
-    document.getElementById("planner-title")?.focus()
   }
+  useEffect(() => {
+    if (formOpen) document.getElementById("planner-title")?.focus()
+  }, [formOpen])
   const refresh = () => queryClient.invalidateQueries({ queryKey: plannerKey })
   const save = useMutation({
     mutationFn: async () => {
@@ -169,6 +176,7 @@ function Planner({ brandId }: { brandId: string }) {
     onError: () =>
       showErrorToast(t("Could not remove the entry. Reload and try again.")),
   })
+  const dayEntries = entries.data?.filter((row) => row.day === activeDay) ?? []
 
   return (
     <div className="space-y-5">
@@ -267,125 +275,220 @@ function Planner({ brandId }: { brandId: string }) {
               )
             })}
           </div>
+          <div className="col-span-full mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-border/70 pt-4">
+            <div>
+              <h2 className="font-heading text-base font-bold">
+                {t("Selected day")}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                {formatDate(`${activeDay}T12:00:00Z`, {
+                  dateStyle: "full",
+                  timeZone: "Asia/Tehran",
+                })}
+              </p>
+            </div>
+            {!formOpen ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setFormOpen(true)}
+                disabled={!!entry}
+              >
+                <Plus className="mr-1 h-4 w-4" />
+                {t("Add entry")}
+              </Button>
+            ) : null}
+          </div>
+          {entries.isPending ? (
+            <p role="status" className="col-span-full">
+              {t("Loading...")}
+            </p>
+          ) : entries.isError ? (
+            <p role="alert" className="col-span-full">
+              {t("Calendar could not load.")}
+            </p>
+          ) : dayEntries.length === 0 ? (
+            <p className="col-span-full text-sm text-muted-foreground">
+              {t("Nothing planned for this day yet.")}
+            </p>
+          ) : (
+            <ul className="col-span-full space-y-2">
+              {dayEntries.map((row) => (
+                <li
+                  key={row.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[18px] border border-border/70 bg-card/70 p-3.5"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="break-words font-semibold">{row.title}</p>
+                      <Badge
+                        variant={
+                          row.draft_status === "published"
+                            ? "secondary"
+                            : "outline"
+                        }
+                      >
+                        {row.draft_status ? t(row.draft_status) : t("Planned")}
+                      </Badge>
+                    </div>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      {row.planned_time
+                        ? formatTime(row.planned_time, language, digits)
+                        : t("Any time")}{" "}
+                      · {t(row.kind === "post" ? "Post" : "Story")}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    {row.draft_id ? (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to="/content/$id" params={{ id: row.draft_id }}>
+                          {t("Open content")}
+                        </Link>
+                      </Button>
+                    ) : null}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => edit(row)}
+                      disabled={save.isPending || remove.isPending}
+                    >
+                      {t("Edit")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        if (window.confirm(t("Remove this calendar entry?")))
+                          remove.mutate(row)
+                      }}
+                      disabled={save.isPending || remove.isPending}
+                    >
+                      {t("Remove")}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {t(entry ? "Edit calendar entry" : "Add calendar entry")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form
-            className="grid gap-3 sm:grid-cols-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (title.trim()) save.mutate()
-            }}
-          >
-            <p className="text-sm text-muted-foreground sm:col-span-2">
-              {formatDate(`${entry?.day ?? activeDay}T12:00:00Z`, {
-                dateStyle: "full",
-                timeZone: "Asia/Tehran",
-              })}
-            </p>
-            <div className="space-y-1">
-              <Label htmlFor="planner-title">{t("Entry title")}</Label>
-              <Input
-                id="planner-title"
-                required
-                maxLength={160}
-                value={title}
-                onChange={(event) => setTitle(event.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  id="planner-has-time"
-                  checked={hasTime}
-                  onCheckedChange={(checked) => {
-                    setHasTime(checked === true)
-                    if (checked !== true) setTime("")
-                  }}
+      {formOpen ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {t(entry ? "Edit calendar entry" : "Add calendar entry")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form
+              className="grid gap-3 sm:grid-cols-2"
+              onSubmit={(event) => {
+                event.preventDefault()
+                if (title.trim()) save.mutate()
+              }}
+            >
+              <p className="text-sm text-muted-foreground sm:col-span-2">
+                {formatDate(`${entry?.day ?? activeDay}T12:00:00Z`, {
+                  dateStyle: "full",
+                  timeZone: "Asia/Tehran",
+                })}
+              </p>
+              <div className="space-y-1">
+                <Label htmlFor="planner-title">{t("Entry title")}</Label>
+                <Input
+                  id="planner-title"
+                  required
+                  maxLength={160}
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
                 />
-                <Label htmlFor="planner-has-time">
-                  {t("Set a time (optional)")}
-                </Label>
               </div>
-              {hasTime ? (
-                <TimePicker
-                  id="planner-time"
-                  value={time || "00:00"}
-                  onChange={setTime}
-                />
-              ) : null}
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="planner-kind">{t("Format")}</Label>
-              <Select
-                value={kind}
-                onValueChange={(value) =>
-                  setKind(value === "story" ? "story" : "post")
-                }
-              >
-                <SelectTrigger
-                  id="planner-kind"
-                  className="w-full"
-                  aria-label={t("Format")}
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="planner-has-time"
+                    checked={hasTime}
+                    onCheckedChange={(checked) => {
+                      setHasTime(checked === true)
+                      if (checked !== true) setTime("")
+                    }}
+                  />
+                  <Label htmlFor="planner-has-time">
+                    {t("Set a time (optional)")}
+                  </Label>
+                </div>
+                {hasTime ? (
+                  <TimePicker
+                    id="planner-time"
+                    value={time || "00:00"}
+                    onChange={setTime}
+                  />
+                ) : null}
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="planner-kind">{t("Format")}</Label>
+                <Select
+                  value={kind}
+                  onValueChange={(value) =>
+                    setKind(value === "story" ? "story" : "post")
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="post">{t("Post")}</SelectItem>
-                  <SelectItem value="story">{t("Story")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="planner-draft">
-                {t("Linked content (optional)")}
-              </Label>
-              <Select
-                value={draftId || "__none__"}
-                onValueChange={(value) =>
-                  setDraftId(value === "__none__" ? "" : value)
-                }
-              >
-                <SelectTrigger
-                  id="planner-draft"
-                  className="w-full"
-                  aria-label={t("Linked content (optional)")}
+                  <SelectTrigger
+                    id="planner-kind"
+                    className="w-full"
+                    aria-label={t("Format")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="post">{t("Post")}</SelectItem>
+                    <SelectItem value="story">{t("Story")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="planner-draft">
+                  {t("Linked content (optional)")}
+                </Label>
+                <Select
+                  value={draftId || "__none__"}
+                  onValueChange={(value) =>
+                    setDraftId(value === "__none__" ? "" : value)
+                  }
                 >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none__">
-                    {t("Standalone idea")}
-                  </SelectItem>
-                  {drafts.data?.data.map((draft, index) => (
-                    <SelectItem key={draft.id} value={draft.id}>
-                      {draft.caption.trim().slice(0, 65) ||
-                        `${t("Content draft")} ${formatNumber(index + 1)}`}{" "}
-                      · {t(draft.status)}
+                  <SelectTrigger
+                    id="planner-draft"
+                    className="w-full"
+                    aria-label={t("Linked content (optional)")}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">
+                      {t("Standalone idea")}
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {drafts.isError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {t("Content could not load.")}
-                </p>
-              ) : null}
-            </div>
-            <div className="flex gap-2 sm:col-span-2">
-              <Button
-                type="submit"
-                disabled={save.isPending || remove.isPending || !title.trim()}
-              >
-                {t("Save calendar entry")}
-              </Button>
-              {entry ? (
+                    {drafts.data?.data.map((draft, index) => (
+                      <SelectItem key={draft.id} value={draft.id}>
+                        {draft.caption.trim().slice(0, 65) ||
+                          `${t("Content draft")} ${formatNumber(index + 1)}`}{" "}
+                        · {t(draft.status)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {drafts.isError ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {t("Content could not load.")}
+                  </p>
+                ) : null}
+              </div>
+              <div className="flex gap-2 sm:col-span-2">
+                <Button
+                  type="submit"
+                  disabled={save.isPending || remove.isPending || !title.trim()}
+                >
+                  {t("Save calendar entry")}
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
@@ -394,15 +497,10 @@ function Planner({ brandId }: { brandId: string }) {
                 >
                   {t("Cancel")}
                 </Button>
-              ) : null}
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-      {entries.isPending ? (
-        <p role="status">{t("Loading...")}</p>
-      ) : entries.isError ? (
-        <p role="alert">{t("Calendar could not load.")}</p>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       ) : null}
       <Card className="border-dashed">
         <CardHeader className="pb-2">
@@ -493,63 +591,6 @@ function Planner({ brandId }: { brandId: string }) {
           )}
         </CardContent>
       </Card>
-      {entries.data?.length === 0 ? (
-        <p className="text-muted-foreground">
-          {t("Nothing planned this week.")}
-        </p>
-      ) : null}
-      <ul className="space-y-2">
-        {entries.data?.map((row) => (
-          <li
-            key={row.id}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card p-3"
-          >
-            <div className="min-w-0">
-              <p className="break-words font-medium">{row.title}</p>
-              <p className="text-sm text-muted-foreground">
-                {formatDate(`${row.day}T12:00:00Z`, {
-                  dateStyle: "medium",
-                  timeZone: "Asia/Tehran",
-                })}{" "}
-                ·{" "}
-                {row.planned_time
-                  ? formatTime(row.planned_time, language, digits)
-                  : t("Any time")}{" "}
-                · {t(row.kind === "post" ? "Post" : "Story")}
-                {row.draft_status ? ` · ${t(row.draft_status)}` : ""}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {row.draft_id ? (
-                <Button size="sm" variant="outline" asChild>
-                  <Link to="/content/$id" params={{ id: row.draft_id }}>
-                    {t("Open content")}
-                  </Link>
-                </Button>
-              ) : null}
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => edit(row)}
-                disabled={save.isPending || remove.isPending}
-              >
-                {t("Edit")}
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  if (window.confirm(t("Remove this calendar entry?")))
-                    remove.mutate(row)
-                }}
-                disabled={save.isPending || remove.isPending}
-              >
-                {t("Remove")}
-              </Button>
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   )
 }

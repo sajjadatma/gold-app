@@ -26,7 +26,8 @@ import { handleError } from "@/utils"
  * user profile so it follows the account across devices.
  */
 const LocaleSettings = () => {
-  const { t, language, calendar, setLanguage, setCalendar } = useI18n()
+  const { t, language, calendar, setLanguage, setCalendar, formatDate } =
+    useI18n()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const queryClient = useQueryClient()
 
@@ -100,6 +101,11 @@ const LocaleSettings = () => {
           {t(
             "Digits follow the interface language: Persian digits in Persian, Latin digits in English.",
           )}
+        </p>
+        <p className="rounded-[14px] bg-muted/70 px-3.5 py-2.5 text-sm text-muted-foreground">
+          {t("Dates appear like this: {date}", {
+            date: formatDate(new Date(), { dateStyle: "full" }),
+          })}
         </p>
       </CardContent>
     </Card>

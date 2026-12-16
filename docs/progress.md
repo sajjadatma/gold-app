@@ -333,3 +333,14 @@ All four Phase 3 objectives complete.
 
 - English Playwright scenarios no longer leave the shared local account in English: `auth.setup` still switches it for the run, and a new `tests/global-teardown.ts` restores `language: "fa", calendar: "jalali", digits: "persian"` after all specs finish. The fresh-session fallback was already Persian and remains covered by `tests/default-locale.spec.ts`.
 - Verified: Playwright 62/62 at two workers, and the live `/users/me` profile reads `fa / jalali / persian` after teardown.
+
+## 2026-12-17 — Content guidance pass
+
+- Dashboard now shows a three-step first-run guide for a brand with no products (brand profile → first product with photo → first generated image), with a clear primary next action and progress; once a product exists the photo-led hero and activity cards return. `ZarnegarOverview` hides empty metric cards while onboarding.
+- Products has one first-product action in the empty state, no duplicate header CTA, a Persian empty-state title, and ready/missing-photo badges plus category metadata on catalog cards.
+- AI Photography shows an "Add your first product" card when no products exist, explains products without photos with a direct add-photo action, labels the source preview, and rounds the recent-generations panel.
+- Brand Profile leads with a summary card (identity, status, color/logo/photography counts, activation blocker and primary Activate action); activation moved out of the header to the summary.
+- Content Library cards use the Apple surface style and show a status-aware next action (Continue editing / Review draft / Download content); the empty state CTA uses the shared Button. Draft detail gets a status-aware guidance strip and updated alternative-caption rows.
+- Planner shows the selected day's agenda directly under the week strip, opens the entry form on Add entry/Edit, and marks entries Planned or with their draft status. Credits explains available/used/starting balances and reservation policy; Settings previews the selected calendar format; Team explains member role permissions. Added Persian translations for every new string.
+- Tests: new `content-guidance.spec.ts` covers the first-run dashboard, single Products action, and on-demand Planner form; `apple-hig.spec.ts` verifies onboarding then creates a product to keep hero coverage.
+- Verified: build green, Vitest 119/119, Storybook 50/50, Playwright 63/63 at two workers.
