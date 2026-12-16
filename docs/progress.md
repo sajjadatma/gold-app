@@ -157,3 +157,8 @@ Main-section redesign pass: products catalog plates (inset ivory frame, SKU, cou
 - TimePicker: 24h hour + 5-minute-step selects, Persian-digit labels by default, "HH:mm" contract.
 - Planner: native date/time inputs replaced; optional time via checkbox; entry list times digit-aware.
 - Frontend unit tests 60/60 (vitest); timezone-safe ISO extraction (local fields) pinned by tests.
+
+## Persian localization — Stage 3 (price input + RTL utilities) — 2026-12-16
+- PriceInput: accepts Persian/Arabic/Latin digits, stores plain Latin digits, live grouped Toman preview; no Rial↔Toman conversion.
+- Ruling: mvp-1 has no pricing fields yet (they exist on design/m3-expressive); PriceInput integration deferred until pricing merges.
+- Shared UI components converted to logical CSS properties (ps/pe/ms/me/text-start) so RTL and LTR both hold.
