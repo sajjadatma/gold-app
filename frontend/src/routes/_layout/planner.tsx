@@ -83,9 +83,7 @@ function Planner({ brandId }: { brandId: string }) {
   const [picked, setPicked] = useState<Set<number>>(new Set())
   const suggest = useMutation({
     mutationFn: async () =>
-      (
-        await ZarnegarService.suggestPlannerEntries({ path })
-      ).data,
+      (await ZarnegarService.suggestPlannerEntries({ path })).data,
     onSuccess: (data) => {
       setSuggestions(data ?? [])
       setPicked(new Set(data?.length ? new Set(data.keys()) : new Set()))
@@ -271,7 +269,6 @@ function Planner({ brandId }: { brandId: string }) {
           </div>
         </CardContent>
       </Card>
-
       <Card>
         <CardHeader>
           <CardTitle>
@@ -323,7 +320,6 @@ function Planner({ brandId }: { brandId: string }) {
                   onChange={setTime}
                 />
               ) : null}
-            </div>
             </div>
             <div className="space-y-1">
               <Label htmlFor="planner-kind">{t("Format")}</Label>
@@ -402,8 +398,9 @@ function Planner({ brandId }: { brandId: string }) {
             </div>
           </form>
         </CardContent>
-      </Card>entries.isPending ? <p role="status">{t("Loading...")}</p> : nullentries.isError ? (
-        <p role="alert">{t("Calendar could not load.")}</p>
+      </Card>
+      entries.isPending ? <p role="status">{t("Loading...")}</p> :
+      nullentries.isError ? (<p role="alert">{t("Calendar could not load.")}</p>
       ) : null
       <Card className="border-dashed">
         <CardHeader className="pb-2">
@@ -434,7 +431,9 @@ function Planner({ brandId }: { brandId: string }) {
                   className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
                 >
                   <Checkbox
-                    aria-label={t("Include {title}", { title: suggestion.title })}
+                    aria-label={t("Include {title}", {
+                      title: suggestion.title,
+                    })}
                     checked={picked.has(index)}
                     onCheckedChange={(checked) => {
                       setPicked((previous) => {
@@ -471,9 +470,7 @@ function Planner({ brandId }: { brandId: string }) {
                 <Button
                   size="sm"
                   onClick={() => saveSuggestions.mutate()}
-                  disabled={
-                    saveSuggestions.isPending || picked.size === 0
-                  }
+                  disabled={saveSuggestions.isPending || picked.size === 0}
                 >
                   {saveSuggestions.isPending
                     ? t("Saving...")
@@ -493,10 +490,9 @@ function Planner({ brandId }: { brandId: string }) {
             </div>
           )}
         </CardContent>
-      </Card>entries.data?.length === 0 ? (
-        <p className="text-muted-foreground">
-          {t("Nothing planned this week.")}
-        </p>
+      </Card>
+      entries.data?.length === 0 ? (
+      <p className="text-muted-foreground">{t("Nothing planned this week.")}</p>
       ) : null
       <ul className="space-y-2">
         {entries.data?.map((row) => (
