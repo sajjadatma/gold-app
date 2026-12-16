@@ -46,7 +46,7 @@ function ImportPage() {
   const { brand } = useBrand()
   const navigate = useNavigate()
   const { showErrorToast, showSuccessToast } = useCustomToast()
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
   const [files, setFiles] = useState<File[]>([])
   const [uploading, setUploading] = useState(false)
 
@@ -153,8 +153,8 @@ function ImportPage() {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {t("{count} processed · {errors} errors", {
-                      count: item.processed_file_count,
-                      errors: item.error_count,
+                      count: formatNumber(item.processed_file_count),
+                      errors: formatNumber(item.error_count),
                     })}
                   </p>
                 </div>

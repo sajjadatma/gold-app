@@ -364,7 +364,11 @@ function GenerationDetailPage() {
                             ) ? (
                               <>
                                 {t("Mean grayscale difference")}{" "}
-                                <bdi>{check.note.split(": ")[1]}</bdi>
+                                <bdi>
+                                  {digits === "persian"
+                                    ? toPersianDigits(check.note.split(": ")[1])
+                                    : check.note.split(": ")[1]}
+                                </bdi>
                               </>
                             ) : (
                               t(check.note)

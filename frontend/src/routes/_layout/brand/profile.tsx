@@ -161,7 +161,7 @@ function BrandProfilePage() {
   const { brand } = useBrand()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const [form, setForm] = useState<ProfileData | null>(null)
 
   const { data, isLoading, isError } = useQuery({
@@ -296,7 +296,7 @@ function BrandProfilePage() {
           <>
             <Badge variant="secondary">
               {t("v{version} · {status}", {
-                version: data.version,
+                version: formatNumber(data.version),
                 status: t(data.status),
               })}
             </Badge>

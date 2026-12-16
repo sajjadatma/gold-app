@@ -66,7 +66,7 @@ function ContentDetailPage() {
   const { brand } = useBrand()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
   const [caption, setCaption] = useState("")
   const [cta, setCta] = useState("")
   const [hashtags, setHashtags] = useState("")
@@ -281,7 +281,9 @@ function ContentDetailPage() {
         <div>
           <h1 className="text-2xl font-semibold">{data.product_name}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("Profile v{version}", { version: data.brand_profile_version })}
+            {t("Profile v{version}", {
+              version: formatNumber(data.brand_profile_version),
+            })}
             {data.model_name
               ? ` · ${t("Model: {name}", { name: data.model_name })}`
               : ""}
