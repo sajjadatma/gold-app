@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 
 import {
   formatNumber,
+  formatTime,
   formatToman,
   toLatinDigits,
   toPersianDigits,
@@ -43,6 +44,20 @@ describe("formatNumber", () => {
 
   it("round-trips small values", () => {
     expect(formatNumber(7, "persian")).toBe("۷")
+  })
+})
+
+describe("formatTime", () => {
+  it("formats 24-hour time with Persian digits in Persian", () => {
+    expect(formatTime("14:30", "fa", "persian")).toBe("۱۴:۳۰")
+  })
+
+  it("formats Latin digits in Persian with a Latin preference", () => {
+    expect(formatTime("14:30", "fa", "latin")).toBe("14:30")
+  })
+
+  it("always uses Latin digits in English", () => {
+    expect(formatTime("14:30", "en", "persian")).toBe("14:30")
   })
 })
 

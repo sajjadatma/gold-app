@@ -10,11 +10,22 @@ import {
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import { DateCalendar } from "@/components/ui/date-calendar"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { TimePicker } from "@/components/ui/time-picker"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useI18n } from "@/i18n"
+import { formatTime } from "@/lib/persianNumber"
 import { addCalendarDays, tehranToday } from "@/lib/tehranDate"
 
 export const Route = createFileRoute("/_layout/planner")({
@@ -30,13 +41,14 @@ function PlannerPage() {
 }
 
 function Planner({ brandId }: { brandId: string }) {
-  const { t, formatDate, formatNumber, locale } = useI18n()
+  const { t, formatDate, formatNumber, calendar, language, digits } = useI18n()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const queryClient = useQueryClient()
   const [day, setDay] = useState(tehranToday)
   const [entry, setEntry] = useState<PlannerPublic | null>(null)
   const [title, setTitle] = useState("")
   const [time, setTime] = useState("")
+  const [hasTime, setHasTime] = useState(false)
   const [kind, setKind] = useState<"post" | "story">("post")
   const [draftId, setDraftId] = useState("")
   const path = { brand_id: brandId }
@@ -59,6 +71,7 @@ function Planner({ brandId }: { brandId: string }) {
     setEntry(null)
     setTitle("")
     setTime("")
+    setHasTime(false)
     setKind("post")
     setDraftId("")
   }
@@ -66,6 +79,7 @@ function Planner({ brandId }: { brandId: string }) {
     setEntry(row)
     setTitle(row.title)
     setTime(row.planned_time?.slice(0, 5) ?? "")
+    setHasTime(Boolean(row.planned_time))
     setKind(row.kind ?? "post")
     setDraftId(row.draft_id ?? "")
     document.getElementById("planner-title")?.focus()
@@ -132,15 +146,29 @@ function Planner({ brandId }: { brandId: string }) {
           </Button>
           <div className="min-w-0 flex-1 space-y-1">
             <Label htmlFor="planner-day">{t("Start date")}</Label>
-            <Input
-              id="planner-day"
-              type="date"
-              value={day}
-              onChange={(event) => {
-                if (/^\d{4}-\d{2}-\d{2}$/.test(event.target.value))
-                  setDay(event.target.value)
-              }}
-            />
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  id="planner-day"
+                  className="w-full justify-between font-normal"
+                >
+                  {formatDate(`${day}T12:00:00Z`, { dateStyle: "medium" })}
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{t("Start date")}</DialogTitle>
+                </DialogHeader>
+                <DateCalendar
+                  calendar={calendar}
+                  language={language}
+                  value={day}
+                  onChange={(iso) => setDay(iso)}
+                />
+              </DialogContent>
+            </Dialog>
           </div>
           <Button
             type="button"
@@ -190,13 +218,26 @@ function Planner({ brandId }: { brandId: string }) {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="planner-time">{t("Time (optional)")}</Label>
-              <Input
-                id="planner-time"
-                type="time"
-                value={time}
-                onChange={(event) => setTime(event.target.value)}
-              />
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="planner-has-time"
+                  checked={hasTime}
+                  onCheckedChange={(checked) => {
+                    setHasTime(checked === true)
+                    if (checked !== true) setTime("")
+                  }}
+                />
+                <Label htmlFor="planner-has-time">
+                  {t("Set a time (optional)")}
+                </Label>
+              </div>
+              {hasTime ? (
+                <TimePicker
+                  id="planner-time"
+                  value={time || "00:00"}
+                  onChange={setTime}
+                />
+              ) : null}
             </div>
             <div className="space-y-1">
               <Label htmlFor="planner-kind">{t("Format")}</Label>
@@ -283,12 +324,7 @@ function Planner({ brandId }: { brandId: string }) {
                 })}{" "}
                 ·{" "}
                 {row.planned_time
-                  ? new Intl.DateTimeFormat(locale, {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                      timeZone: "UTC",
-                      hourCycle: "h23",
-                    }).format(new Date(`2000-01-01T${row.planned_time}Z`))
+                  ? formatTime(row.planned_time, language, digits)
                   : t("Any time")}{" "}
                 · {t(row.kind === "post" ? "Post" : "Story")}
                 {row.draft_status ? ` · ${t(row.draft_status)}` : ""}

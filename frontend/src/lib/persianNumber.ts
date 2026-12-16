@@ -45,3 +45,19 @@ export function formatToman(
   const label = language === "fa" ? "تومان" : "Toman"
   return `${formatNumber(amount, digits)} ${label}`
 }
+
+/**
+ * Formats a 24-hour "HH:mm" time. Persian mode follows the digits
+ * preference; English always shows Latin digits. No timezone math: the
+ * string is already Tehran local time.
+ */
+export function formatTime(
+  time: string,
+  language: Language,
+  digits: DigitPref,
+): string {
+  const [hour = "00", minute = "00"] = time.split(":")
+  const formatted = `${hour}:${minute}`
+  if (language === "en" || digits === "latin") return toLatinDigits(formatted)
+  return toPersianDigits(formatted)
+}
