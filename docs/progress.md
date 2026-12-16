@@ -322,3 +322,9 @@ All four Phase 3 objectives complete.
 - Added `HeaderDateTime` to the desktop toolbar beside the language and appearance controls. It renders the current date and 24-hour time in Tehran time using the selected interface language, calendar (Jalali/Gregorian) and digit rules, updates every 30 seconds, and stays hidden below the `lg` breakpoint to avoid crowding tablet/mobile toolbars.
 - Added deterministic Storybook coverage (`HeaderDateTime.stories.tsx`) and toolbar placement/44px size assertions in `apple-hig.spec.ts`.
 - Verified: build green, Vitest 119/119 + Storybook 50/50, Playwright 61/61 at three workers (an earlier hot run hit environmental contention in unrelated specs; those specs passed independently and on the final full rerun).
+
+## 2026-12-17 — Wide-screen workspace layout
+
+- Removed the centered `max-w-[1600px]` app shell wrapper so the glass sidebar sits a consistent 20px from the viewport edge and the toolbar spans the full workspace beside it. Main content remains capped at 1220px but aligns to the sidebar-side edge (`me-auto`) with matching 20px desktop gutters, instead of floating centered on wide screens.
+- Added `tests/wide-layout.spec.ts` checking 1920px RTL and LTR geometry: sidebar edge inset, toolbar width/alignment, content cap, and alignment with the toolbar's inner edge.
+- Verified: build green, Vitest 119/119, Storybook 50/50, Playwright 62/62 at two workers.
