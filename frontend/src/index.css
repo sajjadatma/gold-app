@@ -673,37 +673,35 @@ html[dir="rtl"] .font-heading {
   background: var(--fill);
 }
 
-/* Gold top-light on cards — bright breathing edge + bloom falling into the card */
+/* Gold top-light on cards — a soft bloom falling from the top edge, clipped
+   inside the card so the rounded corners stay clean. */
 .glow-top {
   position: relative;
   isolation: isolate;
+  overflow: hidden;
 }
 
 .glow-top::after {
   content: "";
   position: absolute;
-  top: 1px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 82%;
-  height: 110px;
+  inset: 0 0 auto 0;
+  height: 96px;
   background: radial-gradient(
-    ellipse 55% 100% at 50% 0%,
-    rgba(232, 179, 59, 0.1),
-    rgba(180, 83, 9, 0.03) 45%,
-    transparent 72%
+    ellipse 60% 92% at 50% 0%,
+    rgba(232, 179, 59, 0.16),
+    rgba(180, 83, 9, 0.05) 55%,
+    transparent 100%
   );
-  filter: blur(6px);
   pointer-events: none;
   z-index: 0;
 }
 
 .dark .glow-top::after {
   background: radial-gradient(
-    ellipse 60% 100% at 50% 0%,
-    rgba(232, 179, 59, 0.34),
-    rgba(180, 83, 9, 0.1) 45%,
-    transparent 72%
+    ellipse 60% 92% at 50% 0%,
+    rgba(232, 179, 59, 0.22),
+    rgba(180, 83, 9, 0.07) 55%,
+    transparent 100%
   );
 }
 

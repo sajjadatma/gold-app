@@ -517,6 +517,19 @@ export const fa: Record<string, string> = {
   "Set up brand profile": "راه‌اندازی پروفایل برند",
   "You have used all of your studio credits.":
     "اعتبارهای استودیوی شما تمام شده است.",
+  // Backend detail messages surfaced in error toasts (not yet translated elsewhere).
+  "Generation could not be queued. Please retry.":
+    "تولید در صف قرار نگرفت. لطفاً دوباره تلاش کنید.",
+  "AI provider is configured but its credentials are missing.":
+    "هوش مصنوعی تنظیم شده است اما اطلاعات ورود آن وجود ندارد.",
+  "Describe the edit you want": "ویرایش مورد نظر خود را بنویسید",
+  "Caption inputs are missing": "ورودی‌های کپشن ناقص است",
+  "Source image not found": "تصویر منبع پیدا نشد",
+  "Generation request not found": "درخواست تولید پیدا نشد",
+  "Use digits with at most two decimals":
+    "فقط رقم و حداکثر دو رقم اعشار مجاز است",
+  "Use a currency code such as IRT or USD":
+    "از کد واحد پول مانند IRT یا USD استفاده کنید",
   "Delete this generated image? This cannot be undone.":
     "این تصویر تولیدشده حذف شود؟ این کار قابل بازگشت نیست.",
   "Delete image": "حذف تصویر",
@@ -977,4 +990,14 @@ export const fa: Record<string, string> = {
   "Brand and team": "برند و تیم",
   "Open navigation": "باز کردن منو",
   "Close navigation": "بستن منو",
+  // Missing UI strings found in the audit.
+  "Open the Studio": "رفتن به استودیو",
+  "Toggle sidebar": "باز و بسته کردن نوار کنار",
+  "Danger zone": "منطقه خطر",
+  "Could not load data. Please try again.":
+    "داده‌ها بارگذاری نشد. لطفاً دوباره تلاش کنید.",
+  "No name yet": "هنوز نامی ثبت نشده",
+  "{count} piece in the catalog": "{count} قطعه در کاتالوگ",
+  "{count} pieces in the catalog": "{count} قطعه در کاتالوگ",
+  "Something went wrong.": "مشکلی پیش آمد.",
 }

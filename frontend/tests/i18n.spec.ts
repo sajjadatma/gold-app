@@ -60,6 +60,17 @@ test("Persian mobile navigation, calendar and upload fit the viewport", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 740 })
+  // The signed-in account's server-side locale overrides localStorage, so
+  // pin the Persian profile deterministically instead of relying on the
+  // account's own preference.
+  await page.route("**/api/v1/users/me", async (route) => {
+    const response = await route.fetch()
+    const json = await response.json()
+    json.language = "fa"
+    json.calendar = "jalali"
+    json.digits = "persian"
+    await route.fulfill({ response, json })
+  })
   await page.addInitScript(() => localStorage.setItem("app_language", "fa"))
   await page.goto("/")
   await page.getByRole("button", { name: "برند جدید" }).first().click()
