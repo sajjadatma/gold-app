@@ -26,8 +26,7 @@ import { handleError } from "@/utils"
  * user profile so it follows the account across devices.
  */
 const LocaleSettings = () => {
-  const { t, language, calendar, digits, setLanguage, setCalendar, setDigits } =
-    useI18n()
+  const { t, language, calendar, setLanguage, setCalendar } = useI18n()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const queryClient = useQueryClient()
 
@@ -49,7 +48,6 @@ const LocaleSettings = () => {
 
   const languageLabel = language === "fa" ? "فارسی" : "English"
   const calendarLabel = calendar === "jalali" ? t("Jalali") : t("Gregorian")
-  const digitsLabel = digits === "persian" ? t("Persian") : t("Latin")
 
   return (
     <Card className="max-w-md">
@@ -98,24 +96,11 @@ const LocaleSettings = () => {
           </Select>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="locale-digits">{t("Digits")}</Label>
-          <Select
-            value={digits}
-            onValueChange={(value) => {
-              setDigits(value as "persian" | "latin")
-              change({ digits: value as "persian" | "latin" })
-            }}
-          >
-            <SelectTrigger id="locale-digits">
-              <SelectValue>{digitsLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="persian">{t("Persian")}</SelectItem>
-              <SelectItem value="latin">{t("Latin")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          {t(
+            "Digits follow the interface language: Persian digits in Persian, Latin digits in English.",
+          )}
+        </p>
       </CardContent>
     </Card>
   )

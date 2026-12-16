@@ -5,6 +5,7 @@ import { type ProductCategory, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { PriceInput } from "@/components/ui/price-input"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -236,13 +237,11 @@ function NewProductPage() {
                 {text("stone_type", t("Stone type"), t("e.g. diamond"))}
                 <div className="grid gap-2">
                   <Label htmlFor="product-price">{t("Price")}</Label>
-                  <Input
+                  <PriceInput
                     id="product-price"
-                    inputMode="decimal"
-                    placeholder="1250000"
                     value={form.price_amount}
-                    onChange={(event) =>
-                      setForm({ ...form, price_amount: event.target.value })
+                    onChange={(raw) =>
+                      setForm({ ...form, price_amount: raw })
                     }
                   />
                 </div>

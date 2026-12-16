@@ -70,7 +70,7 @@ function ProductThumb({
 
 function ProductsPage() {
   const { brand } = useBrand()
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["products", brand?.id],
     queryFn: async () =>
@@ -107,7 +107,7 @@ function ProductsPage() {
           count === 1
             ? "{count} piece in the catalog"
             : "{count} pieces in the catalog",
-          { count },
+          { count: formatNumber(count) },
         )}
       </p>
 
@@ -177,7 +177,7 @@ function ProductsPage() {
                         product.images.length === 1
                           ? "{count} source image"
                           : "{count} source images",
-                        { count: product.images.length },
+                        { count: formatNumber(product.images.length) },
                       )}
                     </p>
                   </div>

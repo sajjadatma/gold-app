@@ -48,7 +48,7 @@ export function DataTable<TData extends RowData>({
   columns,
   data,
 }: DataTableProps<TData>) {
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const table = useTable({
     features: dataTableFeatures,
     data,
@@ -105,16 +105,19 @@ export function DataTable<TData extends RowData>({
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <div className="text-sm text-muted-foreground">
               {t("Showing {from} to {to} of {total} entries", {
-                from:
+                from: formatNumber(
                   table.state.pagination.pageIndex *
                     table.state.pagination.pageSize +
-                  1,
-                to: Math.min(
-                  (table.state.pagination.pageIndex + 1) *
-                    table.state.pagination.pageSize,
-                  data.length,
+                    1,
                 ),
-                total: data.length,
+                to: formatNumber(
+                  Math.min(
+                    (table.state.pagination.pageIndex + 1) *
+                      table.state.pagination.pageSize,
+                    data.length,
+                  ),
+                ),
+                total: formatNumber(data.length),
               })}
             </div>
             <div className="flex items-center gap-x-2">
@@ -133,7 +136,7 @@ export function DataTable<TData extends RowData>({
                 <SelectContent side="top">
                   {[5, 10, 25, 50].map((pageSize) => (
                     <SelectItem key={pageSize} value={`${pageSize}`}>
-                      {pageSize}
+                      {formatNumber(pageSize)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -145,11 +148,11 @@ export function DataTable<TData extends RowData>({
             <div className="flex items-center gap-x-1 text-sm text-muted-foreground">
               <span>{t("Page")}</span>
               <span className="font-medium text-foreground">
-                {table.state.pagination.pageIndex + 1}
+                {formatNumber(table.state.pagination.pageIndex + 1)}
               </span>
               <span>{t("of")}</span>
               <span className="font-medium text-foreground">
-                {table.getPageCount()}
+                {formatNumber(table.getPageCount())}
               </span>
             </div>
 

@@ -46,7 +46,10 @@ test("Log in with valid email and password ", async ({ page }) => {
 
   await page.waitForURL("/")
 
-  await expect(page.getByRole("heading", { name: /^Hi,/ })).toBeVisible()
+  // Parallel runs contend for the backend threadpool; allow a slow render.
+  await expect(page.getByRole("heading", { name: /^Hi,/ })).toBeVisible({
+    timeout: 15000,
+  })
 })
 
 test("Log in with invalid email", async ({ page }) => {

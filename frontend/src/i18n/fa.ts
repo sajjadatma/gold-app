@@ -997,6 +997,8 @@ export const fa: Record<string, string> = {
   "Could not load data. Please try again.":
     "داده‌ها بارگذاری نشد. لطفاً دوباره تلاش کنید.",
   "No name yet": "هنوز نامی ثبت نشده",
+  "Digits follow the interface language: Persian digits in Persian, Latin digits in English.":
+    "نمایش اعداد از زبان رابط پیروی می‌کند: در فارسی با ارقام فارسی و در انگلیسی با ارقام لاتین.",
   "{count} piece in the catalog": "{count} قطعه در کاتالوگ",
   "{count} pieces in the catalog": "{count} قطعه در کاتالوگ",
   "Something went wrong.": "مشکلی پیش آمد.",

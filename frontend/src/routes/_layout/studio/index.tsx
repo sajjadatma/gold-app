@@ -34,6 +34,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { toPersianDigits } from "@/lib/persianNumber"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/studio/")({
@@ -60,11 +61,14 @@ function StudioPage() {
   const { brand } = useBrand()
   const navigate = useNavigate()
   const { showErrorToast } = useCustomToast()
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, digits } = useI18n()
   const search = Route.useSearch()
   const isOwner = brand?.role === "owner"
   const [productId, setProductId] = useState(search.product ?? "")
   const [preset, setPreset] = useState("Studio")
+  // Aspect ratios are values, but their digits follow the interface language.
+  const ratioLabel = (ratio: string) =>
+    digits === "persian" ? toPersianDigits(ratio) : ratio
   const styles = [
     ["Studio", "studio", Camera, ""],
     ["Lifestyle", "campaign", Sun, "Natural daylight, warm lifestyle setting."],
@@ -329,7 +333,7 @@ function StudioPage() {
                           }}
                         />
                       </span>
-                      <bdi dir="ltr">{ratio}</bdi>
+                      <bdi dir="ltr">{ratioLabel(ratio)}</bdi>
                     </button>
                   ))}
                 </div>
@@ -460,7 +464,7 @@ function StudioPage() {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium capitalize">
-                      {t(generation.mode)} · {generation.aspect_ratio}
+                      {t(generation.mode)} · {ratioLabel(generation.aspect_ratio)}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       {formatDate(generation.created_at, {

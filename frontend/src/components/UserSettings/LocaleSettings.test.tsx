@@ -47,7 +47,7 @@ describe("LocaleSettings", () => {
     updateUserMe.mockResolvedValue({ data: {} })
   })
 
-  it("renders three preferences", () => {
+  it("renders language and calendar preferences with a digits explanation", () => {
     renderPanel()
     expect(
       screen.getByRole("combobox", { name: /language|زبان/i }),
@@ -55,7 +55,13 @@ describe("LocaleSettings", () => {
     expect(
       screen.getByRole("combobox", { name: /calendar|تقویم/i }),
     ).toBeTruthy()
-    expect(screen.getByRole("combobox", { name: /digits|اعداد/i })).toBeTruthy()
+    // Digits follow the language now; no separate preference control.
+    expect(
+      screen.queryByRole("combobox", { name: /digits|اعداد/i }),
+    ).toBeNull()
+    expect(
+      screen.getByText(/Digits follow the interface language|نمایش اعداد/),
+    ).toBeTruthy()
   })
 
   it("switching language updates the context and persists to the server", async () => {

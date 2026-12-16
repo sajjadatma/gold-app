@@ -11,6 +11,7 @@ import {
 import { NoBrand } from "@/components/Common/NoBrand"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { PriceInput } from "@/components/ui/price-input"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -312,14 +313,10 @@ function ProductDetailPage() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="price_amount">{t("Price")}</Label>
-              <Input
+              <PriceInput
                 id="price_amount"
-                inputMode="decimal"
-                placeholder="1250000"
                 value={form.price_amount}
-                onChange={(event) =>
-                  setForm({ ...form, price_amount: event.target.value })
-                }
+                onChange={(raw) => setForm({ ...form, price_amount: raw })}
               />
             </div>
             <div className="grid gap-2">
