@@ -1676,6 +1676,18 @@ export type UserCreate = {
      */
     full_name?: string | null;
     /**
+     * Language
+     */
+    language?: string;
+    /**
+     * Calendar
+     */
+    calendar?: string;
+    /**
+     * Digits
+     */
+    digits?: string;
+    /**
      * Password
      */
     password: string;
@@ -1701,6 +1713,18 @@ export type UserPublic = {
      * Full Name
      */
     full_name?: string | null;
+    /**
+     * Language
+     */
+    language?: string;
+    /**
+     * Calendar
+     */
+    calendar?: string;
+    /**
+     * Digits
+     */
+    digits?: string;
     /**
      * Id
      */
@@ -1753,6 +1777,18 @@ export type UserUpdate = {
      * Password
      */
     password?: string | null;
+    /**
+     * Language
+     */
+    language?: 'fa' | 'en' | null;
+    /**
+     * Calendar
+     */
+    calendar?: 'jalali' | 'gregorian' | null;
+    /**
+     * Digits
+     */
+    digits?: 'persian' | 'latin' | null;
 };
 
 /**
@@ -1767,6 +1803,18 @@ export type UserUpdateMe = {
      * Email
      */
     email?: string | null;
+    /**
+     * Language
+     */
+    language?: 'fa' | 'en' | null;
+    /**
+     * Calendar
+     */
+    calendar?: 'jalali' | 'gregorian' | null;
+    /**
+     * Digits
+     */
+    digits?: 'persian' | 'latin' | null;
 };
 
 /**
