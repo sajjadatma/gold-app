@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from pydantic import EmailStr, Field
 from sqlmodel import SQLModel
@@ -9,6 +10,11 @@ from app.modules.brands.models import MemberRole
 
 class BrandCreate(SQLModel):
     name: str = Field(max_length=255)
+    content_language: Literal["fa", "en"] = "fa"
+
+
+class BrandUpdate(SQLModel):
+    content_language: Literal["fa", "en"] | None = None
 
 
 class BrandPublic(SQLModel):
@@ -16,6 +22,7 @@ class BrandPublic(SQLModel):
     name: str
     slug: str
     status: str
+    content_language: str
     role: MemberRole
     created_at: datetime
     updated_at: datetime

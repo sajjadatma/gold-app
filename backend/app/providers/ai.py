@@ -20,6 +20,10 @@ class AnalysisSource:
     asset_id: str | None = None
 
 
+def _is_persian(text: str) -> bool:
+    return any("\u0600" <= ch <= "\u06FF" for ch in text)
+
+
 def _dominant_colors(image_bytes: bytes) -> list[str]:
     try:
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
@@ -1032,14 +1036,22 @@ def generate_caption(
     category: str,
     metal_color: str | None,
     stone_type: str | None,
+    content_language: str = "fa",
 ) -> dict[str, Any]:
     tone = profile_json.get("tone_of_voice", {})
     identity = profile_json.get("identity", {})
+    language_instruction = (
+        "Write the copy in Persian (Farsi), natural Iranian register, "
+        "correct half-space (نیم‌فاصله) usage."
+        if content_language == "fa"
+        else "Write the copy in English."
+    )
     if settings.AI_PROVIDER == "openai" and settings.AI_API_KEY:
         prompt = (
             f"Write social copy for {brand_name}. Product: {product_name} ({category}), "
             f"metal color: {metal_color or 'unknown'}, stone: {stone_type or 'unknown'}. "
             f"Brand identity: {identity}. Tone rules: {tone}. "
+            f"{language_instruction} "
             "Return JSON: {primary_caption, alternatives: [two strings], cta, hashtags: [strings]}. "
             "Respect the brand's language, tone, emoji policy, and CTA style. "
             "Do not invent certifications, prices, or claims."
@@ -1068,6 +1080,29 @@ def generate_caption(
         return parsed
 
     tagline = identity.get("tagline") or "crafted to be worn"
+    if content_language == "fa":
+        primary = (
+            f"{product_name}. {tagline if _is_persian(tagline) else 'برای هر لحظه ساخته شده'}. "
+            f"یک {category} با {metal_color or 'فلز گران‌بها'}"
+            + (f" و {stone_type}" if stone_type else "")
+            + "."
+        )
+        alternatives = [
+            f"{product_name} را ببینید؛ مِهرِ ماندگار.",
+            f"جزئیات آرام، حضوری ماندگار. {product_name} با {metal_color or 'طلای زرد'}.",
+        ]
+        cta = tone.get("cta_style") or "این قطعه را ببینید."
+        hashtags = [
+            f"#{brand_name.replace(' ', '_') if _is_persian(brand_name) else brand_name.replace(' ', '')}",
+            "#طلاوجواهر",
+            "#جواهرات_دست‌ساز",
+        ]
+        return {
+            "primary_caption": primary,
+            "alternatives": alternatives,
+            "cta": cta,
+            "hashtags": hashtags,
+        }
     primary = (
         f"{product_name}. {tagline}. "
         f"A {category} in {metal_color or 'precious metal'}"
