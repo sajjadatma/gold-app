@@ -145,8 +145,8 @@ function ProductsPage() {
                 params={{ id: product.id }}
                 className="group block"
               >
-                <article className="anim flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]">
-                  <div className="relative mx-3 mt-3 aspect-square overflow-hidden rounded-[10px] border border-border bg-[radial-gradient(circle_at_50%_35%,#ffffff,#f3e9d8)] dark:border-border dark:bg-secondary">
+                <article className="apple-card apple-card-hover anim flex h-full flex-col overflow-hidden rounded-[22px] bg-card">
+                  <div className="relative mx-2.5 mt-2.5 aspect-square overflow-hidden rounded-[16px] bg-muted">
                     {primary ? (
                       <ProductThumb
                         brandId={brand.id}
@@ -161,7 +161,7 @@ function ProductsPage() {
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 px-4 pb-4 pt-3">
                     <div className="flex items-start justify-between gap-2">
-                      <h2 className="min-w-0 truncate font-heading text-[15px] font-semibold text-foreground">
+                      <h2 className="min-w-0 truncate font-heading text-[16px] font-bold text-foreground">
                         {product.name}
                       </h2>
                       <Badge variant="outline" className="capitalize">

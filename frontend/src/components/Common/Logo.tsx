@@ -8,7 +8,7 @@ function AtelierMark({ className }: { className?: string }) {
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-primary to-[#a3641f] shadow-[0_2px_8px_rgba(160,110,30,0.35)]",
+        "inline-flex size-9 items-center justify-center rounded-[13px] bg-[var(--primary-container)] text-primary",
         className,
       )}
     >
@@ -22,11 +22,11 @@ function AtelierMark({ className }: { className?: string }) {
           cx="12"
           cy="12"
           r="6.5"
-          stroke="white"
+          stroke="currentColor"
           strokeWidth="2.2"
           opacity="0.95"
         />
-        <circle cx="12" cy="12" r="2" fill="white" opacity="0.9" />
+        <circle cx="12" cy="12" r="2" fill="currentColor" opacity="0.9" />
       </svg>
     </span>
   )
@@ -37,7 +37,7 @@ function Wordmark({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "font-heading text-lg font-semibold tracking-tight text-foreground",
+        "font-heading text-[20px] font-extrabold tracking-[-0.03em] text-foreground",
         className,
       )}
     >

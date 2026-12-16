@@ -1,54 +1,54 @@
 import { createTheme, type Theme } from "@mui/material/styles"
 
 /**
- * Atelier design tokens (change_v1, docs/design/change_v1.html).
- * Warm cream paper, ink text, one honey-gold accent, hairline borders.
+ * Apple HIG-inspired design tokens: warm paper, white cards, honey gold.
+ * Mirrors the CSS custom properties in index.css for MUI surfaces.
  */
 export const atelier = {
   light: {
-    background: "#f8f7f4",
-    onBackground: "#3d362c",
+    background: "#f6f5f3",
+    onBackground: "#211f1c",
     card: "#ffffff",
-    onCard: "#3d362c",
-    inkStrong: "#1c1917",
-    gold: "#d98e2b",
-    goldSoft: "#e9b44c",
-    goldWash: "#f3d9a4",
-    surfaceWash: "#f7ecdf",
-    hairline: "#f0e6d6",
-    hairlineStrong: "#eadfd0",
-    mutedText: "#8a7d6b",
-    success: "#4a7c2f",
-    successWash: "#e9f2e4",
-    warning: "#a3851a",
-    warningWash: "#f6ecd0",
-    error: "#b05c30",
-    errorWash: "#f9e4d8",
+    onCard: "#211f1c",
+    inkStrong: "#211f1c",
+    gold: "#815916",
+    goldSoft: "#b8842c",
+    goldWash: "#f4ead6",
+    surfaceWash: "#efede9",
+    hairline: "#e4dfd8",
+    hairlineStrong: "#d7d0c7",
+    mutedText: "#696560",
+    success: "#256b46",
+    successWash: "#e2f3e9",
+    warning: "#795a1f",
+    warningWash: "#f8edcf",
+    error: "#b42318",
+    errorWash: "#fde8e5",
   },
   dark: {
-    background: "#111111",
-    onBackground: "#f3efe6",
-    card: "#1b1b1d",
-    onCard: "#f3efe6",
-    inkStrong: "#f3efe6",
-    gold: "#e9b44c",
-    goldSoft: "#c99333",
-    goldWash: "#4a3d22",
-    surfaceWash: "#242426",
-    hairline: "#332b1f",
-    hairlineStrong: "#3a3125",
-    mutedText: "#b3a892",
-    success: "#8fbf7a",
-    successWash: "#243020",
-    warning: "#d9bc6a",
-    warningWash: "#332a14",
-    error: "#e07856",
-    errorWash: "#38221a",
+    background: "#141311",
+    onBackground: "#faf8f2",
+    card: "#242320",
+    onCard: "#faf8f2",
+    inkStrong: "#faf8f2",
+    gold: "#edc784",
+    goldSoft: "#b48b50",
+    goldWash: "#443824",
+    surfaceWash: "#302e29",
+    hairline: "#3d3a34",
+    hairlineStrong: "#4b4740",
+    mutedText: "#c1bbb2",
+    success: "#a5d6b8",
+    successWash: "#203b2d",
+    warning: "#eacb8d",
+    warningWash: "#46381f",
+    error: "#ffb4a8",
+    errorWash: "#511d18",
   },
 } as const
 
-const headingStack = "'Fraunces Variable', Georgia, 'Times New Roman', serif"
-const bodyStack = "'Manrope Variable', system-ui, sans-serif"
+const headingStack = "var(--font-ui)"
+const bodyStack = "var(--font-ui)"
 
 export function createAtelierTheme(mode: "light" | "dark"): Theme {
   const c = atelier[mode]
@@ -60,8 +60,8 @@ export function createAtelierTheme(mode: "light" | "dark"): Theme {
     palette: {
       mode,
       primary: {
-        main: dark ? "#d6b578" : "#1c1917",
-        contrastText: dark ? "#111111" : "#ffffff",
+        main: c.gold,
+        contrastText: dark ? "#211c14" : "#ffffff",
       },
       secondary: { main: dark ? c.surfaceWash : c.inkStrong },
       success: { main: c.success },
@@ -80,38 +80,38 @@ export function createAtelierTheme(mode: "light" | "dark"): Theme {
       htmlFontSize: 16,
       h1: {
         fontFamily: headingStack,
-        fontWeight: 600,
-        fontSize: "1.75rem",
-        letterSpacing: "-0.01em",
-        lineHeight: 1.25,
+        fontWeight: 800,
+        fontSize: "2.25rem",
+        letterSpacing: "-0.03em",
+        lineHeight: 1.35,
       },
       h2: {
         fontFamily: headingStack,
-        fontWeight: 600,
-        fontSize: "1.5rem",
-        letterSpacing: "-0.01em",
-        lineHeight: 1.3,
+        fontWeight: 800,
+        fontSize: "1.75rem",
+        letterSpacing: "-0.025em",
+        lineHeight: 1.35,
       },
       h3: {
         fontFamily: headingStack,
-        fontWeight: 600,
-        fontSize: "1.25rem",
-        lineHeight: 1.35,
+        fontWeight: 750,
+        fontSize: "1.35rem",
+        lineHeight: 1.4,
       },
       h4: {
         fontFamily: headingStack,
-        fontWeight: 600,
+        fontWeight: 700,
         fontSize: "1.0625rem",
         lineHeight: 1.4,
       },
       h5: {
         fontFamily: headingStack,
-        fontWeight: 600,
+        fontWeight: 700,
         fontSize: "1rem",
       },
       h6: {
         fontFamily: headingStack,
-        fontWeight: 600,
+        fontWeight: 700,
         fontSize: "0.9375rem",
       },
       button: {
@@ -164,10 +164,11 @@ export function createAtelierTheme(mode: "light" | "dark"): Theme {
         styleOverrides: {
           root: {
             border: `1px solid ${c.hairline}`,
-            borderRadius: 14,
+            borderRadius: 22,
             backgroundImage: "none",
+            boxShadow: "0 2px 8px rgba(47, 36, 21, 0.045)",
             transition:
-              "transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease",
+              "transform .22s cubic-bezier(.23,1,.32,1), box-shadow .22s ease",
           },
         },
       },
@@ -187,8 +188,8 @@ export function createAtelierTheme(mode: "light" | "dark"): Theme {
       MuiOutlinedInput: {
         styleOverrides: {
           root: {
-            borderRadius: 12,
-            backgroundColor: dark ? c.surfaceWash : "#ffffff",
+            borderRadius: 14,
+            backgroundColor: c.card,
             "& fieldset": { borderColor: c.hairlineStrong },
             "&:hover fieldset": { borderColor: c.goldSoft },
             "&.Mui-focused fieldset": { borderColor: c.gold },
@@ -233,12 +234,12 @@ export function createAtelierTheme(mode: "light" | "dark"): Theme {
       },
       MuiMenu: {
         styleOverrides: {
-          paper: { borderRadius: 14, border: `1px solid ${c.hairline}` },
+          paper: { borderRadius: 18, border: `1px solid ${c.hairline}` },
         },
       },
       MuiDialog: {
         styleOverrides: {
-          paper: { borderRadius: 18 },
+          paper: { borderRadius: 26 },
         },
       },
       MuiBadge: { styleOverrides: { root: { fontWeight: 600 } } },

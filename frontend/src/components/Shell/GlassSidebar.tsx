@@ -113,25 +113,20 @@ export function GlassSidebar({
               : undefined
         }
         className={cn(
-          "relative flex min-h-11 shrink-0 items-center gap-3 rounded-lg text-sm outline-none transition-colors motion-reduce:transition-none",
+          "apple-press relative flex shrink-0 items-center gap-3 rounded-full text-sm outline-none motion-reduce:transition-none",
+          inDrawer ? "min-h-11" : "min-h-10",
           "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--gold-hi)]",
-          collapsed ? "w-11 justify-center" : "px-3",
+          collapsed ? "w-11 justify-center" : "px-3.5",
           active
-            ? "bg-white/10 font-semibold text-white"
-            : "text-[#d2c9bd] hover:bg-white/[.07] hover:text-white",
+            ? "bg-[var(--sidebar-accent)] font-bold text-[var(--sidebar-accent-foreground)] shadow-[inset_0_0_0_1px_rgba(129,89,22,0.08)]"
+            : "text-muted-foreground hover:bg-muted/75 hover:text-foreground",
         )}
       >
-        {active && (
-          <span
-            aria-hidden
-            className="absolute start-0 top-1/2 h-4 w-[3px] -translate-y-1/2 rounded-e-full bg-[var(--gold-hi)]"
-          />
-        )}
         <MaterialSymbol
           name={n.icon}
           size={19}
           fill={active}
-          className={cn(active ? "text-[var(--gold-hi)]" : "")}
+          className={cn(active ? "text-primary" : "")}
         />
         <span className={cn("truncate", collapsed && "hidden")}>{label}</span>
       </RouterLink>
@@ -142,32 +137,27 @@ export function GlassSidebar({
     <aside
       data-collapsed={collapsed}
       className={cn(
-        "z-10 shrink-0 flex-col overflow-hidden bg-[#1b1b1d] text-white",
+        "z-10 shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground",
         inDrawer
-          ? "flex min-h-0 flex-1 w-full"
-          : "sticky top-6 hidden h-[calc(100svh-3rem)] rounded-2xl border border-white/10 md:flex",
-        !inDrawer && (collapsed ? "w-[68px]" : "w-[240px]"),
+          ? "flex min-h-0 w-full flex-1"
+          : "apple-glass sticky top-4 hidden h-[calc(100svh-2rem)] rounded-[26px] border shadow-[var(--card-ring),var(--card-shadow-hover)] md:flex",
+        !inDrawer && (collapsed ? "w-[74px]" : "w-[244px]"),
       )}
     >
       {/* Logo + collapse */}
       <div
         className={cn(
-          "flex shrink-0 pb-3 pt-4",
+          "flex shrink-0 pb-2 pt-3",
           collapsed
             ? "flex-col items-center gap-2 px-2"
             : "items-center gap-3 px-4",
         )}
       >
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--gold-hi)] to-[var(--gold-lo)]">
-          <MaterialSymbol
-            name="diamond"
-            size={17}
-            fill
-            className="text-white"
-          />
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-container)] text-primary">
+          <MaterialSymbol name="diamond" size={20} fill />
         </div>
         {!collapsed && (
-          <span className="display truncate text-[16px] text-[#fafaf9]">
+          <span className="font-heading truncate text-[20px] font-extrabold tracking-[-0.03em] text-foreground">
             {t("Zarnegar")}
           </span>
         )}
@@ -177,10 +167,10 @@ export function GlassSidebar({
             onClick={onToggleCollapse}
             aria-label={t("Toggle sidebar")}
             className={cn(
-              "flex size-11 shrink-0 items-center justify-center rounded-full",
-              "border border-white/[.12] text-[#d2c9bd] transition-colors",
+              "apple-press flex size-11 shrink-0 items-center justify-center rounded-full",
+              "border border-border/70 bg-card/65 text-muted-foreground transition-colors",
               "focus-visible:ring-2 focus-visible:ring-[var(--gold-hi)]",
-              "hover:border-[var(--gold-hi)]/50 hover:text-white",
+              "hover:border-border hover:bg-card hover:text-foreground",
               !collapsed && "ms-auto",
             )}
           >
@@ -196,7 +186,7 @@ export function GlassSidebar({
             type="button"
             onClick={onClose}
             aria-label={t("Close navigation")}
-            className="ms-auto flex size-11 shrink-0 items-center justify-center rounded-lg text-[#d2c9bd] hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--gold-hi)]"
+            className="ms-auto flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--gold-hi)]"
           >
             <MaterialSymbol name="close" />
           </button>
@@ -205,7 +195,7 @@ export function GlassSidebar({
 
       <nav
         aria-label={t("Main navigation")}
-        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-3 pb-3 pt-2"
+        className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-3 pb-2 pt-1"
       >
         {(
           [
@@ -224,14 +214,14 @@ export function GlassSidebar({
           <div
             key={group.label}
             className={cn(
-              index > 0 && collapsed && "border-t border-white/10 pt-3",
+              index > 0 && collapsed && "border-t border-border/70 pt-3",
             )}
           >
             {!collapsed && (
               <p
                 className={cn(
-                  "px-3 pb-1 pt-1 text-[11px] font-bold text-[#8f857a]",
-                  language === "fa" ? "tracking-normal" : "tracking-widest",
+                  "px-3.5 pb-0.5 pt-1 text-[11px] leading-4 font-semibold text-muted-foreground",
+                  language === "fa" ? "tracking-normal" : "tracking-normal",
                 )}
               >
                 {t(group.label)}
@@ -245,13 +235,14 @@ export function GlassSidebar({
       {brand && (
         <div
           className={cn(
-            "shrink-0 border-t border-white/10 py-3",
+            "shrink-0 border-t border-border/70",
+            inDrawer ? "py-1" : "py-2",
             collapsed ? "px-2" : "px-3",
           )}
         >
           {item({ icon: "token", path: "/credits", label: "Studio credits" })}
           {!collapsed && credits.data && (
-            <p className="px-3 pt-1 text-sm text-[var(--gold-hi)]">
+            <p className="px-3.5 text-sm text-primary">
               {t("Available credits")} ·{" "}
               {formatNumber(credits.data.available_units)}
             </p>
@@ -262,7 +253,7 @@ export function GlassSidebar({
       {!inDrawer && (
         <div
           className={cn(
-            "shrink-0 border-t border-white/10 py-3",
+            "shrink-0 border-t border-border/70 py-2",
             collapsed ? "flex justify-center" : "px-3",
           )}
         >

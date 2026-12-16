@@ -5,23 +5,18 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "apple-press inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97] [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-ring/45 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
-        /* M3 filled */
         default:
-          "bg-primary text-primary-foreground hover:brightness-110 hover:bg-primary",
-        /* M3 filled error */
+          "bg-primary text-primary-foreground shadow-[0_2px_8px_rgba(129,89,22,0.20)] hover:bg-primary/90",
         destructive:
-          "bg-destructive text-[var(--on-destructive)] hover:brightness-105 focus-visible:ring-destructive/20",
-        /* M3 outlined */
+          "bg-destructive text-[var(--on-destructive)] shadow-[0_2px_8px_rgba(180,35,24,0.16)] hover:bg-destructive/90 focus-visible:ring-destructive/20",
         outline:
-          "border border-[var(--outline)] bg-transparent text-foreground hover:bg-muted",
-        /* M3 tonal */
+          "border border-border bg-card/85 text-foreground shadow-[0_1px_3px_rgba(47,36,21,0.07)] hover:bg-muted",
         secondary:
-          "bg-secondary text-secondary-foreground hover:brightness-[0.97]",
-        /* M3 text */
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost: "text-foreground hover:bg-muted",
         link: "text-primary underline-offset-4 hover:underline",
       },

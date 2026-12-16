@@ -1002,4 +1002,6 @@ export const fa: Record<string, string> = {
   "{count} piece in the catalog": "{count} قطعه در کاتالوگ",
   "{count} pieces in the catalog": "{count} قطعه در کاتالوگ",
   "Something went wrong.": "مشکلی پیش آمد.",
+  "From a product photo to a studio-ready image.":
+    "از عکس محصول، تصویری آمادهٔ استودیو بسازید.",
 }

@@ -298,3 +298,14 @@ All four Phase 3 objectives complete.
 
 - Re-swept every route (including detail pages: product, model, generation, draft, import detail) with a DOM text-walker in Persian mode; fixed the stragglers the first pass missed: import stats ("{count} پردازش‌شده · {errors} خطا" on both import pages), the brand-profile version badge ("نسخه ۱"), the content-draft profile-version line, and the integrity grayscale-difference measurement (Persian digits inside its bdi). Technical identifiers (prompt version "mvp1", model name "gpt-image-1", SKUs, emails, consent version strings) stay Latin by design.
 - Verified: build green, vitest 117/117, Storybook 48/48, Playwright 59/59 (three workers).
+
+## 2026-12-17 — Apple HIG redesign branch (`design/apple-hig`)
+
+- Implemented the approved Apple HIG preview on a separate branch without changing routes, data, tenant isolation, or i18n behavior:
+  - Warm-paper light palette (`#f6f5f3`), white cards, ink `#211f1c`, honey-gold primary `#815916`; espresso dark (`#141311`) with `#242320` cards and `#edc784` gold.
+  - Arad/Manrope sans headings (no serif headings), 22px cards, pill actions, 14px inputs and select triggers, 16px menus/dialogs, subtle layered shadows, and quiet card elevation.
+  - Frosted glass sidebar and sticky toolbar, Apple-style active nav pills, evenly weighted mobile tab bar with glass floating surface, and transparent mobile drawer. Desktop and mobile sidebar navigation fit their containers; reduced-transparency falls back to opaque surfaces.
+  - Photo-led dashboard hero with bundled jewelry photograph (Unsplash `photo-1602173574767-37ac01994b2a`), gold-tinted feature panel, white overview cards, credits pill, and refined recent creations grid.
+  - Shared controls restyled across Badge, Button, Card, Checkbox, Dialog, DropdownMenu, Input, Select, Skeleton, Tabs, Textarea; product cards, planner day cells, empty states, logo, and MUI theme reconciled.
+- Tests added: `frontend/tests/apple-hig.spec.ts` verifies palette, glass chrome, heading weight, hero photo, and dark switch; `AppleTheme.stories.tsx` verifies computed button/card/input styles in Storybook. Existing button color check updated to the new gold token.
+- Verified: production build green, Vitest 118/118, Storybook 49/49, Playwright 60/60 with 3 workers (full run); previous full run had one reset-password contention failure that passed immediately in isolation.

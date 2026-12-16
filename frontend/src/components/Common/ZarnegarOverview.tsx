@@ -41,13 +41,13 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
   )
   return (
     <>
-      <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-3 [&_[data-slot=card]]:gap-3 [&_[data-slot=card]]:py-4">
-        <Card className="glow-top min-w-0">
+      <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-3 [&_[data-slot=card]]:gap-4 [&_[data-slot=card]]:py-5">
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>{t("Pending review")}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="text-2xl font-semibold">
+          <CardContent className="space-y-3">
+            <p className="text-[30px] leading-none font-extrabold tracking-[-0.03em]">
               {drafts.data ? formatNumber(pending.length) : "—"}
             </p>
             {pending[0] ? (
@@ -63,11 +63,11 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
             )}
           </CardContent>
         </Card>
-        <Card className="glow-top order-first col-span-2 lg:col-span-1">
+        <Card className="order-first col-span-2 lg:col-span-1">
           <CardHeader>
             <CardTitle>{t("Today's plan")}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
+          <CardContent className="space-y-3">
             <p className="text-xs text-muted-foreground">
               {formatDate(`${today}T12:00:00Z`, {
                 dateStyle: "full",
@@ -95,12 +95,12 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
             </Button>
           </CardContent>
         </Card>
-        <Card className="glow-top">
+        <Card>
           <CardHeader>
             <CardTitle>{t("Ready to download")}</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-2">
-            <p className="text-2xl font-semibold">
+          <CardContent className="space-y-3">
+            <p className="text-[30px] leading-none font-extrabold tracking-[-0.03em]">
               {readyCount === undefined ? "—" : formatNumber(readyCount)}
             </p>
             <Button size="sm" variant="outline" asChild>
@@ -111,7 +111,7 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
       </div>
       <Link
         to="/credits"
-        className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:underline"
+        className="flex min-h-11 w-fit items-center gap-2 rounded-full bg-secondary px-4 text-sm font-semibold text-secondary-foreground transition-colors hover:bg-secondary/80"
       >
         {t("Available credits")}{" "}
         <strong className="text-foreground">
@@ -125,11 +125,11 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
       )}
       {unfinished[0] && (
         <Link
-          className="flex items-center gap-4 rounded-2xl border bg-card p-3"
+          className="apple-card apple-card-hover flex items-center gap-4 rounded-[22px] bg-card p-3.5"
           to="/content/$id"
           params={{ id: unfinished[0].id }}
         >
-          <div className="size-16 shrink-0 overflow-hidden rounded-lg">
+          <div className="size-16 shrink-0 overflow-hidden rounded-[14px]">
             <GeneratedImage
               brandId={brandId}
               assetId={unfinished[0].generated_asset_id}
@@ -138,14 +138,16 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
           <span className="truncate">
             {unfinished[0].caption || t("Content draft")}
           </span>
-          <strong className="ms-auto shrink-0 text-sm text-[var(--gold)]">
+          <strong className="ms-auto shrink-0 text-sm text-primary">
             {t("Continue working")}
           </strong>
         </Link>
       )}
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-semibold">{t("Recent creations")}</h2>
-        <Link to="/content" className="text-sm underline">
+        <h2 className="text-2xl font-extrabold tracking-[-0.02em]">
+          {t("Recent creations")}
+        </h2>
+        <Link to="/content" className="text-sm font-semibold text-primary hover:underline">
           {t("View all")}
         </Link>
       </div>
@@ -155,9 +157,9 @@ export function ZarnegarOverview({ brandId }: { brandId: string }) {
             key={d.id}
             to="/content/$id"
             params={{ id: d.id }}
-            className="min-w-0 space-y-2"
+            className="group min-w-0 space-y-2"
           >
-            <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-card">
+            <div className="apple-card aspect-[4/3] overflow-hidden rounded-[20px] bg-card transition-transform duration-200 group-hover:-translate-y-0.5">
               <GeneratedImage
                 brandId={brandId}
                 assetId={d.generated_asset_id}

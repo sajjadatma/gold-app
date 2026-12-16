@@ -21,14 +21,14 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-border bg-secondary/40 px-8 py-14 text-center",
+        "flex flex-col items-center justify-center gap-3 rounded-[22px] border border-dashed border-border bg-card/70 px-8 py-14 text-center",
         className,
       )}
     >
-      <span className="flex size-12 items-center justify-center rounded-full bg-primary/10">
+      <span className="flex size-12 items-center justify-center rounded-full bg-[var(--primary-container)]">
         <Icon className="size-5 text-primary" aria-hidden />
       </span>
-      <p className="font-heading text-base font-semibold text-foreground">
+      <p className="font-heading text-[17px] font-bold text-foreground">
         {title}
       </p>
       {hint ? (

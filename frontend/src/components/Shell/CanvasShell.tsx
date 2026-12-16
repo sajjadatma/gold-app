@@ -34,17 +34,17 @@ export function CanvasShell() {
 
   return (
     <div className="relative min-h-svh bg-background">
-      <div className="relative mx-auto flex min-h-svh max-w-[1600px] gap-6 md:px-6">
+      <div className="relative mx-auto flex min-h-svh max-w-[1600px] gap-6 md:px-5 md:py-4">
         {/* Pin-style glass sidebar (desktop) */}
         <GlassSidebar collapsed={collapsed} onToggleCollapse={toggleCollapse} />
 
         {/* The canvas */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Top bar — actions only, no nav (sidebar owns navigation) */}
-          <header className="sticky top-0 z-20 flex h-16 items-center gap-1 border-b border-border bg-background/95 px-2 backdrop-blur-sm sm:gap-3 sm:px-4">
+          <header className="apple-glass sticky top-0 z-20 flex h-[72px] items-center gap-1 border-b px-2 sm:gap-3 sm:px-5 md:top-0 md:rounded-b-[22px]">
             <button
               type="button"
-              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring md:hidden"
+              className="apple-press flex size-11 shrink-0 items-center justify-center rounded-full bg-card/70 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:hidden"
               onClick={() => setMobileOpen(true)}
               aria-label={t("Open navigation")}
               aria-haspopup="dialog"
@@ -67,15 +67,15 @@ export function CanvasShell() {
           </header>
 
           {/* Content */}
-          <main className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-1 md:py-8">
-            <div className="mx-auto w-full max-w-[1200px]">
+          <main className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-4 md:py-8">
+            <div className="mx-auto w-full max-w-[1220px]">
               <Outlet key={brand?.id} />
             </div>
           </main>
           {isMobile && (
             <nav
               aria-label={t("Quick access")}
-              className="fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)]"
+              className="apple-glass fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 rounded-[26px] border p-1.5 pb-[max(env(safe-area-inset-bottom),6px)] shadow-[var(--card-ring),var(--card-shadow-hover)]"
             >
               {(
                 [
@@ -90,15 +90,9 @@ export function CanvasShell() {
                   key={to}
                   to={to}
                   activeOptions={{ exact: to === "/", includeSearch: false }}
-                  className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs text-muted-foreground aria-[current]:text-[var(--gold)] aria-[current]:font-bold"
+                  className="apple-press flex min-h-14 flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] font-medium text-muted-foreground aria-[current]:bg-secondary aria-[current]:font-bold aria-[current]:text-primary"
                 >
-                  <span
-                    className={
-                      to === "/studio"
-                        ? "-mt-3 grid size-11 place-items-center rounded-2xl bg-primary text-primary-foreground"
-                        : "flex"
-                    }
-                  >
+                  <span className="grid size-7 place-items-center rounded-full">
                     <MaterialSymbol name={icon} size={22} />
                   </span>
                   {t(label)}
@@ -120,13 +114,13 @@ export function CanvasShell() {
             dir,
             sx: {
               width: "min(18rem, 100vw)",
-              bgcolor: "#1b1b1d",
+              bgcolor: "var(--background)",
               overflow: "hidden",
             },
           },
         }}
       >
-        <div className="flex items-center gap-2 bg-card px-4 py-1 shrink-0">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border/70 bg-sidebar px-4 py-1">
           <LanguageSwitcher compact />
           <Appearance />
         </div>
