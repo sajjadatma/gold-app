@@ -600,6 +600,8 @@ export const fa: Record<string, string> = {
   "User updated successfully": "کاربر با موفقیت به‌روزرسانی شد",
   "Language & region": "زبان و منطقه",
   Calendar: "تقویم",
+  "Price": "قیمت",
+  "Toman": "تومان",
   "Set a time (optional)": "تعیین ساعت (اختیاری)",
   Hour: "ساعت",
   Minute: "دقیقه",
