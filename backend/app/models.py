@@ -169,17 +169,6 @@ class EmailChallenge(SQLModel, table=True):
     consumed_at: datetime | None = None
 
 
-# Legacy JWT bearer payload; removed once no code imports it.
-class Token(SQLModel):
-    access_token: str
-    token_type: str = "bearer"
-
-
-# Contents of JWT token
-class TokenPayload(SQLModel):
-    sub: str | None = None
-
-
 class NewPassword(SQLModel):
     token: str
     new_password: str = Field(min_length=8, max_length=128)
