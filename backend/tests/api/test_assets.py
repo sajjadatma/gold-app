@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.config import settings
+from app.main import app
 from app.modules.brand_import.models import BrandAsset, BrandImport, ImportStatus
 from app.providers.storage import build_storage_key, get_storage
 from tests.utils.user import authentication_token_from_email
@@ -101,7 +102,10 @@ def test_asset_requires_authentication(
     brand_id = _create_brand(client, normal_user_token_headers)
     me = client.get(f"{settings.API_V1_STR}/users/me", headers=normal_user_token_headers).json()
     asset = _create_stored_asset(db, brand_id, uuid.UUID(me["id"]))
-    response = client.get(
+    # A browser without the session cookie, separate from the module client
+    # whose jar may already hold a login.
+    anonymous = TestClient(app)
+    response = anonymous.get(
         f"{settings.API_V1_STR}/brands/{brand_id}/assets/{asset.id}/download"
     )
     assert response.status_code == 401

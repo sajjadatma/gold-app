@@ -3,6 +3,7 @@ from pathlib import Path
 
 import sentry_sdk
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from starlette.middleware.cors import CORSMiddleware
 from starlette.requests import Request
@@ -27,10 +28,33 @@ app = FastAPI(
     generate_unique_id_function=custom_generate_unique_id,
 )
 
+TRUSTED_ORIGINS = {
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost",
+    "http://127.0.0.1",
+}
+
+
+def _trusted_origins() -> set[str]:
+    origins = set(TRUSTED_ORIGINS)
+    origins.add(settings.FRONTEND_HOST.rstrip("/"))
+    return origins
+
+
 @app.middleware("http")
-async def add_security_headers(
+async def reject_cross_origin_writes(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
+    """CSRF defense: browsers always send Origin on unsafe requests; a
+    cross-site page cannot forge a same-origin value. Non-browser clients
+    (and tests) may omit Origin."""
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+        origin = request.headers.get("origin")
+        if origin and origin.rstrip("/") not in _trusted_origins():
+            return JSONResponse(
+                status_code=403, content={"detail": "Cross-origin request rejected"}
+            )
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
