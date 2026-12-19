@@ -274,3 +274,9 @@ All four Phase 3 objectives complete.
 - Emails localized per recipient: Persian/English password-recovery and new-account templates with RTL direction, driven by the user's language.
 - Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
 - Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
+
+## 2026-12-19 — auth/cookie-sessions stage 1: session + challenge tables
+
+- Added `usersession` (digest-only token, CSRF token, user FK, created/last-seen/expires) and `emailchallenge` (single-use email tokens for signup/invite/reset/email change) with migration `70e76684e3dd`; only token digests are stored, never raw tokens.
+- Test teardown clears the new tables; backend suite runs against a disposable `zarnegar_test` database, never the dev database.
+- Verified: `pytest tests/models` 4/4 twice (rerun-stable); full suite baseline on scratch DB 166/166 before changes.

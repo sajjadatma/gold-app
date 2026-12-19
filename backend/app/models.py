@@ -122,7 +122,32 @@ class Message(SQLModel):
     message: str
 
 
-# JSON payload containing access token
+# Server-side browser session. The cookie carries only the raw random token;
+# the database stores its digest, so a database leak cannot hijack sessions.
+class UserSession(SQLModel, table=True):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    token_digest: str = Field(unique=True, index=True)
+    csrf_token: str = Field(max_length=64)
+    user_id: uuid.UUID = Field(foreign_key="user.id", index=True)
+    created_at: datetime | None = Field(default_factory=get_datetime_utc)
+    last_seen_at: datetime | None = Field(default_factory=get_datetime_utc)
+    expires_at: datetime
+
+
+class EmailChallenge(SQLModel, table=True):
+    # Single-use email tokens (signup/invite/reset/email change). Only the
+    # digest is stored; tokens live at most long enough for one inbox visit.
+    id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    purpose: str = Field(max_length=32, index=True)
+    email: str = Field(max_length=255, index=True)
+    user_id: uuid.UUID | None = Field(default=None, foreign_key="user.id", index=True)
+    token_digest: str = Field(unique=True, index=True)
+    created_at: datetime | None = Field(default_factory=get_datetime_utc)
+    expires_at: datetime
+    consumed_at: datetime | None = None
+
+
+# Legacy JWT bearer payload; removed once no code imports it.
 class Token(SQLModel):
     access_token: str
     token_type: str = "bearer"
