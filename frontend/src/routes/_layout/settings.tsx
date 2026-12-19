@@ -1,13 +1,17 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-
+import { AxiosError } from "axios"
+import { useEffect } from "react"
+import { z } from "zod"
+import { UsersService } from "@/client"
 import { PageHeader } from "@/components/Shell/PageHeader"
-
 import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
 import LocaleSettings from "@/components/UserSettings/LocaleSettings"
 import UserInformation from "@/components/UserSettings/UserInformation"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
+import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
 
 const tabsConfig = (t: (key: string) => string) => [
@@ -19,6 +23,7 @@ const tabsConfig = (t: (key: string) => string) => [
 
 export const Route = createFileRoute("/_layout/settings")({
   component: UserSettings,
+  validateSearch: z.object({ token: z.string().optional().catch("") }),
   head: () => ({
     meta: [
       {
@@ -31,6 +36,32 @@ export const Route = createFileRoute("/_layout/settings")({
   }),
 })
 
+function EmailConfirmFromLink() {
+  const { token } = Route.useSearch()
+  const { t } = useI18n()
+  const queryClient = useQueryClient()
+  const { showSuccessToast, showErrorToast } = useCustomToast()
+
+  useEffect(() => {
+    if (!token) return
+    UsersService.confirmEmailChange({ body: { token } })
+      .then(async (response) => {
+        showSuccessToast(t("Email updated"))
+        queryClient.setQueryData(["currentUser"], response.data)
+      })
+      .catch((error: unknown) => {
+        // The link may be consumed, expired, or for a different account.
+        showErrorToast(
+          error instanceof AxiosError
+            ? (error.response?.data?.detail ?? t("Invalid or expired link"))
+            : t("Invalid or expired link"),
+        )
+      })
+  }, [token, queryClient, showSuccessToast, showErrorToast, t])
+
+  return null
+}
+
 function UserSettings() {
   const { user: currentUser } = useAuth()
   const { t } = useI18n()
@@ -42,6 +73,7 @@ function UserSettings() {
 
   return (
     <div className="flex flex-col gap-6">
+      <EmailConfirmFromLink />
       <PageHeader
         title={t("User Settings")}
         subtitle={t("Manage your account settings and preferences")}

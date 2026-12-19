@@ -83,6 +83,41 @@ test("Successful log out", async ({ page }) => {
   await page.waitForURL("/login")
 })
 
+test("Log out revokes the session on the server", async ({ page }) => {
+  await page.goto("/login")
+  await fillForm(page, firstSuperuser, firstSuperuserPassword)
+  await page.getByRole("button", { name: "Log In" }).click()
+  await page.waitForURL("/")
+
+  // Capture the session cookie, then log out.
+  await expect
+    .poll(async () => {
+      const cookies = await page.context().cookies()
+      return cookies.some((cookie) => cookie.name === "zarnegar_session")
+    })
+    .toBe(true)
+  const sessionCookie = (await page.context().cookies()).find(
+    (cookie) => cookie.name === "zarnegar_session",
+  )
+
+  await page.getByTestId("user-menu").click()
+  await page.getByRole("menuitem", { name: "Log out" }).click()
+  await page.waitForURL("/login")
+
+  // Re-injecting the revoked cookie must not restore access.
+  await page.context().addCookies([
+    {
+      name: "zarnegar_session",
+      value: sessionCookie?.value as string,
+      domain: "localhost",
+      path: "/",
+    },
+  ])
+  await page.goto("/settings")
+  await page.waitForURL("/login")
+  await expect(page).toHaveURL("/login")
+})
+
 test("Logged-out user cannot access protected routes", async ({ page }) => {
   await page.goto("/login")
 
@@ -101,11 +136,20 @@ test("Logged-out user cannot access protected routes", async ({ page }) => {
   await page.waitForURL("/login")
 })
 
-test("Redirects to /login when token is wrong", async ({ page }) => {
+test("Redirects to /login when the session cookie is invalid", async ({
+  page,
+}) => {
   await page.goto("/settings")
-  await page.evaluate(() => {
-    localStorage.setItem("access_token", "invalid_token")
-  })
+  await page.context().clearCookies()
+  // A stale or forged session cookie must not grant access.
+  await page.context().addCookies([
+    {
+      name: "zarnegar_session",
+      value: "invalid_token",
+      domain: "localhost",
+      path: "/",
+    },
+  ])
   await page.goto("/settings")
   await page.waitForURL("/login")
   await expect(page).toHaveURL("/login")

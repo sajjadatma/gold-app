@@ -21,8 +21,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
-import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import useAuth, { ensureSession } from "@/hooks/useAuth"
 import { pageTitle, useI18n } from "@/i18n"
+import { queryClient } from "@/query-client"
 
 const createFormSchema = (t: (key: string) => string) =>
   z.object({
@@ -38,7 +39,8 @@ type FormData = z.infer<ReturnType<typeof createFormSchema>>
 export const Route = createFileRoute("/login")({
   component: Login,
   beforeLoad: async () => {
-    if (isLoggedIn()) {
+    const user = await ensureSession(queryClient)
+    if (user) {
       throw redirect({
         to: "/",
       })

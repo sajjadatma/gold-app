@@ -13,6 +13,9 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? 'http://localhost:5173'
  */
 export default defineConfig({
   testDir: './tests',
+  /* Slow first navigations under parallel load: Vite compiles routes on
+     demand and the cookie flow adds a /users/me roundtrip before guards. */
+  expect: { timeout: 15_000 },
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
@@ -20,7 +23,10 @@ export default defineConfig({
   /* Retry on CI only */
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  /* Test timeout: heavy workflow specs plus a single reload-watching
+     dev backend mean 30s is tight under any parallel load. */
+  timeout: 60_000,
+  workers: process.env.CI ? 1 : 2,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: process.env.CI ? 'blob' : 'html',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */

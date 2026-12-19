@@ -7,10 +7,14 @@ type EmailSummary = {
 export async function waitForEmailHtml({
   request,
   query,
+  contains,
   timeout = 5000,
 }: {
   request: APIRequestContext
   query: string
+  /** Only accept an email whose HTML contains this marker, so an older
+   * email to the same address cannot satisfy the wait early. */
+  contains?: string
   timeout?: number
 }) {
   const deadline = Date.now() + timeout
@@ -36,11 +40,17 @@ export async function waitForEmailHtml({
         )
       }
 
-      return htmlResponse.text()
+      const html = await htmlResponse.text()
+      if (!contains || html.includes(contains)) {
+        return html
+      }
+      // Newest match is a different flow's email; keep polling for ours.
+      await new Promise((resolve) => setTimeout(resolve, 250))
+      continue
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 100))
+    await new Promise((resolve) => setTimeout(resolve, 250))
   }
 
-  throw new Error(`Timeout while trying to get the latest email for "${query}"`)
+  throw new Error(`Timed out waiting for an email matching "${query}"`)
 }

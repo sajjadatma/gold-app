@@ -977,4 +977,18 @@ export const fa: Record<string, string> = {
   "Brand and team": "برند و تیم",
   "Open navigation": "باز کردن منو",
   "Close navigation": "بستن منو",
+  "Password must be at least 15 characters":
+    "رمز عبور باید حداقل ۱۵ نویسه باشد",
+  "Send setup link": "ارسال پیوند راه‌اندازی",
+  "Enter your email and we'll send you a setup link.":
+    "ایمیل خود را وارد کنید تا پیوند راه‌اندازی حساب برایتان بفرستیم.",
+  "If that email can register, we sent a setup link to complete the account":
+    "اگر آن ایمیل بتواند ثبت‌نام کند، پیوند راه‌اندازی حساب برایش فرستادیم",
+  "Invalid or expired link": "پیوند نامعتبر یا منقضی‌شده",
+  "New email": "ایمیل جدید",
+  "Send confirmation link": "ارسال پیوند تأیید",
+  "Changing your email requires confirming the new address by email.":
+    "برای تغییر ایمیل، باید آدرس جدید با ایمیل تأیید شود.",
+  "Confirmation link sent to both addresses":
+    "پیوند تأیید برای هر دو آدرس فرستاده شد",
 }

@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { brandImportActivateProfileData, brandImportActivateProfileErrors, brandImportActivateProfileResponses, brandImportAnalyzeImportEndpointData, brandImportAnalyzeImportEndpointErrors, brandImportAnalyzeImportEndpointResponses, brandImportArchiveAssetData, brandImportArchiveAssetErrors, brandImportArchiveAssetResponses, brandImportCreateImportData, brandImportCreateImportErrors, brandImportCreateImportResponses, brandImportDownloadAssetData, brandImportDownloadAssetErrors, brandImportDownloadAssetResponses, brandImportPreviewAssetData, brandImportPreviewAssetErrors, brandImportPreviewAssetResponses, brandImportReadAssetsData, brandImportReadAssetsErrors, brandImportReadAssetsResponses, brandImportReadImportData, brandImportReadImportErrors, brandImportReadImportResponses, brandImportReadImportsData, brandImportReadImportsErrors, brandImportReadImportsResponses, brandImportReadLatestProfileData, brandImportReadLatestProfileErrors, brandImportReadLatestProfileResponses, brandImportReadProfileData, brandImportReadProfileErrors, brandImportReadProfileResponses, brandImportReadProfilesData, brandImportReadProfilesErrors, brandImportReadProfilesResponses, brandImportUpdateProfileData, brandImportUpdateProfileErrors, brandImportUpdateProfileResponses, brandModelsCreateModelData, brandModelsCreateModelErrors, brandModelsCreateModelResponses, brandModelsDownloadReferenceData, brandModelsDownloadReferenceErrors, brandModelsDownloadReferenceResponses, brandModelsGeneratePreviewsData, brandModelsGeneratePreviewsErrors, brandModelsGeneratePreviewsResponses, brandModelsReadModelData, brandModelsReadModelErrors, brandModelsReadModelResponses, brandModelsReadModelsData, brandModelsReadModelsErrors, brandModelsReadModelsResponses, brandModelsRecordConsentData, brandModelsRecordConsentErrors, brandModelsRecordConsentResponses, brandModelsSetCanonicalReferenceData, brandModelsSetCanonicalReferenceErrors, brandModelsSetCanonicalReferenceResponses, brandModelsSetDefaultModelData, brandModelsSetDefaultModelErrors, brandModelsSetDefaultModelResponses, brandModelsUpdateModelData, brandModelsUpdateModelErrors, brandModelsUpdateModelResponses, brandModelsUploadReferenceData, brandModelsUploadReferenceErrors, brandModelsUploadReferenceResponses, brandsAddMemberData, brandsAddMemberErrors, brandsAddMemberResponses, brandsCreateBrandData, brandsCreateBrandErrors, brandsCreateBrandResponses, brandsDeleteMemberData, brandsDeleteMemberErrors, brandsDeleteMemberResponses, brandsReadBrandData, brandsReadBrandErrors, brandsReadBrandResponses, brandsReadBrandsData, brandsReadBrandsResponses, brandsReadMembersData, brandsReadMembersErrors, brandsReadMembersResponses, brandsUpdateBrandData, brandsUpdateBrandErrors, brandsUpdateBrandResponses, brandsUpdateMemberData, brandsUpdateMemberErrors, brandsUpdateMemberResponses, contentApproveDraftData, contentApproveDraftErrors, contentApproveDraftResponses, contentCreateDraftData, contentCreateDraftErrors, contentCreateDraftResponses, contentGenerateCaptionEndpointData, contentGenerateCaptionEndpointErrors, contentGenerateCaptionEndpointResponses, contentReadDraftData, contentReadDraftErrors, contentReadDraftResponses, contentReadDraftsData, contentReadDraftsErrors, contentReadDraftsResponses, contentRejectDraftData, contentRejectDraftErrors, contentRejectDraftResponses, contentSubmitDraftData, contentSubmitDraftErrors, contentSubmitDraftResponses, contentUpdateDraftData, contentUpdateDraftErrors, contentUpdateDraftResponses, generationsCreateGenerationData, generationsCreateGenerationErrors, generationsCreateGenerationResponses, generationsDeleteGeneratedAssetData, generationsDeleteGeneratedAssetErrors, generationsDeleteGeneratedAssetResponses, generationsDownloadGeneratedAssetData, generationsDownloadGeneratedAssetErrors, generationsDownloadGeneratedAssetResponses, generationsReadGenerationData, generationsReadGenerationErrors, generationsReadGenerationResponses, generationsReadGenerationsData, generationsReadGenerationsErrors, generationsReadGenerationsResponses, generationsRetryGenerationData, generationsRetryGenerationErrors, generationsRetryGenerationResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, productsArchiveProductData, productsArchiveProductErrors, productsArchiveProductResponses, productsCreateProductData, productsCreateProductErrors, productsCreateProductResponses, productsDownloadProductImageData, productsDownloadProductImageErrors, productsDownloadProductImageResponses, productsReadProductData, productsReadProductErrors, productsReadProductResponses, productsReadProductsData, productsReadProductsErrors, productsReadProductsResponses, productsSetPrimaryImageData, productsSetPrimaryImageErrors, productsSetPrimaryImageResponses, productsUpdateProductData, productsUpdateProductErrors, productsUpdateProductResponses, productsUploadProductImageData, productsUploadProductImageErrors, productsUploadProductImageResponses, publishingConnectSocialData, publishingConnectSocialErrors, publishingConnectSocialResponses, publishingDisconnectSocialData, publishingDisconnectSocialErrors, publishingDisconnectSocialResponses, publishingPublishDraftData, publishingPublishDraftErrors, publishingPublishDraftResponses, publishingReadConnectionData, publishingReadConnectionErrors, publishingReadConnectionResponses, publishingReadPublishJobsData, publishingReadPublishJobsErrors, publishingReadPublishJobsResponses, publishingRetryPublishData, publishingRetryPublishErrors, publishingRetryPublishResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRegisterUserData, usersRegisterUserErrors, usersRegisterUserResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, zarnegarCreatePlannerEntryData, zarnegarCreatePlannerEntryErrors, zarnegarCreatePlannerEntryResponses, zarnegarDeletePlannerEntryData, zarnegarDeletePlannerEntryErrors, zarnegarDeletePlannerEntryResponses, zarnegarListPlannerEntriesData, zarnegarListPlannerEntriesErrors, zarnegarListPlannerEntriesResponses, zarnegarReadCreditsData, zarnegarReadCreditsErrors, zarnegarReadCreditsResponses, zarnegarSuggestPlannerEntriesData, zarnegarSuggestPlannerEntriesErrors, zarnegarSuggestPlannerEntriesResponses, zarnegarUpdatePlannerEntryData, zarnegarUpdatePlannerEntryErrors, zarnegarUpdatePlannerEntryResponses } from './types.gen';
+import type { brandImportActivateProfileData, brandImportActivateProfileErrors, brandImportActivateProfileResponses, brandImportAnalyzeImportEndpointData, brandImportAnalyzeImportEndpointErrors, brandImportAnalyzeImportEndpointResponses, brandImportArchiveAssetData, brandImportArchiveAssetErrors, brandImportArchiveAssetResponses, brandImportCreateImportData, brandImportCreateImportErrors, brandImportCreateImportResponses, brandImportDownloadAssetData, brandImportDownloadAssetErrors, brandImportDownloadAssetResponses, brandImportPreviewAssetData, brandImportPreviewAssetErrors, brandImportPreviewAssetResponses, brandImportReadAssetsData, brandImportReadAssetsErrors, brandImportReadAssetsResponses, brandImportReadImportData, brandImportReadImportErrors, brandImportReadImportResponses, brandImportReadImportsData, brandImportReadImportsErrors, brandImportReadImportsResponses, brandImportReadLatestProfileData, brandImportReadLatestProfileErrors, brandImportReadLatestProfileResponses, brandImportReadProfileData, brandImportReadProfileErrors, brandImportReadProfileResponses, brandImportReadProfilesData, brandImportReadProfilesErrors, brandImportReadProfilesResponses, brandImportUpdateProfileData, brandImportUpdateProfileErrors, brandImportUpdateProfileResponses, brandModelsCreateModelData, brandModelsCreateModelErrors, brandModelsCreateModelResponses, brandModelsDownloadReferenceData, brandModelsDownloadReferenceErrors, brandModelsDownloadReferenceResponses, brandModelsGeneratePreviewsData, brandModelsGeneratePreviewsErrors, brandModelsGeneratePreviewsResponses, brandModelsReadModelData, brandModelsReadModelErrors, brandModelsReadModelResponses, brandModelsReadModelsData, brandModelsReadModelsErrors, brandModelsReadModelsResponses, brandModelsRecordConsentData, brandModelsRecordConsentErrors, brandModelsRecordConsentResponses, brandModelsSetCanonicalReferenceData, brandModelsSetCanonicalReferenceErrors, brandModelsSetCanonicalReferenceResponses, brandModelsSetDefaultModelData, brandModelsSetDefaultModelErrors, brandModelsSetDefaultModelResponses, brandModelsUpdateModelData, brandModelsUpdateModelErrors, brandModelsUpdateModelResponses, brandModelsUploadReferenceData, brandModelsUploadReferenceErrors, brandModelsUploadReferenceResponses, brandsAddMemberData, brandsAddMemberErrors, brandsAddMemberResponses, brandsCreateBrandData, brandsCreateBrandErrors, brandsCreateBrandResponses, brandsDeleteMemberData, brandsDeleteMemberErrors, brandsDeleteMemberResponses, brandsReadBrandData, brandsReadBrandErrors, brandsReadBrandResponses, brandsReadBrandsData, brandsReadBrandsResponses, brandsReadMembersData, brandsReadMembersErrors, brandsReadMembersResponses, brandsUpdateBrandData, brandsUpdateBrandErrors, brandsUpdateBrandResponses, brandsUpdateMemberData, brandsUpdateMemberErrors, brandsUpdateMemberResponses, contentApproveDraftData, contentApproveDraftErrors, contentApproveDraftResponses, contentCreateDraftData, contentCreateDraftErrors, contentCreateDraftResponses, contentGenerateCaptionEndpointData, contentGenerateCaptionEndpointErrors, contentGenerateCaptionEndpointResponses, contentReadDraftData, contentReadDraftErrors, contentReadDraftResponses, contentReadDraftsData, contentReadDraftsErrors, contentReadDraftsResponses, contentRejectDraftData, contentRejectDraftErrors, contentRejectDraftResponses, contentSubmitDraftData, contentSubmitDraftErrors, contentSubmitDraftResponses, contentUpdateDraftData, contentUpdateDraftErrors, contentUpdateDraftResponses, generationsCreateGenerationData, generationsCreateGenerationErrors, generationsCreateGenerationResponses, generationsDeleteGeneratedAssetData, generationsDeleteGeneratedAssetErrors, generationsDeleteGeneratedAssetResponses, generationsDownloadGeneratedAssetData, generationsDownloadGeneratedAssetErrors, generationsDownloadGeneratedAssetResponses, generationsReadGenerationData, generationsReadGenerationErrors, generationsReadGenerationResponses, generationsReadGenerationsData, generationsReadGenerationsErrors, generationsReadGenerationsResponses, generationsRetryGenerationData, generationsRetryGenerationErrors, generationsRetryGenerationResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginLogoutData, loginLogoutResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, productsArchiveProductData, productsArchiveProductErrors, productsArchiveProductResponses, productsCreateProductData, productsCreateProductErrors, productsCreateProductResponses, productsDownloadProductImageData, productsDownloadProductImageErrors, productsDownloadProductImageResponses, productsReadProductData, productsReadProductErrors, productsReadProductResponses, productsReadProductsData, productsReadProductsErrors, productsReadProductsResponses, productsSetPrimaryImageData, productsSetPrimaryImageErrors, productsSetPrimaryImageResponses, productsUpdateProductData, productsUpdateProductErrors, productsUpdateProductResponses, productsUploadProductImageData, productsUploadProductImageErrors, productsUploadProductImageResponses, publishingConnectSocialData, publishingConnectSocialErrors, publishingConnectSocialResponses, publishingDisconnectSocialData, publishingDisconnectSocialErrors, publishingDisconnectSocialResponses, publishingPublishDraftData, publishingPublishDraftErrors, publishingPublishDraftResponses, publishingReadConnectionData, publishingReadConnectionErrors, publishingReadConnectionResponses, publishingReadPublishJobsData, publishingReadPublishJobsErrors, publishingReadPublishJobsResponses, publishingRetryPublishData, publishingRetryPublishErrors, publishingRetryPublishResponses, usersConfirmEmailChangeData, usersConfirmEmailChangeErrors, usersConfirmEmailChangeResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersInviteUserData, usersInviteUserErrors, usersInviteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRequestEmailChangeData, usersRequestEmailChangeErrors, usersRequestEmailChangeResponses, usersRequestSignupEmailData, usersRequestSignupEmailErrors, usersRequestSignupEmailResponses, usersSignupData, usersSignupErrors, usersSignupResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, zarnegarCreatePlannerEntryData, zarnegarCreatePlannerEntryErrors, zarnegarCreatePlannerEntryResponses, zarnegarDeletePlannerEntryData, zarnegarDeletePlannerEntryErrors, zarnegarDeletePlannerEntryResponses, zarnegarListPlannerEntriesData, zarnegarListPlannerEntriesErrors, zarnegarListPlannerEntriesResponses, zarnegarReadCreditsData, zarnegarReadCreditsErrors, zarnegarReadCreditsResponses, zarnegarSuggestPlannerEntriesData, zarnegarSuggestPlannerEntriesErrors, zarnegarSuggestPlannerEntriesResponses, zarnegarUpdatePlannerEntryData, zarnegarUpdatePlannerEntryErrors, zarnegarUpdatePlannerEntryResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -22,7 +22,8 @@ export class LoginService {
     /**
      * Login Access Token
      *
-     * OAuth2 compatible token login, get an access token for future requests
+     * OAuth2 compatible token login: sets a server-side session cookie
+     * for future requests and returns the logged-in user.
      */
     public static loginAccessToken<ThrowOnError extends boolean = true>(options: Options<loginLoginAccessTokenData, ThrowOnError>) {
         return (options.client ?? client).post<loginLoginAccessTokenResponses, loginLoginAccessTokenErrors, ThrowOnError>({
@@ -38,14 +39,26 @@ export class LoginService {
     }
     
     /**
+     * Logout
+     *
+     * Revoke the current browser session and clear its cookies.
+     */
+    public static logout<ThrowOnError extends boolean = true>(options?: Options<loginLogoutData, ThrowOnError>) {
+        return (options?.client ?? client).post<loginLogoutResponses, unknown, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/login/logout',
+            ...options
+        });
+    }
+    
+    /**
      * Test Token
      *
-     * Test access token
+     * Test session
      */
     public static testToken<ThrowOnError extends boolean = true>(options?: Options<loginTestTokenData, ThrowOnError>) {
         return (options?.client ?? client).post<loginTestTokenResponses, unknown, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/login/test-token',
             ...options
         });
@@ -89,7 +102,6 @@ export class LoginService {
     public static recoverPasswordHtmlContent<ThrowOnError extends boolean = true>(options: Options<loginRecoverPasswordHtmlContentData, ThrowOnError>) {
         return (options.client ?? client).post<loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordHtmlContentErrors, ThrowOnError>({
             responseType: 'text',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/password-recovery-html-content/{email}',
             ...options
         });
@@ -105,7 +117,6 @@ export class UsersService {
     public static readUsers<ThrowOnError extends boolean = true>(options?: Options<usersReadUsersData, ThrowOnError>) {
         return (options?.client ?? client).get<usersReadUsersResponses, usersReadUsersErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/',
             ...options
         });
@@ -119,7 +130,6 @@ export class UsersService {
     public static createUser<ThrowOnError extends boolean = true>(options: Options<usersCreateUserData, ThrowOnError>) {
         return (options.client ?? client).post<usersCreateUserResponses, usersCreateUserErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/',
             ...options,
             headers: {
@@ -137,7 +147,6 @@ export class UsersService {
     public static deleteUserMe<ThrowOnError extends boolean = true>(options?: Options<usersDeleteUserMeData, ThrowOnError>) {
         return (options?.client ?? client).delete<usersDeleteUserMeResponses, unknown, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/me',
             ...options
         });
@@ -151,7 +160,6 @@ export class UsersService {
     public static readUserMe<ThrowOnError extends boolean = true>(options?: Options<usersReadUserMeData, ThrowOnError>) {
         return (options?.client ?? client).get<usersReadUserMeResponses, unknown, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/me',
             ...options
         });
@@ -160,12 +168,12 @@ export class UsersService {
     /**
      * Update User Me
      *
-     * Update own user.
+     * Update own user (name and locale). Email changes go through
+     * /users/me/email-change so ownership of the new address is proven.
      */
     public static updateUserMe<ThrowOnError extends boolean = true>(options: Options<usersUpdateUserMeData, ThrowOnError>) {
         return (options.client ?? client).patch<usersUpdateUserMeResponses, usersUpdateUserMeErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/me',
             ...options,
             headers: {
@@ -183,7 +191,6 @@ export class UsersService {
     public static updatePasswordMe<ThrowOnError extends boolean = true>(options: Options<usersUpdatePasswordMeData, ThrowOnError>) {
         return (options.client ?? client).patch<usersUpdatePasswordMeResponses, usersUpdatePasswordMeErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/me/password',
             ...options,
             headers: {
@@ -194,14 +201,86 @@ export class UsersService {
     }
     
     /**
-     * Register User
+     * Request Signup Email
      *
-     * Create new user without the need to be logged in.
+     * Ask for a self-service signup link. The response is identical whether or
+     * not the email can register, to prevent account enumeration. Closed while
+     * the pilot is invite-only (ALLOW_OPEN_SIGNUP).
      */
-    public static registerUser<ThrowOnError extends boolean = true>(options: Options<usersRegisterUserData, ThrowOnError>) {
-        return (options.client ?? client).post<usersRegisterUserResponses, usersRegisterUserErrors, ThrowOnError>({
+    public static requestSignupEmail<ThrowOnError extends boolean = true>(options: Options<usersRequestSignupEmailData, ThrowOnError>) {
+        return (options.client ?? client).post<usersRequestSignupEmailResponses, usersRequestSignupEmailErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/users/signup-email',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Invite User
+     *
+     * Invite an email address to set up an account (superuser only).
+     */
+    public static inviteUser<ThrowOnError extends boolean = true>(options: Options<usersInviteUserData, ThrowOnError>) {
+        return (options.client ?? client).post<usersInviteUserResponses, usersInviteUserErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/users/invites',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Signup
+     *
+     * Complete account setup from a signup/invite link: proves ownership of the
+     * email address before the account exists.
+     */
+    public static signup<ThrowOnError extends boolean = true>(options: Options<usersSignupData, ThrowOnError>) {
+        return (options.client ?? client).post<usersSignupResponses, usersSignupErrors, ThrowOnError>({
             responseType: 'json',
             url: '/api/v1/users/signup',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Request Email Change
+     *
+     * Request changing the account email. Requires the current password; the
+     * new address must confirm ownership via the emailed link.
+     */
+    public static requestEmailChange<ThrowOnError extends boolean = true>(options: Options<usersRequestEmailChangeData, ThrowOnError>) {
+        return (options.client ?? client).post<usersRequestEmailChangeResponses, usersRequestEmailChangeErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/users/me/email-change',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+    
+    /**
+     * Confirm Email Change
+     *
+     * Confirm an email change with the emailed link.
+     */
+    public static confirmEmailChange<ThrowOnError extends boolean = true>(options: Options<usersConfirmEmailChangeData, ThrowOnError>) {
+        return (options.client ?? client).post<usersConfirmEmailChangeResponses, usersConfirmEmailChangeErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/users/me/email-confirm',
             ...options,
             headers: {
                 'Content-Type': 'application/json',
@@ -218,7 +297,6 @@ export class UsersService {
     public static deleteUser<ThrowOnError extends boolean = true>(options: Options<usersDeleteUserData, ThrowOnError>) {
         return (options.client ?? client).delete<usersDeleteUserResponses, usersDeleteUserErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/{user_id}',
             ...options
         });
@@ -232,7 +310,6 @@ export class UsersService {
     public static readUserById<ThrowOnError extends boolean = true>(options: Options<usersReadUserByIdData, ThrowOnError>) {
         return (options.client ?? client).get<usersReadUserByIdResponses, usersReadUserByIdErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/{user_id}',
             ...options
         });
@@ -246,7 +323,6 @@ export class UsersService {
     public static updateUser<ThrowOnError extends boolean = true>(options: Options<usersUpdateUserData, ThrowOnError>) {
         return (options.client ?? client).patch<usersUpdateUserResponses, usersUpdateUserErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/users/{user_id}',
             ...options,
             headers: {
@@ -266,7 +342,6 @@ export class UtilsService {
     public static testEmail<ThrowOnError extends boolean = true>(options: Options<utilsTestEmailData, ThrowOnError>) {
         return (options.client ?? client).post<utilsTestEmailResponses, utilsTestEmailErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/utils/test-email/',
             ...options
         });
@@ -293,7 +368,6 @@ export class ItemsService {
     public static readItems<ThrowOnError extends boolean = true>(options?: Options<itemsReadItemsData, ThrowOnError>) {
         return (options?.client ?? client).get<itemsReadItemsResponses, itemsReadItemsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/items/',
             ...options
         });
@@ -307,7 +381,6 @@ export class ItemsService {
     public static createItem<ThrowOnError extends boolean = true>(options: Options<itemsCreateItemData, ThrowOnError>) {
         return (options.client ?? client).post<itemsCreateItemResponses, itemsCreateItemErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/items/',
             ...options,
             headers: {
@@ -325,7 +398,6 @@ export class ItemsService {
     public static deleteItem<ThrowOnError extends boolean = true>(options: Options<itemsDeleteItemData, ThrowOnError>) {
         return (options.client ?? client).delete<itemsDeleteItemResponses, itemsDeleteItemErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/items/{id}',
             ...options
         });
@@ -339,7 +411,6 @@ export class ItemsService {
     public static readItem<ThrowOnError extends boolean = true>(options: Options<itemsReadItemData, ThrowOnError>) {
         return (options.client ?? client).get<itemsReadItemResponses, itemsReadItemErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/items/{id}',
             ...options
         });
@@ -353,7 +424,6 @@ export class ItemsService {
     public static updateItem<ThrowOnError extends boolean = true>(options: Options<itemsUpdateItemData, ThrowOnError>) {
         return (options.client ?? client).put<itemsUpdateItemResponses, itemsUpdateItemErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/items/{id}',
             ...options,
             headers: {
@@ -371,7 +441,6 @@ export class BrandsService {
     public static readBrands<ThrowOnError extends boolean = true>(options?: Options<brandsReadBrandsData, ThrowOnError>) {
         return (options?.client ?? client).get<brandsReadBrandsResponses, unknown, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands',
             ...options
         });
@@ -383,7 +452,6 @@ export class BrandsService {
     public static createBrand<ThrowOnError extends boolean = true>(options: Options<brandsCreateBrandData, ThrowOnError>) {
         return (options.client ?? client).post<brandsCreateBrandResponses, brandsCreateBrandErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands',
             ...options,
             headers: {
@@ -399,7 +467,6 @@ export class BrandsService {
     public static readBrand<ThrowOnError extends boolean = true>(options: Options<brandsReadBrandData, ThrowOnError>) {
         return (options.client ?? client).get<brandsReadBrandResponses, brandsReadBrandErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}',
             ...options
         });
@@ -413,7 +480,6 @@ export class BrandsService {
     public static updateBrand<ThrowOnError extends boolean = true>(options: Options<brandsUpdateBrandData, ThrowOnError>) {
         return (options.client ?? client).patch<brandsUpdateBrandResponses, brandsUpdateBrandErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}',
             ...options,
             headers: {
@@ -429,7 +495,6 @@ export class BrandsService {
     public static readMembers<ThrowOnError extends boolean = true>(options: Options<brandsReadMembersData, ThrowOnError>) {
         return (options.client ?? client).get<brandsReadMembersResponses, brandsReadMembersErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/members',
             ...options
         });
@@ -441,7 +506,6 @@ export class BrandsService {
     public static addMember<ThrowOnError extends boolean = true>(options: Options<brandsAddMemberData, ThrowOnError>) {
         return (options.client ?? client).post<brandsAddMemberResponses, brandsAddMemberErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/members',
             ...options,
             headers: {
@@ -457,7 +521,6 @@ export class BrandsService {
     public static deleteMember<ThrowOnError extends boolean = true>(options: Options<brandsDeleteMemberData, ThrowOnError>) {
         return (options.client ?? client).delete<brandsDeleteMemberResponses, brandsDeleteMemberErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/members/{membership_id}',
             ...options
         });
@@ -469,7 +532,6 @@ export class BrandsService {
     public static updateMember<ThrowOnError extends boolean = true>(options: Options<brandsUpdateMemberData, ThrowOnError>) {
         return (options.client ?? client).patch<brandsUpdateMemberResponses, brandsUpdateMemberErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/members/{membership_id}',
             ...options,
             headers: {
@@ -487,7 +549,6 @@ export class BrandImportService {
     public static readImports<ThrowOnError extends boolean = true>(options: Options<brandImportReadImportsData, ThrowOnError>) {
         return (options.client ?? client).get<brandImportReadImportsResponses, brandImportReadImportsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/imports',
             ...options
         });
@@ -500,7 +561,6 @@ export class BrandImportService {
         return (options.client ?? client).post<brandImportCreateImportResponses, brandImportCreateImportErrors, ThrowOnError>({
             ...formDataBodySerializer,
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/imports',
             ...options,
             headers: {
@@ -516,7 +576,6 @@ export class BrandImportService {
     public static readImport<ThrowOnError extends boolean = true>(options: Options<brandImportReadImportData, ThrowOnError>) {
         return (options.client ?? client).get<brandImportReadImportResponses, brandImportReadImportErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/imports/{import_id}',
             ...options
         });
@@ -528,7 +587,6 @@ export class BrandImportService {
     public static readAssets<ThrowOnError extends boolean = true>(options: Options<brandImportReadAssetsData, ThrowOnError>) {
         return (options.client ?? client).get<brandImportReadAssetsResponses, brandImportReadAssetsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/assets',
             ...options
         });
@@ -540,7 +598,6 @@ export class BrandImportService {
     public static archiveAsset<ThrowOnError extends boolean = true>(options: Options<brandImportArchiveAssetData, ThrowOnError>) {
         return (options.client ?? client).delete<brandImportArchiveAssetResponses, brandImportArchiveAssetErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/assets/{asset_id}',
             ...options
         });
@@ -552,7 +609,6 @@ export class BrandImportService {
     public static downloadAsset<ThrowOnError extends boolean = true>(options: Options<brandImportDownloadAssetData, ThrowOnError>) {
         return (options.client ?? client).get<brandImportDownloadAssetResponses, brandImportDownloadAssetErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/assets/{asset_id}/download',
             ...options
         });
@@ -564,7 +620,6 @@ export class BrandImportService {
     public static previewAsset<ThrowOnError extends boolean = true>(options: Options<brandImportPreviewAssetData, ThrowOnError>) {
         return (options.client ?? client).get<brandImportPreviewAssetResponses, brandImportPreviewAssetErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/assets/{asset_id}/preview',
             ...options
         });
@@ -576,7 +631,6 @@ export class BrandImportService {
     public static analyzeImportEndpoint<ThrowOnError extends boolean = true>(options: Options<brandImportAnalyzeImportEndpointData, ThrowOnError>) {
         return (options.client ?? client).post<brandImportAnalyzeImportEndpointResponses, brandImportAnalyzeImportEndpointErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/imports/{import_id}/analyze',
             ...options
         });
@@ -588,7 +642,6 @@ export class BrandImportService {
     public static readLatestProfile<ThrowOnError extends boolean = true>(options: Options<brandImportReadLatestProfileData, ThrowOnError>) {
         return (options.client ?? client).get<brandImportReadLatestProfileResponses, brandImportReadLatestProfileErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/profile',
             ...options
         });
@@ -600,7 +653,6 @@ export class BrandImportService {
     public static readProfiles<ThrowOnError extends boolean = true>(options: Options<brandImportReadProfilesData, ThrowOnError>) {
         return (options.client ?? client).get<brandImportReadProfilesResponses, brandImportReadProfilesErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/profiles',
             ...options
         });
@@ -612,7 +664,6 @@ export class BrandImportService {
     public static readProfile<ThrowOnError extends boolean = true>(options: Options<brandImportReadProfileData, ThrowOnError>) {
         return (options.client ?? client).get<brandImportReadProfileResponses, brandImportReadProfileErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/profile/{profile_id}',
             ...options
         });
@@ -624,7 +675,6 @@ export class BrandImportService {
     public static updateProfile<ThrowOnError extends boolean = true>(options: Options<brandImportUpdateProfileData, ThrowOnError>) {
         return (options.client ?? client).patch<brandImportUpdateProfileResponses, brandImportUpdateProfileErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/profile/{profile_id}',
             ...options,
             headers: {
@@ -640,7 +690,6 @@ export class BrandImportService {
     public static activateProfile<ThrowOnError extends boolean = true>(options: Options<brandImportActivateProfileData, ThrowOnError>) {
         return (options.client ?? client).post<brandImportActivateProfileResponses, brandImportActivateProfileErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/profile/{profile_id}/activate',
             ...options
         });
@@ -654,7 +703,6 @@ export class BrandModelsService {
     public static readModels<ThrowOnError extends boolean = true>(options: Options<brandModelsReadModelsData, ThrowOnError>) {
         return (options.client ?? client).get<brandModelsReadModelsResponses, brandModelsReadModelsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models',
             ...options
         });
@@ -666,7 +714,6 @@ export class BrandModelsService {
     public static createModel<ThrowOnError extends boolean = true>(options: Options<brandModelsCreateModelData, ThrowOnError>) {
         return (options.client ?? client).post<brandModelsCreateModelResponses, brandModelsCreateModelErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models',
             ...options,
             headers: {
@@ -682,7 +729,6 @@ export class BrandModelsService {
     public static readModel<ThrowOnError extends boolean = true>(options: Options<brandModelsReadModelData, ThrowOnError>) {
         return (options.client ?? client).get<brandModelsReadModelResponses, brandModelsReadModelErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models/{model_id}',
             ...options
         });
@@ -694,7 +740,6 @@ export class BrandModelsService {
     public static updateModel<ThrowOnError extends boolean = true>(options: Options<brandModelsUpdateModelData, ThrowOnError>) {
         return (options.client ?? client).patch<brandModelsUpdateModelResponses, brandModelsUpdateModelErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models/{model_id}',
             ...options,
             headers: {
@@ -711,7 +756,6 @@ export class BrandModelsService {
         return (options.client ?? client).post<brandModelsUploadReferenceResponses, brandModelsUploadReferenceErrors, ThrowOnError>({
             ...formDataBodySerializer,
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models/{model_id}/references',
             ...options,
             headers: {
@@ -727,7 +771,6 @@ export class BrandModelsService {
     public static generatePreviews<ThrowOnError extends boolean = true>(options: Options<brandModelsGeneratePreviewsData, ThrowOnError>) {
         return (options.client ?? client).post<brandModelsGeneratePreviewsResponses, brandModelsGeneratePreviewsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models/{model_id}/generate-previews',
             ...options
         });
@@ -739,7 +782,6 @@ export class BrandModelsService {
     public static setCanonicalReference<ThrowOnError extends boolean = true>(options: Options<brandModelsSetCanonicalReferenceData, ThrowOnError>) {
         return (options.client ?? client).post<brandModelsSetCanonicalReferenceResponses, brandModelsSetCanonicalReferenceErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models/{model_id}/canonical',
             ...options,
             headers: {
@@ -755,7 +797,6 @@ export class BrandModelsService {
     public static recordConsent<ThrowOnError extends boolean = true>(options: Options<brandModelsRecordConsentData, ThrowOnError>) {
         return (options.client ?? client).post<brandModelsRecordConsentResponses, brandModelsRecordConsentErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models/{model_id}/consent',
             ...options,
             headers: {
@@ -771,7 +812,6 @@ export class BrandModelsService {
     public static setDefaultModel<ThrowOnError extends boolean = true>(options: Options<brandModelsSetDefaultModelData, ThrowOnError>) {
         return (options.client ?? client).post<brandModelsSetDefaultModelResponses, brandModelsSetDefaultModelErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models/{model_id}/default',
             ...options
         });
@@ -783,7 +823,6 @@ export class BrandModelsService {
     public static downloadReference<ThrowOnError extends boolean = true>(options: Options<brandModelsDownloadReferenceData, ThrowOnError>) {
         return (options.client ?? client).get<brandModelsDownloadReferenceResponses, brandModelsDownloadReferenceErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/models/{model_id}/references/{reference_id}/download',
             ...options
         });
@@ -797,7 +836,6 @@ export class GenerationsService {
     public static readGenerations<ThrowOnError extends boolean = true>(options: Options<generationsReadGenerationsData, ThrowOnError>) {
         return (options.client ?? client).get<generationsReadGenerationsResponses, generationsReadGenerationsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/generations',
             ...options
         });
@@ -809,7 +847,6 @@ export class GenerationsService {
     public static createGeneration<ThrowOnError extends boolean = true>(options: Options<generationsCreateGenerationData, ThrowOnError>) {
         return (options.client ?? client).post<generationsCreateGenerationResponses, generationsCreateGenerationErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/generations',
             ...options,
             headers: {
@@ -825,7 +862,6 @@ export class GenerationsService {
     public static readGeneration<ThrowOnError extends boolean = true>(options: Options<generationsReadGenerationData, ThrowOnError>) {
         return (options.client ?? client).get<generationsReadGenerationResponses, generationsReadGenerationErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/generations/{request_id}',
             ...options
         });
@@ -837,7 +873,6 @@ export class GenerationsService {
     public static retryGeneration<ThrowOnError extends boolean = true>(options: Options<generationsRetryGenerationData, ThrowOnError>) {
         return (options.client ?? client).post<generationsRetryGenerationResponses, generationsRetryGenerationErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/generations/{request_id}/retry',
             ...options
         });
@@ -847,11 +882,7 @@ export class GenerationsService {
      * Delete Generated Asset
      */
     public static deleteGeneratedAsset<ThrowOnError extends boolean = true>(options: Options<generationsDeleteGeneratedAssetData, ThrowOnError>) {
-        return (options.client ?? client).delete<generationsDeleteGeneratedAssetResponses, generationsDeleteGeneratedAssetErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/brands/{brand_id}/generations/assets/{asset_id}',
-            ...options
-        });
+        return (options.client ?? client).delete<generationsDeleteGeneratedAssetResponses, generationsDeleteGeneratedAssetErrors, ThrowOnError>({ url: '/api/v1/brands/{brand_id}/generations/assets/{asset_id}', ...options });
     }
     
     /**
@@ -860,7 +891,6 @@ export class GenerationsService {
     public static downloadGeneratedAsset<ThrowOnError extends boolean = true>(options: Options<generationsDownloadGeneratedAssetData, ThrowOnError>) {
         return (options.client ?? client).get<generationsDownloadGeneratedAssetResponses, generationsDownloadGeneratedAssetErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/generations/assets/{asset_id}/download',
             ...options
         });
@@ -874,7 +904,6 @@ export class ContentService {
     public static readDrafts<ThrowOnError extends boolean = true>(options: Options<contentReadDraftsData, ThrowOnError>) {
         return (options.client ?? client).get<contentReadDraftsResponses, contentReadDraftsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts',
             ...options
         });
@@ -886,7 +915,6 @@ export class ContentService {
     public static createDraft<ThrowOnError extends boolean = true>(options: Options<contentCreateDraftData, ThrowOnError>) {
         return (options.client ?? client).post<contentCreateDraftResponses, contentCreateDraftErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts',
             ...options,
             headers: {
@@ -902,7 +930,6 @@ export class ContentService {
     public static readDraft<ThrowOnError extends boolean = true>(options: Options<contentReadDraftData, ThrowOnError>) {
         return (options.client ?? client).get<contentReadDraftResponses, contentReadDraftErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts/{draft_id}',
             ...options
         });
@@ -914,7 +941,6 @@ export class ContentService {
     public static updateDraft<ThrowOnError extends boolean = true>(options: Options<contentUpdateDraftData, ThrowOnError>) {
         return (options.client ?? client).patch<contentUpdateDraftResponses, contentUpdateDraftErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts/{draft_id}',
             ...options,
             headers: {
@@ -930,7 +956,6 @@ export class ContentService {
     public static generateCaptionEndpoint<ThrowOnError extends boolean = true>(options: Options<contentGenerateCaptionEndpointData, ThrowOnError>) {
         return (options.client ?? client).post<contentGenerateCaptionEndpointResponses, contentGenerateCaptionEndpointErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts/{draft_id}/generate-caption',
             ...options,
             headers: {
@@ -946,7 +971,6 @@ export class ContentService {
     public static approveDraft<ThrowOnError extends boolean = true>(options: Options<contentApproveDraftData, ThrowOnError>) {
         return (options.client ?? client).post<contentApproveDraftResponses, contentApproveDraftErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts/{draft_id}/approve',
             ...options
         });
@@ -958,7 +982,6 @@ export class ContentService {
     public static rejectDraft<ThrowOnError extends boolean = true>(options: Options<contentRejectDraftData, ThrowOnError>) {
         return (options.client ?? client).post<contentRejectDraftResponses, contentRejectDraftErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts/{draft_id}/reject',
             ...options
         });
@@ -970,7 +993,6 @@ export class ContentService {
     public static submitDraft<ThrowOnError extends boolean = true>(options: Options<contentSubmitDraftData, ThrowOnError>) {
         return (options.client ?? client).post<contentSubmitDraftResponses, contentSubmitDraftErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts/{draft_id}/submit',
             ...options
         });
@@ -984,7 +1006,6 @@ export class PublishingService {
     public static disconnectSocial<ThrowOnError extends boolean = true>(options: Options<publishingDisconnectSocialData, ThrowOnError>) {
         return (options.client ?? client).delete<publishingDisconnectSocialResponses, publishingDisconnectSocialErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/social',
             ...options
         });
@@ -996,7 +1017,6 @@ export class PublishingService {
     public static readConnection<ThrowOnError extends boolean = true>(options: Options<publishingReadConnectionData, ThrowOnError>) {
         return (options.client ?? client).get<publishingReadConnectionResponses, publishingReadConnectionErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/social',
             ...options
         });
@@ -1008,7 +1028,6 @@ export class PublishingService {
     public static connectSocial<ThrowOnError extends boolean = true>(options: Options<publishingConnectSocialData, ThrowOnError>) {
         return (options.client ?? client).put<publishingConnectSocialResponses, publishingConnectSocialErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/social',
             ...options,
             headers: {
@@ -1024,7 +1043,6 @@ export class PublishingService {
     public static publishDraft<ThrowOnError extends boolean = true>(options: Options<publishingPublishDraftData, ThrowOnError>) {
         return (options.client ?? client).post<publishingPublishDraftResponses, publishingPublishDraftErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts/{draft_id}/publish',
             ...options
         });
@@ -1036,7 +1054,6 @@ export class PublishingService {
     public static readPublishJobs<ThrowOnError extends boolean = true>(options: Options<publishingReadPublishJobsData, ThrowOnError>) {
         return (options.client ?? client).get<publishingReadPublishJobsResponses, publishingReadPublishJobsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/drafts/{draft_id}/publish-jobs',
             ...options
         });
@@ -1048,7 +1065,6 @@ export class PublishingService {
     public static retryPublish<ThrowOnError extends boolean = true>(options: Options<publishingRetryPublishData, ThrowOnError>) {
         return (options.client ?? client).post<publishingRetryPublishResponses, publishingRetryPublishErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/publish-jobs/{job_id}/retry',
             ...options
         });
@@ -1062,7 +1078,6 @@ export class ProductsService {
     public static readProducts<ThrowOnError extends boolean = true>(options: Options<productsReadProductsData, ThrowOnError>) {
         return (options.client ?? client).get<productsReadProductsResponses, productsReadProductsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/products',
             ...options
         });
@@ -1074,7 +1089,6 @@ export class ProductsService {
     public static createProduct<ThrowOnError extends boolean = true>(options: Options<productsCreateProductData, ThrowOnError>) {
         return (options.client ?? client).post<productsCreateProductResponses, productsCreateProductErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/products',
             ...options,
             headers: {
@@ -1090,7 +1104,6 @@ export class ProductsService {
     public static readProduct<ThrowOnError extends boolean = true>(options: Options<productsReadProductData, ThrowOnError>) {
         return (options.client ?? client).get<productsReadProductResponses, productsReadProductErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/products/{product_id}',
             ...options
         });
@@ -1102,7 +1115,6 @@ export class ProductsService {
     public static updateProduct<ThrowOnError extends boolean = true>(options: Options<productsUpdateProductData, ThrowOnError>) {
         return (options.client ?? client).patch<productsUpdateProductResponses, productsUpdateProductErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/products/{product_id}',
             ...options,
             headers: {
@@ -1118,7 +1130,6 @@ export class ProductsService {
     public static archiveProduct<ThrowOnError extends boolean = true>(options: Options<productsArchiveProductData, ThrowOnError>) {
         return (options.client ?? client).post<productsArchiveProductResponses, productsArchiveProductErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/products/{product_id}/archive',
             ...options
         });
@@ -1131,7 +1142,6 @@ export class ProductsService {
         return (options.client ?? client).post<productsUploadProductImageResponses, productsUploadProductImageErrors, ThrowOnError>({
             ...formDataBodySerializer,
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/products/{product_id}/images',
             ...options,
             headers: {
@@ -1147,7 +1157,6 @@ export class ProductsService {
     public static setPrimaryImage<ThrowOnError extends boolean = true>(options: Options<productsSetPrimaryImageData, ThrowOnError>) {
         return (options.client ?? client).post<productsSetPrimaryImageResponses, productsSetPrimaryImageErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}/primary',
             ...options
         });
@@ -1159,7 +1168,6 @@ export class ProductsService {
     public static downloadProductImage<ThrowOnError extends boolean = true>(options: Options<productsDownloadProductImageData, ThrowOnError>) {
         return (options.client ?? client).get<productsDownloadProductImageResponses, productsDownloadProductImageErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}/download',
             ...options
         });
@@ -1178,7 +1186,6 @@ export class ZarnegarService {
     public static suggestPlannerEntries<ThrowOnError extends boolean = true>(options: Options<zarnegarSuggestPlannerEntriesData, ThrowOnError>) {
         return (options.client ?? client).post<zarnegarSuggestPlannerEntriesResponses, zarnegarSuggestPlannerEntriesErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/planner/suggestions',
             ...options
         });
@@ -1190,7 +1197,6 @@ export class ZarnegarService {
     public static listPlannerEntries<ThrowOnError extends boolean = true>(options: Options<zarnegarListPlannerEntriesData, ThrowOnError>) {
         return (options.client ?? client).get<zarnegarListPlannerEntriesResponses, zarnegarListPlannerEntriesErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/planner',
             ...options
         });
@@ -1202,7 +1208,6 @@ export class ZarnegarService {
     public static createPlannerEntry<ThrowOnError extends boolean = true>(options: Options<zarnegarCreatePlannerEntryData, ThrowOnError>) {
         return (options.client ?? client).post<zarnegarCreatePlannerEntryResponses, zarnegarCreatePlannerEntryErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/planner',
             ...options,
             headers: {
@@ -1216,11 +1221,7 @@ export class ZarnegarService {
      * Delete Planner Entry
      */
     public static deletePlannerEntry<ThrowOnError extends boolean = true>(options: Options<zarnegarDeletePlannerEntryData, ThrowOnError>) {
-        return (options.client ?? client).delete<zarnegarDeletePlannerEntryResponses, zarnegarDeletePlannerEntryErrors, ThrowOnError>({
-            security: [{ scheme: 'bearer', type: 'http' }],
-            url: '/api/v1/brands/{brand_id}/planner/{entry_id}',
-            ...options
-        });
+        return (options.client ?? client).delete<zarnegarDeletePlannerEntryResponses, zarnegarDeletePlannerEntryErrors, ThrowOnError>({ url: '/api/v1/brands/{brand_id}/planner/{entry_id}', ...options });
     }
     
     /**
@@ -1229,7 +1230,6 @@ export class ZarnegarService {
     public static updatePlannerEntry<ThrowOnError extends boolean = true>(options: Options<zarnegarUpdatePlannerEntryData, ThrowOnError>) {
         return (options.client ?? client).patch<zarnegarUpdatePlannerEntryResponses, zarnegarUpdatePlannerEntryErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/planner/{entry_id}',
             ...options,
             headers: {
@@ -1245,7 +1245,6 @@ export class ZarnegarService {
     public static readCredits<ThrowOnError extends boolean = true>(options: Options<zarnegarReadCreditsData, ThrowOnError>) {
         return (options.client ?? client).get<zarnegarReadCreditsResponses, zarnegarReadCreditsErrors, ThrowOnError>({
             responseType: 'json',
-            security: [{ scheme: 'bearer', type: 'http' }],
             url: '/api/v1/brands/{brand_id}/credits',
             ...options
         });

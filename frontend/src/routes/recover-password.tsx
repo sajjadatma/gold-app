@@ -21,9 +21,10 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { LoadingButton } from "@/components/ui/loading-button"
-import { isLoggedIn } from "@/hooks/useAuth"
+import { ensureSession } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { queryClient } from "@/query-client"
 import { handleError } from "@/utils"
 
 const createFormSchema = (t: (key: string) => string) =>
@@ -34,7 +35,8 @@ type FormData = z.infer<ReturnType<typeof createFormSchema>>
 export const Route = createFileRoute("/recover-password")({
   component: RecoverPassword,
   beforeLoad: async () => {
-    if (isLoggedIn()) {
+    const user = await ensureSession(queryClient)
+    if (user) {
       throw redirect({
         to: "/",
       })

@@ -2,8 +2,9 @@ import { createFileRoute, redirect } from "@tanstack/react-router"
 
 import { CanvasShell } from "@/components/Shell/CanvasShell"
 import { UserLocaleSync } from "@/components/UserSettings/UserLocaleSync"
-import useAuth, { isLoggedIn } from "@/hooks/useAuth"
+import useAuth, { ensureSession } from "@/hooks/useAuth"
 import { BrandProvider } from "@/hooks/useBrand"
+import { queryClient } from "@/query-client"
 
 /** Applies the signed-in user's locale profile to the running UI. */
 function UserLocaleSyncBridge() {
@@ -14,7 +15,8 @@ function UserLocaleSyncBridge() {
 export const Route = createFileRoute("/_layout")({
   component: Layout,
   beforeLoad: async () => {
-    if (!isLoggedIn()) {
+    const user = await ensureSession(queryClient)
+    if (!user) {
       throw redirect({
         to: "/login",
       })

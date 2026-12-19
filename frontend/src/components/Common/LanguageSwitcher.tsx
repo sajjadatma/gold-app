@@ -1,6 +1,7 @@
+import { useQueryClient } from "@tanstack/react-query"
 import { Languages } from "lucide-react"
 
-import { UsersService } from "@/client"
+import { type UserPublic, UsersService } from "@/client"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -8,16 +9,18 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { currentUserQuery } from "@/hooks/useAuth"
 import { useI18n } from "@/i18n"
 
 export function LanguageSwitcher({ compact = false }: { compact?: boolean }) {
   const { language, setLanguage, t } = useI18n()
+  const queryClient = useQueryClient()
   const label = language === "fa" ? "فارسی" : "English"
 
   const switchTo = (next: "fa" | "en") => {
     setLanguage(next)
     // Persist for signed-in users so the choice follows the account.
-    if (localStorage.getItem("access_token")) {
+    if (queryClient.getQueryData<UserPublic>(currentUserQuery.queryKey)) {
       UsersService.updateUserMe({ body: { language: next } }).catch(() => {
         // Best-effort; the settings panel surfaces real errors.
       })

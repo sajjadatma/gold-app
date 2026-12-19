@@ -22,9 +22,10 @@ import {
 } from "@/components/ui/form"
 import { LoadingButton } from "@/components/ui/loading-button"
 import { PasswordInput } from "@/components/ui/password-input"
-import { isLoggedIn } from "@/hooks/useAuth"
+import { ensureSession } from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { queryClient } from "@/query-client"
 import { handleError } from "@/utils"
 
 const searchSchema = z.object({
@@ -37,7 +38,7 @@ const createFormSchema = (t: (key: string) => string) =>
       new_password: z
         .string()
         .min(1, { message: t("Password is required") })
-        .min(8, { message: t("Password must be at least 8 characters") }),
+        .min(15, { message: t("Password must be at least 15 characters") }),
       confirm_password: z
         .string()
         .min(1, { message: t("Password confirmation is required") }),
@@ -53,7 +54,8 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPassword,
   validateSearch: searchSchema,
   beforeLoad: async ({ search }) => {
-    if (isLoggedIn()) {
+    const user = await ensureSession(queryClient)
+    if (user) {
       throw redirect({ to: "/" })
     }
     if (!search.token) {

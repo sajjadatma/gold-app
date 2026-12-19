@@ -30,8 +30,9 @@ describe("LanguageSwitcher", () => {
   })
 
   it("switches the language", async () => {
+    const queryClient = new QueryClient()
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <I18nProvider>
           <LanguageSwitcher />
         </I18nProvider>
@@ -41,10 +42,11 @@ describe("LanguageSwitcher", () => {
     expect(localStorage.getItem("app_language")).toBe("en")
   })
 
-  it("persists the choice to the server when a token exists", async () => {
-    localStorage.setItem("access_token", "fake-token")
+  it("persists the choice to the server when signed in", async () => {
+    const queryClient = new QueryClient()
+    queryClient.setQueryData(["currentUser"], { email: "user@example.com" })
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <I18nProvider>
           <LanguageSwitcher />
         </I18nProvider>
@@ -55,8 +57,9 @@ describe("LanguageSwitcher", () => {
   })
 
   it("does not call the server when not logged in", async () => {
+    const queryClient = new QueryClient()
     render(
-      <QueryClientProvider client={new QueryClient()}>
+      <QueryClientProvider client={queryClient}>
         <I18nProvider>
           <LanguageSwitcher />
         </I18nProvider>

@@ -9,22 +9,15 @@ setup("authenticate", async ({ page }) => {
   await page.getByTestId("password-input").fill(firstSuperuserPassword)
   await page.getByRole("button", { name: "Log In" }).click()
   await page.waitForURL("/")
-  // Language switches in tests persist to the server profile; reset the
-  // suite's account to English mode so every run starts from a known state.
-  await page.evaluate(async (apiUrl) => {
-    const token = localStorage.getItem("access_token")
-    await fetch(`${apiUrl}/api/v1/users/me`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        language: "en",
-        calendar: "gregorian",
-        digits: "latin",
-      }),
-    })
-  }, process.env.VITE_API_URL)
+  // English specs rely on the shared account being in English for the run;
+  // global teardown restores the Persian product default afterwards.
+  // page.request shares the browser context, so the session cookie travels.
+  await page.request.patch("/api/v1/users/me", {
+    data: {
+      language: "en",
+      calendar: "gregorian",
+      digits: "latin",
+    },
+  })
   await page.context().storageState({ path: authFile })
 })
