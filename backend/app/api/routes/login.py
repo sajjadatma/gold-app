@@ -44,7 +44,11 @@ def _prune_and_count(key: tuple[str, str], now: datetime) -> int:
         attempts = _failed_logins[key]
         while attempts and attempts[0] < now - window:
             attempts.popleft()
-        return len(attempts)
+        count = len(attempts)
+        if not attempts:
+            # Drop drained entries so the map cannot grow without bound.
+            _failed_logins.pop(key, None)
+        return count
 
 
 def _register_failure(key: tuple[str, str]) -> None:
