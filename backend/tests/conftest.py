@@ -1,4 +1,10 @@
+import os
 from collections.abc import Generator
+
+# Keep the in-process login throttle from tripping across the suite; the
+# limiter's own behavior is covered by a dedicated test with a patched
+# threshold.
+os.environ.setdefault("LOGIN_RATE_LIMIT_MAX_FAILURES", "1000")
 
 import pytest
 from fastapi.testclient import TestClient

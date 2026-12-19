@@ -3,7 +3,10 @@
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from app import crud
 from app.core.config import settings
+from app.models import UserCreate
+from tests.utils.utils import random_email
 
 
 def test_me_returns_persian_defaults(
@@ -78,14 +81,11 @@ def test_me_update_rejects_invalid_calendar(
 def test_new_user_gets_locale_defaults(
     client: TestClient, db: Session
 ) -> None:  # noqa: ARG001
-    email = "locale-default@example.com"
-    password = "changethis123"
-    response = client.post(
-        f"{settings.API_V1_STR}/users/signup",
-        json={"email": email, "password": password, "full_name": "Locale"},
+    email = random_email()
+    password = "locale-default-passphrase-1"
+    user = crud.create_user(
+        session=db, user_create=UserCreate(email=email, password=password)
     )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["language"] == "fa"
-    assert data["calendar"] == "jalali"
-    assert data["digits"] == "persian"
+    assert user.language == "fa"
+    assert user.calendar == "jalali"
+    assert user.digits == "persian"

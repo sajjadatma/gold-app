@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     SESSION_ABSOLUTE_HOURS: int = 12
     # Self-service signup: off while the pilot is invite-only.
     ALLOW_OPEN_SIGNUP: bool = False
+    # Login throttling (in-process; one worker in this monolith).
+    LOGIN_RATE_LIMIT_MAX_FAILURES: int = 5
+    LOGIN_RATE_LIMIT_WINDOW_MINUTES: int = 15
     FRONTEND_HOST: str = "http://localhost:5173"
     FASTAPI_ENV: Literal["development"] | None = None
 

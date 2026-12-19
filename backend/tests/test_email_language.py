@@ -22,13 +22,11 @@ def test_reset_password_email_in_persian() -> None:
 
 
 def test_new_account_email_in_persian() -> None:
-    email = generate_new_account_email(
-        "a@b.com", "a@b.com", "secret123", language="fa"
-    )
+    email = generate_new_account_email("a@b.com", "a@b.com", language="fa")
     assert 'dir="rtl"' in email.html_content
     assert "خوش" in email.html_content
 
 
 def test_new_account_email_defaults_to_persian() -> None:
-    email = generate_new_account_email("a@b.com", "a@b.com", "secret123")
+    email = generate_new_account_email("a@b.com", "a@b.com")
     assert 'dir="rtl"' in email.html_content

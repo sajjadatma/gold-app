@@ -275,6 +275,16 @@ All four Phase 3 objectives complete.
 - Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
 - Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
 
+## 2026-12-19 — auth/cookie-sessions stage 3: email-verified signup + recovery
+
+- Accounts are now created only by consuming a single-use emailed link (self-service signup is gated by `ALLOW_OPEN_SIGNUP=false`, invite-only beta via superuser `POST /users/invites`); the link sets the password and logs the browser in.
+- Password recovery and reset use challenge tokens (digest-only storage, atomic single-use consume); reset enforces the new password policy (≥15 chars, rejects bundled 10k common-password list and the email local part) and revokes all sessions.
+- Email change requires the current password and a confirmation link to the new address; the old address is notified. `PATCH /users/me` no longer accepts `email`.
+- Admin-created account emails no longer contain the password (localized copy updated).
+- Login throttling: 5 failed attempts per 15 min per (IP, email) → 429, in-process.
+- Verified: full backend suite on scratch DB 234/234; ruff clean on changed files.
+
+
 ## 2026-12-19 — auth/cookie-sessions stage 2: cookie sessions replace bearer tokens
 
 - Login now creates a server-side session (digest-only token in Postgres) and sets `HttpOnly; SameSite=Lax` cookies (`zarnegar_session`, plus readable `zarnegar_csrf`); `Secure` + `__Host-` prefix on https. Bearer tokens are no longer accepted anywhere; login returns the user JSON instead of a JWT.
