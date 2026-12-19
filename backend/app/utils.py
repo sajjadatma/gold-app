@@ -27,7 +27,7 @@ class EmailData:
 EMAIL_STRINGS: dict[str, dict[str, dict[str, str]]] = {
     "reset_password": {
         "fa": {
-            "subject": f"بازیابی رمز عبور",
+            "subject": "بازیابی رمز عبور",
             "heading": "بازنشانی رمز عبور",
             "greeting": "سلام",
             "body": "درخواستی برای بازنشانی رمز عبور حساب شما دریافت کردیم. با کلیک روی دکمه زیر رمز جدیدی انتخاب کنید:",

@@ -9,7 +9,11 @@ from app.core.config import settings
 from app.core.security import verify_password
 from app.models import User, UserCreate
 from tests.utils.user import create_random_user
-from tests.utils.utils import random_email, random_lower_string
+from tests.utils.utils import (
+    random_email,
+    random_lower_string,
+    session_cookie_headers,
+)
 
 
 def test_get_users_superuser_me(
@@ -99,9 +103,8 @@ def test_get_existing_user_current_user(client: TestClient, db: Session) -> None
         "password": password,
     }
     r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
-    tokens = r.json()
-    a_token = tokens["access_token"]
-    headers = {"Authorization": f"Bearer {a_token}"}
+    assert r.status_code == 200
+    headers = session_cookie_headers(client)
 
     r = client.get(
         f"{settings.API_V1_STR}/users/{user_id}",
@@ -429,9 +432,8 @@ def test_delete_user_me(client: TestClient, db: Session) -> None:
         "password": password,
     }
     r = client.post(f"{settings.API_V1_STR}/login/access-token", data=login_data)
-    tokens = r.json()
-    a_token = tokens["access_token"]
-    headers = {"Authorization": f"Bearer {a_token}"}
+    assert r.status_code == 200
+    headers = session_cookie_headers(client)
 
     r = client.delete(
         f"{settings.API_V1_STR}/users/me",

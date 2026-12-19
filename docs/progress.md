@@ -275,6 +275,15 @@ All four Phase 3 objectives complete.
 - Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
 - Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
 
+## 2026-12-19 — auth/cookie-sessions stage 2: cookie sessions replace bearer tokens
+
+- Login now creates a server-side session (digest-only token in Postgres) and sets `HttpOnly; SameSite=Lax` cookies (`zarnegar_session`, plus readable `zarnegar_csrf`); `Secure` + `__Host-` prefix on https. Bearer tokens are no longer accepted anywhere; login returns the user JSON instead of a JWT.
+- New `POST /login/logout` revokes the session server-side; idle 30 min and absolute 12 h enforced from the session row; `POST /login/test-token` unchanged.
+- CSRF defense: mutating requests with a cross-origin `Origin` header are rejected 403; same-origin or absent Origin allowed. Deleting a user now revokes their sessions first (FK + revocation correctness).
+- Test helpers log in and return per-request `Cookie` headers so existing header-based tests keep per-request identity; one anonymous-request test uses a fresh client.
+- Verified: full backend suite on scratch DB 218/218; ruff clean on changed files (2 pre-existing ARG001 warnings in untouched test files remain).
+
+
 ## 2026-12-19 — auth/cookie-sessions stage 1: session + challenge tables
 
 - Added `usersession` (digest-only token, CSRF token, user FK, created/last-seen/expires) and `emailchallenge` (single-use email tokens for signup/invite/reset/email change) with migration `70e76684e3dd`; only token digests are stored, never raw tokens.

@@ -1,15 +1,13 @@
-from datetime import timedelta
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app import crud
 from app.api.deps import CurrentUser, SessionDep, get_current_active_superuser
-from app.core import security
-from app.core.config import settings
-from app.models import Message, NewPassword, Token, UserPublic, UserUpdate
+from app.core.session import clear_cookies, create_session, revoke_session
+from app.models import Message, NewPassword, UserPublic, UserUpdate
 from app.utils import (
     generate_password_reset_token,
     generate_reset_password_email,
@@ -20,12 +18,16 @@ from app.utils import (
 router = APIRouter(tags=["login"])
 
 
-@router.post("/login/access-token")
+@router.post("/login/access-token", response_model=UserPublic)
 def login_access_token(
-    session: SessionDep, form_data: Annotated[OAuth2PasswordRequestForm, Depends()]
-) -> Token:
+    session: SessionDep,
+    request: Request,
+    response: Response,
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+) -> Any:
     """
-    OAuth2 compatible token login, get an access token for future requests
+    OAuth2 compatible token login: sets a server-side session cookie
+    for future requests and returns the logged-in user.
     """
     user = crud.authenticate(
         session=session, email=form_data.username, password=form_data.password
@@ -34,18 +36,29 @@ def login_access_token(
         raise HTTPException(status_code=400, detail="Incorrect email or password")
     elif not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user")
-    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    return Token(
-        access_token=security.create_access_token(
-            user.id, expires_delta=access_token_expires
-        )
-    )
+    create_session(session, user, request, response)
+    return user
+
+
+@router.post("/login/logout", response_model=Message)
+def logout(
+    session: SessionDep,
+    request: Request,
+    response: Response,
+    current_user: CurrentUser,  # noqa: ARG001 - dependency validates the session
+) -> Any:
+    """
+    Revoke the current browser session and clear its cookies.
+    """
+    revoke_session(session, request)
+    clear_cookies(request, response)
+    return Message(message="Logged out")
 
 
 @router.post("/login/test-token", response_model=UserPublic)
 def test_token(current_user: CurrentUser) -> Any:
     """
-    Test access token
+    Test session
     """
     return current_user
 
