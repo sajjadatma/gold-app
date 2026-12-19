@@ -1,5 +1,14 @@
 # Security
 
+## Sessions and authentication
+
+- Credentials live in server-side Postgres sessions; the browser holds only a random token in an `HttpOnly` cookie (digest-only storage server-side, so a database leak cannot hijack sessions).
+- Idle (30 min) and absolute (12 h) timeouts are enforced server-side; logout and password reset revoke sessions immediately.
+- CSRF: mutating requests with a cross-origin `Origin` header are rejected; cookies are `SameSite=Lax`; no bearer token exists in `localStorage`.
+- New accounts are created only by consuming a single-use emailed link (invite or gated self-service); recovery and email changes use the same single-use, digest-stored challenge tokens with atomic consumption.
+- New-password policy: ≥15 characters, rejects the bundled 10k most-common passwords and the account's email local part; failed logins throttle per (IP, email).
+- Admin-created account emails never contain passwords.
+
 ## Tenant isolation
 
 - Membership lookup on every brand-scoped request; unrelated ids return 404.

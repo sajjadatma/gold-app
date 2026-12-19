@@ -1,10 +1,17 @@
 # API Contracts
 
-Base: `/api/v1`. Auth: bearer JWT from template. Errors use FastAPI `detail`. All brand routes require membership; non-members receive `404`.
+Base: `/api/v1`. Auth: server-side cookie sessions (`HttpOnly` `zarnegar_session`; `Secure` + `__Host-` prefix on https). Login sets the cookie and returns the user; `POST /login/logout` revokes the session server-side; idle 30 min / absolute 12 h enforced from the session row; mutating requests with a cross-origin `Origin` header are rejected. Errors use FastAPI `detail`. All brand routes require membership; non-members receive `404`.
 
-## Template (unchanged)
+## Accounts
 
-`POST /login/access-token`, `POST /login/test-token`, `POST /password-recovery/{email}`, `POST /reset-password/`, `GET/PATCH /users/me`, `PATCH /users/me/password`, `GET /users/` (superuser), health check.
+- Signup is email-verified: `POST /users/signup-email` (gated by `ALLOW_OPEN_SIGNUP`, off for the invite-only beta) or superuser `POST /users/invites` emails a single-use setup link; `POST /users/signup` consumes it, sets the password (≥15 chars, common-password checked), and logs the browser in.
+- Password recovery emails a single-use link; `POST /reset-password/` consumes it, revokes all sessions, and applies the policy.
+- Email changes require the current password plus confirmation from the new address (`POST /users/me/email-change`, `POST /users/me/email-confirm`); `PATCH /users/me` no longer accepts `email`.
+- Admin-created account emails never contain the password.
+
+## Template (kept paths)
+
+`POST /login/access-token` (now sets the session cookie), `POST /login/logout`, `POST /login/test-token`, `POST /password-recovery/{email}`, `POST /reset-password/`, `GET/PATCH /users/me`, `PATCH /users/me/password`, `GET /users/` (superuser), health check.
 
 ## Brands and team
 
