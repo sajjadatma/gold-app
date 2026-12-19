@@ -1,7 +1,7 @@
 """user sessions and email challenges
 
 Revision ID: 70e76684e3dd
-Revises: 54d72d71d9a1
+Revises: 91946377f295
 Create Date: 2026-12-19 15:19:09.547705
 
 """
@@ -12,7 +12,7 @@ import sqlmodel.sql.sqltypes
 
 # revision identifiers, used by Alembic.
 revision = '70e76684e3dd'
-down_revision = '54d72d71d9a1'
+down_revision = '91946377f295'
 branch_labels = None
 depends_on = None
 
