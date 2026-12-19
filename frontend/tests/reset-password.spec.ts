@@ -53,6 +53,7 @@ test("User can reset password successfully using the link", async ({
   const emailHtml = await waitForEmailHtml({
     request,
     query: `to:${email}`,
+    contains: resetPath,
   })
 
   expect(emailHtml).toContain(resetPath)
@@ -81,7 +82,7 @@ test("Expired or invalid reset link", async ({ page }) => {
   await page.getByTestId("confirm-password-input").fill(password)
   await page.getByRole("button", { name: "Reset Password" }).click()
 
-  await expect(page.getByText("Invalid token")).toBeVisible()
+  await expect(page.getByText("Invalid or expired link")).toBeVisible()
 })
 
 test("Weak new password validation", async ({ page, request }) => {
@@ -102,6 +103,7 @@ test("Weak new password validation", async ({ page, request }) => {
   const emailHtml = await waitForEmailHtml({
     request,
     query: `to:${email}`,
+    contains: resetPath,
   })
 
   expect(emailHtml).toContain(resetPath)
@@ -115,6 +117,6 @@ test("Weak new password validation", async ({ page, request }) => {
   await page.getByRole("button", { name: "Reset Password" }).click()
 
   await expect(
-    page.getByText("Password must be at least 8 characters"),
+    page.getByText("Password must be at least 15 characters"),
   ).toBeVisible()
 })

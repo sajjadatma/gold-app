@@ -15,17 +15,18 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
+import { PasswordInput } from "@/components/ui/password-input"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useI18n } from "@/i18n"
 import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
 
-const createFormSchema = (t: (key: string) => string) =>
+const createFormSchema = () =>
   z.object({
     full_name: z.string().max(30).optional(),
-    email: z.email({ message: t("Invalid email address") }),
   })
 
 type FormData = z.infer<ReturnType<typeof createFormSchema>>
@@ -34,9 +35,25 @@ const UserInformation = () => {
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
   const [editMode, setEditMode] = useState(false)
+  const [emailEditMode, setEmailEditMode] = useState(false)
   const { user: currentUser } = useAuth()
   const { t } = useI18n()
-  const formSchema = useMemo(() => createFormSchema(t), [t])
+  const formSchema = useMemo(() => createFormSchema(), [])
+  const emailFormSchema = useMemo(
+    () =>
+      z.object({
+        new_email: z.email({ message: t("Invalid email address") }),
+        current_password: z
+          .string()
+          .min(1, { message: t("Password is required") }),
+      }),
+    [t],
+  )
+  const emailForm = useForm<z.infer<typeof emailFormSchema>>({
+    resolver: zodResolver(emailFormSchema),
+    mode: "onBlur",
+    defaultValues: { new_email: "", current_password: "" },
+  })
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -44,14 +61,12 @@ const UserInformation = () => {
     criteriaMode: "all",
     defaultValues: {
       full_name: currentUser?.full_name ?? undefined,
-      email: currentUser?.email,
     },
   })
 
   useEffect(() => {
     form.reset({
       full_name: currentUser?.full_name ?? undefined,
-      email: currentUser?.email,
     })
   }, [currentUser, form])
 
@@ -72,15 +87,33 @@ const UserInformation = () => {
     },
   })
 
+  const emailMutation = useMutation({
+    mutationFn: (data: z.infer<typeof emailFormSchema>) =>
+      UsersService.requestEmailChange({
+        body: {
+          new_email: data.new_email,
+          current_password: data.current_password,
+        },
+      }),
+    onSuccess: () => {
+      showSuccessToast(t("Confirmation link sent to both addresses"))
+      setEmailEditMode(false)
+      emailForm.reset()
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
+  const onSubmitEmailChange = (data: z.infer<typeof emailFormSchema>) => {
+    if (emailMutation.isPending) return
+    emailMutation.mutate(data)
+  }
+
   const onSubmit = (data: FormData) => {
     const updateData: UserUpdateMe = {}
 
     // only include fields that have changed
     if (data.full_name !== currentUser?.full_name) {
       updateData.full_name = data.full_name
-    }
-    if (data.email !== currentUser?.email) {
-      updateData.email = data.email
     }
 
     mutation.mutate(updateData)
@@ -127,27 +160,6 @@ const UserInformation = () => {
             }
           />
 
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) =>
-              editMode ? (
-                <FormItem>
-                  <FormLabel>{t("Email")}</FormLabel>
-                  <FormControl>
-                    <Input type="email" autoComplete="email" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              ) : (
-                <FormItem>
-                  <FormLabel>{t("Email")}</FormLabel>
-                  <p className="py-2 truncate max-w-sm">{field.value}</p>
-                </FormItem>
-              )
-            }
-          />
-
           <div className="flex gap-3">
             {editMode ? (
               <>
@@ -175,6 +187,93 @@ const UserInformation = () => {
           </div>
         </form>
       </Form>
+
+      {/* Email changes are a separate form so the two flows stay independent;
+          the new address must be confirmed by email before it is applied.
+          Outside form context, plain labels are used. */}
+      <div className="flex flex-col gap-3">
+        <Label>{t("Email")}</Label>
+        {emailEditMode ? (
+          <Form {...emailForm}>
+            <form
+              onSubmit={emailForm.handleSubmit(onSubmitEmailChange)}
+              className="flex flex-col gap-3"
+            >
+              <FormField
+                control={emailForm.control}
+                name="new_email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("New email")}</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="email"
+                        autoComplete="email"
+                        data-testid="new-email-input"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={emailForm.control}
+                name="current_password"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("Current password")}</FormLabel>
+                    <FormControl>
+                      <PasswordInput
+                        autoComplete="current-password"
+                        data-testid="current-password-input"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <div className="flex gap-3">
+                <LoadingButton type="submit" loading={emailMutation.isPending}>
+                  {t("Send confirmation link")}
+                </LoadingButton>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    emailForm.reset()
+                    setEmailEditMode(false)
+                  }}
+                  disabled={emailMutation.isPending}
+                >
+                  {t("Cancel")}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        ) : (
+          <>
+            <p className="truncate max-w-sm">{currentUser?.email}</p>
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "Changing your email requires confirming the new address by email.",
+              )}
+            </p>
+            <div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="change-email-button"
+                onClick={() => setEmailEditMode(true)}
+              >
+                {t("Change email")}
+              </Button>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   )
 }

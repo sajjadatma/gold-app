@@ -4,7 +4,11 @@ export const randomEmail = () =>
 export const randomTeamName = () =>
   `Team ${Math.random().toString(36).substring(7)}`
 
-export const randomPassword = () => `${Math.random().toString(36).substring(2)}`
+export const randomPassword = () => {
+  const part = Math.random().toString(36).substring(2)
+  // Long enough for the >=15-character password policy.
+  return `pw-${part}-${part}`
+}
 
 export const slugify = (text: string) =>
   text

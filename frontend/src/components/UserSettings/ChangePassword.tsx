@@ -25,11 +25,11 @@ const createFormSchema = (t: (key: string) => string) =>
       current_password: z
         .string()
         .min(1, { message: t("Password is required") })
-        .min(8, { message: t("Password must be at least 8 characters") }),
+        .min(15, { message: t("Password must be at least 15 characters") }),
       new_password: z
         .string()
         .min(1, { message: t("Password is required") })
-        .min(8, { message: t("Password must be at least 8 characters") }),
+        .min(15, { message: t("Password must be at least 15 characters") }),
       confirm_password: z
         .string()
         .min(1, { message: t("Password confirmation is required") }),

@@ -1,12 +1,9 @@
 const baseUrl = import.meta.env.VITE_API_URL ?? ""
 
-function authHeaders(): HeadersInit {
-  const token = localStorage.getItem("access_token")
-  return token ? { Authorization: `Bearer ${token}` } : {}
-}
-
+// Same-origin cookie authentication: the browser attaches the HttpOnly
+// session cookie automatically, so no Authorization header is used.
 export async function fetchPrivateFile(path: string): Promise<Blob> {
-  const response = await fetch(`${baseUrl}${path}`, { headers: authHeaders() })
+  const response = await fetch(`${baseUrl}${path}`, { credentials: "include" })
   if (!response.ok) {
     throw new Error("Unable to load file")
   }
@@ -35,7 +32,7 @@ export async function uploadBrandFiles(
   }
   const response = await fetch(`${baseUrl}/api/v1/brands/${brandId}/imports`, {
     method: "POST",
-    headers: authHeaders(),
+    credentials: "include",
     body: formData,
   })
   if (!response.ok) {

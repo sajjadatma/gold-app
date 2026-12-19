@@ -787,6 +787,30 @@ export type CreditSummary = {
 };
 
 /**
+ * EmailChangeRequest
+ */
+export type EmailChangeRequest = {
+    /**
+     * New Email
+     */
+    new_email: string;
+    /**
+     * Current Password
+     */
+    current_password: string;
+};
+
+/**
+ * EmailConfirmRequest
+ */
+export type EmailConfirmRequest = {
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
  * GeneratedAssetPublic
  */
 export type GeneratedAssetPublic = {
@@ -1040,6 +1064,16 @@ export type ImportsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * InviteRequest
+ */
+export type InviteRequest = {
+    /**
+     * Email
+     */
+    email: string;
 };
 
 /**
@@ -1656,6 +1690,34 @@ export type PublishJobsPublic = {
 };
 
 /**
+ * SignupEmailRequest
+ */
+export type SignupEmailRequest = {
+    /**
+     * Email
+     */
+    email: string;
+};
+
+/**
+ * SignupRequest
+ */
+export type SignupRequest = {
+    /**
+     * Token
+     */
+    token: string;
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Full Name
+     */
+    full_name?: string | null;
+};
+
+/**
  * SocialConnectionPublic
  */
 export type SocialConnectionPublic = {
@@ -1705,20 +1767,6 @@ export type SocialConnectionUpdate = {
      * Token Expires At
      */
     token_expires_at?: string | null;
-};
-
-/**
- * Token
- */
-export type Token = {
-    /**
-     * Access Token
-     */
-    access_token: string;
-    /**
-     * Token Type
-     */
-    token_type?: string;
 };
 
 /**
@@ -1816,24 +1864,6 @@ export type UserPublic = {
 };
 
 /**
- * UserRegister
- */
-export type UserRegister = {
-    /**
-     * Email
-     */
-    email: string;
-    /**
-     * Password
-     */
-    password: string;
-    /**
-     * Full Name
-     */
-    full_name?: string | null;
-};
-
-/**
  * UserUpdate
  */
 export type UserUpdate = {
@@ -1879,10 +1909,6 @@ export type UserUpdateMe = {
      * Full Name
      */
     full_name?: string | null;
-    /**
-     * Email
-     */
-    email?: string | null;
     /**
      * Language
      */
@@ -1959,10 +1985,26 @@ export type loginLoginAccessTokenResponses = {
     /**
      * Successful Response
      */
-    200: Token;
+    200: UserPublic;
 };
 
 export type loginLoginAccessTokenResponse = loginLoginAccessTokenResponses[keyof loginLoginAccessTokenResponses];
+
+export type loginLogoutData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/login/logout';
+};
+
+export type loginLogoutResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type loginLogoutResponse = loginLogoutResponses[keyof loginLogoutResponses];
 
 export type loginTestTokenData = {
     body?: never;
@@ -2206,30 +2248,130 @@ export type usersUpdatePasswordMeResponses = {
 
 export type usersUpdatePasswordMeResponse = usersUpdatePasswordMeResponses[keyof usersUpdatePasswordMeResponses];
 
-export type usersRegisterUserData = {
-    body: UserRegister;
+export type usersRequestSignupEmailData = {
+    body: SignupEmailRequest;
     path?: never;
     query?: never;
-    url: '/api/v1/users/signup';
+    url: '/api/v1/users/signup-email';
 };
 
-export type usersRegisterUserErrors = {
+export type usersRequestSignupEmailErrors = {
     /**
      * Validation Error
      */
     422: HTTPValidationError;
 };
 
-export type usersRegisterUserError = usersRegisterUserErrors[keyof usersRegisterUserErrors];
+export type usersRequestSignupEmailError = usersRequestSignupEmailErrors[keyof usersRequestSignupEmailErrors];
 
-export type usersRegisterUserResponses = {
+export type usersRequestSignupEmailResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type usersRequestSignupEmailResponse = usersRequestSignupEmailResponses[keyof usersRequestSignupEmailResponses];
+
+export type usersInviteUserData = {
+    body: InviteRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/invites';
+};
+
+export type usersInviteUserErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersInviteUserError = usersInviteUserErrors[keyof usersInviteUserErrors];
+
+export type usersInviteUserResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type usersInviteUserResponse = usersInviteUserResponses[keyof usersInviteUserResponses];
+
+export type usersSignupData = {
+    body: SignupRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/signup';
+};
+
+export type usersSignupErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersSignupError = usersSignupErrors[keyof usersSignupErrors];
+
+export type usersSignupResponses = {
     /**
      * Successful Response
      */
     200: UserPublic;
 };
 
-export type usersRegisterUserResponse = usersRegisterUserResponses[keyof usersRegisterUserResponses];
+export type usersSignupResponse = usersSignupResponses[keyof usersSignupResponses];
+
+export type usersRequestEmailChangeData = {
+    body: EmailChangeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/email-change';
+};
+
+export type usersRequestEmailChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersRequestEmailChangeError = usersRequestEmailChangeErrors[keyof usersRequestEmailChangeErrors];
+
+export type usersRequestEmailChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: Message;
+};
+
+export type usersRequestEmailChangeResponse = usersRequestEmailChangeResponses[keyof usersRequestEmailChangeResponses];
+
+export type usersConfirmEmailChangeData = {
+    body: EmailConfirmRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/users/me/email-confirm';
+};
+
+export type usersConfirmEmailChangeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type usersConfirmEmailChangeError = usersConfirmEmailChangeErrors[keyof usersConfirmEmailChangeErrors];
+
+export type usersConfirmEmailChangeResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPublic;
+};
+
+export type usersConfirmEmailChangeResponse = usersConfirmEmailChangeResponses[keyof usersConfirmEmailChangeResponses];
 
 export type usersDeleteUserData = {
     body?: never;

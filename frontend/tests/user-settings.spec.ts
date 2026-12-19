@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test"
 import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
 import { test } from "./english-test"
+import { waitForEmailHtml } from "./utils/mailpit"
 import { createUser } from "./utils/privateApi.ts"
 import { randomEmail, randomPassword } from "./utils/random"
 import { logInUser, logOutUser } from "./utils/user"
@@ -51,22 +52,14 @@ test.describe("Edit user profile", () => {
       page.locator("form").getByText(updatedName, { exact: true }),
     ).toBeVisible()
   })
-
-  test("Edit user email with an invalid email shows error", async ({
-    page,
-  }) => {
-    await page.getByRole("button", { name: "Edit" }).click()
-    await page.getByLabel("Email").fill("")
-    await page.locator("body").click()
-
-    await expect(page.getByText("Invalid email address")).toBeVisible()
-  })
 })
 
 test.describe("Edit user email", () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test("Edit user email with a valid email", async ({ page }) => {
+  test("Changing the email requires confirming the new address", async ({
+    page,
+  }) => {
     const email = randomEmail()
     const password = randomPassword()
     const updatedEmail = randomEmail()
@@ -76,14 +69,67 @@ test.describe("Edit user email", () => {
     await page.goto("/settings")
     await page.getByRole("tab", { name: "My profile" }).click()
 
-    await page.getByRole("button", { name: "Edit" }).click()
-    await page.getByLabel("Email").fill(updatedEmail)
-    await page.getByRole("button", { name: "Save" }).click()
+    // The old inline email edit is gone; the profile form shows a read-only
+    // email with a separate verified change flow.
+    await page.getByTestId("change-email-button").click()
+    await page.getByTestId("new-email-input").fill(updatedEmail)
+    await page.getByTestId("current-password-input").fill(password)
+    await page.getByRole("button", { name: "Send confirmation link" }).click()
 
-    await expect(page.getByText("User updated successfully")).toBeVisible()
     await expect(
-      page.locator("form").getByText(updatedEmail, { exact: true }),
+      page.getByText("Confirmation link sent to both addresses"),
     ).toBeVisible()
+    // The address only changes after the emailed link is confirmed.
+    await expect(page.getByText(email).first()).toBeVisible()
+  })
+
+  test("Confirming the emailed link applies the new email", async ({
+    page,
+  }) => {
+    const email = randomEmail()
+    const password = randomPassword()
+    const updatedEmail = randomEmail()
+
+    await createUser({ email, password })
+    await logInUser(page, email, password)
+    await page.goto("/settings")
+    await page.getByRole("tab", { name: "My profile" }).click()
+
+    await page.getByTestId("change-email-button").click()
+    await page.getByTestId("new-email-input").fill(updatedEmail)
+    await page.getByTestId("current-password-input").fill(password)
+    await page.getByRole("button", { name: "Send confirmation link" }).click()
+    await expect(
+      page.getByText("Confirmation link sent to both addresses"),
+    ).toBeVisible()
+
+    // Follow the emailed link (both addresses receive it; use the new one).
+    const emailHtml = await waitForEmailHtml({
+      request: page.request,
+      query: `to:${updatedEmail}`,
+    })
+    const confirmUrl = emailHtml.match(/\/settings\?token=[^"]+/)?.[0]
+    expect(confirmUrl).toBeDefined()
+    await page.goto(confirmUrl as string)
+
+    await expect(page.getByText("Email updated", { exact: true })).toBeVisible()
+    await expect(page.getByText(updatedEmail).first()).toBeVisible()
+    await expect(page.getByText(email).first()).toHaveCount(0)
+  })
+
+  test("Change email form validates the new address", async ({ page }) => {
+    const email = randomEmail()
+    const password = randomPassword()
+    await createUser({ email, password })
+    await logInUser(page, email, password)
+    await page.goto("/settings")
+    await page.getByRole("tab", { name: "My profile" }).click()
+
+    await page.getByTestId("change-email-button").click()
+    await page.getByTestId("current-password-input").fill(password)
+    await page.getByRole("button", { name: "Send confirmation link" }).click()
+
+    await expect(page.getByText("Invalid email address")).toBeVisible()
   })
 })
 
@@ -107,7 +153,9 @@ test.describe("Cancel edit actions", () => {
     ).toBeVisible()
   })
 
-  test("Cancel edit action restores original email", async ({ page }) => {
+  test("Cancel change-email action keeps the original email", async ({
+    page,
+  }) => {
     const email = randomEmail()
     const password = randomPassword()
     await createUser({ email, password })
@@ -115,13 +163,13 @@ test.describe("Cancel edit actions", () => {
     await logInUser(page, email, password)
     await page.goto("/settings")
     await page.getByRole("tab", { name: "My profile" }).click()
-    await page.getByRole("button", { name: "Edit" }).click()
-    await page.getByLabel("Email").fill(randomEmail())
-    await page.getByRole("button", { name: "Cancel" }).first().click()
+    await page.getByTestId("change-email-button").click()
+    await page.getByTestId("new-email-input").fill(randomEmail())
+    await page.getByTestId("current-password-input").fill(password)
+    await page.getByRole("button", { name: "Cancel" }).last().click()
 
-    await expect(
-      page.locator("form").getByText(email, { exact: true }),
-    ).toBeVisible()
+    await expect(page.getByTestId("change-email-button")).toBeVisible()
+    await expect(page.getByText(email).first()).toBeVisible()
   })
 })
 
@@ -176,7 +224,7 @@ test.describe("Change password validation", () => {
     await page.getByRole("button", { name: "Update Password" }).click()
 
     await expect(
-      page.getByText("Password must be at least 8 characters"),
+      page.getByText("Password must be at least 15 characters"),
     ).toBeVisible()
   })
 

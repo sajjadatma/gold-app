@@ -1,43 +1,28 @@
-import { expect, type Page } from "@playwright/test"
+import { expect } from "@playwright/test"
+import { firstSuperuser } from "./config"
 import { test } from "./english-test"
-
+import { setUserLocaleEnglish } from "./utils/privateApi"
 import { randomEmail, randomPassword } from "./utils/random"
+import { inviteAndGetToken, logInUser, signUpNewUser } from "./utils/user"
 
 test.use({ storageState: { cookies: [], origins: [] } })
 
-const fillForm = async (
-  page: Page,
-  full_name: string,
-  email: string,
-  password: string,
-  confirm_password: string,
-) => {
-  await page.getByTestId("full-name-input").fill(full_name)
-  await page.getByTestId("email-input").fill(email)
-  await page.getByTestId("password-input").fill(password)
-  await page.getByTestId("confirm-password-input").fill(confirm_password)
-}
+// With no token, the page asks for an email and sends a setup link.
+test("Email input is visible, empty and editable", async ({ page }) => {
+  await page.goto("/signup")
 
-const verifyInput = async (page: Page, testId: string) => {
-  const input = page.getByTestId(testId)
+  const input = page.getByTestId("email-input")
   await expect(input).toBeVisible()
   await expect(input).toHaveText("")
   await expect(input).toBeEditable()
-}
-
-test("Inputs are visible, empty and editable", async ({ page }) => {
-  await page.goto("/signup")
-
-  await verifyInput(page, "full-name-input")
-  await verifyInput(page, "email-input")
-  await verifyInput(page, "password-input")
-  await verifyInput(page, "confirm-password-input")
 })
 
-test("Sign Up button is visible", async ({ page }) => {
+test("Send setup link button is visible", async ({ page }) => {
   await page.goto("/signup")
 
-  await expect(page.getByRole("button", { name: "Sign Up" })).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Send setup link" }),
+  ).toBeVisible()
 })
 
 test("Log In link is visible", async ({ page }) => {
@@ -46,116 +31,97 @@ test("Log In link is visible", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Log In" })).toBeVisible()
 })
 
-test("Sign up with valid name, email, and password", async ({ page }) => {
-  const full_name = "Test User"
-  const email = randomEmail()
-  const password = randomPassword()
-
+test("Requests a setup link with a valid email", async ({ page }) => {
   await page.goto("/signup")
-  await fillForm(page, full_name, email, password, password)
-  await page.getByRole("button", { name: "Sign Up" }).click()
+  await page.getByTestId("email-input").fill(randomEmail())
+  await page.getByRole("button", { name: "Send setup link" }).click()
+
+  await expect(page.getByTestId("signup-link-sent")).toBeVisible()
 })
 
-test("Sign up with invalid email", async ({ page }) => {
+test("Rejects an invalid email on the request-link form", async ({ page }) => {
   await page.goto("/signup")
-
-  await fillForm(
-    page,
-    "Playwright Test",
-    "invalid-email",
-    "changethis",
-    "changethis",
-  )
-  await page.getByRole("button", { name: "Sign Up" }).click()
+  await page.getByTestId("email-input").fill("invalid-email")
+  await page.getByRole("button", { name: "Send setup link" }).click()
 
   await expect(page.getByText("Invalid email address")).toBeVisible()
 })
 
-test("Sign up with existing email", async ({ page }) => {
-  const fullName = "Test User"
+test("Sign up from an invite link creates the account and logs in", async ({
+  page,
+}) => {
+  const name = "Test User"
   const email = randomEmail()
   const password = randomPassword()
+  const token = await inviteAndGetToken(page, email)
 
-  await page.goto("/signup")
-
-  await fillForm(page, fullName, email, password, password)
+  await page.goto(`/signup?token=${token}`)
+  await page.getByTestId("full-name-input").fill(name)
+  await page.getByTestId("password-input").fill(password)
+  await page.getByTestId("confirm-password-input").fill(password)
   await page.getByRole("button", { name: "Sign Up" }).click()
-  await expect(page).toHaveURL(/\/login$/)
 
-  await page.goto("/signup")
+  // The server logs the new browser in via the session cookie.
+  await page.waitForURL("/")
+  await page.getByTestId("user-menu").click()
+  await expect(page.getByText(email).first()).toBeVisible()
+})
 
-  await fillForm(page, fullName, email, password, password)
+test("Sign up from an invite link rejects a weak password", async ({
+  page,
+}) => {
+  const email = randomEmail()
+  const token = await inviteAndGetToken(page, email)
+
+  await page.goto(`/signup?token=${token}`)
+  await page.getByTestId("full-name-input").fill("Test User")
+  await page.getByTestId("password-input").fill("weak")
+  await page.getByTestId("confirm-password-input").fill("weak")
   await page.getByRole("button", { name: "Sign Up" }).click()
 
   await expect(
-    page.getByText("The user with this email already exists in the system"),
+    page.getByText("Password must be at least 15 characters"),
   ).toBeVisible()
 })
 
-test("Sign up with weak password", async ({ page }) => {
-  const fullName = "Test User"
+test("Sign up from an invite link rejects mismatched passwords", async ({
+  page,
+}) => {
   const email = randomEmail()
-  const password = "weak"
+  const token = await inviteAndGetToken(page, email)
 
-  await page.goto("/signup")
-
-  await fillForm(page, fullName, email, password, password)
-  await page.getByRole("button", { name: "Sign Up" }).click()
-
-  await expect(
-    page.getByText("Password must be at least 8 characters"),
-  ).toBeVisible()
-})
-
-test("Sign up with mismatched passwords", async ({ page }) => {
-  const fullName = "Test User"
-  const email = randomEmail()
-  const password = randomPassword()
-  const password2 = randomPassword()
-
-  await page.goto("/signup")
-
-  await fillForm(page, fullName, email, password, password2)
+  await page.goto(`/signup?token=${token}`)
+  await page.getByTestId("full-name-input").fill("Test User")
+  await page.getByTestId("password-input").fill(randomPassword())
+  await page.getByTestId("confirm-password-input").fill(randomPassword())
   await page.getByRole("button", { name: "Sign Up" }).click()
 
   await expect(page.getByText("The passwords don't match")).toBeVisible()
 })
 
-test("Sign up with missing full name", async ({ page }) => {
-  const fullName = ""
-  const email = randomEmail()
+test("Sign up from an invite link for an existing email fails", async ({
+  page,
+}) => {
+  const token = await inviteAndGetToken(page, firstSuperuser)
   const password = randomPassword()
 
-  await page.goto("/signup")
-
-  await fillForm(page, fullName, email, password, password)
+  await page.goto(`/signup?token=${token}`)
+  await page.getByTestId("full-name-input").fill("Test User")
+  await page.getByTestId("password-input").fill(password)
+  await page.getByTestId("confirm-password-input").fill(password)
   await page.getByRole("button", { name: "Sign Up" }).click()
 
-  await expect(page.getByText("Full Name is required")).toBeVisible()
+  await expect(page.getByText("Invalid or expired link")).toBeVisible()
 })
 
-test("Sign up with missing email", async ({ page }) => {
-  const fullName = "Test User"
-  const email = ""
-  const password = randomPassword()
-
-  await page.goto("/signup")
-
-  await fillForm(page, fullName, email, password, password)
-  await page.getByRole("button", { name: "Sign Up" }).click()
-
-  await expect(page.getByText("Invalid email address")).toBeVisible()
-})
-
-test("Sign up with missing password", async ({ page }) => {
-  const fullName = ""
+test("A signup created through the invite flow can log in afterwards", async ({
+  page,
+}) => {
   const email = randomEmail()
-  const password = ""
+  const password = randomPassword()
+  await signUpNewUser(page, "Test User", email, password)
+  // UI signup defaults to Persian; the login assertion is language-neutral.
+  await setUserLocaleEnglish(email)
 
-  await page.goto("/signup")
-
-  await fillForm(page, fullName, email, password, password)
-  await page.getByRole("button", { name: "Sign Up" }).click()
-
-  await expect(page.getByText("Password is required")).toBeVisible()
+  await logInUser(page, email, password)
 })
