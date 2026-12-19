@@ -55,23 +55,99 @@ EMAIL_STRINGS: dict[str, dict[str, dict[str, str]]] = {
         "fa": {
             "subject": "حساب کاربری جدید",
             "heading": "به زرنگار خوش آمدید!",
-            "body": "حساب شما با موفقیت ساخته شد و آماده استفاده است. اطلاعات ورود شما:",
+            "body": "حساب شما ساخته شد و آماده استفاده است.",
             "username_label": "نام کاربری",
-            "password_label": "رمز عبور",
             "get_started": "برای شروع، وارد داشبورد شوید:",
             "button": "ورود به داشبورد",
-            "security_note": "به دلایل امنیتی، پس از اولین ورود رمز عبور خود را تغییر دهید.",
+            "security_note": "اگر رمز عبوری برایتان تنظیم نشده یا آن را نمی‌دانید، در صفحه ورود از «بازیابی رمز عبور» استفاده کنید.",
             "rights": "تمام حقوق محفوظ است.",
         },
         "en": {
             "subject": "New account",
             "heading": "Welcome!",
-            "body": "Your account has been successfully created and is ready to use. These are your credentials:",
+            "body": "Your account has been created and is ready to use.",
             "username_label": "Username",
-            "password_label": "Password",
             "get_started": "Get started by signing in to your dashboard:",
             "button": "Go to Dashboard",
-            "security_note": "For security reasons, change your password after your first sign in.",
+            "security_note": "If no password was set for you, or you don't know it, use 'Password recovery' on the sign-in page.",
+            "rights": "All rights reserved.",
+        },
+    },
+    "signup_invite": {
+        "fa": {
+            "subject": "دعوت به زرنگار",
+            "heading": "حساب خود را بسازید",
+            "greeting": "سلام",
+            "body": "برای شما دعوت‌نامه حساب زرنگار ارسال شد. با دکمه زیر رمز عبور خود را انتخاب کنید و حساب را بسازید:",
+            "button": "ساخت حساب",
+            "copy_link": "یا این پیوند را در مرورگر خود بچسبانید:",
+            "expiry": "این پیوند تا",
+            "hours": "ساعت اعتبار دارد.",
+            "ignore": "اگر انتظار این دعوت‌نامه را ندارید، این ایمیل را نادیده بگیرید.",
+            "rights": "تمام حقوق محفوظ است.",
+        },
+        "en": {
+            "subject": "Invitation to Zarnegar",
+            "heading": "Set up your account",
+            "greeting": "Hi",
+            "body": "You've been invited to create a Zarnegar account. Choose your password and finish setting up with the button below:",
+            "button": "Create account",
+            "copy_link": "Or copy and paste this link into your browser:",
+            "expiry": "This link will expire in",
+            "hours": "hours.",
+            "ignore": "If you weren't expecting this invitation, you can safely ignore this email.",
+            "rights": "All rights reserved.",
+        },
+    },
+    "email_change": {
+        "fa": {
+            "subject": "تغییر ایمیل حساب",
+            "heading": "تأیید ایمیل جدید",
+            "greeting": "سلام",
+            "body": "درخواستی برای تغییر ایمیل حساب شما دریافت کردیم. برای تأیید این ایمیل جدید روی دکمه زیر بزنید:",
+            "button": "تأیید ایمیل جدید",
+            "copy_link": "یا این پیوند را در مرورگر خود بچسبانید:",
+            "expiry": "این پیوند تا",
+            "hours": "ساعت اعتبار دارد.",
+            "ignore": "اگر درخواست تغییر ایمیل نداده‌اید، این ایمیل را نادیده بگیرید.",
+            "rights": "تمام حقوق محفوظ است.",
+        },
+        "en": {
+            "subject": "Email change",
+            "heading": "Confirm your new email",
+            "greeting": "Hi",
+            "body": "We've received a request to change the email on your account. Confirm this new address with the button below:",
+            "button": "Confirm new email",
+            "copy_link": "Or copy and paste this link into your browser:",
+            "expiry": "This link will expire in",
+            "hours": "hours.",
+            "ignore": "If you didn't request an email change, you can safely ignore this email.",
+            "rights": "All rights reserved.",
+        },
+    },
+    "email_change_notice": {
+        "fa": {
+            "subject": "تغییر ایمیل حساب",
+            "heading": "درخواست تغییر ایمیل",
+            "greeting": "سلام",
+            "body": "درخواستی برای تغییر ایمیل حساب شما ثبت شد. با دکمه زیر می‌توانید این تغییر را تأیید کنید:",
+            "button": "بررسی تغییر ایمیل",
+            "copy_link": "یا این پیوند را در مرورگر خود بچسبانید:",
+            "expiry": "این پیوند تا",
+            "hours": "ساعت اعتبار دارد.",
+            "ignore": "اگر درخواست تغییر ایمیل نداده‌اید، حساب خود را از طریق «بازیابی رمز عبور» ایمن کنید.",
+            "rights": "تمام حقوق محفوظ است.",
+        },
+        "en": {
+            "subject": "Email change",
+            "heading": "Email change requested",
+            "greeting": "Hi",
+            "body": "A request was made to change the email on your account. You can confirm this change with the button below:",
+            "button": "Review email change",
+            "copy_link": "Or copy and paste this link into your browser:",
+            "expiry": "This link will expire in",
+            "hours": "hours.",
+            "ignore": "If you didn't request an email change, secure your account via 'Password recovery'.",
             "rights": "All rights reserved.",
         },
     },
@@ -123,6 +199,36 @@ def generate_test_email(email_to: str) -> EmailData:
     return EmailData(html_content=html_content, subject=subject)
 
 
+def generate_link_email(
+    *,
+    email_to: str,
+    key: str,
+    token: str,
+    link_path: str,
+    language: str = "fa",
+    valid_hours: int = 1,
+) -> EmailData:
+    """Build one of the generic single-use-link emails (invite, email change)."""
+    project_name = settings.PROJECT_NAME
+    texts = EMAIL_STRINGS[key][language]
+    subject = f"{project_name} - {texts['subject']}"
+    link = f"{settings.FRONTEND_HOST}{link_path}?token={token}"
+    html_content = render_email_template(
+        template_name="reset_password.html",
+        context={
+            "project_name": project_name,
+            "username": email_to,
+            "email": email_to,
+            "valid_hours": valid_hours,
+            "link": link,
+            "dir": "rtl" if language == "fa" else "ltr",
+            "lang": "fa" if language == "fa" else "en",
+            "texts": texts,
+        },
+    )
+    return EmailData(html_content=html_content, subject=subject)
+
+
 def generate_reset_password_email(
     email_to: str, email: str, token: str, language: str = "fa"
 ) -> EmailData:
@@ -147,8 +253,9 @@ def generate_reset_password_email(
 
 
 def generate_new_account_email(
-    email_to: str, username: str, password: str, language: str = "fa"
+    email_to: str, username: str, language: str = "fa"
 ) -> EmailData:
+    """Admin-created account notice. Never includes the password."""
     project_name = settings.PROJECT_NAME
     texts = EMAIL_STRINGS["new_account"][language]
     subject = f"{project_name} - {texts['subject']}"
@@ -157,7 +264,6 @@ def generate_new_account_email(
         context={
             "project_name": settings.PROJECT_NAME,
             "username": username,
-            "password": password,
             "email": email_to,
             "link": settings.FRONTEND_HOST,
             "dir": "rtl" if language == "fa" else "ltr",

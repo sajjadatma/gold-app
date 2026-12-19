@@ -34,6 +34,29 @@ class UserRegister(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
 
 
+class SignupEmailRequest(SQLModel):
+    email: EmailStr = Field(max_length=255)
+
+
+class InviteRequest(SQLModel):
+    email: EmailStr = Field(max_length=255)
+
+
+class SignupRequest(SQLModel):
+    token: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=8, max_length=128)
+    full_name: str | None = Field(default=None, max_length=255)
+
+
+class EmailChangeRequest(SQLModel):
+    new_email: EmailStr = Field(max_length=255)
+    current_password: str = Field(min_length=8, max_length=128)
+
+
+class EmailConfirmRequest(SQLModel):
+    token: str = Field(min_length=1, max_length=128)
+
+
 # Properties to receive via API on update, all are optional
 class UserUpdate(SQLModel):
     email: EmailStr | None = Field(default=None, max_length=255)
@@ -48,7 +71,6 @@ class UserUpdate(SQLModel):
 
 class UserUpdateMe(SQLModel):
     full_name: str | None = Field(default=None, max_length=255)
-    email: EmailStr | None = Field(default=None, max_length=255)
     language: Literal["fa", "en"] | None = None
     calendar: Literal["jalali", "gregorian"] | None = None
     digits: Literal["persian", "latin"] | None = None

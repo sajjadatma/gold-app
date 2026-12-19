@@ -1,3 +1,4 @@
+import re
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
@@ -8,8 +9,6 @@ from app.core.config import settings
 from app.core.security import get_password_hash, verify_password
 from app.crud import create_user
 from app.models import User, UserCreate
-from app.utils import generate_password_reset_token
-from tests.utils.user import user_authentication_headers
 from tests.utils.utils import random_email, random_lower_string
 
 
@@ -81,7 +80,7 @@ def test_recovery_password_user_not_exits(
 def test_reset_password(client: TestClient, db: Session) -> None:
     email = random_email()
     password = random_lower_string()
-    new_password = random_lower_string()
+    new_password = random_lower_string() * 2
 
     user_create = UserCreate(
         email=email,
@@ -91,13 +90,18 @@ def test_reset_password(client: TestClient, db: Session) -> None:
         is_superuser=False,
     )
     user = create_user(session=db, user_create=user_create)
-    token = generate_password_reset_token(email=email)
-    headers = user_authentication_headers(client=client, email=email, password=password)
+
+    # Request recovery and extract the single-use link token from the email.
+    with patch("app.api.routes.login.send_email") as mock_send:
+        client.post(f"{settings.API_V1_STR}/password-recovery/{email}")
+        token = re.search(
+            r"token=([A-Za-z0-9_\-]+)",
+            mock_send.call_args.kwargs["html_content"],
+        ).group(1)
     data = {"new_password": new_password, "token": token}
 
     r = client.post(
         f"{settings.API_V1_STR}/reset-password/",
-        headers=headers,
         json=data,
     )
 
@@ -109,20 +113,17 @@ def test_reset_password(client: TestClient, db: Session) -> None:
     assert verified
 
 
-def test_reset_password_invalid_token(
-    client: TestClient, superuser_token_headers: dict[str, str]
-) -> None:
-    data = {"new_password": "changethis", "token": "invalid"}
+def test_reset_password_invalid_token(client: TestClient) -> None:
+    data = {"new_password": random_lower_string() * 2, "token": "invalid"}
     r = client.post(
         f"{settings.API_V1_STR}/reset-password/",
-        headers=superuser_token_headers,
         json=data,
     )
     response = r.json()
 
     assert "detail" in response
     assert r.status_code == 400
-    assert response["detail"] == "Invalid token"
+    assert response["detail"] == "Invalid or expired link"
 
 
 def test_login_with_bcrypt_password_upgrades_to_argon2(
