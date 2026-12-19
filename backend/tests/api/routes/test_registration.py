@@ -356,3 +356,22 @@ def test_login_rate_limit(monkeypatch) -> None:
     )
     assert correct.status_code == 429
     login_module.reset_rate_limit_state()
+
+
+def test_rate_limit_state_prunes_expired_entries() -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from app.api.routes import login as login_module
+
+    login_module.reset_rate_limit_state()
+    key = ("1.2.3.4", "prune@example.com")
+    stale = datetime.now(UTC) - timedelta(
+        minutes=settings.LOGIN_RATE_LIMIT_WINDOW_MINUTES + 1
+    )
+    with login_module._failed_logins_lock:
+        login_module._failed_logins[key].append(stale)
+    # Reading a key whose window passed must drop the empty entry, so the
+    # in-process map cannot grow without bound.
+    assert not login_module._limited(key)
+    assert key not in login_module._failed_logins
+    login_module.reset_rate_limit_state()

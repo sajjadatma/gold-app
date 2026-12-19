@@ -35,7 +35,11 @@ def validate_new_password(password: str, email: str | None = None) -> None:
         )
     if password.strip().lower() in _common_passwords():
         problems.append("This password is too common. Choose something more unique.")
-    if email and email.split("@")[0].lower() and email.split("@")[0].lower() in password.lower():
-        problems.append("Password must not contain your email name.")
+    if email:
+        local = email.split("@")[0].lower()
+        # Only treat meaningful local parts as personal identifiers: a
+        # 1-3 character local part appears inside most words.
+        if len(local) >= 4 and local in password.lower():
+            problems.append("Password must not contain your email name.")
     if problems:
         raise HTTPException(status_code=422, detail=" ".join(problems))
