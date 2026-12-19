@@ -275,8 +275,13 @@ All four Phase 3 objectives complete.
 - Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
 - Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
 
-## 2026-12-20 — auth/cookie-sessions stage 4: frontend on cookie sessions
+## 2026-12-20 — auth/cookie-sessions stage 5: cutover cleanup
 
+- Removed the unused JWT access-token code (`create_access_token`, `Token`/`TokenPayload` models); password hashing untouched. The stateless JWT helper remains only for the superuser email-template preview.
+- Documented the session model in `docs/api-contracts.md` and `docs/security.md` (cookie flags, timeouts, CSRF rule, verified signup/recovery/email-change, password policy, login throttle).
+- Verified: backend suite 234/234 (scratch DB), frontend vitest 119/119, Playwright E2E 60/60, Storybook 48/48, tsc/build/Biome clean.
+
+## 2026-12-20 — auth/cookie-sessions stage 4: frontend on cookie sessions
 - The frontend no longer stores or sends any bearer token: axios uses same-origin cookies (Vite `/api` proxy in dev), route guards resolve the session from `/users/me`, and login returns the user JSON.
 - Signup is the setup-link flow (token from the invite email, password set after inbox proof); recovery, reset, and the verified email-change flow are wired end to end; the settings page shows a read-only email with a change-request form confirmed by the emailed link.
 - Logout revokes the server session and wipes every cached query; a new cross-account spec proves account switching never leaks the previous account's data.
