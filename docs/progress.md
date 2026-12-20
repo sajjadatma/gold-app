@@ -275,6 +275,12 @@ All four Phase 3 objectives complete.
 - Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
 - Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
 
+## 2026-12-21 — fixed product-lock prompt for image generation
+
+- `PRODUCT_LOCK_PROMPT` replaces the softer fidelity sentence and is appended last to every generation and edit/refine prompt: the jewelry must stay exactly unchanged (silhouette, proportions, metal color/finish, band, prong count/shape, stone count/size/cut/color, setting, engravings); only background, surface, lighting, shadows and surroundings may change; conflicts resolve in favour of keeping the product.
+- mflux rejects `--negative-prompt` for FLUX.2, so the lock lives in the positive prompt only (verified live: ring preserved on a blue silk re-style).
+- Backend suite 253/253.
+
 ## 2026-12-21 — full Studio process verified in-app with the real FLUX.2 model
 
 - Real end-to-end run (Playwright driving the live app on the dev stack, `AI_PROVIDER=mflux`): login → new brand → brand import → profile activate → product with a real FLUX-generated ring photo → Studio (Luxury preset + fidelity notes) → real generation ~80–90 s (1024×1280) → Refine ("Warm the lighting", real edit) → content draft → caption → submit → approve → post/story export downloads (1080×1350, 1080×1920). All steps passed with no user-facing errors; 2 studio credits consumed.
