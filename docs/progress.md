@@ -275,8 +275,14 @@ All four Phase 3 objectives complete.
 - Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
 - Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
 
-## 2026-12-21 — local FLUX.2 Klein 4B image model (mflux)
+## 2026-12-21 — full Studio process verified in-app with the real FLUX.2 model
 
+- Real end-to-end run (Playwright driving the live app on the dev stack, `AI_PROVIDER=mflux`): login → new brand → brand import → profile activate → product with a real FLUX-generated ring photo → Studio (Luxury preset + fidelity notes) → real generation ~80–90 s (1024×1280) → Refine ("Warm the lighting", real edit) → content draft → caption → submit → approve → post/story export downloads (1080×1350, 1080×1920). All steps passed with no user-facing errors; 2 studio credits consumed.
+- Fix surfaced by the run: the fake pixel-diff integrity check marked real restyled outputs as `failed`, blocking approval. Real providers without a vision judge now return `needs_review` with a manual-compare summary (the existing Compare dialog is the human check); fake provider keeps its heuristic.
+- Fix surfaced by the run: generation records stored `model=gpt-image-1` under mflux; they now record the model actually called (`flux2-klein-4b` for mflux, `fake` for fake).
+- Verified outputs by eye: ring shape, four prongs, split band and stone preserved through generate + refine; backgrounds changed (dark velvet with rim light / warm golden light). Backend suite 250/250.
+
+## 2026-12-21 — local FLUX.2 Klein 4B image model (mflux)
 - Ollama route abandoned: Ollama removed its image runner in v0.32.6, so the pulled `x/flux2-klein:4b` could not run; blob deleted.
 - Installed mflux (Apple MLX) and the pre-quantized Apache-2.0 FLUX.2 Klein 4B Q4 weights (`mflux-community/flux2-klein-4b-mflux-q4`, 4.6 GB) under `~/.cache/zarnegar-mflux/flux2-klein-4b-q4`; all weight SHA-256s verified against the Hub's LFS digests (HF client downloads kept failing; resumed the two big shards with curl, reused the 1 GB partial).
 - New `AI_PROVIDER=mflux`: backend runs `mflux-generate-flux2` (generation) or `mflux-generate-flux2-edit` with source photos staged as `--image-paths`; clear `AIProviderError` messages for missing CLI/weights/failures. `ollama` branch kept for when its runner returns.

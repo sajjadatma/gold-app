@@ -22,6 +22,7 @@ from app.providers.ai import (
     AIProviderError,
     evaluate_integrity,
     generate_image,
+    image_model_name,
 )
 from app.providers.storage import build_storage_key, get_storage
 
@@ -235,7 +236,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         _apply_integrity(asset, source_bytes, image_bytes, product)
         request.status = GenerationStatus.COMPLETED.value
         request.provider = settings.AI_PROVIDER
-        request.model = settings.AI_IMAGE_MODEL
+        request.model = image_model_name()
         request.parameters_json = {**parameters, "prompt": prompt[:4000]}
         request.updated_at = datetime.now(UTC)
         session.add(request)

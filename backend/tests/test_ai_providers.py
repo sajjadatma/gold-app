@@ -15,6 +15,7 @@ from app.providers.ai import (
     generate_image,
     generate_model_previews,
     generate_text,
+    image_model_name,
 )
 
 
@@ -52,6 +53,27 @@ def test_fake_integrity_fails_material_difference() -> None:
     generated = _png((200, 200), (255, 255, 255))
     result = evaluate_integrity(source, generated, "Gold ring")
     assert result["status"] == "failed"
+
+
+def test_image_model_name_reflects_provider(monkeypatch) -> None:
+    """Generation records must name the model actually called."""
+    monkeypatch.setattr(settings, "AI_PROVIDER", "mflux")
+    monkeypatch.setattr(settings, "MFLUX_BASE_MODEL", "flux2-klein-4b")
+    assert image_model_name() == "flux2-klein-4b"
+    monkeypatch.setattr(settings, "AI_PROVIDER", "fake")
+    assert image_model_name() == "fake"
+
+
+def test_real_image_provider_integrity_is_needs_review(monkeypatch) -> None:
+    """The pixel-diff heuristic is a fake-provider stand-in; a real image
+    model restyles backgrounds by design, so without a vision judge the
+    output must be flagged for human comparison instead of auto-failed."""
+    monkeypatch.setattr(settings, "AI_PROVIDER", "mflux")
+    source = _png((200, 200), (0, 0, 0))
+    generated = _png((200, 200), (255, 255, 255))
+    result = evaluate_integrity(source, generated, "Gold ring")
+    assert result["status"] == "needs_review"
+    assert "manual" in result["summary"].lower() or "compare" in result["summary"].lower()
 
 
 def test_fake_text_provider_is_available_without_credentials() -> None:
