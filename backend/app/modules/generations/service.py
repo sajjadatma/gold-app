@@ -59,10 +59,18 @@ def credit_usage(session: Session, brand_id: uuid.UUID) -> tuple[int, int]:
     return used, in_flight
 
 
-_FIDELITY = (
-    "Preserve the jewelry exactly: silhouette, major geometry, visible stone count, "
-    "stone placement, band/chain/pendant structure, metal color, and decorative elements. "
-    "Do not add or remove major elements. No text, no watermark, no extra jewelry."
+# Fixed product-lock prompt appended last to every image prompt so scene
+# instructions never win over keeping the jewelry piece unchanged.
+PRODUCT_LOCK_PROMPT = (
+    "PRODUCT LOCK — highest priority: the jewelry piece from the source image "
+    "must stay exactly unchanged. Reproduce the same silhouette, proportions, "
+    "metal color and finish, band thickness, prong count and shape, stone "
+    "count, stone size, stone cut, stone color, setting, engravings and "
+    "hallmarks. Do not redraw, redesign, resize, reposition, replace, add or "
+    "remove any part of the product. Change ONLY the background, surface, "
+    "lighting, shadows and surroundings requested by the scene description. "
+    "If any instruction conflicts with keeping the product unchanged, the "
+    "product stays unchanged."
 )
 
 
@@ -89,7 +97,7 @@ def build_prompt(
         f"Stone: {product.stone_type or 'unknown'}. "
         f"Notes: {product.integrity_notes or 'none'}."
     )
-    fidelity = _FIDELITY
+    fidelity = PRODUCT_LOCK_PROMPT
     mode_text = {
         GenerationMode.STUDIO.value: (
             "Create a high-end studio product photograph of this exact jewelry piece."
@@ -121,7 +129,7 @@ def build_edit_prompt(
     return (
         f"Edit this exact jewelry photograph. Instruction: {instruction}. "
         f"Brand: {identity.get('brand_name', '')}. Product: {product.name}. "
-        f"{_FIDELITY}"
+        f"{PRODUCT_LOCK_PROMPT}"
     )
 
 
