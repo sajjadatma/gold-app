@@ -275,8 +275,15 @@ All four Phase 3 objectives complete.
 - Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
 - Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
 
-## 2026-12-20 — auth/cookie-sessions stage 5: cutover cleanup
+## 2026-12-21 — local FLUX.2 Klein 4B image model (mflux)
 
+- Ollama route abandoned: Ollama removed its image runner in v0.32.6, so the pulled `x/flux2-klein:4b` could not run; blob deleted.
+- Installed mflux (Apple MLX) and the pre-quantized Apache-2.0 FLUX.2 Klein 4B Q4 weights (`mflux-community/flux2-klein-4b-mflux-q4`, 4.6 GB) under `~/.cache/zarnegar-mflux/flux2-klein-4b-q4`; all weight SHA-256s verified against the Hub's LFS digests (HF client downloads kept failing; resumed the two big shards with curl, reused the 1 GB partial).
+- New `AI_PROVIDER=mflux`: backend runs `mflux-generate-flux2` (generation) or `mflux-generate-flux2-edit` with source photos staged as `--image-paths`; clear `AIProviderError` messages for missing CLI/weights/failures. `ollama` branch kept for when its runner returns.
+- Live-verified: 1024×1024 4-step generation ~34 s (3.6 GB peak), reference edit ~73 s (5.7 GB peak) keeping the ring, prongs and stone while changing the backdrop; end-to-end `generate_image` inside the backend process returns a PNG.
+- Tests stay deterministic: conftest pins `AI_PROVIDER=fake`. Backend suite 248/248. Dev `.env` now uses `AI_PROVIDER=mflux` + `MFLUX_MODEL_PATH`; backend restarted.
+
+## 2026-12-20 — auth/cookie-sessions stage 5: cutover cleanup
 - Removed the unused JWT access-token code (`create_access_token`, `Token`/`TokenPayload` models); password hashing untouched. The stateless JWT helper remains only for the superuser email-template preview.
 - Documented the session model in `docs/api-contracts.md` and `docs/security.md` (cookie flags, timeouts, CSRF rule, verified signup/recovery/email-change, password policy, login throttle).
 - Verified: backend suite 234/234 (scratch DB), frontend vitest 119/119, Playwright E2E 60/60, Storybook 48/48, tsc/build/Biome clean.

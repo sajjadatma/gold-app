@@ -53,12 +53,21 @@ class Settings(BaseSettings):
     S3_REGION: str = "us-east-1"
 
     # AI providers. Fake by default; missing credentials never block work.
-    AI_PROVIDER: Literal["fake", "openai"] = "fake"
+    AI_PROVIDER: Literal["fake", "openai", "ollama", "mflux"] = "fake"
     AI_API_BASE: str = "https://api.openai.com/v1"
     AI_API_KEY: str | None = None
     AI_TEXT_MODEL: str = "gpt-4.1-mini"
     AI_VISION_MODEL: str = "gpt-4.1-mini"
     AI_IMAGE_MODEL: str = "gpt-image-1"
+    # Local image generation (FLUX.2 Klein). "ollama" needs an Ollama server
+    # with the image model pulled (Ollama removed its image runner in
+    # v0.32.6; "mflux" is the supported local route on Apple Silicon).
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    # Local directory with mflux MLX weights for the image model, e.g.
+    # ~/.cache/zarnegar-mflux/flux2-klein-4b-q4 (see .env.example).
+    MFLUX_MODEL_PATH: str | None = None
+    # Built-in family the local path is based on (needed by the mflux CLI).
+    MFLUX_BASE_MODEL: str = "flux2-klein-4b"
 
     # Optional OCR for image-only/scanned PDFs (GPT-6 Luna accepts PDF input).
     # Disabled by default: enabling it sends data to a paid external API.

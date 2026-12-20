@@ -2,6 +2,10 @@ import base64
 import io
 import json
 import re
+import secrets
+import shutil
+import subprocess  # noqa: S404 - fixed local binary names, no shell
+import tempfile
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -925,10 +929,121 @@ def _real_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
     return image_response.content
 
 
+def _ollama_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
+    """Generate or edit an image with a local Ollama image model.
+
+    The Ollama server must be running (`ollama serve`) with the image model
+    pulled (for example `ollama pull x/flux2-klein:4b`).
+    """
+    width, height = ASPECT_SIZES.get(aspect_ratio, (1024, 1024))
+    body: dict[str, Any] = {
+        "model": settings.AI_IMAGE_MODEL,
+        "prompt": prompt,
+        "stream": False,
+        "width": width,
+        "height": height,
+    }
+    if sources:
+        # Reference images for editing, base64-encoded.
+        body["images"] = [base64.b64encode(source).decode() for source in sources]
+    try:
+        response = httpx.post(
+            f"{settings.OLLAMA_BASE_URL.rstrip('/')}/api/generate",
+            json=body,
+            timeout=600,
+        )
+    except httpx.HTTPError as exc:
+        raise AIProviderError(
+            "Ollama is not reachable. Start it with `ollama serve` and pull "
+            f"the image model ({settings.AI_IMAGE_MODEL})."
+        ) from exc
+    response.raise_for_status()
+    payload = response.json()
+    images = payload.get("images") or []
+    if not images:
+        raise AIProviderError("Ollama returned no image for this request.")
+    return base64.b64decode(images[0])
+
+
+def _mflux_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
+    """Generate or edit an image with the local mflux FLUX.2 Klein model.
+
+    Requires `uv tool install mflux` and `MFLUX_MODEL_PATH` pointing at a
+    directory with the MLX weights (see .env.example for the download).
+    """
+    model_path = settings.MFLUX_MODEL_PATH
+    if not model_path:
+        raise AIProviderError(
+            "MFLUX_MODEL_PATH is not set. Point it at a directory with the "
+            "mflux image-model weights (see .env.example)."
+        )
+    command = "mflux-generate-flux2-edit" if sources else "mflux-generate-flux2"
+    binary = shutil.which(command)
+    if binary is None:
+        raise AIProviderError(
+            f"`{command}` was not found. Install the mflux CLI "
+            "(`uv tool install mflux`)."
+        )
+    width, height = ASPECT_SIZES.get(aspect_ratio, (1024, 1024))
+    argv = [
+        binary,
+        "--model",
+        model_path,
+        "--base-model",
+        settings.MFLUX_BASE_MODEL,
+        "--prompt",
+        prompt,
+        "--width",
+        str(width),
+        "--height",
+        str(height),
+        "--steps",
+        "4",
+        "--seed",
+        str(secrets.randbelow(2**31 - 1) + 1),
+        "--output",
+    ]
+    with tempfile.TemporaryDirectory(prefix="zarnegar-mflux-") as workdir:
+        output_path = f"{workdir}/result.png"
+        argv.append(output_path)
+        if sources:
+            staged = []
+            for index, source in enumerate(sources):
+                source_path = f"{workdir}/source-{index}.png"
+                with open(source_path, "wb") as handle:
+                    handle.write(source)
+                staged.append(source_path)
+            argv.extend(["--image-paths", *staged])
+        try:
+            completed = subprocess.run(  # noqa: S603
+                argv,
+                capture_output=True,
+                text=True,
+                timeout=900,
+                check=False,
+            )
+        except (subprocess.TimeoutExpired, OSError) as exc:
+            raise AIProviderError(
+                f"The mflux image model failed to run ({exc.__class__.__name__})."
+            ) from exc
+        if completed.returncode != 0:
+            detail = (completed.stderr or completed.stdout or "").strip()[-400:]
+            raise AIProviderError(f"The mflux image model failed: {detail}")
+        try:
+            with open(output_path, "rb") as handle:
+                return handle.read()
+        except OSError as exc:
+            raise AIProviderError("mflux did not produce an output image.") from exc
+
+
 def generate_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
     if settings.AI_PROVIDER == "openai":
         _require_paid_credentials()
         return _real_image(prompt, sources, aspect_ratio)
+    if settings.AI_PROVIDER == "ollama":
+        return _ollama_image(prompt, sources, aspect_ratio)
+    if settings.AI_PROVIDER == "mflux":
+        return _mflux_image(prompt, sources, aspect_ratio)
     return _fake_image(prompt, sources, aspect_ratio)
 
 
