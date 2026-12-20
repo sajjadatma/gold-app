@@ -1036,6 +1036,17 @@ def _mflux_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
             raise AIProviderError("mflux did not produce an output image.") from exc
 
 
+def image_model_name() -> str:
+    """Name of the model that generate_image actually calls, for records."""
+    if settings.AI_PROVIDER == "mflux":
+        return settings.MFLUX_BASE_MODEL
+    if settings.AI_PROVIDER == "ollama":
+        return settings.AI_IMAGE_MODEL
+    if settings.AI_PROVIDER == "openai":
+        return settings.AI_IMAGE_MODEL
+    return "fake"
+
+
 def generate_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
     if settings.AI_PROVIDER == "openai":
         _require_paid_credentials()
@@ -1148,6 +1159,21 @@ def evaluate_integrity(
         if not isinstance(parsed, dict):
             raise ValueError("Integrity response was not an object")
         return parsed
+
+    if settings.AI_PROVIDER != "fake":
+        # Without a vision judge configured, a restyled real-model output
+        # cannot be judged by the pixel-difference heuristic below (it fails
+        # any background/lighting change). Send it to human review instead.
+        return {
+            "status": "needs_review",
+            "summary": (
+                "Automatic integrity evaluation is not configured for this "
+                "provider. Compare the source and generated jewelry manually "
+                "before approving."
+            ),
+            "checks": [],
+            "confidence": None,
+        }
 
     difference = _image_difference(source, generated)
     if difference < 45:
