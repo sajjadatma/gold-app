@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import {
   Select,
   SelectContent,
@@ -458,14 +459,16 @@ function ProductDetailPage() {
                           {t(image.quality_status)}
                         </Badge>
                         <div className="flex items-center gap-1">
-                          <Button
+                          <LoadingButton
                             size="sm"
                             variant="ghost"
                             onClick={() => removeBackground.mutate(image.id)}
-                            disabled={removeBackground.isPending}
+                            loading={removeBackground.isPending}
                           >
-                            {t("Remove background")}
-                          </Button>
+                            {removeBackground.isPending
+                              ? t("Removing background...")
+                              : t("Remove background")}
+                          </LoadingButton>
                           {image.is_primary ? (
                             <Badge>{t("Primary")}</Badge>
                           ) : (

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 
 import { BrandModelsService, type ModelReferencePublic } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -17,6 +18,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -233,13 +235,13 @@ function ModelDetailPage() {
         </div>
         <div className="flex gap-2">
           {data.type === "virtual" ? (
-            <Button
+            <LoadingButton
               onClick={() => previews.mutate()}
-              disabled={previews.isPending}
+              loading={previews.isPending}
             >
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw className="me-2 h-4 w-4" />
               {previews.isPending ? t("Generating...") : t("Generate previews")}
-            </Button>
+            </LoadingButton>
           ) : null}
           <Button
             variant="outline"
@@ -254,6 +256,16 @@ function ModelDetailPage() {
           </Button>
         </div>
       </div>
+
+      {previews.isPending ? (
+        <GeneratingNotice
+          variant="inline"
+          label={t("Generating model previews")}
+          description={t(
+            "Three previews are generated one after another, so this can take a few minutes.",
+          )}
+        />
+      ) : null}
 
       {configEntries.length ? (
         <Card>

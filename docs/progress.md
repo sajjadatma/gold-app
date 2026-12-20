@@ -275,6 +275,14 @@ All four Phase 3 objectives complete.
 - Verification: backend pytest 181/181; frontend vitest 67/67; tsc/lint/build clean; Playwright E2E 57/57 (fa + en flows) against the worktree stack (:5174 frontend, :8001 backend, app_persian DB).
 - Fixes surfaced by E2E: stable adoptProfile (server profile could revert fresh locale choices), header language switcher persists to server, settings tab slice regression.
 
+## 2026-12-21 — generating states UX for slow image operations
+
+- Reviewed the Studio process against the ui-ux-pro-max guidance (long waits must be explained, stable layout, polite live status). New `GeneratingNotice` (panel + inline) explains the 1–2 minute wait, shows a localized elapsed timer (Persian/Latin digits, hidden from screen readers), an indeterminate gold bar and a `role="status"`/`aria-live="polite"` announcement; reduced-motion respected.
+- Studio: while generating, the form card is blurred and capped by the notice overlay and made `inert` + `aria-busy`; Generate button shows a spinner.
+- Generation detail: skeleton while loading; queued/processing shows the notice in the result frame instead of a bare `<progress>`; Retry and Create content draft show spinners.
+- Refine, model previews and remove-background use spinner buttons; refine and previews add an inline status line with duration expectations.
+- Verified live against the real model: overlay appeared with elapsed 0:07 and the refine inline status with 0:06; flow completed normally. Frontend vitest 123/123, build and Biome clean. Persian strings added.
+
 ## 2026-12-21 — fixed product-lock prompt for image generation
 
 - `PRODUCT_LOCK_PROMPT` replaces the softer fidelity sentence and is appended last to every generation and edit/refine prompt: the jewelry must stay exactly unchanged (silhouette, proportions, metal color/finish, band, prong count/shape, stone count/size/cut/color, setting, engravings); only background, surface, lighting, shadows and surroundings may change; conflicts resolve in favour of keeping the product.

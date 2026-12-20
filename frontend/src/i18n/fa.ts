@@ -991,4 +991,15 @@ export const fa: Record<string, string> = {
     "برای تغییر ایمیل، باید آدرس جدید با ایمیل تأیید شود.",
   "Confirmation link sent to both addresses":
     "پیوند تأیید برای هر دو آدرس فرستاده شد",
+  "Generating image": "در حال ساخت تصویر",
+  "Generating your image": "در حال ساخت تصویر شما",
+  "Generating model previews": "در حال ساخت پیش‌نمایش مدل",
+  "Refining your image": "در حال بهبود تصویر شما",
+  "Removing background...": "در حال حذف پس‌زمینه…",
+  Elapsed: "زمان سپری‌شده",
+  "This usually takes 1–2 minutes. The result appears here automatically.":
+    "این کار معمولاً ۱ تا ۲ دقیقه طول می‌کشد. نتیجه به‌صورت خودکار همین‌جا نمایش داده می‌شود.",
+  "This usually takes 1–2 minutes.": "این کار معمولاً ۱ تا ۲ دقیقه طول می‌کشد.",
+  "Three previews are generated one after another, so this can take a few minutes.":
+    "سه پیش‌نمایش پشت سر هم ساخته می‌شود؛ بنابراین ممکن است چند دقیقه طول بکشد.",
 }

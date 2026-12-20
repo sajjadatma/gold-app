@@ -8,12 +8,15 @@ import { NoBrand } from "@/components/Common/NoBrand"
 import { Compare } from "@/components/Generations/Compare"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
+import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
@@ -145,9 +148,24 @@ function GenerationDetailPage() {
   if (!brand) return <NoBrand />
   if (isLoading)
     return (
-      <p className="text-sm text-muted-foreground">
-        {t("Loading generation...")}
-      </p>
+      <div className="space-y-6" aria-busy="true">
+        <p role="status" className="sr-only">
+          {t("Loading generation...")}
+        </p>
+        <Skeleton className="h-8 w-24" />
+        <Skeleton className="h-14 w-full" />
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-40" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+          <Skeleton className="h-9 w-28 rounded-full" />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Skeleton className="aspect-square w-full rounded-2xl" />
+          <Skeleton className="aspect-square w-full rounded-2xl" />
+        </div>
+      </div>
     )
   if (!data)
     return (
@@ -195,13 +213,13 @@ function GenerationDetailPage() {
             {t(data.status)}
           </Badge>
           {data.status === "failed" ? (
-            <Button
+            <LoadingButton
               variant="outline"
               onClick={() => retry.mutate()}
-              disabled={retry.isPending}
+              loading={retry.isPending}
             >
-              <RefreshCw className="mr-2 h-4 w-4" /> {t("Retry")}
-            </Button>
+              <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")}
+            </LoadingButton>
           ) : null}
           {existingDraft ? (
             <Button asChild>
@@ -210,12 +228,12 @@ function GenerationDetailPage() {
               </Link>
             </Button>
           ) : asset ? (
-            <Button
+            <LoadingButton
               onClick={() => createDraft.mutate(asset.id)}
-              disabled={createDraft.isPending}
+              loading={createDraft.isPending}
             >
-              <FileText className="mr-2 h-4 w-4" /> {t("Create content draft")}
-            </Button>
+              <FileText className="me-2 h-4 w-4" /> {t("Create content draft")}
+            </LoadingButton>
           ) : null}
         </div>
       </div>
@@ -226,12 +244,6 @@ function GenerationDetailPage() {
         </p>
       ) : null}
 
-      {["queued", "processing"].includes(data.status) && (
-        <div role="status" className="space-y-2">
-          <p>{t(data.status)}</p>
-          <progress aria-label={t("Processing...")} className="w-full" />
-        </div>
-      )}
       {asset && (
         <div className="flex flex-wrap gap-3">
           {sourceImage && (
@@ -251,25 +263,35 @@ function GenerationDetailPage() {
               {t("Generate again")}
             </Link>
           </Button>
-          <div className="flex w-full flex-wrap items-end gap-2">
-            <div className="grid min-w-0 flex-1 gap-2">
-              <Label htmlFor="refine-instruction">
-                {t("Refine this image")}
-              </Label>
-              <Input
-                id="refine-instruction"
-                value={refineInstruction}
-                placeholder={t("e.g. warmer light, darker backdrop")}
-                onChange={(event) => setRefineInstruction(event.target.value)}
-              />
+          <div className="w-full space-y-2">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="grid min-w-0 flex-1 gap-2">
+                <Label htmlFor="refine-instruction">
+                  {t("Refine this image")}
+                </Label>
+                <Input
+                  id="refine-instruction"
+                  value={refineInstruction}
+                  placeholder={t("e.g. warmer light, darker backdrop")}
+                  onChange={(event) => setRefineInstruction(event.target.value)}
+                />
+              </div>
+              <LoadingButton
+                variant="outline"
+                onClick={() => refine.mutate()}
+                loading={refine.isPending}
+                disabled={!refineInstruction.trim()}
+              >
+                {refine.isPending ? t("Refining...") : t("Refine")}
+              </LoadingButton>
             </div>
-            <Button
-              variant="outline"
-              onClick={() => refine.mutate()}
-              disabled={!refineInstruction.trim() || refine.isPending}
-            >
-              {refine.isPending ? t("Refining...") : t("Refine")}
-            </Button>
+            {refine.isPending ? (
+              <GeneratingNotice
+                variant="inline"
+                label={t("Refining your image")}
+                description={t("This usually takes 1–2 minutes.")}
+              />
+            ) : null}
           </div>
         </div>
       )}
@@ -303,7 +325,7 @@ function GenerationDetailPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card aria-busy={!asset && data.status !== "failed"}>
           <CardHeader>
             <CardTitle>{t("Generated result")}</CardTitle>
           </CardHeader>
@@ -311,11 +333,16 @@ function GenerationDetailPage() {
             <div className="aspect-square overflow-hidden rounded-md bg-muted">
               {asset ? (
                 <GeneratedImage brandId={brand.id} assetId={asset.id} />
-              ) : (
+              ) : data.status === "failed" ? (
                 <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  {data.status === "failed"
-                    ? t("No result")
-                    : t("Processing...")}
+                  {t("No result")}
+                </div>
+              ) : (
+                <div className="grid h-full place-items-center p-3 sm:p-5">
+                  <GeneratingNotice
+                    label={t("Generating your image")}
+                    className="border-0 bg-transparent shadow-none"
+                  />
                 </div>
               )}
             </div>

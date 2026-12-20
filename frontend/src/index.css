@@ -824,3 +824,24 @@ details[open] > summary::after {
     scroll-behavior: auto;
   }
 }
+
+/* Indeterminate bar for long-running image generations */
+.generating-bar {
+  animation: generating-slide 1.4s ease-in-out infinite;
+}
+@keyframes generating-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .generating-bar {
+    animation: none;
+    transform: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+}
