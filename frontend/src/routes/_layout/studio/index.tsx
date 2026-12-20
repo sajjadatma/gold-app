@@ -11,6 +11,7 @@ import {
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
+import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
@@ -23,6 +24,7 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import {
   Select,
   SelectContent,
@@ -202,14 +204,18 @@ function StudioPage() {
       <CreationSteps step={photo ? 2 : 1} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         {profileActive ? (
-          <Card className="min-w-0">
+          <Card className="relative min-w-0 overflow-hidden">
             <CardHeader>
               <CardTitle>{t("New generation")}</CardTitle>
               <CardDescription>
                 {t("Source fidelity is prioritized over creative changes.")}
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-4">
+            <CardContent
+              className="grid gap-4"
+              inert={create.isPending || undefined}
+              aria-busy={create.isPending}
+            >
               <div className="grid min-w-0 gap-2">
                 <div className="flex flex-wrap items-center justify-between">
                   <Label htmlFor="product">{t("Product")}</Label>
@@ -375,19 +381,21 @@ function StudioPage() {
                 <span className="text-xs text-muted-foreground">
                   {t("One credit per successful image")}
                 </span>
-                <Button
+                <LoadingButton
                   onClick={() => create.mutate()}
-                  disabled={
-                    !photo ||
-                    create.isPending ||
-                    (mode === "on_model" && !modelId)
-                  }
+                  loading={create.isPending}
+                  disabled={!photo || (mode === "on_model" && !modelId)}
                 >
-                  <Camera className="mr-2 h-4 w-4" />
-                  {create.isPending ? t("Generating...") : t("Generate image")}
-                </Button>
+                  <Camera className="me-2 h-4 w-4" />
+                  {t("Generate image")}
+                </LoadingButton>
               </div>
             </CardContent>
+            {create.isPending ? (
+              <div className="absolute inset-0 z-10 grid place-items-center rounded-[inherit] bg-card/85 p-4 backdrop-blur-sm">
+                <GeneratingNotice label={t("Generating your image")} />
+              </div>
+            ) : null}
           </Card>
         ) : (
           <Card className="min-w-0">
