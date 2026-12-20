@@ -52,6 +52,9 @@ def test_generate_image_invokes_mflux_generate(monkeypatch, tmp_path) -> None:
     argv = calls[0]
     assert "mflux-generate-flux2" in argv[0]
     assert "--model" in argv and argv[argv.index("--model") + 1] == str(tmp_path)
+    # A local path needs the base family named explicitly.
+    assert "--base-model" in argv
+    assert argv[argv.index("--base-model") + 1] == "flux2-klein-4b"
     assert "--width" in argv and "--height" in argv
     assert "--steps" in argv and argv[argv.index("--steps") + 1] == "4"
 
@@ -80,6 +83,7 @@ def test_edit_invokes_mflux_generate_edit_with_sources(
     assert result == _PNG
     argv = calls[0]
     assert "mflux-generate-flux2-edit" in argv[0]
+    assert argv[argv.index("--base-model") + 1] == "flux2-klein-4b"
     assert list(staged.values()) == [source]
 
 

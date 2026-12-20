@@ -989,6 +989,8 @@ def _mflux_image(prompt: str, sources: list[bytes], aspect_ratio: str) -> bytes:
         binary,
         "--model",
         model_path,
+        "--base-model",
+        settings.MFLUX_BASE_MODEL,
         "--prompt",
         prompt,
         "--width",

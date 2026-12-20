@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     # Local directory with mflux MLX weights for the image model, e.g.
     # ~/.cache/zarnegar-mflux/flux2-klein-4b-q4 (see .env.example).
     MFLUX_MODEL_PATH: str | None = None
+    # Built-in family the local path is based on (needed by the mflux CLI).
+    MFLUX_BASE_MODEL: str = "flux2-klein-4b"
 
     # Optional OCR for image-only/scanned PDFs (GPT-6 Luna accepts PDF input).
     # Disabled by default: enabling it sends data to a paid external API.
