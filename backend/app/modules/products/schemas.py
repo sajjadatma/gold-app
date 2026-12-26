@@ -152,3 +152,31 @@ class ProductPublic(SQLModel):
 class ProductsPublic(SQLModel):
     data: list[ProductPublic]
     count: int
+
+
+class CatalogImageRef(SQLModel):
+    id: uuid.UUID
+    width: int | None
+    height: int | None
+
+
+class ProductCatalogItem(SQLModel):
+    id: uuid.UUID
+    name: str
+    sku: str | None
+    category: str
+    price_amount: str | None
+    price_currency: str | None
+    status: str
+    readiness: str
+    image_count: int
+    primary_image: CatalogImageRef | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class ProductCatalog(SQLModel):
+    data: list[ProductCatalogItem]
+    count: int
+    page: int
+    page_size: int

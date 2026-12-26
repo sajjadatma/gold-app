@@ -9,6 +9,14 @@ from app.api.deps import SessionDep
 from app.core.config import settings
 from app.modules.brand_import.validation import ValidationError, validate_upload
 from app.modules.brands.deps import BrandMembership
+from app.modules.products.catalog import (
+    _DEFAULT_PAGE_SIZE,
+    _MAX_PAGE_SIZE,
+    _SORTS,
+    _STATUSES,
+    CatalogReadiness,
+    list_catalog,
+)
 from app.modules.products.models import (
     Product,
     ProductCategory,
@@ -18,6 +26,8 @@ from app.modules.products.models import (
 )
 from app.modules.products.quality import analyze_product_image
 from app.modules.products.schemas import (
+    ProductCatalog,
+    ProductCatalogItem,
     ProductCreate,
     ProductImagePublic,
     ProductPublic,
@@ -94,6 +104,44 @@ def read_products(
     return ProductsPublic(data=data, count=len(data))
 
 
+@router.get("/catalog", response_model=ProductCatalog)
+def read_product_catalog(
+    session: SessionDep,
+    membership: BrandMembership,
+    q: Annotated[str | None, Query(max_length=120)] = None,
+    category: Annotated[ProductCategory | None, Query()] = None,
+    status: Annotated[str, Query()] = "active",
+    readiness: Annotated[str | None, Query()] = None,
+    sort: Annotated[str, Query()] = "newest",
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1)] = _DEFAULT_PAGE_SIZE,
+) -> ProductCatalog:
+    """Lightweight searchable catalog. No AI; safe without any provider."""
+    if status not in _STATUSES:
+        raise HTTPException(status_code=422, detail="Unknown status filter")
+    if sort not in _SORTS:
+        raise HTTPException(status_code=422, detail="Unknown sort option")
+    if readiness is not None and readiness not in [item.value for item in CatalogReadiness]:
+        raise HTTPException(status_code=422, detail="Unknown readiness filter")
+    items, count, current_page, effective_page_size = list_catalog(
+        session,
+        membership.brand_id,
+        q=q,
+        category=category.value if category else None,
+        status=status,
+        readiness=readiness,
+        sort=sort,
+        page=page,
+        page_size=min(page_size, _MAX_PAGE_SIZE),
+    )
+    return ProductCatalog(
+        data=[ProductCatalogItem.model_validate(item) for item in items],
+        count=count,
+        page=current_page,
+        page_size=effective_page_size,
+    )
+
+
 @router.post("", response_model=ProductPublic)
 def create_product(
     *, session: SessionDep, membership: BrandMembership, product_in: ProductCreate
@@ -157,6 +205,19 @@ def archive_product(
 ) -> ProductPublic:
     product = get_product_or_404(session, membership.brand_id, product_id)
     product.status = ProductStatus.ARCHIVED.value
+    product.updated_at = datetime.now(UTC)
+    session.add(product)
+    session.commit()
+    session.refresh(product)
+    return _product_public(session, product)
+
+
+@router.post("/{product_id}/restore", response_model=ProductPublic)
+def restore_product(
+    session: SessionDep, membership: BrandMembership, product_id: uuid.UUID
+) -> ProductPublic:
+    product = get_product_or_404(session, membership.brand_id, product_id)
+    product.status = ProductStatus.ACTIVE.value
     product.updated_at = datetime.now(UTC)
     session.add(product)
     session.commit()

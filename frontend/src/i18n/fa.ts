@@ -1002,4 +1002,34 @@ export const fa: Record<string, string> = {
   "This usually takes 1–2 minutes.": "این کار معمولاً ۱ تا ۲ دقیقه طول می‌کشد.",
   "Three previews are generated one after another, so this can take a few minutes.":
     "سه پیش‌نمایش پشت سر هم ساخته می‌شود؛ بنابراین ممکن است چند دقیقه طول بکشد.",
+
+  // Products catalog
+  "Search by name or SKU": "جستجو بر اساس نام یا کد محصول",
+  "All categories": "همه دسته‌ها",
+  All: "همه",
+  Sort: "ترتیب",
+  "Newest first": "جدیدترین",
+  "Oldest first": "قدیمی‌ترین",
+  "Name A–Z": "نام (الف–ی)",
+  "Name Z–A": "نام (ی–الف)",
+  "Price low to high": "قیمت (کم به زیاد)",
+  "Price high to low": "قیمت (زیاد به کم)",
+  "Without image": "بدون تصویر",
+  "Ready to generate": "آماده تولید",
+  "Create content": "ساخت محتوای جدید",
+  "View progress": "مشاهده پیشرفت",
+  "Review output": "بررسی خروجی",
+  "Add photo": "افزودن تصویر",
+  Restore: "بازیابی",
+  "Archive product?": "بایگانی محصول؟",
+  "The product, its photos and generated content stay available. It just leaves the active catalog.":
+    "محصول، تصاویر و محتوای تولیدشده‌اش حفظ می‌شود؛ فقط از کاتالوگ فعال خارج می‌شود.",
+  "No products match your filters": "هیچ محصولی با این فیلترها یافت نشد",
+  "Try a different search or clear the filters.":
+    "جستجوی دیگری را امتحان کنید یا فیلترها را پاک کنید.",
+  "Clear filters": "پاک کردن فیلترها",
+  Readiness: "وضعیت تولید",
+  "Page {page} of {total}": "صفحه {page} از {total}",
+  "Products restored to the active catalog.": "محصول به کاتالوگ فعال بازگشت.",
+  "{name} details": "جزئیات {name}",
 }

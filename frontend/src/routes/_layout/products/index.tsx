@@ -1,21 +1,56 @@
 import { useQuery } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Gem, Plus } from "lucide-react"
-import { useEffect, useState } from "react"
+import { z } from "zod"
 
 import { ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { ProductCard } from "@/components/Products/ProductCard"
+import {
+  CATALOG_CATEGORIES,
+  type CatalogFilterValues,
+  ProductFilters,
+} from "@/components/Products/ProductFilters"
 import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import { pageTitle, useI18n } from "@/i18n"
-import { fetchPrivateFile } from "@/lib/privateFiles"
+
+export const PAGE_SIZE = 24
+
+const searchSchema = z.object({
+  q: z.string().max(120).optional().catch(undefined),
+  category: z.enum(CATALOG_CATEGORIES).optional().catch(undefined),
+  status: z.enum(["active", "archived", "all"]).optional().catch(undefined),
+  readiness: z
+    .enum([
+      "missing_image",
+      "ready",
+      "processing",
+      "review_required",
+      "approved",
+    ])
+    .optional()
+    .catch(undefined),
+  sort: z
+    .enum([
+      "newest",
+      "oldest",
+      "name_asc",
+      "name_desc",
+      "price_asc",
+      "price_desc",
+    ])
+    .optional()
+    .catch(undefined),
+  page: z.coerce.number().int().min(1).max(999).optional().catch(undefined),
+})
 
 export const Route = createFileRoute("/_layout/products/")({
+  validateSearch: searchSchema,
   component: ProductsPage,
   head: () => ({
     meta: [
@@ -29,55 +64,62 @@ export const Route = createFileRoute("/_layout/products/")({
   }),
 })
 
-function ProductThumb({
-  brandId,
-  productId,
-  imageId,
-}: {
-  brandId: string
-  productId: string
-  imageId: string
-}) {
-  const { t } = useI18n()
-  const [url, setUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-    let objectUrl: string | null = null
-    fetchPrivateFile(
-      `/api/v1/brands/${brandId}/products/${productId}/images/${imageId}/download`,
-    )
-      .then((blob) => {
-        objectUrl = URL.createObjectURL(blob)
-        if (active) setUrl(objectUrl)
-      })
-      .catch(() => undefined)
-    return () => {
-      active = false
-      if (objectUrl) URL.revokeObjectURL(objectUrl)
-    }
-  }, [brandId, productId, imageId])
-
-  if (!url) return <Skeleton className="h-full w-full" />
-  return (
-    <img
-      src={url}
-      alt={t("Product source")}
-      className="h-full w-full object-cover"
-    />
-  )
-}
+const SKELETON_COUNT = 6
 
 function ProductsPage() {
   const { brand } = useBrand()
   const { t } = useI18n()
+  const navigate = useNavigate()
+  const search = Route.useSearch()
+
+  const filters: CatalogFilterValues = {
+    q: search.q ?? "",
+    category: search.category,
+    status: search.status ?? "active",
+    readiness: search.readiness,
+    sort: search.sort ?? "newest",
+  }
+  const page = search.page ?? 1
+
+  const updateFilters = (
+    next: Partial<CatalogFilterValues> & { page?: number },
+  ) => {
+    void navigate({
+      to: "/products",
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        ...next,
+        page: next.page ?? 1,
+      }),
+    })
+  }
+
+  const clearFilters = () => {
+    void navigate({ to: "/products", search: {} })
+  }
+
+  const goToPage = (nextPage: number) => {
+    void navigate({
+      to: "/products",
+      search: (prev: Record<string, unknown>) => ({ ...prev, page: nextPage }),
+    })
+  }
+
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["products", brand?.id],
+    queryKey: ["product-catalog", brand?.id, filters, page],
     queryFn: async () =>
       (
-        await ProductsService.readProducts({
+        await ProductsService.readProductCatalog({
           path: { brand_id: brand?.id ?? "" },
-          query: {},
+          query: {
+            q: filters.q || undefined,
+            category: filters.category,
+            status: filters.status,
+            readiness: filters.readiness,
+            sort: filters.sort,
+            page,
+            page_size: PAGE_SIZE,
+          },
         })
       ).data,
     enabled: Boolean(brand),
@@ -86,7 +128,13 @@ function ProductsPage() {
   if (!brand) return <NoBrand />
   if (isError) return <QueryError onRetry={() => refetch()} />
 
-  const count = data?.count ?? data?.data.length ?? 0
+  const count = data?.count ?? 0
+  const totalPages = data ? Math.max(1, Math.ceil(count / PAGE_SIZE)) : 1
+  const hasFilters =
+    Boolean(filters.q) ||
+    Boolean(filters.category) ||
+    Boolean(filters.readiness) ||
+    filters.status !== "active"
 
   return (
     <div className="space-y-6">
@@ -102,90 +150,86 @@ function ProductsPage() {
         }
       />
 
-      <p className="anim -mt-2 text-sm text-muted-foreground">
-        {t(
-          count === 1
-            ? "{count} piece in the catalog"
-            : "{count} pieces in the catalog",
-          { count },
-        )}
-      </p>
+      <ProductFilters
+        values={filters}
+        onChange={updateFilters}
+        onClear={clearFilters}
+        resultCount={data?.count}
+      />
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-72 rounded-[14px]" />
-          <Skeleton className="h-72 rounded-[14px]" />
-          <Skeleton className="h-72 rounded-[14px]" />
+          {Array.from({ length: SKELETON_COUNT }).map((_item, index) => (
+            <Skeleton key={index} className="h-80 rounded-[14px]" />
+          ))}
         </div>
-      ) : !data?.data.length ? (
-        <EmptyState
-          icon={Gem}
-          title={t("No products yet")}
-          hint={t(
-            "No products yet. Add a jewelry piece and at least one source photo.",
-          )}
-          action={
-            <Button asChild variant="secondary">
-              <Link to="/products/new">
-                <Plus className="mr-2 h-4 w-4" /> {t("New product")}
-              </Link>
-            </Button>
-          }
-        />
+      ) : !data || data.data.length === 0 ? (
+        hasFilters ? (
+          <EmptyState
+            icon={Gem}
+            title={t("No products match your filters")}
+            hint={t("Try a different search or clear the filters.")}
+            action={
+              <Button variant="secondary" onClick={clearFilters}>
+                {t("Clear filters")}
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={Gem}
+            title={t("No products yet")}
+            hint={t(
+              "No products yet. Add a jewelry piece and at least one source photo.",
+            )}
+            action={
+              <Button asChild variant="secondary">
+                <Link to="/products/new">
+                  <Plus className="mr-2 h-4 w-4" /> {t("New product")}
+                </Link>
+              </Button>
+            }
+          />
+        )
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data.data.map((product) => {
-            const primary =
-              product.images.find((image) => image.is_primary) ??
-              product.images[0]
-            return (
-              <Link
-                key={product.id}
-                to="/products/$id"
-                params={{ id: product.id }}
-                className="group block"
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {data.data.map((item) => (
+              <ProductCard key={item.id} brandId={brand.id} item={item} />
+            ))}
+          </div>
+          {totalPages > 1 ? (
+            <nav
+              aria-label="pagination"
+              className="flex items-center justify-center gap-3"
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1}
+                onClick={() => goToPage(page - 1)}
+                aria-label={t("Previous")}
               >
-                <article className="anim flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]">
-                  <div className="relative mx-3 mt-3 aspect-square overflow-hidden rounded-[10px] border border-border bg-[radial-gradient(circle_at_50%_35%,#ffffff,#f3e9d8)] dark:border-border dark:bg-secondary">
-                    {primary ? (
-                      <ProductThumb
-                        brandId={brand.id}
-                        productId={product.id}
-                        imageId={primary.id}
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <Gem className="h-9 w-9 text-muted-foreground/60" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col gap-1.5 px-4 pb-4 pt-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="min-w-0 truncate font-heading text-[15px] font-semibold text-foreground">
-                        {product.name}
-                      </h2>
-                      <Badge variant="outline" className="capitalize">
-                        {t(product.category)}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {product.sku ? (
-                        <span className="font-mono">{product.sku}</span>
-                      ) : null}
-                      {product.sku && product.images.length ? " · " : null}
-                      {t(
-                        product.images.length === 1
-                          ? "{count} source image"
-                          : "{count} source images",
-                        { count: product.images.length },
-                      )}
-                    </p>
-                  </div>
-                </article>
-              </Link>
-            )
-          })}
-        </div>
+                {t("Previous")}
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                {t("Page {page} of {total}", {
+                  page,
+                  total: totalPages,
+                })}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= totalPages}
+                onClick={() => goToPage(page + 1)}
+                aria-label={t("Next")}
+              >
+                {t("Next")}
+              </Button>
+            </nav>
+          ) : null}
+        </>
       )}
     </div>
   )

@@ -20,6 +20,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
@@ -68,6 +76,7 @@ function ProductDetailPage() {
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const { t } = useI18n()
   const [file, setFile] = useState<File | null>(null)
+  const [archiveOpen, setArchiveOpen] = useState(false)
   const [form, setForm] = useState({
     name: "",
     category: "ring" as ProductCategory,
@@ -185,6 +194,18 @@ function ProductDetailPage() {
     onError: handleError.bind(showErrorToast),
   })
 
+  const restore = useMutation({
+    mutationFn: async () =>
+      ProductsService.restoreProduct({
+        path: { brand_id: brand?.id ?? "", product_id: id },
+      }),
+    onSuccess: async () => {
+      await refresh()
+      showSuccessToast(t("Products restored to the active catalog."))
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
   const removeBackground = useMutation({
     mutationFn: async (imageId: string) => {
       if (!brand) throw new Error(t("No brand selected"))
@@ -249,19 +270,56 @@ function ProductDetailPage() {
                   </Link>
                 </Button>
               )}
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (window.confirm(t("Archive {name}?", { name: data.name })))
-                    archive.mutate()
-                }}
-              >
-                <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
-              </Button>
+              {data.status === "archived" ? (
+                <Button
+                  variant="outline"
+                  onClick={() => restore.mutate()}
+                  disabled={restore.isPending}
+                >
+                  {t("Restore")}
+                </Button>
+              ) : (
+                <Button
+                  variant="outline"
+                  onClick={() => setArchiveOpen(true)}
+                  disabled={archive.isPending}
+                >
+                  <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
+                </Button>
+              )}
             </>
           }
         />
       </div>
+
+      <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {t("Archive {name}?", { name: data.name })}
+            </DialogTitle>
+            <DialogDescription>
+              {t(
+                "The product, its photos and generated content stay available. It just leaves the active catalog.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setArchiveOpen(false)}>
+              {t("Cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setArchiveOpen(false)
+                archive.mutate()
+              }}
+            >
+              {t("Archive")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Card>

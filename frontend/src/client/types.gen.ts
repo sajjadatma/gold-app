@@ -499,6 +499,24 @@ export type CaptionGenerateRequest = {
 };
 
 /**
+ * CatalogImageRef
+ */
+export type CatalogImageRef = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Width
+     */
+    width: number | null;
+    /**
+     * Height
+     */
+    height: number | null;
+};
+
+/**
  * ConsentCreate
  */
 export type ConsentCreate = {
@@ -1386,6 +1404,79 @@ export type PrivateUserCreate = {
      * Is Verified
      */
     is_verified?: boolean;
+};
+
+/**
+ * ProductCatalog
+ */
+export type ProductCatalog = {
+    /**
+     * Data
+     */
+    data: Array<ProductCatalogItem>;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Page
+     */
+    page: number;
+    /**
+     * Page Size
+     */
+    page_size: number;
+};
+
+/**
+ * ProductCatalogItem
+ */
+export type ProductCatalogItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Sku
+     */
+    sku: string | null;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Price Amount
+     */
+    price_amount: string | null;
+    /**
+     * Price Currency
+     */
+    price_currency: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Readiness
+     */
+    readiness: string;
+    /**
+     * Image Count
+     */
+    image_count: number;
+    primary_image: CatalogImageRef | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
 };
 
 /**
@@ -4379,6 +4470,65 @@ export type productsCreateProductResponses = {
 
 export type productsCreateProductResponse = productsCreateProductResponses[keyof productsCreateProductResponses];
 
+export type productsReadProductCatalogData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Category
+         */
+        category?: ProductCategory | null;
+        /**
+         * Status
+         */
+        status?: string;
+        /**
+         * Readiness
+         */
+        readiness?: string | null;
+        /**
+         * Sort
+         */
+        sort?: string;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/brands/{brand_id}/products/catalog';
+};
+
+export type productsReadProductCatalogErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsReadProductCatalogError = productsReadProductCatalogErrors[keyof productsReadProductCatalogErrors];
+
+export type productsReadProductCatalogResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductCatalog;
+};
+
+export type productsReadProductCatalogResponse = productsReadProductCatalogResponses[keyof productsReadProductCatalogResponses];
+
 export type productsReadProductData = {
     body?: never;
     path: {
@@ -4480,6 +4630,40 @@ export type productsArchiveProductResponses = {
 };
 
 export type productsArchiveProductResponse = productsArchiveProductResponses[keyof productsArchiveProductResponses];
+
+export type productsRestoreProductData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/restore';
+};
+
+export type productsRestoreProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsRestoreProductError = productsRestoreProductErrors[keyof productsRestoreProductErrors];
+
+export type productsRestoreProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type productsRestoreProductResponse = productsRestoreProductResponses[keyof productsRestoreProductResponses];
 
 export type productsUploadProductImageData = {
     body: Body_Products_upload_product_image;
