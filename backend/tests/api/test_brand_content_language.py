@@ -61,8 +61,8 @@ def test_non_member_cannot_update_content_language(
     client: TestClient,
     superuser_token_headers: dict[str, str],
     normal_user_token_headers: dict[str, str],
-    db: Session,
-) -> None:  # noqa: ARG001
+    db: Session,  # noqa: ARG001
+) -> None:
     response = client.post(
         f"{settings.API_V1_STR}/brands",
         headers=normal_user_token_headers,

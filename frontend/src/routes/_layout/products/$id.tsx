@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Upload } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   GenerationsService,
@@ -91,23 +91,28 @@ function ProductDetailPage() {
       ).data,
     enabled: Boolean(brand),
   })
+  const productLoaded = data !== undefined
 
+  // Populate form fields only when a different product is loaded. Refetches
+  // triggered by image uploads or primary-image changes must never clobber
+  // unsaved text edits.
+  const lastPopulatedId = useRef<string | null>(null)
   useEffect(() => {
-    if (data) {
-      setForm({
-        name: data.name,
-        category: data.category as ProductCategory,
-        sku: data.sku ?? "",
-        metal_type: data.metal_type ?? "",
-        metal_color: data.metal_color ?? "",
-        stone_type: data.stone_type ?? "",
-        description: data.description ?? "",
-        integrity_notes: data.integrity_notes ?? "",
-        price_amount: data.price_amount ?? "",
-        price_currency: data.price_currency ?? "IRT",
-      })
-    }
-  }, [data])
+    if (!productLoaded || !data || lastPopulatedId.current === data.id) return
+    lastPopulatedId.current = data.id
+    setForm({
+      name: data.name,
+      category: data.category as ProductCategory,
+      sku: data.sku ?? "",
+      metal_type: data.metal_type ?? "",
+      metal_color: data.metal_color ?? "",
+      stone_type: data.stone_type ?? "",
+      description: data.description ?? "",
+      integrity_notes: data.integrity_notes ?? "",
+      price_amount: data.price_amount ?? "",
+      price_currency: data.price_currency ?? "IRT",
+    })
+  }, [data, productLoaded])
 
   const refresh = async () => {
     await queryClient.invalidateQueries({

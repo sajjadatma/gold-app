@@ -79,8 +79,9 @@ def test_me_update_rejects_invalid_calendar(
 
 
 def test_new_user_gets_locale_defaults(
-    client: TestClient, db: Session
-) -> None:  # noqa: ARG001
+    client: TestClient,  # noqa: ARG001
+    db: Session,
+) -> None:
     email = random_email()
     password = "locale-default-passphrase-1"
     user = crud.create_user(

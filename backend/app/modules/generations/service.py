@@ -17,13 +17,8 @@ from app.modules.generations.models import (
     GenerationStatus,
     IntegrityStatus,
 )
-from app.modules.products.models import Product, ProductImage
-from app.providers.ai import (
-    AIProviderError,
-    evaluate_integrity,
-    generate_image,
-    image_model_name,
-)
+from app.modules.products.models import Product, ProductImage, ProductStatus
+from app.providers.ai import AIProviderError, generate_image, image_model_name
 from app.providers.storage import build_storage_key, get_storage
 
 
@@ -167,6 +162,20 @@ def _edit_source_bytes(
     raise GenerationError("Edit source not found")
 
 
+# Manual fidelity review is a product decision (MVP1): automatic AI
+# verification is not used, so every freshly generated asset starts out
+# flagged for human comparison before Owner approval.
+MANUAL_REVIEW_FINDINGS: dict[str, Any] = {
+    "summary": (
+        "Manual fidelity review required. Compare the generated image with "
+        "the product's source photograph: metal color, stone count and "
+        "arrangement, shape, engravings, surface details and proportions."
+    ),
+    "checks": [],
+    "confidence": None,
+}
+
+
 def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest:
     request = session.get(GenerationRequest, request_id)
     if not request:
@@ -175,6 +184,15 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
     profile = session.get(BrandProfile, request.brand_profile_id)
     if not product or not profile:
         raise GenerationError("Generation inputs are missing")
+    if product.status != ProductStatus.ACTIVE.value:
+        # Archived between queueing and execution: fail instead of silently
+        # generating for a product the merchant removed from the catalog.
+        request.status = GenerationStatus.FAILED.value
+        request.error_message = "Product is archived. Restore it before generating."
+        request.updated_at = datetime.now(UTC)
+        session.add(request)
+        session.commit()
+        raise GenerationError(request.error_message)
     model = session.get(BrandModel, request.brand_model_id) if request.brand_model_id else None
 
     request.status = GenerationStatus.PROCESSING.value
@@ -241,7 +259,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         )
         session.add(asset)
         session.flush()
-        _apply_integrity(asset, source_bytes, image_bytes, product)
+        _apply_integrity(asset)
         request.status = GenerationStatus.COMPLETED.value
         request.provider = settings.AI_PROVIDER
         request.model = image_model_name()
@@ -263,27 +281,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         raise GenerationError(request.error_message) from exc
 
 
-def _apply_integrity(
-    asset: GeneratedAsset, source: bytes, generated: bytes, product: Product
-) -> None:
-    try:
-        result = evaluate_integrity(
-            source, generated, product.name, product.integrity_notes or ""
-        )
-    except Exception as exc:  # noqa: BLE001
-        asset.integrity_status = IntegrityStatus.NEEDS_REVIEW.value
-        asset.integrity_findings_json = {
-            "summary": "Automatic integrity evaluation failed; review manually.",
-            "checks": [],
-            "error": type(exc).__name__,
-        }
-        return
-    status = result.get("status")
-    if status not in {
-        IntegrityStatus.PASSED.value,
-        IntegrityStatus.NEEDS_REVIEW.value,
-        IntegrityStatus.FAILED.value,
-    }:
-        status = IntegrityStatus.NEEDS_REVIEW.value
-    asset.integrity_status = status
-    asset.integrity_findings_json = result
+def _apply_integrity(asset: GeneratedAsset) -> None:
+    """Flag the asset for manual comparison; no automatic AI verification."""
+    asset.integrity_status = IntegrityStatus.NEEDS_REVIEW.value
+    asset.integrity_findings_json = MANUAL_REVIEW_FINDINGS

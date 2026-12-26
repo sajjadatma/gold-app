@@ -253,6 +253,16 @@ async def retry_generation(
     request = get_request_or_404(session, membership.brand_id, request_id)
     if request.status != GenerationStatus.FAILED.value:
         raise HTTPException(status_code=400, detail="Only failed generations can retry")
+    product = session.get(Product, request.product_id)
+    if (
+        not product
+        or product.brand_id != membership.brand_id
+        or product.status != ProductStatus.ACTIVE.value
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Product must be active to generate. Restore it first.",
+        )
     ensure_credit_allowance(session, membership.brand_id)
     request.status = GenerationStatus.QUEUED.value
     request.error_message = None

@@ -139,30 +139,33 @@ def test_draft_must_be_submitted_before_approval(
 
 def test_failed_integrity_cannot_be_approved(
     client: TestClient,
+    db: Session,
     normal_user_token_headers: dict[str, str],
-    monkeypatch,
 ) -> None:
+    """Historical protection: a failed asset must never be approvable."""
     brand_id, _asset_id = _setup(client, normal_user_token_headers)
     product_id = client.get(
         f"{settings.API_V1_STR}/brands/{brand_id}/products",
         headers=normal_user_token_headers,
     ).json()["data"][0]["id"]
-
-    def white_image(*_args, **_kwargs):
-        return _png((255, 255, 255), (900, 900))
-
-    monkeypatch.setattr("app.modules.generations.service.generate_image", white_image)
     generation = client.post(
         f"{settings.API_V1_STR}/brands/{brand_id}/generations",
         headers=normal_user_token_headers,
         json={"product_id": product_id, "mode": "studio"},
     ).json()
-    assert generation["assets"][0]["integrity_status"] == "failed"
+    # Manual-review policy: fresh outputs start as needs_review; an Owner
+    # (or a historical record) may still mark an asset failed afterwards.
+    asset_id = generation["assets"][0]["id"]
+    asset = db.get(GeneratedAsset, uuid.UUID(asset_id))
+    assert asset
+    asset.integrity_status = "failed"
+    db.add(asset)
+    db.commit()
     draft = _draft_in_review(
         client,
         normal_user_token_headers,
         brand_id,
-        generation["assets"][0]["id"],
+        asset_id,
     )
     response = client.post(
         f"{settings.API_V1_STR}/brands/{brand_id}/drafts/{draft['id']}/approve",

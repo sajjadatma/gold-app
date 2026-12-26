@@ -98,12 +98,9 @@ def read_products(
 def create_product(
     *, session: SessionDep, membership: BrandMembership, product_in: ProductCreate
 ) -> ProductPublic:
-    name = product_in.name.strip()
-    if not name:
-        raise HTTPException(status_code=422, detail="Product name is required")
     product = Product(
         brand_id=membership.brand_id,
-        name=name,
+        name=product_in.name,
         category=product_in.category.value,
         sku=product_in.sku,
         metal_type=product_in.metal_type,
@@ -138,13 +135,13 @@ def update_product(
     product_in: ProductUpdate,
 ) -> ProductPublic:
     product = get_product_or_404(session, membership.brand_id, product_id)
-    for field_name, value in product_in.model_dump(exclude_unset=True).items():
+    updates = product_in.model_dump(exclude_unset=True)
+    if "name" in updates and updates["name"] is None:
+        # PATCH cannot clear the required product name.
+        raise HTTPException(status_code=422, detail="Product name is required")
+    for field_name, value in updates.items():
         if field_name == "category" and value is not None:
             setattr(product, field_name, value.value if hasattr(value, "value") else value)
-        elif field_name == "name":
-            if not str(value).strip():
-                raise HTTPException(status_code=422, detail="Product name is required")
-            product.name = str(value).strip()
         else:
             setattr(product, field_name, value)
     product.updated_at = datetime.now(UTC)
