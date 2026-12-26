@@ -2,6 +2,23 @@
 
 MVP1 execution status. Updated at the end of every completed stage.
 
+## Products module — MVP1 completion (feature/products-mvp1-completion)
+
+- Registration is minimal: name and category are the only required fields; SKU is assigned automatically (`ZN-NNNNNN`, brand-scoped unique, deterministic sequence) unless the merchant supplies one. Optional jewelry fields (weight, purity, size) collapse under "More details". Forms accept Persian and Latin digits. Draft recovery and last-category memory are scoped per user and brand; duplicate submissions are prevented with a client request identity (same identity + same payload returns the original product; different payload → 409).
+- The catalog gained a dedicated lightweight endpoint (`/products/catalog`) with Persian-normalized name/SKU search, category/status/readiness filters, numeric price sorting (grouped by currency), pagination and derived readiness (missing image → ready → processing → review required → approved). No AI and no N+1 image loading. URL-preserved filters, skeletons, filtered-empty state and pagination controls; cards show a readiness badge and a contextual primary action.
+- Source photos support multi-select, mobile camera capture, drag-and-drop, per-file upload progress, retry, and duplicate detection (SHA-256 within the product). Photos can be replaced without losing history and retired safely (soft removal keeps historical generation references resolvable; the next photo is promoted when a primary retires). Zoom previews are accessible dialogs.
+- Product details reorganized into Overview / Source photos / Generated content tabs with URL-preserved tab state. The content tab lists product-scoped generation history with integrity badges, links into Studio and Content Library, and the manual source-vs-output comparison. Fidelity review is manual by policy: fresh outputs are always `needs_review`, the automatic AI vision judge was removed from the workflow, and failed historical assets remain blocked from approval. Generation is refused for archived products, including retries.
+- Data model: product gained `weight_grams`, `metal_purity`, `size`, `sku_normalized` (unique per brand), `creation_request_id`/`creation_request_digest`/`created_by_id` (idempotent registration) and a global `product_sku_seq`; product image gained `content_hash` and `retired_at` with partial unique indexes for one active primary and one active copy per hash per product.
+- Verification: backend 270 pytest tests passed (including new catalog, registration, media, integrity-policy and concurrency suites), Ruff clean; frontend production build, type checks and Biome clean, 133 unit tests and 58 Storybook component tests passed; full Chromium suite 60/60 passed against an isolated fake-provider stack (Persian RTL mobile at 360 px, light/dark themes included). Product creation measured at 12 ms median / 15 ms max server-side over ten registrations; fresh-database migration chain verified end-to-end.
+
+| Stage | Scope | Status | Commit |
+| --- | --- | --- | --- |
+| P0 | Phase 1 — validation, manual review, eligibility | complete | `baab3a1` |
+| P1 | Phase 2 — catalog, readiness, archive/restore | complete | `e0be240` |
+| P2 | Phase 3 — registration, SKU, photos | complete | `cc5f173` |
+| P3 | Phase 4 — creative history, tabs, comparison | complete | `6d931a9` |
+| P4 | Phase 5 — QA, docs, verification | complete | (this stage) |
+
 ## Zarnegar PWA branch — manual publishing, first slice
 
 - Added post (1080 × 1350) and story (1080 × 1920) PNG downloads to approved content. The browser renders the existing private generated image with brand and product names using the bundled Vazirmatn font. The approved caption, CTA and hashtags copy separately.

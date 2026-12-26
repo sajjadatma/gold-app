@@ -111,11 +111,12 @@ test.describe("Persian mobile", () => {
     await page.setViewportSize({ width: 375, height: 812 })
     await nav.getByRole("link", { name: "خانه", exact: true }).click()
     await page.getByRole("link", { name: "بارگذاری عکس محصول" }).click()
+    // The creation page offers gallery multi-select and mobile camera capture.
     await page
-      .locator('input[type="file"]')
+      .locator('input[accept="image/jpeg,image/webp,image/png"]')
       .setInputFiles("tests/fixtures/brand-hero.png")
     await page.locator("#product-name").fill("انگشتر طلا با نگین الماس سفید")
-    await page.getByRole("button", { name: "ساخت محصول" }).click()
+    await page.getByRole("button", { name: "ذخیره و ادامه در استودیو" }).click()
     await page.waitForURL(/studio.*product=/)
     // A brand new workspace has no active profile yet: generation must be
     // locked behind setup instead of failing at the API.

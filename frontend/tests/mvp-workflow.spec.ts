@@ -65,16 +65,20 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   await page.locator("#product-name").fill("E2E Signet Ring")
   await page.locator("summary").click()
   await page.locator("#product-price").fill("1250000")
-  await page.getByRole("button", { name: "Create product" }).click()
+  await page.getByRole("button", { name: "Save product" }).click()
   await page.waitForURL(/\/products\//)
+  // Source photos live in their own tab.
+  await page.getByRole("tab", { name: "Source photos" }).click()
   await page
     .locator("#source-image")
     .setInputFiles(path.join(fixtures, "brand-hero.png"))
   await page.getByRole("button", { name: "Upload", exact: true }).click()
   await expect(page.getByText("Primary")).toBeVisible()
-  await expect(page.locator("#price_amount")).toHaveValue("1250000")
+  await page.getByRole("tab", { name: "Overview" }).click()
+  await expect(page.locator("#product-price")).toHaveValue("1250000")
 
   // Background removal as an edit generation
+  await page.getByRole("tab", { name: "Source photos" }).click()
   await page.getByRole("button", { name: "Remove background" }).click()
   await page.waitForURL(/\/studio\/generations\//)
   await expect(page.getByRole("heading", { name: "Edit" })).toBeVisible()

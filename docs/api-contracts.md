@@ -58,22 +58,31 @@ Base: `/api/v1`. Auth: server-side cookie sessions (`HttpOnly` `zarnegar_session
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| GET/POST | `/brands/{brand_id}/products` | member | List/create |
-| GET/PATCH | `/brands/{brand_id}/products/{product_id}` | member | Detail/update |
+| GET/POST | `/brands/{brand_id}/products` | member | List/create; create assigns an automatic `ZN-NNNNNN` SKU unless the merchant supplies one and honors `creation_request_id` for retry-safe registration |
+| GET | `/brands/{brand_id}/products/catalog` | member | Lightweight searchable catalog: `q` (name/SKU with Persian normalization), `category`, `status` (active/archived/all), `readiness`, `sort` (newest/oldest/name/price), `page`, `page_size`; returns readiness + primary image + image count only |
+| GET/PATCH | `/brands/{brand_id}/products/{product_id}` | member | Detail/update; PATCH rejects clearing the name, folds Persian digits in numerics, syncs the normalized SKU mirror |
 | POST | `/brands/{brand_id}/products/{product_id}/archive` | member | Archive |
-| POST | `/brands/{brand_id}/products/{product_id}/images` | member | Upload image + quality check |
-| GET | `/brands/{brand_id}/products/{product_id}/images/{image_id}/download` | member | Private image |
+| POST | `/brands/{brand_id}/products/{product_id}/restore` | member | Restore an archived product |
+| POST | `/brands/{brand_id}/products/{product_id}/images` | member | Upload image + quality check + SHA-256 duplicate rejection within the product |
+| DELETE | `/brands/{brand_id}/products/{product_id}/images/{image_id}` | member | Retire a source photo (soft removal; historical references stay resolvable) |
+| POST | `/brands/{brand_id}/products/{product_id}/images/{image_id}/replace` | member | Replace a source photo with a new upload, keeping the retired record |
+| GET | `/brands/{brand_id}/products/{product_id}/images/{image_id}/download` | member | Private image (including retired historical sources) |
 | POST | `/brands/{brand_id}/products/{product_id}/images/{image_id}/primary` | member | Set primary |
 
 ## Generation and integrity
 
 | Method | Path | Role | Purpose |
 | --- | --- | --- | --- |
-| POST | `/brands/{brand_id}/generations` | member | Create request; validates active profile, product image, model |
-| GET | `/brands/{brand_id}/generations` | member | List requests |
+| POST | `/brands/{brand_id}/generations` | member | Create request; validates active profile, active product and active source image |
+| GET | `/brands/{brand_id}/generations` | member | List requests; optional `product_id` filter and `limit` (1–50) for product-scoped history |
 | GET | `/brands/{brand_id}/generations/{gen_id}` | member | Detail with assets |
-| POST | `/brands/{brand_id}/generations/{gen_id}/retry` | member | Retry failed generation |
+| POST | `/brands/{brand_id}/generations/{gen_id}/retry` | member | Retry failed generation; refuses archived products |
 | GET | `/brands/{brand_id}/generated-assets/{asset_id}/download` | member | Private generated image |
+
+Fidelity review policy (MVP1 product decision): generated assets are always
+flagged `needs_review` for **manual** Owner comparison against the source
+photo; no automatic AI verification runs anywhere in the workflow. Failed
+historical assets remain blocked from approval.
 
 ## Content and approval
 
