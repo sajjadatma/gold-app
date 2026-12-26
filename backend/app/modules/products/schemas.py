@@ -7,7 +7,11 @@ from pydantic import Field, field_validator
 from sqlmodel import SQLModel
 
 from app.modules.products.models import ProductCategory
-from app.modules.products.normalization import clean_optional_text, to_latin_digits
+from app.modules.products.normalization import (
+    clean_optional_text,
+    parse_weight_grams,
+    to_latin_digits,
+)
 
 _PRICE_PATTERN = r"\d{1,12}(\.\d{1,2})?"
 
@@ -46,6 +50,11 @@ class ProductCreate(SQLModel):
     integrity_notes: str | None = Field(default=None, max_length=2000)
     price_amount: str | None = Field(default=None, max_length=32)
     price_currency: str | None = Field(default=None, max_length=8)
+    weight_grams: str | None = Field(default=None, max_length=16)
+    metal_purity: str | None = Field(default=None, max_length=32)
+    size: str | None = Field(default=None, max_length=64)
+    # Client-generated identity for retry-safe registration (optional).
+    creation_request_id: uuid.UUID | None = None
 
     @field_validator("name")
     @classmethod
@@ -55,7 +64,7 @@ class ProductCreate(SQLModel):
             raise ValueError("Product name is required")
         return name
 
-    @field_validator("sku", "metal_type", "metal_color", "stone_type")
+    @field_validator("sku", "metal_type", "metal_color", "stone_type", "size", "metal_purity")
     @classmethod
     def clean_short_text(cls, value: str | None) -> str | None:
         return clean_optional_text(value)
@@ -74,6 +83,11 @@ class ProductCreate(SQLModel):
     @classmethod
     def validate_price_currency(cls, value: str | None) -> str | None:
         return _clean_price_currency(value)
+
+    @field_validator("weight_grams")
+    @classmethod
+    def validate_weight_grams(cls, value: str | None) -> str | None:
+        return parse_weight_grams(value)
 
 
 class ProductUpdate(SQLModel):
@@ -87,6 +101,9 @@ class ProductUpdate(SQLModel):
     integrity_notes: str | None = Field(default=None, max_length=2000)
     price_amount: str | None = Field(default=None, max_length=32)
     price_currency: str | None = Field(default=None, max_length=8)
+    weight_grams: str | None = Field(default=None, max_length=16)
+    metal_purity: str | None = Field(default=None, max_length=32)
+    size: str | None = Field(default=None, max_length=64)
 
     @field_validator("name")
     @classmethod
@@ -98,7 +115,7 @@ class ProductUpdate(SQLModel):
             raise ValueError("Product name is required")
         return name
 
-    @field_validator("sku", "metal_type", "metal_color", "stone_type")
+    @field_validator("sku", "metal_type", "metal_color", "stone_type", "size", "metal_purity")
     @classmethod
     def clean_short_text(cls, value: str | None) -> str | None:
         return clean_optional_text(value)
@@ -118,6 +135,11 @@ class ProductUpdate(SQLModel):
     def validate_price_currency(cls, value: str | None) -> str | None:
         return _clean_price_currency(value)
 
+    @field_validator("weight_grams")
+    @classmethod
+    def validate_weight_grams(cls, value: str | None) -> str | None:
+        return parse_weight_grams(value)
+
 
 class ProductImagePublic(SQLModel):
     id: uuid.UUID
@@ -127,6 +149,7 @@ class ProductImagePublic(SQLModel):
     is_primary: bool
     quality_status: str
     quality_findings_json: dict[str, Any]
+    retired: bool
     created_at: datetime
 
 
@@ -143,6 +166,9 @@ class ProductPublic(SQLModel):
     integrity_notes: str | None
     price_amount: str | None
     price_currency: str | None
+    weight_grams: str | None
+    metal_purity: str | None
+    size: str | None
     status: str
     images: list[ProductImagePublic]
     created_at: datetime
@@ -167,6 +193,7 @@ class ProductCatalogItem(SQLModel):
     category: str
     price_amount: str | None
     price_currency: str | None
+    weight_grams: str | None
     status: str
     readiness: str
     image_count: int

@@ -134,15 +134,17 @@ def _pick_source_image(
     images = session.exec(
         select(ProductImage).where(ProductImage.product_id == product_id)
     ).all()
-    if not images:
-        raise GenerationError("Product has no source image")
     if image_id:
         chosen = next((image for image in images if image.id == image_id), None)
         if not chosen:
             raise GenerationError("Selected source image does not belong to the product")
+        # Historical references stay usable even if the image was retired.
         return chosen
-    primary = next((image for image in images if image.is_primary), None)
-    return primary or images[0]
+    active = [image for image in images if image.retired_at is None]
+    if not active:
+        raise GenerationError("Product has no source image")
+    primary = next((image for image in active if image.is_primary), None)
+    return primary or active[0]
 
 
 def _edit_source_bytes(

@@ -193,7 +193,7 @@ async def create_generation(
         images = session.exec(
             select(ProductImage).where(ProductImage.product_id == product.id)
         ).all()
-        if not images:
+        if not any(image.retired_at is None for image in images):
             raise HTTPException(
                 status_code=400, detail="Add a source product image before generating"
             )

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Archive, ArrowLeft, Upload } from "lucide-react"
+import { Archive, ArrowLeft, Camera, ImagePlus, ZoomIn } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import {
@@ -9,6 +9,11 @@ import {
   ProductsService,
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import {
+  emptyProductForm,
+  ProductFormFields,
+  type ProductFormValues,
+} from "@/components/Products/ProductForm"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
@@ -28,20 +33,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { uploadProductPhoto } from "@/lib/uploadProductPhoto"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/products/$id")({
@@ -58,16 +55,6 @@ export const Route = createFileRoute("/_layout/products/$id")({
   }),
 })
 
-const categories: ProductCategory[] = [
-  "ring",
-  "necklace",
-  "bracelet",
-  "earrings",
-  "set",
-  "pendant",
-  "other",
-]
-
 function ProductDetailPage() {
   const { id } = Route.useParams()
   const { brand } = useBrand()
@@ -77,18 +64,13 @@ function ProductDetailPage() {
   const { t } = useI18n()
   const [file, setFile] = useState<File | null>(null)
   const [archiveOpen, setArchiveOpen] = useState(false)
-  const [form, setForm] = useState({
-    name: "",
-    category: "ring" as ProductCategory,
-    sku: "",
-    metal_type: "",
-    metal_color: "",
-    stone_type: "",
-    description: "",
+  const [zoomImageId, setZoomImageId] = useState<string | null>(null)
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
+  const [form, setForm] = useState<ProductFormValues>({
+    ...emptyProductForm,
     integrity_notes: "",
-    price_amount: "",
-    price_currency: "IRT",
   })
+  const [nameError, setNameError] = useState<string | undefined>(undefined)
 
   const { data, isLoading } = useQuery({
     queryKey: ["product", brand?.id, id],
@@ -114,12 +96,15 @@ function ProductDetailPage() {
       category: data.category as ProductCategory,
       sku: data.sku ?? "",
       metal_type: data.metal_type ?? "",
+      metal_purity: data.metal_purity ?? "",
       metal_color: data.metal_color ?? "",
       stone_type: data.stone_type ?? "",
-      description: data.description ?? "",
-      integrity_notes: data.integrity_notes ?? "",
+      size: data.size ?? "",
+      weight_grams: data.weight_grams ?? "",
       price_amount: data.price_amount ?? "",
       price_currency: data.price_currency ?? "IRT",
+      description: data.description ?? "",
+      integrity_notes: data.integrity_notes ?? "",
     })
   }, [data, productLoaded])
 
@@ -128,6 +113,9 @@ function ProductDetailPage() {
       queryKey: ["product", brand?.id, id],
     })
     await queryClient.invalidateQueries({ queryKey: ["products", brand?.id] })
+    await queryClient.invalidateQueries({
+      queryKey: ["product-catalog", brand?.id],
+    })
   }
 
   const save = useMutation({
@@ -135,16 +123,19 @@ function ProductDetailPage() {
       ProductsService.updateProduct({
         path: { brand_id: brand?.id ?? "", product_id: id },
         body: {
-          name: form.name,
+          name: form.name.trim(),
           category: form.category,
-          sku: form.sku || null,
+          sku: form.sku.trim() || null,
           metal_type: form.metal_type || null,
+          metal_purity: form.metal_purity || null,
           metal_color: form.metal_color || null,
           stone_type: form.stone_type || null,
+          size: form.size || null,
+          weight_grams: form.weight_grams || null,
           description: form.description || null,
           integrity_notes: form.integrity_notes || null,
-          price_amount: form.price_amount.trim() || null,
-          price_currency: form.price_amount.trim() ? form.price_currency : null,
+          price_amount: form.price_amount || null,
+          price_currency: form.price_amount ? form.price_currency : null,
         },
       }),
     onSuccess: async () => {
@@ -157,10 +148,14 @@ function ProductDetailPage() {
   const upload = useMutation({
     mutationFn: async () => {
       if (!file) throw new Error(t("Choose an image first"))
-      return ProductsService.uploadProductImage({
-        path: { brand_id: brand?.id ?? "", product_id: id },
-        body: { file },
-      })
+      if (!brand) throw new Error(t("No brand selected"))
+      const outcome = await uploadProductPhoto(brand.id, id, file, () => {})
+      if (outcome.duplicate) {
+        throw new Error(t("Duplicate photo"))
+      }
+      if (!outcome.ok) {
+        throw new Error(outcome.error ?? t("Upload failed"))
+      }
     },
     onSuccess: async () => {
       setFile(null)
@@ -178,6 +173,42 @@ function ProductDetailPage() {
     onSuccess: async () => {
       await refresh()
       showSuccessToast(t("Primary image updated"))
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
+  const retire = useMutation({
+    mutationFn: async (imageId: string) =>
+      ProductsService.retireProductImage({
+        path: { brand_id: brand?.id ?? "", product_id: id, image_id: imageId },
+      }),
+    onSuccess: async () => {
+      setConfirmRemoveId(null)
+      await refresh()
+      showSuccessToast(t("Photo removed"))
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
+  const replace = useMutation({
+    mutationFn: async ({ imageId, file }: { imageId: string; file: File }) => {
+      if (!brand) throw new Error(t("No brand selected"))
+      const response = await fetch(
+        `/api/v1/brands/${brand.id}/products/${id}/images/${imageId}/replace`,
+        { method: "POST", credentials: "include", body: toFormData(file) },
+      )
+      if (!response.ok) {
+        const body: unknown = await response.json().catch(() => null)
+        const detail =
+          body && typeof body === "object" && "detail" in body
+            ? String((body as Record<string, unknown>).detail)
+            : t("Upload failed")
+        throw new Error(detail)
+      }
+    },
+    onSuccess: async () => {
+      await refresh()
+      showSuccessToast(t("Photo replaced"))
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -240,6 +271,9 @@ function ProductDetailPage() {
       <p className="text-sm text-muted-foreground">{t("Product not found.")}</p>
     )
 
+  const activeImages = data.images.filter((image) => !image.retired)
+  const hasActiveImage = activeImages.length > 0
+
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild className="-ml-2">
@@ -263,7 +297,7 @@ function ProductDetailPage() {
           }
           actions={
             <>
-              {data.images.length > 0 && data.status === "active" && (
+              {hasActiveImage && data.status === "active" && (
                 <Button asChild>
                   <Link to="/studio" search={{ product: id }}>
                     {t("Generate image")}
@@ -321,6 +355,36 @@ function ProductDetailPage() {
         </DialogContent>
       </Dialog>
 
+      <Dialog
+        open={confirmRemoveId !== null}
+        onOpenChange={(open) => {
+          if (!open) setConfirmRemoveId(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Remove this photo?")}</DialogTitle>
+            <DialogDescription>
+              {t(
+                "Past content that used it stays intact; it just leaves the product's active photos.",
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmRemoveId(null)}>
+              {t("Cancel")}
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={retire.isPending}
+              onClick={() => confirmRemoveId && retire.mutate(confirmRemoveId)}
+            >
+              {t("Remove")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Card>
           <CardHeader>
@@ -330,136 +394,25 @@ function ProductDetailPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="name">{t("Name")}</Label>
-              <Input
-                id="name"
-                value={form.name}
-                onChange={(event) =>
-                  setForm({ ...form, name: event.target.value })
-                }
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="category">{t("Category")}</Label>
-              <Select
-                value={form.category}
-                onValueChange={(value) =>
-                  setForm({ ...form, category: value as ProductCategory })
-                }
-              >
-                <SelectTrigger id="category">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem
-                      key={category}
-                      value={category}
-                      className="capitalize"
-                    >
-                      {category}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="sku">{t("SKU")}</Label>
-              <Input
-                id="sku"
-                value={form.sku}
-                onChange={(event) =>
-                  setForm({ ...form, sku: event.target.value })
-                }
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="price_amount">{t("Price")}</Label>
-              <Input
-                id="price_amount"
-                inputMode="decimal"
-                placeholder="1250000"
-                value={form.price_amount}
-                onChange={(event) =>
-                  setForm({ ...form, price_amount: event.target.value })
-                }
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="price_currency">{t("Currency")}</Label>
-              <Select
-                value={form.price_currency}
-                onValueChange={(value) =>
-                  setForm({ ...form, price_currency: value })
-                }
-              >
-                <SelectTrigger id="price_currency">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {["IRT", "USD", "EUR", "AED"].map((currency) => (
-                    <SelectItem key={currency} value={currency}>
-                      {t(currency)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="metal_type">{t("Metal type")}</Label>
-              <Input
-                id="metal_type"
-                value={form.metal_type}
-                onChange={(event) =>
-                  setForm({ ...form, metal_type: event.target.value })
-                }
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="metal_color">{t("Metal color")}</Label>
-              <Input
-                id="metal_color"
-                value={form.metal_color}
-                onChange={(event) =>
-                  setForm({ ...form, metal_color: event.target.value })
-                }
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="stone_type">{t("Stone type")}</Label>
-              <Input
-                id="stone_type"
-                value={form.stone_type}
-                onChange={(event) =>
-                  setForm({ ...form, stone_type: event.target.value })
-                }
-              />
-            </div>
-            <div className="grid gap-2 sm:col-span-2">
-              <Label htmlFor="description">{t("Description")}</Label>
-              <Textarea
-                id="description"
-                rows={3}
-                value={form.description}
-                onChange={(event) =>
-                  setForm({ ...form, description: event.target.value })
-                }
-              />
-            </div>
-            <div className="grid gap-2 sm:col-span-2">
-              <Label htmlFor="integrity_notes">{t("Integrity notes")}</Label>
-              <Textarea
-                id="integrity_notes"
-                rows={2}
-                value={form.integrity_notes}
-                onChange={(event) =>
-                  setForm({ ...form, integrity_notes: event.target.value })
-                }
-              />
-            </div>
+            <ProductFormFields
+              values={form}
+              onChange={(next) => setForm({ ...form, ...next })}
+              idPrefix="product"
+              showIntegrityNotes
+              nameError={nameError}
+            />
             <div className="sm:col-span-2">
-              <Button onClick={() => save.mutate()} disabled={save.isPending}>
+              <Button
+                onClick={() => {
+                  if (!form.name.trim()) {
+                    setNameError(t("Product name is required"))
+                    return
+                  }
+                  setNameError(undefined)
+                  save.mutate()
+                }}
+                disabled={save.isPending}
+              >
                 {save.isPending ? t("Saving...") : t("Save product")}
               </Button>
             </div>
@@ -476,20 +429,43 @@ function ProductDetailPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-2">
               <Label htmlFor="source-image">{t("Add image")}</Label>
-              <Input
-                id="source-image"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-              />
-              <Button
-                className="w-fit"
-                onClick={() => upload.mutate()}
-                disabled={!file || upload.isPending}
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {upload.isPending ? t("Uploading...") : t("Upload")}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
+                  <ImagePlus className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {t("Choose files")}
+                  <input
+                    id="source-image"
+                    className="sr-only"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={(event) => {
+                      setFile(event.target.files?.[0] ?? null)
+                      event.target.value = ""
+                    }}
+                  />
+                </label>
+                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
+                  <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {t("Take photo")}
+                  <input
+                    className="sr-only"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(event) => {
+                      setFile(event.target.files?.[0] ?? null)
+                      event.target.value = ""
+                    }}
+                  />
+                </label>
+                <Button
+                  onClick={() => upload.mutate()}
+                  disabled={!file || upload.isPending}
+                >
+                  {upload.isPending ? t("Uploading...") : t("Upload")}
+                </Button>
+                {file ? <bdi className="text-sm">{file.name}</bdi> : null}
+              </div>
             </div>
 
             {data.images.length === 0 ? (
@@ -501,26 +477,42 @@ function ProductDetailPage() {
                 {data.images.map((image) => (
                   <div
                     key={image.id}
-                    className="overflow-hidden rounded-lg border"
+                    className={
+                      image.retired
+                        ? "overflow-hidden rounded-lg border opacity-60"
+                        : "overflow-hidden rounded-lg border"
+                    }
                   >
-                    <div className="aspect-square bg-muted">
+                    <div className="relative aspect-square bg-muted">
                       <ProductImage
                         brandId={brand.id}
                         productId={data.id}
                         imageId={image.id}
                       />
+                      <button
+                        type="button"
+                        className="absolute end-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-background/80 text-foreground"
+                        onClick={() => setZoomImageId(image.id)}
+                        aria-label={t("Zoom")}
+                      >
+                        <ZoomIn className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     </div>
                     <div className="space-y-2 p-2">
                       <div className="flex items-center justify-between gap-2">
-                        <Badge
-                          variant={
-                            image.quality_status === "ok"
-                              ? "outline"
-                              : "secondary"
-                          }
-                        >
-                          {t(image.quality_status)}
-                        </Badge>
+                        {image.retired ? (
+                          <Badge variant="secondary">{t("Removed")}</Badge>
+                        ) : (
+                          <Badge
+                            variant={
+                              image.quality_status === "ok"
+                                ? "outline"
+                                : "secondary"
+                            }
+                          >
+                            {t(image.quality_status)}
+                          </Badge>
+                        )}
                         <div className="flex items-center gap-1">
                           <LoadingButton
                             size="sm"
@@ -532,9 +524,10 @@ function ProductDetailPage() {
                               ? t("Removing background...")
                               : t("Remove background")}
                           </LoadingButton>
-                          {image.is_primary ? (
+                          {!image.retired && image.is_primary ? (
                             <Badge>{t("Primary")}</Badge>
-                          ) : (
+                          ) : null}
+                          {!image.retired && !image.is_primary ? (
                             <Button
                               size="sm"
                               variant="ghost"
@@ -543,7 +536,7 @@ function ProductDetailPage() {
                             >
                               {t("Set primary")}
                             </Button>
-                          )}
+                          ) : null}
                         </div>
                       </div>
                       {Array.isArray(image.quality_findings_json.warnings) &&
@@ -554,6 +547,35 @@ function ProductDetailPage() {
                             .join("، ")}
                         </p>
                       ) : null}
+                      {!image.retired ? (
+                        <div className="flex flex-wrap gap-1">
+                          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-xs text-muted-foreground underline">
+                            {t("Replace")}
+                            <input
+                              className="sr-only"
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              onChange={(event) => {
+                                const next = event.target.files?.[0]
+                                if (next) {
+                                  replace.mutate({
+                                    imageId: image.id,
+                                    file: next,
+                                  })
+                                }
+                                event.target.value = ""
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline"
+                            onClick={() => setConfirmRemoveId(image.id)}
+                          >
+                            {t("Remove")}
+                          </button>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 ))}
@@ -562,6 +584,37 @@ function ProductDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Dialog
+        open={zoomImageId !== null}
+        onOpenChange={(open) => {
+          if (!open) setZoomImageId(null)
+        }}
+      >
+        <DialogContent className="max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{t("Product source")}</DialogTitle>
+          </DialogHeader>
+          {zoomImageId ? (
+            <div className="max-h-[70vh] overflow-auto">
+              <ProductImage
+                brandId={brand.id}
+                productId={data.id}
+                imageId={zoomImageId}
+                className="h-auto w-full object-contain"
+              />
+            </div>
+          ) : null}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
+
+function toFormData(file: File): FormData {
+  const formData = new FormData()
+  formData.append("file", file)
+  return formData
+}
+
+export default ProductDetailPage

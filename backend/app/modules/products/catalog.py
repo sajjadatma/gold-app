@@ -6,6 +6,7 @@ creative histories; per-product aggregates are fetched in bounded queries.
 """
 
 import uuid
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
@@ -76,7 +77,8 @@ def _search_condition(raw_query: str) -> ColumnElement[bool]:
 def _has_image_condition() -> ColumnElement[bool]:
     return exists(
         select(1).select_from(ProductImage).where(
-            ProductImage.product_id == Product.id
+            ProductImage.product_id == Product.id,
+            ProductImage.retired_at.is_(None),  # type: ignore[attr-defined]
         )
     )
 
@@ -200,6 +202,12 @@ def status_filter(value: str) -> ColumnElement[bool]:
     return Product.status == ProductStatus.ACTIVE.value
 
 
+def _catalog_weight(weight: Any) -> str | None:
+    if weight is None:
+        return None
+    return f"{Decimal(weight).normalize():f}"
+
+
 def list_catalog(
     session: Session,
     brand_id: uuid.UUID,
@@ -222,9 +230,9 @@ def list_catalog(
     if readiness:
         conditions.append(readiness_filter(readiness))
 
-    count = session.scalar(
+    count = int(session.scalar(
         select(func.count()).select_from(Product).where(*conditions)
-    )
+    ) or 0)
 
     rows = session.exec(
         select(Product, readiness_case().label("readiness"))
@@ -252,6 +260,7 @@ def list_catalog(
                 primary_id,
             )
             .where(ProductImage.product_id.in_(product_ids))
+            .where(ProductImage.retired_at.is_(None))  # type: ignore[attr-defined]
             .group_by(ProductImage.product_id)
         ).all()
         for product_id, image_count, primary in stats:
@@ -279,6 +288,7 @@ def list_catalog(
                 "category": product.category,
                 "price_amount": product.price_amount,
                 "price_currency": product.price_currency,
+                "weight_grams": _catalog_weight(product.weight_grams),
                 "status": product.status,
                 "readiness": readiness_value,
                 "image_count": image_count,

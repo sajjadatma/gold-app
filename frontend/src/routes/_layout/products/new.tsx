@@ -1,9 +1,20 @@
 import { useMutation } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { useEffect, useState } from "react"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { Camera, ImagePlus } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+
 import { type ProductCategory, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
+import {
+  emptyProductForm,
+  ProductFormFields,
+  type ProductFormValues,
+} from "@/components/Products/ProductForm"
+import {
+  PhotoQueueList,
+  usePhotoUploadQueue,
+} from "@/components/Products/usePhotoUploadQueue"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import {
@@ -13,18 +24,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
+import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useProductDraft } from "@/hooks/useProductDraft"
 import { pageTitle, useI18n } from "@/i18n"
 import { handleError } from "@/utils"
 
@@ -34,7 +37,7 @@ export const Route = createFileRoute("/_layout/products/new")({
     meta: [
       {
         title: pageTitle(
-          "New Product - Jewelry Brand Studio",
+          "New product - Jewelry Brand Studio",
           "محصول جدید - استودیوی برند جواهرات",
         ),
       },
@@ -42,43 +45,92 @@ export const Route = createFileRoute("/_layout/products/new")({
   }),
 })
 
-const categories: ProductCategory[] = [
-  "ring",
-  "necklace",
-  "bracelet",
-  "earrings",
-  "set",
-  "pendant",
-  "other",
+const DRAFT_FIELDS: (keyof ProductFormValues)[] = [
+  "name",
+  "category",
+  "sku",
+  "metal_type",
+  "metal_purity",
+  "metal_color",
+  "stone_type",
+  "size",
+  "weight_grams",
+  "price_amount",
+  "price_currency",
+  "description",
 ]
 
 function NewProductPage() {
   const { brand } = useBrand()
-  const navigate = useNavigate()
-  const { showErrorToast } = useCustomToast()
+  const { user } = useAuth()
   const { t } = useI18n()
-  const [file, setFile] = useState<File>()
-  const [preview, setPreview] = useState("")
+  const navigate = useNavigate()
+  const { showErrorToast, showSuccessToast } = useCustomToast()
+
+  const [form, setForm] = useState<ProductFormValues>(emptyProductForm)
+  const [nameError, setNameError] = useState<string | undefined>(undefined)
+  const [dragActive, setDragActive] = useState(false)
+  const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({})
+  const [savedProductId, setSavedProductId] = useState<string | null>(null)
+  const photoInputRef = useRef<HTMLInputElement | null>(null)
+  // One request identity per registration attempt: a double-click or lost
+  // response retries the same registration instead of creating duplicates.
+  const creationRequestIdRef = useRef(crypto.randomUUID())
+  const submittedRef = useRef(false)
+
+  const queue = usePhotoUploadQueue(brand?.id)
+  const draft = useProductDraft(user?.id, brand?.id, "new")
+
+  // Recover an interrupted registration once on mount, before any edits.
+  const recoveredRef = useRef(false)
+  const { restoreDraft, lastCategory } = draft
   useEffect(() => {
-    if (!file) {
-      setPreview("")
-      return
+    if (recoveredRef.current || !user || !brand) return
+    recoveredRef.current = true
+    const stored = restoreDraft()
+    if (stored?.values.name) {
+      setForm((current) => ({
+        ...current,
+        ...stored.values,
+        category:
+          (stored.values.category as ProductCategory) ?? current.category,
+        price_currency: stored.values.price_currency || current.price_currency,
+      }))
+    } else {
+      const remembered = lastCategory()
+      if (remembered) {
+        setForm((current) => ({
+          ...current,
+          category: remembered as ProductCategory,
+        }))
+      }
     }
-    const url = URL.createObjectURL(file)
-    setPreview(url)
-    return () => URL.revokeObjectURL(url)
-  }, [file])
-  const [form, setForm] = useState({
-    name: "",
-    category: "ring" as ProductCategory,
-    sku: "",
-    metal_type: "",
-    metal_color: "",
-    stone_type: "",
-    description: "",
-    price_amount: "",
-    price_currency: "IRT",
-  })
+  }, [user, brand, restoreDraft, lastCategory])
+
+  // Debounced autosave of the visible text fields.
+  useEffect(() => {
+    if (!user || !brand) return
+    const timer = window.setTimeout(() => {
+      const snapshot: Record<string, string> = {}
+      for (const field of DRAFT_FIELDS) {
+        snapshot[field] = form[field]
+      }
+      draft.saveDraft(snapshot)
+    }, 500)
+    return () => window.clearTimeout(timer)
+  }, [form, user, brand, draft.saveDraft])
+
+  // Local previews for queue thumbnails; revoked on unmount.
+  useEffect(() => {
+    const urls: Record<string, string> = {}
+    for (const item of queue.items) {
+      urls[item.key] = URL.createObjectURL(item.file)
+    }
+    setPreviewUrls(urls)
+    return () => {
+      for (const url of Object.values(urls)) URL.revokeObjectURL(url)
+    }
+  }, [queue.items])
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -87,65 +139,113 @@ function NewProductPage() {
         await ProductsService.createProduct({
           path: { brand_id: brand.id },
           body: {
-            name: form.name,
+            name: form.name.trim(),
             category: form.category,
-            sku: form.sku || null,
+            sku: form.sku.trim() || null,
             metal_type: form.metal_type || null,
+            metal_purity: form.metal_purity || null,
             metal_color: form.metal_color || null,
             stone_type: form.stone_type || null,
+            size: form.size || null,
+            weight_grams: form.weight_grams || null,
             description: form.description || null,
-            price_amount: form.price_amount.trim() || null,
-            price_currency: form.price_amount.trim()
-              ? form.price_currency
-              : null,
+            price_amount: form.price_amount || null,
+            price_currency: form.price_amount ? form.price_currency : null,
+            creation_request_id: creationRequestIdRef.current,
           },
         })
       ).data
     },
     onSuccess: async (product) => {
-      if (file) {
-        try {
-          await ProductsService.uploadProductImage({
-            path: { brand_id: product.brand_id, product_id: product.id },
-            body: { file },
-          })
-          await navigate({ to: "/studio", search: { product: product.id } })
-          return
-        } catch {
-          showErrorToast(t("Photo upload failed. Retry on this product."))
+      setSavedProductId(product.id)
+      if (queue.items.length > 0) {
+        const outcome = await queue.uploadAll(product.id)
+        if (outcome.failed > 0) {
+          showErrorToast(
+            t(
+              "{failed} photo(s) could not be uploaded. You can retry here or on the product page.",
+              { failed: outcome.failed },
+            ),
+          )
         }
       }
-      navigate({ to: "/products/$id", params: { id: product.id } })
+      draft.clearDraft()
+      draft.rememberLastCategory(form.category)
+      // A fresh identity for the next registration attempt.
+      creationRequestIdRef.current = crypto.randomUUID()
+      submittedRef.current = false
+      return product
     },
-    onError: handleError.bind(showErrorToast),
+    onError: (error) => {
+      submittedRef.current = false
+      handleError.bind(showErrorToast)(error)
+    },
   })
 
   if (!brand) return <NoBrand />
 
-  const text = (key: keyof typeof form, label: string, placeholder = "") => (
-    <div className="grid gap-2">
-      <Label htmlFor={key}>{label}</Label>
-      <Input
-        id={key}
-        value={form[key] as string}
-        placeholder={placeholder}
-        onChange={(event) => setForm({ ...form, [key]: event.target.value })}
-      />
-    </div>
-  )
+  const saving = mutation.isPending || submittedRef.current
+
+  const finish = async (
+    mode: "detail" | "studio" | "another",
+    productId: string,
+  ) => {
+    if (mode === "detail") {
+      await navigate({ to: "/products/$id", params: { id: productId } })
+      return
+    }
+    if (mode === "studio") {
+      await navigate({ to: "/studio", search: { product: productId } })
+      return
+    }
+    // Save and add another: reset the form, keep the last category.
+    setForm((current) => ({
+      ...emptyProductForm,
+      category: current.category,
+    }))
+    setSavedProductId(null)
+    queue.reset()
+    showSuccessToast(t("Product saved"))
+  }
+
+  const submit = async (mode: "detail" | "studio" | "another") => {
+    if (saving) return
+    if (!form.name.trim()) {
+      setNameError(t("Product name is required"))
+      return
+    }
+    setNameError(undefined)
+    submittedRef.current = true
+    try {
+      const product = await mutation.mutateAsync()
+      // Photos already uploaded on this attempt are queued state; failed
+      // uploads do not block navigation (retry is available on the product).
+      await finish(mode, product.id)
+    } finally {
+      submittedRef.current = false
+    }
+  }
+
+  const canSave = form.name.trim().length > 0 && !saving
 
   return (
     <div className="max-w-3xl space-y-6">
       <PageHeader
         title={t("New product")}
         subtitle={t("Photo optional, JPEG, PNG or WebP")}
+        actions={
+          <Button asChild variant="ghost">
+            <Link to="/products">{t("Back")}</Link>
+          </Button>
+        }
       />
 
       <CreationSteps step={1} />
+
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          if (form.name.trim()) mutation.mutate()
+          void submit("detail")
         }}
       >
         <Card>
@@ -156,137 +256,118 @@ function NewProductPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 md:grid-cols-2">
-            <label className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-muted p-4 focus-within:ring-2 md:col-span-2">
-              {preview && (
-                <img
-                  src={preview}
-                  alt={t("Product")}
-                  className="h-40 max-w-full object-contain"
-                />
-              )}
-              <span className="font-semibold">
-                {t("Upload a product photo")}
-              </span>
-              <input
-                className="sr-only"
-                type="file"
-                accept="image/jpeg,image/webp,image/png"
-                disabled={mutation.isPending}
-                onChange={(e) => {
-                  setFile(e.target.files?.[0])
-                  e.target.value = ""
+            <input
+              ref={photoInputRef}
+              className="sr-only"
+              type="file"
+              multiple
+              accept="image/jpeg,image/webp,image/png"
+              onChange={(event) => {
+                if (event.target.files?.length) {
+                  queue.addFiles(event.target.files)
+                }
+                event.target.value = ""
+              }}
+            />
+            <div className="grid gap-3 md:col-span-2">
+              <button
+                type="button"
+                aria-label={t("Add photos")}
+                className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                onClick={() => photoInputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault()
+                  setDragActive(true)
                 }}
-              />
-              {file && <bdi className="max-w-full truncate">{file.name}</bdi>}
-            </label>
-            {file && (
+                onDragLeave={() => setDragActive(false)}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  setDragActive(false)
+                  if (event.dataTransfer.files?.length) {
+                    queue.addFiles(event.dataTransfer.files)
+                  }
+                }}
+              >
+                {dragActive ? (
+                  <span className="font-semibold">{t("Drop photos here")}</span>
+                ) : (
+                  <>
+                    <ImagePlus
+                      className="h-6 w-6 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span className="font-semibold">{t("Add photos")}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t("Choose files")}
+                    </span>
+                  </>
+                )}
+              </button>
+              <label className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
+                <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t("Take photo")}
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(event) => {
+                    if (event.target.files?.length) {
+                      queue.addFiles(event.target.files)
+                    }
+                    event.target.value = ""
+                  }}
+                />
+              </label>
+              <span className="text-xs text-muted-foreground">
+                {t("You can also save without a photo and add one later.")}
+              </span>
+            </div>
+            {queue.items.length > 0 ? (
+              <div className="md:col-span-2">
+                <PhotoQueueList
+                  items={queue.items}
+                  previewUrls={previewUrls}
+                  onRemove={queue.removeItem}
+                  onRetry={
+                    savedProductId
+                      ? (key) => void queue.retryItem(savedProductId, key)
+                      : undefined
+                  }
+                />
+              </div>
+            ) : null}
+            <ProductFormFields
+              values={form}
+              onChange={(next) => setForm({ ...form, ...next })}
+              nameError={nameError}
+            />
+            <div className="grid gap-2 md:col-span-2 sm:grid-cols-2">
+              <Button type="submit" disabled={!canSave}>
+                {saving ? t("Creating...") : t("Save product")}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={!canSave}
+                onClick={() => void submit("studio")}
+              >
+                {t("Save and continue to Studio")}
+              </Button>
               <Button
                 type="button"
                 variant="outline"
-                disabled={mutation.isPending}
-                onClick={() => setFile(undefined)}
+                disabled={!canSave}
+                onClick={() => void submit("another")}
               >
-                {t("Delete")}
+                {t("Save and add another")}
               </Button>
-            )}
-            <div className="grid gap-2">
-              <Label htmlFor="product-name">{t("Name")}</Label>
-              <Input
-                id="product-name"
-                maxLength={255}
-                value={form.name}
-                onChange={(event) =>
-                  setForm({ ...form, name: event.target.value })
-                }
-                placeholder={t("e.g. Solitaire Ring")}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="product-category">{t("Category")}</Label>
-              <Select
-                value={form.category}
-                onValueChange={(value) =>
-                  setForm({ ...form, category: value as ProductCategory })
-                }
-              >
-                <SelectTrigger id="product-category">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((category) => (
-                    <SelectItem
-                      key={category}
-                      value={category}
-                      className="capitalize"
-                    >
-                      {t(category)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <details className="min-w-0 md:col-span-2">
-              <summary className="py-3 text-sm">
-                {t("Advanced settings")}
-              </summary>
-              <div className="grid gap-4 md:grid-cols-2">
-                {text("sku", t("SKU (optional)"))}
-                {text("metal_type", t("Metal type"), t("e.g. 18k gold"))}
-                {text("metal_color", t("Metal color"), t("e.g. yellow gold"))}
-                {text("stone_type", t("Stone type"), t("e.g. diamond"))}
-                <div className="grid gap-2">
-                  <Label htmlFor="product-price">{t("Price")}</Label>
-                  <Input
-                    id="product-price"
-                    inputMode="decimal"
-                    placeholder="1250000"
-                    value={form.price_amount}
-                    onChange={(event) =>
-                      setForm({ ...form, price_amount: event.target.value })
-                    }
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="product-currency">{t("Currency")}</Label>
-                  <Select
-                    value={form.price_currency}
-                    onValueChange={(value) =>
-                      setForm({ ...form, price_currency: value })
-                    }
-                  >
-                    <SelectTrigger id="product-currency">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {["IRT", "USD", "EUR", "AED"].map((currency) => (
-                        <SelectItem key={currency} value={currency}>
-                          {t(currency)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="grid gap-2 md:col-span-2">
-                  <Label htmlFor="product-description">
-                    {t("Description")}
-                  </Label>
-                  <Textarea
-                    id="product-description"
-                    rows={3}
-                    value={form.description}
-                    onChange={(event) =>
-                      setForm({ ...form, description: event.target.value })
-                    }
-                  />
-                </div>
-              </div>
-            </details>
-            <div className="md:col-span-2">
               <Button
-                type="submit"
-                disabled={!form.name.trim() || mutation.isPending}
+                type="button"
+                variant="ghost"
+                onClick={() => void navigate({ to: "/products" })}
               >
-                {mutation.isPending ? t("Creating...") : t("Create product")}
+                {t("Cancel")}
               </Button>
             </div>
           </CardContent>
@@ -295,3 +376,5 @@ function NewProductPage() {
     </div>
   )
 }
+
+export default NewProductPage

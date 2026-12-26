@@ -56,6 +56,7 @@ const baseItem: ProductCatalogItem = {
   category: "ring",
   price_amount: "1250000",
   price_currency: "IRT",
+  weight_grams: "3.125",
   status: "active",
   readiness: "ready",
   image_count: 2,

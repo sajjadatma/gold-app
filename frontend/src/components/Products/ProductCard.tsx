@@ -99,6 +99,14 @@ export function ProductCard({
               : "{count} source images",
             { count: item.image_count },
           )}
+          {item.weight_grams ? (
+            <>
+              {" · "}
+              <span className="whitespace-nowrap">
+                {item.weight_grams} {t("g")}
+              </span>
+            </>
+          ) : null}
         </p>
         <div className="mt-auto flex flex-col gap-2 pt-1">
           {archived ? (

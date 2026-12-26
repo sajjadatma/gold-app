@@ -1,8 +1,10 @@
 import uuid
 from datetime import UTC, datetime
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
 from app.api.deps import SessionDep
@@ -24,6 +26,7 @@ from app.modules.products.models import (
     ProductStatus,
     QualityStatus,
 )
+from app.modules.products.normalization import normalize_sku
 from app.modules.products.quality import analyze_product_image
 from app.modules.products.schemas import (
     ProductCatalog,
@@ -33,6 +36,15 @@ from app.modules.products.schemas import (
     ProductPublic,
     ProductsPublic,
     ProductUpdate,
+)
+from app.modules.products.service import (
+    creation_request_digest,
+    find_duplicate_hash,
+    find_existing_product,
+    generate_sku,
+    image_content_hash,
+    replace_image,
+    retire_image,
 )
 from app.providers.storage import build_storage_key, get_storage
 
@@ -48,6 +60,7 @@ def _image_public(image: ProductImage) -> ProductImagePublic:
         is_primary=image.is_primary,
         quality_status=image.quality_status,
         quality_findings_json=image.quality_findings_json,
+        retired=image.retired_at is not None,
         created_at=image.created_at,
     )
 
@@ -70,11 +83,20 @@ def _product_public(session: SessionDep, product: Product) -> ProductPublic:
         integrity_notes=product.integrity_notes,
         price_amount=product.price_amount,
         price_currency=product.price_currency,
+        weight_grams=_format_weight(product.weight_grams),
+        metal_purity=product.metal_purity,
+        size=product.size,
         status=product.status,
         images=[_image_public(image) for image in images],
         created_at=product.created_at,
         updated_at=product.updated_at,
     )
+
+
+def _format_weight(weight: Decimal | None) -> str | None:
+    if weight is None:
+        return None
+    return f"{weight.normalize():f}"
 
 
 def get_product_or_404(
@@ -144,13 +166,36 @@ def read_product_catalog(
 
 @router.post("", response_model=ProductPublic)
 def create_product(
-    *, session: SessionDep, membership: BrandMembership, product_in: ProductCreate
+    *,
+    session: SessionDep,
+    membership: BrandMembership,
+    product_in: ProductCreate,
 ) -> ProductPublic:
+    payload = product_in.model_dump(mode="json", exclude={"creation_request_id"})
+    creation_request_id = product_in.creation_request_id
+    digest = None
+    if creation_request_id is not None:
+        digest = creation_request_digest(payload, str(creation_request_id))
+        existing = find_existing_product(
+            session, membership.brand_id, membership.user_id, creation_request_id
+        )
+        if existing is not None:
+            if existing.creation_request_digest != digest:
+                raise HTTPException(
+                    status_code=409,
+                    detail="This request ID was already used with different data",
+                )
+            return _product_public(session, existing)
+
+    auto_sku = generate_sku(
+        session, membership.brand_id, product_in.sku
+    )
     product = Product(
         brand_id=membership.brand_id,
         name=product_in.name,
         category=product_in.category.value,
-        sku=product_in.sku,
+        sku=auto_sku,
+        sku_normalized=normalize_sku(auto_sku),
         metal_type=product_in.metal_type,
         metal_color=product_in.metal_color,
         stone_type=product_in.stone_type,
@@ -158,11 +203,40 @@ def create_product(
         integrity_notes=product_in.integrity_notes,
         price_amount=product_in.price_amount,
         price_currency=product_in.price_currency,
+        weight_grams=(
+            Decimal(product_in.weight_grams)
+            if product_in.weight_grams is not None
+            else None
+        ),
+        metal_purity=product_in.metal_purity,
+        size=product_in.size,
+        status=ProductStatus.ACTIVE.value,
+        creation_request_id=creation_request_id,
+        creation_request_digest=digest,
+        created_by_id=membership.user_id,
     )
-    session.add(product)
-    session.commit()
+    try:
+        session.add(product)
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        # Either a duplicate SKU (brand-scoped index) or a duplicate creation
+        # request: surface a conflict rather than a 500.
+        if product.sku_normalized and _is_sku_violation(exc):
+            raise HTTPException(
+                status_code=409, detail="A product with this SKU already exists"
+            ) from exc
+        raise HTTPException(
+            status_code=409,
+            detail="This registration request was already submitted",
+        ) from exc
     session.refresh(product)
     return _product_public(session, product)
+
+
+def _is_sku_violation(exc: IntegrityError) -> bool:
+    message = str(getattr(exc, "orig", exc)).lower()
+    return "uq_product_brand_sku_normalized" in message
 
 
 @router.get("/{product_id}", response_model=ProductPublic)
@@ -190,11 +264,22 @@ def update_product(
     for field_name, value in updates.items():
         if field_name == "category" and value is not None:
             setattr(product, field_name, value.value if hasattr(value, "value") else value)
+        elif field_name == "weight_grams" and value is not None:
+            product.weight_grams = Decimal(str(value))
         else:
             setattr(product, field_name, value)
+    if "sku" in updates:
+        # Keep the normalized uniqueness mirror in sync with PATCHed SKUs.
+        product.sku_normalized = normalize_sku(product.sku)
     product.updated_at = datetime.now(UTC)
-    session.add(product)
-    session.commit()
+    try:
+        session.add(product)
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(
+            status_code=409, detail="A product with this SKU already exists"
+        ) from exc
     session.refresh(product)
     return _product_public(session, product)
 
@@ -250,6 +335,12 @@ async def upload_product_image(
         quality = analyze_product_image(validated.data)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    content_hash = image_content_hash(validated.data)
+    duplicate = find_duplicate_hash(session, product_id, content_hash)
+    if duplicate is not None:
+        raise HTTPException(
+            status_code=409, detail="This image already exists on the product"
+        )
 
     key = build_storage_key(
         membership.brand_id, f"products/{product_id}", validated.filename
@@ -264,9 +355,12 @@ async def upload_product_image(
         content_type=stored.content_type,
         width=quality.width,
         height=quality.height,
-        is_primary=not any(item.is_primary for item in existing),
+        is_primary=not any(
+            item.is_primary and item.retired_at is None for item in existing
+        ),
         quality_status=quality.status or QualityStatus.OK.value,
         quality_findings_json=quality.findings,
+        content_hash=content_hash,
     )
     session.add(image)
     product.updated_at = datetime.now(UTC)
@@ -290,11 +384,102 @@ def set_primary_image(
     target = next((image for image in images if image.id == image_id), None)
     if not target:
         raise HTTPException(status_code=404, detail="Image not found")
+    if target.retired_at is not None:
+        raise HTTPException(
+            status_code=409, detail="A removed image cannot become primary again"
+        )
+    # Demote every other primary first and flush, so the partial unique index
+    # never sees two active primaries mid-flush.
     for image in images:
-        image.is_primary = image.id == target.id
-        session.add(image)
+        if image.is_primary and image.id != target.id:
+            image.is_primary = False
+            session.add(image)
+    session.flush()
+    target.is_primary = True
+    session.add(target)
     product.updated_at = datetime.now(UTC)
     session.add(product)
+    session.commit()
+    session.refresh(product)
+    return _product_public(session, product)
+
+
+@router.delete("/{product_id}/images/{image_id}", response_model=ProductPublic)
+def retire_product_image(
+    session: SessionDep,
+    membership: BrandMembership,
+    product_id: uuid.UUID,
+    image_id: uuid.UUID,
+) -> ProductPublic:
+    """Soft-remove a source photo; historical references stay resolvable."""
+    product = get_product_or_404(session, membership.brand_id, product_id)
+    image = session.get(ProductImage, image_id)
+    if not image or image.product_id != product.id:
+        raise HTTPException(status_code=404, detail="Image not found")
+    if image.retired_at is not None:
+        raise HTTPException(status_code=409, detail="Image is already removed")
+    retire_image(session, product, image, now=datetime.now(UTC))
+    session.commit()
+    session.refresh(product)
+    return _product_public(session, product)
+
+
+@router.post("/{product_id}/images/{image_id}/replace", response_model=ProductPublic)
+async def replace_product_image(
+    session: SessionDep,
+    membership: BrandMembership,
+    product_id: uuid.UUID,
+    image_id: uuid.UUID,
+    file: UploadFile = File(...),
+) -> ProductPublic:
+    """Replace a source photo with a new upload, keeping the old record."""
+    product = get_product_or_404(session, membership.brand_id, product_id)
+    old_image = session.get(ProductImage, image_id)
+    if not old_image or old_image.product_id != product.id:
+        raise HTTPException(status_code=404, detail="Image not found")
+    if old_image.retired_at is not None:
+        raise HTTPException(status_code=409, detail="Image is already removed")
+    data = await file.read(settings.MAX_IMAGE_BYTES + 1)
+    if len(data) > settings.MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image exceeds the size limit")
+    try:
+        validated = validate_upload(
+            file.filename or "product.png", file.content_type, data
+        )
+    except ValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if validated.extension not in {".png", ".jpg", ".jpeg", ".webp"}:
+        raise HTTPException(
+            status_code=400, detail="Product source images must be PNG, JPEG, or WebP"
+        )
+    try:
+        quality = analyze_product_image(validated.data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    content_hash = image_content_hash(validated.data)
+    duplicate = find_duplicate_hash(session, product_id, content_hash)
+    if duplicate is not None and duplicate.id != old_image.id:
+        raise HTTPException(
+            status_code=409, detail="This image already exists on the product"
+        )
+
+    key = build_storage_key(
+        membership.brand_id, f"products/{product_id}", validated.filename
+    )
+    stored = get_storage().save(key, validated.data, validated.content_type)
+    new_image = ProductImage(
+        product_id=product_id,
+        storage_key=key,
+        content_type=stored.content_type,
+        width=quality.width,
+        height=quality.height,
+        is_primary=False,
+        quality_status=quality.status or QualityStatus.OK.value,
+        quality_findings_json=quality.findings,
+        content_hash=content_hash,
+    )
+    replace_image(session, product, old_image, new_image, now=datetime.now(UTC))
+    session.add(new_image)
     session.commit()
     session.refresh(product)
     return _product_public(session, product)

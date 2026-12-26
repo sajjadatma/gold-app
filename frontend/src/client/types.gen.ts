@@ -41,6 +41,16 @@ export type Body_Brand_Models_upload_reference = {
 };
 
 /**
+ * Body_Products-replace_product_image
+ */
+export type Body_Products_replace_product_image = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
  * Body_Products-upload_product_image
  */
 export type Body_Products_upload_product_image = {
@@ -1457,6 +1467,10 @@ export type ProductCatalogItem = {
      */
     price_currency: string | null;
     /**
+     * Weight Grams
+     */
+    weight_grams: string | null;
+    /**
      * Status
      */
     status: string;
@@ -1525,6 +1539,22 @@ export type ProductCreate = {
      * Price Currency
      */
     price_currency?: string | null;
+    /**
+     * Weight Grams
+     */
+    weight_grams?: string | null;
+    /**
+     * Metal Purity
+     */
+    metal_purity?: string | null;
+    /**
+     * Size
+     */
+    size?: string | null;
+    /**
+     * Creation Request Id
+     */
+    creation_request_id?: string | null;
 };
 
 /**
@@ -1561,6 +1591,10 @@ export type ProductImagePublic = {
     quality_findings_json: {
         [key: string]: unknown;
     };
+    /**
+     * Retired
+     */
+    retired: boolean;
     /**
      * Created At
      */
@@ -1620,6 +1654,18 @@ export type ProductPublic = {
      */
     price_currency: string | null;
     /**
+     * Weight Grams
+     */
+    weight_grams: string | null;
+    /**
+     * Metal Purity
+     */
+    metal_purity: string | null;
+    /**
+     * Size
+     */
+    size: string | null;
+    /**
      * Status
      */
     status: string;
@@ -1678,6 +1724,18 @@ export type ProductUpdate = {
      * Price Currency
      */
     price_currency?: string | null;
+    /**
+     * Weight Grams
+     */
+    weight_grams?: string | null;
+    /**
+     * Metal Purity
+     */
+    metal_purity?: string | null;
+    /**
+     * Size
+     */
+    size?: string | null;
 };
 
 /**
@@ -4736,6 +4794,82 @@ export type productsSetPrimaryImageResponses = {
 };
 
 export type productsSetPrimaryImageResponse = productsSetPrimaryImageResponses[keyof productsSetPrimaryImageResponses];
+
+export type productsRetireProductImageData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Image Id
+         */
+        image_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}';
+};
+
+export type productsRetireProductImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsRetireProductImageError = productsRetireProductImageErrors[keyof productsRetireProductImageErrors];
+
+export type productsRetireProductImageResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type productsRetireProductImageResponse = productsRetireProductImageResponses[keyof productsRetireProductImageResponses];
+
+export type productsReplaceProductImageData = {
+    body: Body_Products_replace_product_image;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Image Id
+         */
+        image_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}/replace';
+};
+
+export type productsReplaceProductImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsReplaceProductImageError = productsReplaceProductImageErrors[keyof productsReplaceProductImageErrors];
+
+export type productsReplaceProductImageResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type productsReplaceProductImageResponse = productsReplaceProductImageResponses[keyof productsReplaceProductImageResponses];
 
 export type productsDownloadProductImageData = {
     body?: never;
