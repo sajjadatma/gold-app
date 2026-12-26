@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Archive, ArrowLeft, Camera, ImagePlus, ZoomIn } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { z } from "zod"
 
 import {
   GenerationsService,
@@ -9,6 +10,7 @@ import {
   ProductsService,
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { ProductCreativeHistory } from "@/components/Products/ProductCreativeHistory"
 import {
   emptyProductForm,
   ProductFormFields,
@@ -35,6 +37,7 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
@@ -42,6 +45,9 @@ import { uploadProductPhoto } from "@/lib/uploadProductPhoto"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/products/$id")({
+  validateSearch: z.object({
+    tab: z.enum(["overview", "photos", "content"]).optional().catch(undefined),
+  }),
   component: ProductDetailPage,
   head: () => ({
     meta: [
@@ -57,6 +63,7 @@ export const Route = createFileRoute("/_layout/products/$id")({
 
 function ProductDetailPage() {
   const { id } = Route.useParams()
+  const search = Route.useSearch()
   const { brand } = useBrand()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -273,6 +280,11 @@ function ProductDetailPage() {
 
   const activeImages = data.images.filter((image) => !image.retired)
   const hasActiveImage = activeImages.length > 0
+  const activeTab = search.tab ?? "overview"
+  const primaryImageId =
+    activeImages.find((image) => image.is_primary)?.id ??
+    activeImages[0]?.id ??
+    null
 
   return (
     <div className="space-y-6">
@@ -297,13 +309,24 @@ function ProductDetailPage() {
           }
           actions={
             <>
-              {hasActiveImage && data.status === "active" && (
-                <Button asChild>
-                  <Link to="/studio" search={{ product: id }}>
-                    {t("Generate image")}
-                  </Link>
-                </Button>
-              )}
+              {data.status === "active" &&
+                (hasActiveImage ? (
+                  <Button asChild>
+                    <Link to="/studio" search={{ product: id }}>
+                      {t("Create content")}
+                    </Link>
+                  </Button>
+                ) : (
+                  <Button asChild variant="secondary">
+                    <Link
+                      to="/products/$id"
+                      params={{ id }}
+                      search={{ tab: "photos" }}
+                    >
+                      {t("Add photo")}
+                    </Link>
+                  </Button>
+                ))}
               {data.status === "archived" ? (
                 <Button
                   variant="outline"
@@ -325,6 +348,239 @@ function ProductDetailPage() {
           }
         />
       </div>
+
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => {
+          void navigate({
+            to: "/products/$id",
+            params: { id },
+            search: { tab: value as "overview" | "photos" | "content" },
+          })
+        }}
+      >
+        <TabsList className="min-h-11">
+          <TabsTrigger value="overview">{t("Overview")}</TabsTrigger>
+          <TabsTrigger value="photos">{t("Source photos")}</TabsTrigger>
+          <TabsTrigger value="content">{t("Generated content")}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("Product details")}</CardTitle>
+              <CardDescription>
+                {t("Metadata used in generation and captions.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <ProductFormFields
+                values={form}
+                onChange={(next) => setForm({ ...form, ...next })}
+                idPrefix="product"
+                showIntegrityNotes
+                nameError={nameError}
+              />
+              <div className="sm:col-span-2">
+                <Button
+                  onClick={() => {
+                    if (!form.name.trim()) {
+                      setNameError(t("Product name is required"))
+                      return
+                    }
+                    setNameError(undefined)
+                    save.mutate()
+                  }}
+                  disabled={save.isPending}
+                >
+                  {save.isPending ? t("Saving...") : t("Save product")}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="photos">
+          <Card>
+            <CardHeader>
+              <CardTitle>{t("Source images")}</CardTitle>
+              <CardDescription>
+                {t("At least one photo is required before generation.")}
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-2">
+                <Label htmlFor="source-image">{t("Add image")}</Label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
+                    <ImagePlus className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t("Choose files")}
+                    <input
+                      id="source-image"
+                      className="sr-only"
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(event) => {
+                        setFile(event.target.files?.[0] ?? null)
+                        event.target.value = ""
+                      }}
+                    />
+                  </label>
+                  <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
+                    <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t("Take photo")}
+                    <input
+                      className="sr-only"
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={(event) => {
+                        setFile(event.target.files?.[0] ?? null)
+                        event.target.value = ""
+                      }}
+                    />
+                  </label>
+                  <Button
+                    onClick={() => upload.mutate()}
+                    disabled={!file || upload.isPending}
+                  >
+                    {upload.isPending ? t("Uploading...") : t("Upload")}
+                  </Button>
+                  {file ? <bdi className="text-sm">{file.name}</bdi> : null}
+                </div>
+              </div>
+
+              {data.images.length === 0 ? (
+                <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+                  {t("No source images yet.")}
+                </p>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {data.images.map((image) => (
+                    <div
+                      key={image.id}
+                      className={
+                        image.retired
+                          ? "overflow-hidden rounded-lg border opacity-60"
+                          : "overflow-hidden rounded-lg border"
+                      }
+                    >
+                      <div className="relative aspect-square bg-muted">
+                        <ProductImage
+                          brandId={brand.id}
+                          productId={data.id}
+                          imageId={image.id}
+                        />
+                        <button
+                          type="button"
+                          className="absolute end-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-background/80 text-foreground"
+                          onClick={() => setZoomImageId(image.id)}
+                          aria-label={t("Zoom")}
+                        >
+                          <ZoomIn className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <div className="space-y-2 p-2">
+                        <div className="flex items-center justify-between gap-2">
+                          {image.retired ? (
+                            <Badge variant="secondary">{t("Removed")}</Badge>
+                          ) : (
+                            <Badge
+                              variant={
+                                image.quality_status === "ok"
+                                  ? "outline"
+                                  : "secondary"
+                              }
+                            >
+                              {t(image.quality_status)}
+                            </Badge>
+                          )}
+                          <div className="flex items-center gap-1">
+                            <LoadingButton
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => removeBackground.mutate(image.id)}
+                              loading={removeBackground.isPending}
+                            >
+                              {removeBackground.isPending
+                                ? t("Removing background...")
+                                : t("Remove background")}
+                            </LoadingButton>
+                            {!image.retired && image.is_primary ? (
+                              <Badge>{t("Primary")}</Badge>
+                            ) : null}
+                            {!image.retired && !image.is_primary ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setPrimary.mutate(image.id)}
+                                disabled={setPrimary.isPending}
+                              >
+                                {t("Set primary")}
+                              </Button>
+                            ) : null}
+                          </div>
+                        </div>
+                        {Array.isArray(image.quality_findings_json.warnings) &&
+                        image.quality_findings_json.warnings.length ? (
+                          <p className="text-xs text-muted-foreground">
+                            {(image.quality_findings_json.warnings as string[])
+                              .map((warning) => t(warning.replace(/_/g, " ")))
+                              .join("، ")}
+                          </p>
+                        ) : null}
+                        {!image.retired ? (
+                          <div className="flex flex-wrap gap-1">
+                            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-xs text-muted-foreground underline">
+                              {t("Replace")}
+                              <input
+                                className="sr-only"
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                onChange={(event) => {
+                                  const next = event.target.files?.[0]
+                                  if (next) {
+                                    replace.mutate({
+                                      imageId: image.id,
+                                      file: next,
+                                    })
+                                  }
+                                  event.target.value = ""
+                                }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline"
+                              onClick={() => setConfirmRemoveId(image.id)}
+                            >
+                              {t("Remove")}
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="content">
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              {t(
+                "Compare with the source photo: metal color, stone count and arrangement, shape, engravings, surface details and proportions.",
+              )}
+            </p>
+            <ProductCreativeHistory
+              productId={id}
+              sourceImageId={primaryImageId}
+            />
+          </div>
+        </TabsContent>
+      </Tabs>
 
       <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
         <DialogContent>
@@ -384,206 +640,6 @@ function ProductDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("Product details")}</CardTitle>
-            <CardDescription>
-              {t("Metadata used in generation and captions.")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
-            <ProductFormFields
-              values={form}
-              onChange={(next) => setForm({ ...form, ...next })}
-              idPrefix="product"
-              showIntegrityNotes
-              nameError={nameError}
-            />
-            <div className="sm:col-span-2">
-              <Button
-                onClick={() => {
-                  if (!form.name.trim()) {
-                    setNameError(t("Product name is required"))
-                    return
-                  }
-                  setNameError(undefined)
-                  save.mutate()
-                }}
-                disabled={save.isPending}
-              >
-                {save.isPending ? t("Saving...") : t("Save product")}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("Source images")}</CardTitle>
-            <CardDescription>
-              {t("At least one photo is required before generation.")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-2">
-              <Label htmlFor="source-image">{t("Add image")}</Label>
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
-                  <ImagePlus className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {t("Choose files")}
-                  <input
-                    id="source-image"
-                    className="sr-only"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(event) => {
-                      setFile(event.target.files?.[0] ?? null)
-                      event.target.value = ""
-                    }}
-                  />
-                </label>
-                <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
-                  <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {t("Take photo")}
-                  <input
-                    className="sr-only"
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(event) => {
-                      setFile(event.target.files?.[0] ?? null)
-                      event.target.value = ""
-                    }}
-                  />
-                </label>
-                <Button
-                  onClick={() => upload.mutate()}
-                  disabled={!file || upload.isPending}
-                >
-                  {upload.isPending ? t("Uploading...") : t("Upload")}
-                </Button>
-                {file ? <bdi className="text-sm">{file.name}</bdi> : null}
-              </div>
-            </div>
-
-            {data.images.length === 0 ? (
-              <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
-                {t("No source images yet.")}
-              </p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {data.images.map((image) => (
-                  <div
-                    key={image.id}
-                    className={
-                      image.retired
-                        ? "overflow-hidden rounded-lg border opacity-60"
-                        : "overflow-hidden rounded-lg border"
-                    }
-                  >
-                    <div className="relative aspect-square bg-muted">
-                      <ProductImage
-                        brandId={brand.id}
-                        productId={data.id}
-                        imageId={image.id}
-                      />
-                      <button
-                        type="button"
-                        className="absolute end-2 top-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-background/80 text-foreground"
-                        onClick={() => setZoomImageId(image.id)}
-                        aria-label={t("Zoom")}
-                      >
-                        <ZoomIn className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="space-y-2 p-2">
-                      <div className="flex items-center justify-between gap-2">
-                        {image.retired ? (
-                          <Badge variant="secondary">{t("Removed")}</Badge>
-                        ) : (
-                          <Badge
-                            variant={
-                              image.quality_status === "ok"
-                                ? "outline"
-                                : "secondary"
-                            }
-                          >
-                            {t(image.quality_status)}
-                          </Badge>
-                        )}
-                        <div className="flex items-center gap-1">
-                          <LoadingButton
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => removeBackground.mutate(image.id)}
-                            loading={removeBackground.isPending}
-                          >
-                            {removeBackground.isPending
-                              ? t("Removing background...")
-                              : t("Remove background")}
-                          </LoadingButton>
-                          {!image.retired && image.is_primary ? (
-                            <Badge>{t("Primary")}</Badge>
-                          ) : null}
-                          {!image.retired && !image.is_primary ? (
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => setPrimary.mutate(image.id)}
-                              disabled={setPrimary.isPending}
-                            >
-                              {t("Set primary")}
-                            </Button>
-                          ) : null}
-                        </div>
-                      </div>
-                      {Array.isArray(image.quality_findings_json.warnings) &&
-                      image.quality_findings_json.warnings.length ? (
-                        <p className="text-xs text-muted-foreground">
-                          {(image.quality_findings_json.warnings as string[])
-                            .map((warning) => t(warning.replace(/_/g, " ")))
-                            .join("، ")}
-                        </p>
-                      ) : null}
-                      {!image.retired ? (
-                        <div className="flex flex-wrap gap-1">
-                          <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-xs text-muted-foreground underline">
-                            {t("Replace")}
-                            <input
-                              className="sr-only"
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp"
-                              onChange={(event) => {
-                                const next = event.target.files?.[0]
-                                if (next) {
-                                  replace.mutate({
-                                    imageId: image.id,
-                                    file: next,
-                                  })
-                                }
-                                event.target.value = ""
-                              }}
-                            />
-                          </label>
-                          <button
-                            type="button"
-                            className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline"
-                            onClick={() => setConfirmRemoveId(image.id)}
-                          >
-                            {t("Remove")}
-                          </button>
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
 
       <Dialog
         open={zoomImageId !== null}

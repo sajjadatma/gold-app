@@ -1067,4 +1067,10 @@ export const fa: Record<string, string> = {
   "Page {page} of {total}": "صفحه {page} از {total}",
   "Products restored to the active catalog.": "محصول به کاتالوگ فعال بازگشت.",
   "{name} details": "جزئیات {name}",
+
+  // Product creative workflow
+  "Generated content": "محتوای تولیدشده",
+  "Source photos": "تصاویر اصلی",
+  "No generated images yet.": "هنوز تصویری تولید نشده است.",
+  "Generation history could not be loaded.": "بارگذاری تاریخچهٔ تولید ممکن نشد.",
 }

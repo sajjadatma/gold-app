@@ -3815,7 +3815,16 @@ export type generationsReadGenerationsData = {
          */
         brand_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
     url: '/api/v1/brands/{brand_id}/generations';
 };
 

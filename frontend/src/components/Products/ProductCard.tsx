@@ -45,10 +45,20 @@ export function ProductCard({
   const config = readinessConfig(item.readiness as CatalogReadiness, (key) =>
     t(key),
   )
+  const tab =
+    item.readiness === "missing_image"
+      ? ("photos" as const)
+      : item.readiness === "ready"
+        ? undefined
+        : ("content" as const)
   const actionTarget =
     item.readiness === "ready" && !archived
       ? { to: "/studio", search: { product: item.id } }
-      : { to: "/products/$id", params: { id: item.id } }
+      : {
+          to: "/products/$id",
+          params: { id: item.id },
+          search: tab ? { tab } : undefined,
+        }
 
   return (
     <article className="anim flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]">

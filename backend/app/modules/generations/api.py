@@ -1,8 +1,8 @@
 import uuid
 from datetime import UTC, datetime
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Query, Response
 from sqlmodel import Session, select
 
 from app.api.deps import SessionDep
@@ -227,14 +227,21 @@ async def create_generation(
 
 @router.get("", response_model=GenerationsPublic)
 def read_generations(
-    session: SessionDep, membership: BrandMembership
+    session: SessionDep,
+    membership: BrandMembership,
+    product_id: uuid.UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 50,
 ) -> GenerationsPublic:
-    requests = session.exec(
-        select(GenerationRequest).where(
-            GenerationRequest.brand_id == membership.brand_id
-        )
-    ).all()
+    statement = select(GenerationRequest).where(
+        GenerationRequest.brand_id == membership.brand_id
+    )
+    if product_id is not None:
+        # Product-scoped creative history (bounded to avoid loading the
+        # whole brand history on the product page).
+        statement = statement.where(GenerationRequest.product_id == product_id)
+    requests = session.exec(statement).all()
     requests = sorted(requests, key=lambda request: request.created_at, reverse=True)
+    requests = requests[:limit]
     data = [_request_public(session, request) for request in requests]
     return GenerationsPublic(data=data, count=len(data))
 
