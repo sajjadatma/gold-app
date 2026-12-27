@@ -313,7 +313,8 @@ function ProductDetailPage() {
                 (hasActiveImage ? (
                   <Button asChild>
                     <Link to="/studio" search={{ product: id }}>
-                      {t("Create content")}
+                      <Camera className="mr-2 h-4 w-4" />{" "}
+                      {t("Generate photos in Studio")}
                     </Link>
                   </Button>
                 ) : (
@@ -323,7 +324,7 @@ function ProductDetailPage() {
                       params={{ id }}
                       search={{ tab: "photos" }}
                     >
-                      {t("Add photo")}
+                      <ImagePlus className="mr-2 h-4 w-4" /> {t("Add photo")}
                     </Link>
                   </Button>
                 ))}

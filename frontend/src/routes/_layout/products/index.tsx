@@ -1,12 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Gem, Plus } from "lucide-react"
+import { Gem, LayoutGrid, List, Plus } from "lucide-react"
 import { z } from "zod"
-
 import { ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
-import { ProductCard } from "@/components/Products/ProductCard"
+import { ProductCard, ProductListRow } from "@/components/Products/ProductCard"
 import {
   CATALOG_CATEGORIES,
   type CatalogFilterValues,
@@ -18,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import { pageTitle, useI18n } from "@/i18n"
+import { cn } from "@/lib/utils"
 
 export const PAGE_SIZE = 24
 
@@ -47,6 +47,7 @@ const searchSchema = z.object({
     .optional()
     .catch(undefined),
   page: z.coerce.number().int().min(1).max(999).optional().catch(undefined),
+  view: z.enum(["grid", "list"]).optional().catch(undefined),
 })
 
 export const Route = createFileRoute("/_layout/products/")({
@@ -68,9 +69,10 @@ const SKELETON_COUNT = 6
 
 function ProductsPage() {
   const { brand } = useBrand()
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const navigate = useNavigate()
   const search = Route.useSearch()
+  const view = search.view ?? "grid"
 
   const filters: CatalogFilterValues = {
     q: search.q ?? "",
@@ -102,6 +104,13 @@ function ProductsPage() {
     void navigate({
       to: "/products",
       search: (prev: Record<string, unknown>) => ({ ...prev, page: nextPage }),
+    })
+  }
+
+  const setView = (next: "grid" | "list") => {
+    void navigate({
+      to: "/products",
+      search: (prev: Record<string, unknown>) => ({ ...prev, view: next }),
     })
   }
 
@@ -142,11 +151,39 @@ function ProductsPage() {
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
-          <Button asChild>
-            <Link to="/products/new">
-              <Plus className="mr-2 h-4 w-4" /> {t("New product")}
-            </Link>
-          </Button>
+          <div className="flex items-center gap-2">
+            <div className="flex items-center rounded-lg border border-border bg-card p-0.5">
+              <button
+                type="button"
+                className={cn(
+                  "grid size-9 place-items-center rounded-md transition-colors",
+                  view === "grid" && "bg-accent text-accent-foreground",
+                )}
+                aria-pressed={view === "grid"}
+                aria-label={t("Grid view")}
+                onClick={() => setView("grid")}
+              >
+                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={cn(
+                  "grid size-9 place-items-center rounded-md transition-colors",
+                  view === "list" && "bg-accent text-accent-foreground",
+                )}
+                aria-pressed={view === "list"}
+                aria-label={t("List view")}
+                onClick={() => setView("list")}
+              >
+                <List className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <Button asChild>
+              <Link to="/products/new">
+                <Plus className="mr-2 h-4 w-4" /> {t("New product")}
+              </Link>
+            </Button>
+          </div>
         }
       />
 
@@ -180,24 +217,47 @@ function ProductsPage() {
             icon={Gem}
             title={t("No products yet")}
             hint={t(
-              "No products yet. Add a jewelry piece and at least one source photo.",
+              "Register products to organize your catalog — or start right away in Studio with a single photo.",
             )}
             action={
-              <Button asChild variant="secondary">
-                <Link to="/products/new">
-                  <Plus className="mr-2 h-4 w-4" /> {t("New product")}
-                </Link>
-              </Button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Button asChild variant="secondary">
+                  <Link to="/products/new">
+                    <Plus className="mr-2 h-4 w-4" /> {t("Add first product")}
+                  </Link>
+                </Button>
+                <Button asChild>
+                  <Link to="/studio">
+                    <Gem className="mr-2 h-4 w-4" /> {t("Open the Studio")}
+                  </Link>
+                </Button>
+              </div>
             }
           />
         )
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {data.data.map((item) => (
-              <ProductCard key={item.id} brandId={brand.id} item={item} />
-            ))}
-          </div>
+          <p className="sr-only" aria-live="polite">
+            {t(
+              count === 1
+                ? "{count} piece in the catalog"
+                : "{count} pieces in the catalog",
+              { count: formatNumber(count) },
+            )}
+          </p>
+          {view === "list" ? (
+            <div className="grid gap-3">
+              {data.data.map((item) => (
+                <ProductListRow key={item.id} brandId={brand.id} item={item} />
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {data.data.map((item) => (
+                <ProductCard key={item.id} brandId={brand.id} item={item} />
+              ))}
+            </div>
+          )}
           {totalPages > 1 ? (
             <nav
               aria-label="pagination"

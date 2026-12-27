@@ -1,15 +1,27 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { ArrowLeft, FileText, RefreshCw } from "lucide-react"
-import { useEffect, useState } from "react"
+import {
+  ArrowLeft,
+  Download,
+  FileText,
+  ImagePlus,
+  RefreshCw,
+} from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 
-import { ContentService, GenerationsService, ProductsService } from "@/client"
+import {
+  BrandImportService,
+  ContentService,
+  GenerationsService,
+  ProductsService,
+} from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Compare } from "@/components/Generations/Compare"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { ProductImage } from "@/components/Products/ProductImage"
+import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -20,6 +32,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import {
+  type ContentExportFormat,
+  downloadContentExport,
+} from "@/lib/contentExport"
+import { downloadPrivateFile } from "@/lib/privateFiles"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/studio/generations/$id")({
@@ -44,6 +61,8 @@ function GenerationDetailPage() {
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const { t, formatDate } = useI18n()
   const [refineInstruction, setRefineInstruction] = useState("")
+  const [attachOpen, setAttachOpen] = useState(false)
+  const clientRequestIdRef = useRef(crypto.randomUUID())
 
   const { data, isLoading } = useQuery({
     queryKey: ["generation", brand?.id, id],
@@ -91,6 +110,53 @@ function GenerationDetailPage() {
     .reverse()
     .find((draft) => draft.generated_asset_id === asset?.id)
 
+  // Brand-aware export renders from the generation's own profile; standalone
+  // generations (no profile) export without product text and brand styling.
+  const { data: exportProfile } = useQuery({
+    queryKey: ["export-profile", brand?.id, data?.brand_profile_id],
+    queryFn: async () =>
+      (
+        await BrandImportService.readProfile({
+          path: {
+            brand_id: brand?.id ?? "",
+            profile_id: data?.brand_profile_id ?? "",
+          },
+        })
+      ).data,
+    enabled: Boolean(brand && data?.brand_profile_id),
+    retry: false,
+  })
+
+  const exportImage = useMutation({
+    mutationFn: (format: ContentExportFormat) => {
+      if (!brand || !asset) throw new Error(t("Missing export source"))
+      const profileJson = exportProfile?.profile_json as
+        | {
+            colors?: { hex?: string }[]
+            logos?: { asset_id?: string | null }[]
+            typography?: { family?: string }[]
+          }
+        | undefined
+      return downloadContentExport({
+        brandId: brand.id,
+        brandName: brand.name,
+        assetId: asset.id,
+        productName: product?.name ?? undefined,
+        format,
+        branding: {
+          colors: profileJson?.colors
+            ? profileJson.colors.map((color) => color.hex ?? "").filter(Boolean)
+            : undefined,
+          logoAssetId:
+            profileJson?.logos?.find((logo) => logo.asset_id)?.asset_id ??
+            undefined,
+          fontFamily: profileJson?.typography?.[0]?.family,
+        },
+      })
+    },
+    onError: () => showErrorToast(t("Could not create the download.")),
+  })
+
   const createDraft = useMutation({
     mutationFn: async (assetId: string) =>
       ContentService.createDraft({
@@ -125,7 +191,7 @@ function GenerationDetailPage() {
         await GenerationsService.createGeneration({
           path: { brand_id: brand.id },
           body: {
-            product_id: data?.product_id ?? "",
+            product_id: data?.product_id ?? null,
             mode: "edit",
             aspect_ratio: (data?.aspect_ratio ?? "4:5") as
               | "1:1"
@@ -134,12 +200,14 @@ function GenerationDetailPage() {
               | "16:9",
             source_asset_id: asset.id,
             edit_instruction: refineInstruction.trim(),
+            client_request_id: clientRequestIdRef.current,
           },
         })
       ).data
     },
     onSuccess: (generation) => {
       setRefineInstruction("")
+      clientRequestIdRef.current = crypto.randomUUID()
       navigate({ to: "/studio/generations/$id", params: { id: generation.id } })
     },
     onError: handleError.bind(showErrorToast),
@@ -174,10 +242,16 @@ function GenerationDetailPage() {
       </p>
     )
 
-  const sourceId = data.parameters_json.source_image_id
-  const sourceImage = sourceId
-    ? product?.images.find((i) => i.id === sourceId)
-    : (product?.images.find((image) => image.is_primary) ?? product?.images[0])
+  const sourceId =
+    typeof data.parameters_json.source_image_id === "string"
+      ? data.parameters_json.source_image_id
+      : ""
+  const productSource =
+    product?.images.find((i) => i.id === sourceId) ??
+    product?.images.find((image) => image.is_primary && !image.retired) ??
+    product?.images[0]
+  const sourceImageId = sourceId || productSource?.id || ""
+  const attached = Boolean(asset?.product_id)
 
   return (
     <div className="space-y-6">
@@ -192,7 +266,8 @@ function GenerationDetailPage() {
         <div>
           <h1 className="text-2xl font-semibold capitalize">{t(data.mode)}</h1>
           <p className="text-sm text-muted-foreground">
-            {product?.name ?? t("Product")} · {data.aspect_ratio} ·{" "}
+            {product?.name ?? t("Standalone generation")} · {data.aspect_ratio}{" "}
+            ·{" "}
             {formatDate(data.created_at, {
               dateStyle: "medium",
               timeStyle: "short",
@@ -221,14 +296,75 @@ function GenerationDetailPage() {
               <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")}
             </LoadingButton>
           ) : null}
+          {asset && data.status === "completed" ? (
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  if (!brand) return
+                  void downloadPrivateFile(
+                    `/api/v1/brands/${brand.id}/generations/assets/${asset.id}/download`,
+                    `zarnegar-${asset.id}.png`,
+                  ).catch(() =>
+                    showErrorToast(t("Could not create the download.")),
+                  )
+                }}
+              >
+                <Download className="me-2 h-4 w-4" /> {t("Download")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => exportImage.mutate("post")}
+                disabled={exportImage.isPending}
+              >
+                {t("Export post")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => exportImage.mutate("story")}
+                disabled={exportImage.isPending}
+              >
+                {t("Export story")}
+              </Button>
+            </>
+          ) : null}
+          {asset && data.status === "completed" && !attached ? (
+            <Button variant="ghost" onClick={() => setAttachOpen(true)}>
+              <ImagePlus className="me-2 h-4 w-4" /> {t("Attach to product")}
+            </Button>
+          ) : null}
+          {asset &&
+          data.status === "completed" &&
+          !attached &&
+          sourceImageId ? (
+            <Button variant="ghost" asChild>
+              <Link
+                to="/products/new"
+                search={{
+                  from_image: sourceImageId,
+                  from_asset: asset.id,
+                }}
+              >
+                {t("Register as product")}
+              </Link>
+            </Button>
+          ) : null}
+          {asset && attached ? (
+            <Button variant="ghost" asChild>
+              <Link to="/products/$id" params={{ id: asset.product_id ?? "" }}>
+                {t("View product")}
+              </Link>
+            </Button>
+          ) : null}
           {existingDraft ? (
             <Button asChild>
               <Link to="/content/$id" params={{ id: existingDraft.id }}>
                 <FileText className="me-2 h-4 w-4" /> {t("Open content draft")}
               </Link>
             </Button>
-          ) : asset ? (
+          ) : asset && data.status === "completed" ? (
             <LoadingButton
+              variant="outline"
               onClick={() => createDraft.mutate(asset.id)}
               loading={createDraft.isPending}
             >
@@ -246,18 +382,21 @@ function GenerationDetailPage() {
 
       {asset && (
         <div className="flex flex-wrap gap-3">
-          {sourceImage && (
+          {sourceImageId ? (
             <Compare
               brandId={brand.id}
               productId={data.product_id}
-              imageId={sourceImage.id}
+              imageId={sourceImageId}
               assetId={asset.id}
             />
-          )}
+          ) : null}
           <Button variant="outline" asChild>
             <Link
               to="/studio"
-              search={{ product: data.product_id, source: sourceImage?.id }}
+              search={{
+                product: data.product_id ?? undefined,
+                source: sourceImageId || undefined,
+              }}
             >
               <RefreshCw />
               {t("Generate again")}
@@ -309,11 +448,11 @@ function GenerationDetailPage() {
           </CardHeader>
           <CardContent>
             <div className="aspect-square overflow-hidden rounded-md bg-muted">
-              {sourceImage ? (
+              {sourceImageId ? (
                 <ProductImage
                   brandId={brand.id}
                   productId={data.product_id}
-                  imageId={sourceImage.id}
+                  imageId={sourceImageId}
                   className="h-full w-full object-contain"
                 />
               ) : (
@@ -422,6 +561,17 @@ function GenerationDetailPage() {
           </div>
         </dl>
       </details>
+
+      {asset && data.status === "completed" ? (
+        <AttachToProductDialog
+          open={attachOpen}
+          onOpenChange={setAttachOpen}
+          payload={{
+            generatedAssetIds: [asset.id],
+            originalImageIds: sourceImageId ? [sourceImageId] : [],
+          }}
+        />
+      ) : null}
     </div>
   )
 }

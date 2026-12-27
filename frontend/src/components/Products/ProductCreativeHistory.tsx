@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { Eye, FileText, ImageIcon } from "lucide-react"
 
 import type { GeneratedAssetPublic, GenerationPublic } from "@/client"
-import { ContentService, GenerationsService } from "@/client"
+import { ContentService, GenerationsService, LibraryService } from "@/client"
 import { Compare } from "@/components/Generations/Compare"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { Badge } from "@/components/ui/badge"
@@ -144,6 +144,25 @@ export function ProductCreativeHistory({
     enabled: Boolean(brand),
   })
 
+  // Assets attached to this product from standalone generations: their
+  // requests carry no product context, so the request history misses them.
+  const attached = useQuery({
+    queryKey: ["product-attached-assets", brand?.id, productId],
+    queryFn: async () =>
+      (
+        await LibraryService.readAssets({
+          path: { brand_id: brand?.id ?? "" },
+          query: {
+            kind: "generated",
+            association: "product",
+            product_id: productId,
+            limit: 60,
+          },
+        })
+      ).data,
+    enabled: Boolean(brand),
+  })
+
   const drafts = useQuery({
     queryKey: ["drafts", brand?.id],
     queryFn: async () =>
@@ -152,10 +171,10 @@ export function ProductCreativeHistory({
     enabled: Boolean(brand),
   })
 
-  if (history.isLoading) {
+  if (history.isLoading || attached.isLoading) {
     return <Skeleton className="h-32 rounded-[14px]" />
   }
-  if (history.isError) {
+  if (history.isError || attached.isError) {
     return (
       <p className="text-sm text-muted-foreground">
         {t("Generation history could not be loaded.")}
@@ -163,12 +182,18 @@ export function ProductCreativeHistory({
     )
   }
   const generations = history.data?.data ?? []
+  const generationIds = new Set(generations.map((generation) => generation.id))
+  const standaloneAssets = (attached.data?.data ?? []).filter(
+    (item) =>
+      item.generation_request_id &&
+      !generationIds.has(item.generation_request_id),
+  )
   const draftByAsset = new Map<string, string | undefined>()
   for (const draft of drafts.data?.data ?? []) {
     draftByAsset.set(draft.generated_asset_id, draft.id)
   }
 
-  if (generations.length === 0) {
+  if (generations.length === 0 && standaloneAssets.length === 0) {
     return (
       <div className="rounded-[14px] border border-dashed p-6 text-center">
         <ImageIcon
@@ -190,15 +215,57 @@ export function ProductCreativeHistory({
   }
 
   return (
-    <ul className="grid gap-3">
-      {generations.map((generation) => (
-        <HistoryRow
-          key={generation.id}
-          brandId={brand?.id ?? ""}
-          generation={generation}
-          draftByAsset={draftByAsset}
-        />
-      ))}
-    </ul>
+    <div className="grid gap-4">
+      {standaloneAssets.length > 0 ? (
+        <section className="grid gap-2">
+          <h3 className="text-sm font-semibold text-muted-foreground">
+            {t("Attached from Studio")}
+          </h3>
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {standaloneAssets.map((item) => (
+              <li
+                key={item.id}
+                className="overflow-hidden rounded-lg border border-border"
+              >
+                <div className="aspect-square bg-muted">
+                  <GeneratedImage brandId={brand?.id ?? ""} assetId={item.id} />
+                </div>
+                <div className="flex items-center justify-between gap-1 p-2">
+                  <AssetStatusBadge
+                    asset={
+                      {
+                        id: item.id,
+                        integrity_status: item.integrity_status ?? "",
+                      } as GeneratedAssetPublic
+                    }
+                  />
+                  {item.generation_request_id ? (
+                    <Button asChild size="sm" variant="ghost">
+                      <Link
+                        to="/studio/generations/$id"
+                        params={{ id: item.generation_request_id }}
+                      >
+                        <Eye className="h-4 w-4" />
+                        <span className="sr-only">{t("View progress")}</span>
+                      </Link>
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <ul className="grid gap-3">
+        {generations.map((generation) => (
+          <HistoryRow
+            key={generation.id}
+            brandId={brand?.id ?? ""}
+            generation={generation}
+            draftByAsset={draftByAsset}
+          />
+        ))}
+      </ul>
+    </div>
   )
 }

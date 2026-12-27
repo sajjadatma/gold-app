@@ -60,6 +60,7 @@ const baseItem: ProductCatalogItem = {
   status: "active",
   readiness: "ready",
   image_count: 2,
+  generated_count: 3,
   primary_image: null,
   created_at: "2026-12-01T10:00:00Z",
   updated_at: "2026-12-20T10:00:00Z",

@@ -1,30 +1,66 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link } from "@tanstack/react-router"
-import { FileText, Trash2 } from "lucide-react"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import {
+  Camera,
+  Download,
+  FileText,
+  ImageIcon,
+  Layers,
+  Package,
+  PackagePlus,
+  Trash2,
+} from "lucide-react"
 import { useState } from "react"
-import { ContentService, GenerationsService, ProductsService } from "@/client"
+import { z } from "zod"
+import {
+  ContentService,
+  GenerationsService,
+  ImagesService,
+  type LibraryAssetPublic,
+  LibraryService,
+  ProductsService,
+} from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
+import { ProductImage } from "@/components/Products/ProductImage"
 import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
 import { isApprovedForDownload } from "@/lib/contentExport"
+import { downloadPrivateFile } from "@/lib/privateFiles"
 import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/content/")({
-  component: ContentPage,
+  validateSearch: z.object({
+    tab: z.enum(["images", "content"]).optional().catch(undefined),
+    kind: z.enum(["all", "original", "generated"]).optional().catch(undefined),
+    association: z
+      .enum(["all", "product", "standalone"])
+      .optional()
+      .catch(undefined),
+  }),
+  component: LibraryPage,
   head: () => ({
     meta: [
       {
         title: pageTitle(
-          "Content - Jewelry Brand Studio",
-          "محتوا - استودیوی برند جواهرات",
+          "Library - Jewelry Brand Studio",
+          "کتابخانه - استودیوی برند جواهرات",
         ),
       },
     ],
@@ -40,11 +76,423 @@ const STATUS_STYLE: Record<string, string> = {
   publish_failed: "bg-destructive/15 text-destructive",
 }
 
-function ContentPage() {
+type LibraryFilters = {
+  kind: "all" | "original" | "generated"
+  association: "all" | "product" | "standalone"
+}
+
+function LibraryPage() {
+  const { t } = useI18n()
+  const navigate = useNavigate()
+  const search = Route.useSearch()
+  const tab = search.tab ?? "images"
+  const filters: LibraryFilters = {
+    kind: search.kind ?? "all",
+    association: search.association ?? "all",
+  }
+
+  const setFilters = (next: Partial<LibraryFilters>) => {
+    void navigate({
+      to: "/content",
+      search: (prev: Record<string, unknown>) => ({
+        ...prev,
+        ...next,
+      }),
+    })
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t("Library")}
+        subtitle={t("Every creative asset: originals, generations and drafts.")}
+      />
+      <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+        <button
+          type="button"
+          className="choice"
+          aria-pressed={tab === "images"}
+          onClick={() =>
+            void navigate({
+              to: "/content",
+              search: { ...search, tab: "images" },
+            })
+          }
+        >
+          <ImageIcon className="mx-auto mb-1" size={18} aria-hidden="true" />
+          {t("Images")}
+        </button>
+        <button
+          type="button"
+          className="choice"
+          aria-pressed={tab === "content"}
+          onClick={() =>
+            void navigate({
+              to: "/content",
+              search: { ...search, tab: "content" },
+            })
+          }
+        >
+          <FileText className="mx-auto mb-1" size={18} aria-hidden="true" />
+          {t("Content")}
+        </button>
+      </div>
+
+      {tab === "images" ? (
+        <LibraryImages filters={filters} onFilters={setFilters} />
+      ) : (
+        <ContentDrafts />
+      )}
+    </div>
+  )
+}
+
+function LibraryImages({
+  filters,
+  onFilters,
+}: {
+  filters: LibraryFilters
+  onFilters: (next: Partial<LibraryFilters>) => void
+}) {
   const { brand } = useBrand()
   const { t, formatDate, formatNumber } = useI18n()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const queryClient = useQueryClient()
+  const [attachPayload, setAttachPayload] = useState<AttachPayloadState | null>(
+    null,
+  )
+  const [deleteTarget, setDeleteTarget] = useState<LibraryAssetPublic | null>(
+    null,
+  )
+
+  const { data, isLoading, isError, refetch } = useQuery({
+    queryKey: ["library", brand?.id, filters],
+    queryFn: async () =>
+      (
+        await LibraryService.readAssets({
+          path: { brand_id: brand?.id ?? "" },
+          query: {
+            kind: filters.kind === "all" ? undefined : filters.kind,
+            association: filters.association,
+            limit: 100,
+          },
+        })
+      ).data,
+    enabled: Boolean(brand),
+  })
+
+  const retireOriginal = useMutation({
+    mutationFn: async (imageId: string) =>
+      ImagesService.retireBrandImage({
+        path: { brand_id: brand?.id ?? "", image_id: imageId },
+      }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["library", brand?.id] })
+      showSuccessToast(t("Image deleted"))
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
+  const removeGenerated = useMutation({
+    mutationFn: async (assetId: string) => {
+      if (!brand) throw new Error(t("No brand selected"))
+      await GenerationsService.deleteGeneratedAsset({
+        path: { brand_id: brand.id, asset_id: assetId },
+      })
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["library", brand?.id] })
+      showSuccessToast(t("Image deleted"))
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
+  if (!brand) return <NoBrand />
+  if (isError) return <QueryError onRetry={() => refetch()} />
+
+  const items = data?.data ?? []
+  const FILTERS: {
+    key: LibraryFilters["association"] | LibraryFilters["kind"]
+    label: string
+  }[] = [
+    { key: "all", label: "All images" },
+    { key: "product", label: "With product" },
+    { key: "standalone", label: "Without product" },
+    { key: "original", label: "Originals" },
+    { key: "generated", label: "Generated" },
+  ]
+  const isFilterActive = (key: string) =>
+    key === filters.kind || key === filters.association
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        {FILTERS.map((filter) => (
+          <button
+            key={filter.key}
+            type="button"
+            aria-pressed={isFilterActive(filter.key)}
+            className="choice min-h-9 px-3 text-xs"
+            onClick={() =>
+              filter.key === "original" || filter.key === "generated"
+                ? onFilters({ kind: filter.key, association: "all" })
+                : onFilters({ association: filter.key, kind: "all" })
+            }
+          >
+            {t(filter.label)}
+          </button>
+        ))}
+        <p className="ms-auto text-xs text-muted-foreground">
+          {data
+            ? t(
+                data.count === 1
+                  ? "{count} image in the library"
+                  : "{count} images in the library",
+                { count: formatNumber(data.count) },
+              )
+            : null}
+        </p>
+      </div>
+
+      {isLoading ? (
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 8 }).map((_item, index) => (
+            <Skeleton key={index} className="aspect-square rounded-xl" />
+          ))}
+        </div>
+      ) : items.length === 0 ? (
+        <EmptyState
+          icon={ImageIcon}
+          title={t("No images yet")}
+          hint={t(
+            "Upload a photo in Studio or generate from a product to see images here.",
+          )}
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/studio">{t("Open the Studio")}</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          {items.map((item) => (
+            <li
+              key={item.id}
+              className="anim overflow-hidden rounded-xl border border-border bg-card"
+            >
+              <div className="relative aspect-square bg-muted">
+                {item.kind === "original" ? (
+                  <ProductImage
+                    brandId={brand.id}
+                    imageId={item.id}
+                    alt=""
+                    className="size-full object-contain"
+                  />
+                ) : (
+                  <GeneratedImage brandId={brand.id} assetId={item.id} />
+                )}
+                <span className="absolute top-2 flex gap-1 ltr:right-2 rtl:left-2">
+                  {item.kind === "original" ? (
+                    <Badge variant="secondary">{t("Original")}</Badge>
+                  ) : (
+                    <Badge variant="outline">{t("Generated")}</Badge>
+                  )}
+                </span>
+              </div>
+              <div className="grid gap-1.5 p-2">
+                <p className="truncate text-xs text-muted-foreground">
+                  {formatDate(item.created_at, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </p>
+                <div className="flex flex-wrap items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2"
+                    onClick={() => {
+                      if (!brand) return
+                      const path =
+                        item.kind === "original"
+                          ? `/api/v1/brands/${brand.id}/images/${item.id}/download`
+                          : `/api/v1/brands/${brand.id}/generations/assets/${item.id}/download`
+                      void downloadPrivateFile(
+                        path,
+                        `zarnegar-${item.id}.png`,
+                      ).catch(() =>
+                        showErrorToast(t("Could not create the download.")),
+                      )
+                    }}
+                    aria-label={t("Download")}
+                  >
+                    <Download className="h-4 w-4" />
+                    <span className="sr-only">{t("Download")}</span>
+                  </Button>
+                  {item.kind === "generated" && item.generation_request_id ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      asChild
+                      aria-label={t("Generation details")}
+                    >
+                      <Link
+                        to="/studio/generations/$id"
+                        params={{ id: item.generation_request_id }}
+                      >
+                        <Layers className="h-4 w-4" />
+                        <span className="sr-only">
+                          {t("Generation details")}
+                        </span>
+                      </Link>
+                    </Button>
+                  ) : (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      asChild
+                      aria-label={t("Open in Studio")}
+                    >
+                      <Link to="/studio" search={{ source: item.id }}>
+                        <Camera className="h-4 w-4" />
+                        <span className="sr-only">{t("Open in Studio")}</span>
+                      </Link>
+                    </Button>
+                  )}
+                  {item.product_id ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 px-2"
+                      asChild
+                      aria-label={t("View product")}
+                    >
+                      <Link to="/products/$id" params={{ id: item.product_id }}>
+                        <Package className="h-4 w-4" />
+                        <span className="sr-only">{t("View product")}</span>
+                      </Link>
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        onClick={() =>
+                          setAttachPayload({
+                            originalImageIds:
+                              item.kind === "original" ? [item.id] : [],
+                            generatedAssetIds:
+                              item.kind === "generated" ? [item.id] : [],
+                          })
+                        }
+                        aria-label={t("Attach to product")}
+                      >
+                        <PackagePlus className="h-4 w-4" />
+                        <span className="sr-only">
+                          {t("Attach to product")}
+                        </span>
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-8 px-2"
+                        asChild
+                        aria-label={t("Register as product")}
+                      >
+                        <Link
+                          to="/products/new"
+                          search={{
+                            from_image:
+                              item.kind === "original" ? item.id : undefined,
+                            from_asset:
+                              item.kind === "generated" ? item.id : undefined,
+                          }}
+                        >
+                          <ImageIcon className="h-4 w-4" />
+                          <span className="sr-only">
+                            {t("Register as product")}
+                          </span>
+                        </Link>
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 px-2"
+                    onClick={() => setDeleteTarget(item)}
+                    aria-label={t("Delete image")}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only">{t("Delete image")}</span>
+                  </Button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {attachPayload ? (
+        <AttachToProductDialog
+          open={Boolean(attachPayload)}
+          onOpenChange={(open) => {
+            if (!open) setAttachPayload(null)
+          }}
+          payload={attachPayload}
+        />
+      ) : null}
+
+      {deleteTarget ? (
+        <Dialog
+          open
+          onOpenChange={(next) => {
+            if (!next) setDeleteTarget(null)
+          }}
+        >
+          <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
+            <DialogHeader>
+              <DialogTitle>{t("Delete image")}</DialogTitle>
+            </DialogHeader>
+            <p className="text-sm text-muted-foreground">
+              {t("Delete this image? This cannot be undone.")}
+            </p>
+            <DialogFooter>
+              <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+                {t("Cancel")}
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  if (deleteTarget.kind === "original") {
+                    retireOriginal.mutate(deleteTarget.id)
+                  } else {
+                    removeGenerated.mutate(deleteTarget.id)
+                  }
+                  setDeleteTarget(null)
+                }}
+              >
+                {t("Delete image")}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+    </div>
+  )
+}
+
+type AttachPayloadState = {
+  originalImageIds: string[]
+  generatedAssetIds: string[]
+}
+
+function ContentDrafts() {
+  const { brand } = useBrand()
+  const { t, formatDate, formatNumber } = useI18n()
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["drafts", brand?.id],
     queryFn: async () =>
@@ -54,22 +502,6 @@ function ContentPage() {
         })
       ).data,
     enabled: Boolean(brand),
-  })
-
-  const removeImage = useMutation({
-    mutationFn: async (assetId: string) => {
-      if (!brand) throw new Error(t("No brand selected"))
-      await GenerationsService.deleteGeneratedAsset({
-        path: { brand_id: brand.id, asset_id: assetId },
-      })
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["generations", brand?.id],
-      })
-      showSuccessToast(t("Image deleted"))
-    },
-    onError: handleError.bind(showErrorToast),
   })
 
   const { data: products } = useQuery({
@@ -84,206 +516,97 @@ function ContentPage() {
     enabled: Boolean(brand),
   })
 
-  const [gallery, setGallery] = useState(false)
-  const generations = useQuery({
-    queryKey: ["generations", brand?.id],
-    enabled: gallery && !!brand,
-    queryFn: async () =>
-      (
-        await GenerationsService.readGenerations({
-          path: { brand_id: brand?.id ?? "" },
-        })
-      ).data,
-  })
   if (!brand) return <NoBrand />
   if (isError) return <QueryError onRetry={() => refetch()} />
   const productNames = new Map(
     (products?.data ?? []).map((product) => [product.id, product.name]),
   )
-
   const drafts = data?.data ?? []
   const approved = drafts.filter((draft) => isApprovedForDownload(draft)).length
 
   return (
-    <div className="space-y-6">
-      <PageHeader
-        title={t("Library")}
-        subtitle={t("Review drafts and download approved content.")}
-      />
+    <div className="space-y-4">
+      <p className="anim -mt-2 text-sm text-muted-foreground">
+        {t(
+          approved === 1
+            ? "{count} item ready to download"
+            : "{count} items ready to download",
+          { count: formatNumber(approved) },
+        )}
+      </p>
 
-      <div className="grid grid-cols-2 gap-2 sm:max-w-md">
-        <button
-          type="button"
-          className="choice"
-          aria-pressed={!gallery}
-          onClick={() => setGallery(false)}
-        >
-          {t("Content")}
-        </button>
-        <button
-          type="button"
-          className="choice"
-          aria-pressed={gallery}
-          onClick={() => setGallery(true)}
-        >
-          {t("Recent generations")}
-        </button>
-      </div>
-      {gallery ? (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {generations.isError && (
-            <QueryError onRetry={() => generations.refetch()} />
-          )}
-          {generations.isPending && <p role="status">{t("Loading...")}</p>}
-          {generations.data?.count === 0 && <p>{t("No generations yet.")}</p>}
-          {generations.data?.data.map((g) => {
-            const assetId = g.assets?.[0]?.id
-            return (
-              <div
-                key={g.id}
-                className="anim flex gap-4 rounded-xl border bg-card p-4"
-              >
-                <Link
-                  to="/studio/generations/$id"
-                  params={{ id: g.id }}
-                  className="size-20 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary"
-                  aria-label={productNames.get(g.product_id) ?? t("Generation")}
-                >
-                  {assetId ? (
-                    <GeneratedImage brandId={brand.id} assetId={assetId} />
-                  ) : null}
-                </Link>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <Link
-                    to="/studio/generations/$id"
-                    params={{ id: g.id }}
-                    className="min-w-0 truncate font-medium hover:underline"
-                  >
-                    {productNames.get(g.product_id)} · {t(g.mode)}
-                  </Link>
-                  <p className="text-sm text-muted-foreground">
-                    {formatDate(g.created_at, {
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}{" "}
-                    · {t(g.status)}
-                  </p>
-                  <div className="mt-auto pt-2">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        if (
-                          assetId &&
-                          window.confirm(
-                            t(
-                              "Delete this generated image? This cannot be undone.",
-                            ),
-                          )
-                        )
-                          removeImage.mutate(assetId)
-                      }}
-                      disabled={!assetId || removeImage.isPending}
-                    >
-                      <Trash2 className="mr-1.5 h-4 w-4" />
-                      {t("Delete image")}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            )
-          })}
+      {isLoading ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          <Skeleton className="h-40 rounded-[14px]" />
+          <Skeleton className="h-40 rounded-[14px]" />
         </div>
-      ) : (
-        <>
-          <p className="anim -mt-2 text-sm text-muted-foreground">
-            {t(
-              approved === 1
-                ? "{count} item ready to download"
-                : "{count} items ready to download",
-              { count: formatNumber(approved) },
-            )}
-          </p>
-
-          {isLoading ? (
-            <div className="grid gap-4 md:grid-cols-2">
-              <Skeleton className="h-40 rounded-[14px]" />
-              <Skeleton className="h-40 rounded-[14px]" />
-            </div>
-          ) : !drafts.length ? (
-            <EmptyState
-              icon={FileText}
-              title={t("No content drafts yet")}
-              hint={t(
-                "No content drafts yet. Generate an image in Studio, then create a draft from it.",
-              )}
-              action={
-                <Link
-                  to="/studio"
-                  className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
-                >
-                  <span className="inline-flex items-center gap-1">
-                    {t("Open the Studio")} <span className="rtl-flip">→</span>
-                  </span>
-                </Link>
-              }
-            />
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {drafts.map((draft) => (
-                <Link
-                  key={draft.id}
-                  to="/content/$id"
-                  params={{ id: draft.id }}
-                >
-                  <article
-                    className={cn(
-                      "anim flex h-full gap-4 rounded-[14px] border border-border bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]",
-                    )}
-                  >
-                    <div className="size-24 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary">
-                      <GeneratedImage
-                        brandId={brand.id}
-                        assetId={draft.generated_asset_id}
-                      />
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h2 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold text-foreground">
-                          {productNames.get(draft.product_id) ??
-                            t("Content draft")}
-                        </h2>
-                        <span
-                          className={cn(
-                            "shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold capitalize",
-                            STATUS_STYLE[draft.status] ??
-                              "bg-muted text-muted-foreground",
-                          )}
-                        >
-                          {t(draft.status)}
-                        </span>
-                      </div>
-                      <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">
-                        {draft.caption || t("No caption yet.")}
-                      </p>
-                      <p className="mt-auto pt-2 text-xs text-muted-foreground">
-                        {t("Updated {date}", {
-                          date: formatDate(draft.updated_at, {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }),
-                        })}
-                      </p>
-                    </div>
-                  </article>
-                </Link>
-              ))}
-            </div>
+      ) : !drafts.length ? (
+        <EmptyState
+          icon={FileText}
+          title={t("No content drafts yet")}
+          hint={t(
+            "No content drafts yet. Generate an image in Studio, then create a draft from it.",
           )}
-        </>
+          action={
+            <Link
+              to="/studio"
+              className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
+            >
+              <span className="inline-flex items-center gap-1">
+                {t("Open the Studio")} <span className="rtl-flip">→</span>
+              </span>
+            </Link>
+          }
+        />
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {drafts.map((draft) => (
+            <Link key={draft.id} to="/content/$id" params={{ id: draft.id }}>
+              <article
+                className={cn(
+                  "anim flex h-full gap-4 rounded-[14px] border border-border bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]",
+                )}
+              >
+                <div className="size-24 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary">
+                  <GeneratedImage
+                    brandId={brand.id}
+                    assetId={draft.generated_asset_id}
+                  />
+                </div>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h2 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold text-foreground">
+                      {productNames.get(draft.product_id) ?? t("Content draft")}
+                    </h2>
+                    <span
+                      className={cn(
+                        "shrink-0 rounded-full px-3 py-0.5 text-xs font-semibold capitalize",
+                        STATUS_STYLE[draft.status] ??
+                          "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {t(draft.status)}
+                    </span>
+                  </div>
+                  <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">
+                    {draft.caption || t("No caption yet.")}
+                  </p>
+                  <p className="mt-auto pt-2 text-xs text-muted-foreground">
+                    {t("Updated {date}", {
+                      date: formatDate(draft.updated_at, {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      }),
+                    })}
+                  </p>
+                </div>
+              </article>
+            </Link>
+          ))}
+        </div>
       )}
     </div>
   )
 }
 
-export default ContentPage
+export default LibraryPage

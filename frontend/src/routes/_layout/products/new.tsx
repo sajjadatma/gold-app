@@ -3,19 +3,24 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Camera, ImagePlus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
-import { type ProductCategory, ProductsService } from "@/client"
+import { z } from "zod"
+
+import { LibraryService, type ProductCategory, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
+import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import {
   emptyProductForm,
   ProductFormFields,
   type ProductFormValues,
 } from "@/components/Products/ProductForm"
+import { ProductImage } from "@/components/Products/ProductImage"
 import {
   PhotoQueueList,
   usePhotoUploadQueue,
 } from "@/components/Products/usePhotoUploadQueue"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -32,6 +37,10 @@ import { pageTitle, useI18n } from "@/i18n"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/products/new")({
+  validateSearch: z.object({
+    from_image: z.string().uuid().optional().catch(undefined),
+    from_asset: z.string().uuid().optional().catch(undefined),
+  }),
   component: NewProductPage,
   head: () => ({
     meta: [
@@ -66,6 +75,9 @@ function NewProductPage() {
   const { t } = useI18n()
   const navigate = useNavigate()
   const { showErrorToast, showSuccessToast } = useCustomToast()
+  const search = Route.useSearch()
+  const fromImage = search.from_image
+  const fromAsset = search.from_asset
 
   const [form, setForm] = useState<ProductFormValues>(emptyProductForm)
   const [nameError, setNameError] = useState<string | undefined>(undefined)
@@ -165,6 +177,25 @@ function NewProductPage() {
             t(
               "{failed} photo(s) could not be uploaded. You can retry here or on the product page.",
               { failed: outcome.failed },
+            ),
+          )
+        }
+      }
+      // Reuse the standalone library image and generated result the user
+      // arrived with: association only, no re-upload, no regeneration.
+      if (brand && (fromImage || fromAsset)) {
+        try {
+          await LibraryService.attachAssetsToProduct({
+            path: { brand_id: brand.id, product_id: product.id },
+            body: {
+              original_image_ids: fromImage ? [fromImage] : [],
+              generated_asset_ids: fromAsset ? [fromAsset] : [],
+            },
+          })
+        } catch {
+          showErrorToast(
+            t(
+              "The existing images could not be associated automatically. Attach them from the Library.",
             ),
           )
         }
@@ -323,6 +354,41 @@ function NewProductPage() {
                 {t("You can also save without a photo and add one later.")}
               </span>
             </div>
+            {(fromImage || fromAsset) && (
+              <div className="grid gap-2 md:col-span-2">
+                <p className="text-xs text-muted-foreground">
+                  {t(
+                    "Saved from Studio: these existing images will be associated after saving. No re-upload and no new generation.",
+                  )}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  {fromImage ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-2">
+                      <span className="size-14 overflow-hidden rounded-lg border border-border bg-muted">
+                        <ProductImage
+                          brandId={brand?.id ?? ""}
+                          imageId={fromImage}
+                          alt=""
+                          className="size-full object-contain"
+                        />
+                      </span>
+                      <Badge variant="secondary">{t("Source photo")}</Badge>
+                    </div>
+                  ) : null}
+                  {fromAsset ? (
+                    <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-2">
+                      <span className="size-14 overflow-hidden rounded-lg border border-border bg-muted">
+                        <GeneratedImage
+                          brandId={brand?.id ?? ""}
+                          assetId={fromAsset}
+                        />
+                      </span>
+                      <Badge variant="secondary">{t("Generated image")}</Badge>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            )}
             {queue.items.length > 0 ? (
               <div className="md:col-span-2">
                 <PhotoQueueList
