@@ -7,6 +7,8 @@ from app.modules.brand_models.api import router as brand_models_router
 from app.modules.brands.api import router as brands_router
 from app.modules.content.api import router as content_router
 from app.modules.generations.api import router as generations_router
+from app.modules.library.api import association_router as library_association_router
+from app.modules.library.api import router as library_router
 from app.modules.products.api import brand_images_router
 from app.modules.products.api import router as products_router
 from app.modules.publishing.api import router as publishing_router
@@ -25,6 +27,8 @@ api_router.include_router(content_router)
 api_router.include_router(publishing_router)
 api_router.include_router(products_router)
 api_router.include_router(brand_images_router)
+api_router.include_router(library_router)
+api_router.include_router(library_association_router)
 api_router.include_router(zarnegar_router)
 
 
