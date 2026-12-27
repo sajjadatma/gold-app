@@ -2,6 +2,11 @@
 
 MVP1 execution status. Updated at the end of every completed stage.
 
+## 2026-12-27 — Dual Studio planning
+
+- [Gap analysis and phased plan](superpowers/plans/2026-12-27-dual-studio-product-workflow.md) on `feature/dual-studio-product-workflow`, preserving Products baseline `1b24f27`.
+- Static audit identified required product/profile lookups, draft-only Library and title-dependent exports. Application changes and running-app verification remain pending.
+
 ## Products module — MVP1 completion (feature/products-mvp1-completion)
 
 - Registration is minimal: name and category are the only required fields; SKU is assigned automatically (`ZN-NNNNNN`, brand-scoped unique, deterministic sequence) unless the merchant supplies one. Optional jewelry fields (weight, purity, size) collapse under "More details". Forms accept Persian and Latin digits. Draft recovery and last-category memory are scoped per user and brand; duplicate submissions are prevented with a client request identity (same identity + same payload returns the original product; different payload → 409).
