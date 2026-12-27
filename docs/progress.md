@@ -1,3 +1,8 @@
+## 2026-12-28 — merge: Apple HIG redesign into mvp-1
+- Merged `design/apple-hig` (Dec 17: warm-paper/honey-gold tokens, frosted glass sidebar + toolbar, 44px control targets, photo-led dashboard hero, Apple-style nav pills, onboarding checklist, `wide-layout` + `apple-hig` specs) into `mvp-1` on top of the cookie-session line.
+- Conflict resolution: kept cookie-session auth everywhere (frontend `useAuth`/client untouched from mvp-1); ported `tests/global-teardown.ts` to the session cookie; i18n strings union-merged (880 keys, no duplicates); Studio page combines the Apple HIG form redesign with mvp-1's generating-state UX (`GeneratingNotice` overlay, `inert`/`aria-busy`, `LoadingButton`); E2E helpers de-raced (`logOutUser` waits for the app's own logout navigation) and the theme-persistence test now uses a dedicated account so it no longer revokes the shared superuser session other parallel specs rely on.
+- Verified: backend 253/253 (scratch DB), frontend vitest 127/127, tsc/build/Biome clean, Playwright E2E 64/64 (2 workers, fake providers).
+
 # Progress
 
 MVP1 execution status. Updated at the end of every completed stage.
@@ -338,3 +343,73 @@ All four Phase 3 objectives complete.
 - Added `usersession` (digest-only token, CSRF token, user FK, created/last-seen/expires) and `emailchallenge` (single-use email tokens for signup/invite/reset/email change) with migration `70e76684e3dd`; only token digests are stored, never raw tokens.
 - Test teardown clears the new tables; backend suite runs against a disposable `zarnegar_test` database, never the dev database.
 - Verified: `pytest tests/models` 4/4 twice (rerun-stable); full suite baseline on scratch DB 166/166 before changes.
+
+## 2026-12-16 — UI/UX polish pass (audit fixes)
+
+- Persian error toasts: backend detail strings now surface in the session language — utils.ts translates known messages through the fa dictionary (reading the persisted language preference; unknown details pass through unchanged, and pydantic "Value error," prefixes are stripped). Added fa translations for the visible API details (credits, generation, edit, caption, validation messages).
+- Fixed all Persian UI strings found by an automated t()-key audit: the products count line ("{count} قطعه در کاتالوگ" — previously rendered English on every catalog page), "Open the Studio", "Toggle sidebar", "Danger zone", "Could not load data…", "No name yet", plus missing backend-detail keys. Verified live: products count renders Persian, and a blocked asset deletion now toasts in Persian.
+- Dashboard gold bloom refined: the glow-top pseudo-element is clipped inside the card (overflow-hidden), falls off in one smooth gradient, and drops the blur filter — previously a blurred 0.34-alpha ellipse spilled past the rounded corners and read as a smudged blob on desktop and mobile.
+- Sidebar account footer no longer clips: the user-menu trigger is width-constrained (min-w-0 + w-full) so the name truncates and the long email ellipsizes instead of painting over the avatar.
+- i18n mobile spec pinned deterministically: the account's server-side locale profile overrides localStorage for signed-in users, so the Persian mobile journey now route-intercepts /users/me instead of depending on whichever account the test storage holds (also stops tests flipping the real account's language).
+- Note: the Inspicado MCP endpoint returned 503 (temporarily offline) throughout this pass, so reference research was not possible; improvements were derived from the project's own M3 system and audit evidence.
+- Verification: production build green, Storybook 48/48, backend 191/191 + ruff clean. Playwright: every spec passes individually and in combined runs (59 specs total); full parallel runs drop a handful of tests only while the machine is at load 40+ from other applications (failures move between specs run-to-run and pass on immediate rerun) — environmental, not app regressions.
+
+## 2026-12-17 — Persian digits follow the interface language
+
+- Numbers are no longer a separate preference: the i18n provider derives digit glyphs from the interface language (Persian digits in Persian, Latin in English), overriding any stored digits preference. The settings panel drops the conflicting digits picker in favor of a short explanation; the stored profile field stays compatible but no longer affects rendering.
+- Audited every visible number surface: catalog count and per-product image counts, DataTable pagination (rows shown, page numbers, page-size menu), Studio aspect-ratio chips and generation labels now render Persian digits in Persian via a shared ratio formatter. Credits, dashboard counters, planner dates/times and CreationSteps already used the shared formatters and now follow the rule automatically.
+- Wired the existing PriceInput into both product forms: it accepts Persian (۸۴۰۰۰۰۰) and Arabic-Indic digits, stores plain Latin digits (the API contract), and shows a live grouped Toman preview in the interface language — verified live (۸۴۰۰۰۰۰ → stored "8400000", preview «۸٬۴۰۰٬۰۰۰ تومان»).
+- Verified live in Persian with a stored Latin preference: catalog, credits (۹۸/۱۰۰), planner (Jalali ۱۴۰۵) and Studio ratios (۱:۱، ۴:۵، ۹:۱۶) render zero Latin digits; English mode renders zero Persian digits. The server-side locale profile still wins over localStorage for signed-in users, so language switches flow through the account as before.
+- Tests: i18n provider unit tests rewritten to the language-driven contract (Persian in fa even with a stored latin preference, instant flip on language switch, profile adoption without a digits override); LocaleSettings test asserts the picker is gone and the explanation renders; full vitest 117/117, Storybook 48/48.
+- Playwright: full suite 59/59 at three workers. At the default six workers on this shared machine (backend threadpool saturated by parallel eager fake generations), toast/heading assertions occasionally exceed their window — login and items specs now allow 15s for those two spots; the remaining sensitivity is environmental load, with each spec green individually and failures moving between runs.
+
+## 2026-12-17 — Persian digits follow-up sweep
+
+- Re-swept every route (including detail pages: product, model, generation, draft, import detail) with a DOM text-walker in Persian mode; fixed the stragglers the first pass missed: import stats ("{count} پردازش‌شده · {errors} خطا" on both import pages), the brand-profile version badge ("نسخه ۱"), the content-draft profile-version line, and the integrity grayscale-difference measurement (Persian digits inside its bdi). Technical identifiers (prompt version "mvp1", model name "gpt-image-1", SKUs, emails, consent version strings) stay Latin by design.
+- Verified: build green, vitest 117/117, Storybook 48/48, Playwright 59/59 (three workers).
+
+## 2026-12-17 — Apple HIG redesign branch (`design/apple-hig`)
+
+- Implemented the approved Apple HIG preview on a separate branch without changing routes, data, tenant isolation, or i18n behavior:
+  - Warm-paper light palette (`#f6f5f3`), white cards, ink `#211f1c`, honey-gold primary `#815916`; espresso dark (`#141311`) with `#242320` cards and `#edc784` gold.
+  - Arad/Manrope sans headings (no serif headings), 22px cards, pill actions, 14px inputs and select triggers, 16px menus/dialogs, subtle layered shadows, and quiet card elevation.
+  - Frosted glass sidebar and sticky toolbar, Apple-style active nav pills, evenly weighted mobile tab bar with glass floating surface, and transparent mobile drawer. Desktop and mobile sidebar navigation fit their containers; reduced-transparency falls back to opaque surfaces.
+  - Photo-led dashboard hero with bundled jewelry photograph (Unsplash `photo-1602173574767-37ac01994b2a`), gold-tinted feature panel, white overview cards, credits pill, and refined recent creations grid.
+  - Shared controls restyled across Badge, Button, Card, Checkbox, Dialog, DropdownMenu, Input, Select, Skeleton, Tabs, Textarea; product cards, planner day cells, empty states, logo, and MUI theme reconciled.
+- Tests added: `frontend/tests/apple-hig.spec.ts` verifies palette, glass chrome, heading weight, hero photo, and dark switch; `AppleTheme.stories.tsx` verifies computed button/card/input styles in Storybook. Existing button color check updated to the new gold token.
+- Verified: production build green, Vitest 118/118, Storybook 49/49, Playwright 60/60 with 3 workers (full run); previous full run had one reset-password contention failure that passed immediately in isolation.
+
+## 2026-12-17 — Apple HIG toolbar sizing follow-up
+
+- Top-toolbar controls now share one clear size language: the brand switcher is a 44px-tall select with a wider 234px field (286px max cluster), the add-brand action is a 44×44 outlined circle with a consistent plus icon, and language/theme are matching 44×44 outlined circles with 12px spacing. The 72px glass toolbar uses fully rounded corners on desktop and the sidebar header is aligned to the same 72px height; mobile keeps 44px controls inside the compact header.
+- Regression coverage added in `tests/apple-hig.spec.ts` for header height, sidebar alignment, brand field width, and 44px hit areas on add, language, and theme controls.
+- Verified: build green, Vitest 118/118, Storybook 49/49, apple-hig Playwright spec passes; final full Playwright rerun 60/60 at two workers (an earlier three-worker run hit the known reset-password contention flake, which passed immediately in isolation).
+
+## 2026-12-17 — Persian default check and header date/time
+
+- Confirmed Persian remains the fallback language for new sessions with no stored preference (initial HTML/lang/dir and i18n provider were already `fa`/RTL/Jalali). Added `tests/default-locale.spec.ts` with fresh browser storage to lock the first-visit `/login` experience to Persian.
+- Added `HeaderDateTime` to the desktop toolbar beside the language and appearance controls. It renders the current date and 24-hour time in Tehran time using the selected interface language, calendar (Jalali/Gregorian) and digit rules, updates every 30 seconds, and stays hidden below the `lg` breakpoint to avoid crowding tablet/mobile toolbars.
+- Added deterministic Storybook coverage (`HeaderDateTime.stories.tsx`) and toolbar placement/44px size assertions in `apple-hig.spec.ts`.
+- Verified: build green, Vitest 119/119 + Storybook 50/50, Playwright 61/61 at three workers (an earlier hot run hit environmental contention in unrelated specs; those specs passed independently and on the final full rerun).
+
+## 2026-12-17 — Wide-screen workspace layout
+
+- Removed the centered `max-w-[1600px]` app shell wrapper so the glass sidebar sits a consistent 20px from the viewport edge and the toolbar spans the full workspace beside it. Main content remains capped at 1220px but aligns to the sidebar-side edge (`me-auto`) with matching 20px desktop gutters, instead of floating centered on wide screens.
+- Added `tests/wide-layout.spec.ts` checking 1920px RTL and LTR geometry: sidebar edge inset, toolbar width/alignment, content cap, and alignment with the toolbar's inner edge.
+- Verified: build green, Vitest 119/119, Storybook 50/50, Playwright 62/62 at two workers.
+
+## 2026-12-17 — Keep Persian as the default after the English test suite
+
+- English Playwright scenarios no longer leave the shared local account in English: `auth.setup` still switches it for the run, and a new `tests/global-teardown.ts` restores `language: "fa", calendar: "jalali", digits: "persian"` after all specs finish. The fresh-session fallback was already Persian and remains covered by `tests/default-locale.spec.ts`.
+- Verified: Playwright 62/62 at two workers, and the live `/users/me` profile reads `fa / jalali / persian` after teardown.
+
+## 2026-12-17 — Content guidance pass
+
+- Dashboard now shows a three-step first-run guide for a brand with no products (brand profile → first product with photo → first generated image), with a clear primary next action and progress; once a product exists the photo-led hero and activity cards return. `ZarnegarOverview` hides empty metric cards while onboarding.
+- Products has one first-product action in the empty state, no duplicate header CTA, a Persian empty-state title, and ready/missing-photo badges plus category metadata on catalog cards.
+- AI Photography shows an "Add your first product" card when no products exist, explains products without photos with a direct add-photo action, labels the source preview, and rounds the recent-generations panel.
+- Brand Profile leads with a summary card (identity, status, color/logo/photography counts, activation blocker and primary Activate action); activation moved out of the header to the summary.
+- Content Library cards use the Apple surface style and show a status-aware next action (Continue editing / Review draft / Download content); the empty state CTA uses the shared Button. Draft detail gets a status-aware guidance strip and updated alternative-caption rows.
+- Planner shows the selected day's agenda directly under the week strip, opens the entry form on Add entry/Edit, and marks entries Planned or with their draft status. Credits explains available/used/starting balances and reservation policy; Settings previews the selected calendar format; Team explains member role permissions. Added Persian translations for every new string.
+- Tests: new `content-guidance.spec.ts` covers the first-run dashboard, single Products action, and on-demand Planner form; `apple-hig.spec.ts` verifies onboarding then creates a product to keep hero coverage.
+- Verified: build green, Vitest 119/119, Storybook 50/50, Playwright 63/63 at two workers.

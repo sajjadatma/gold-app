@@ -122,6 +122,13 @@ function AddMemberDialog({
                   <SelectItem value="owner">{t("Owner")}</SelectItem>
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">
+                {role === "owner"
+                  ? t("Owners can manage brand settings and members.")
+                  : t(
+                      "Content managers can add products, generate images and prepare content.",
+                    )}
+              </p>
             </div>
           </div>
           <DialogFooter>

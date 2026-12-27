@@ -54,9 +54,9 @@ export const CssCheck: Story = {
   args: { children: "Submit" },
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: /submit/i })
-    // default (M3 filled) uses bg-primary — --primary is #7a5900 in light mode.
+    // Apple HIG primary uses the honey-gold action token in light mode.
     await expect(getComputedStyle(button).backgroundColor).toBe(
-      "rgb(122, 89, 0)",
+      "rgb(129, 89, 22)",
     )
   },
 }

@@ -23,11 +23,16 @@ describe("I18nProvider locale profile", () => {
     expect(result.current.dir).toBe("rtl")
   })
 
-  it("formats numbers with the digits preference", () => {
+  it("formats numbers with Persian digits in Persian", () => {
     const { result } = renderHook(() => useI18n(), { wrapper })
     expect(result.current.formatNumber(12500000)).toBe("۱۲٬۵۰۰٬۰۰۰")
-    act(() => result.current.setDigits("latin"))
-    expect(result.current.formatNumber(12500000)).toBe("12,500,000")
+  })
+
+  it("keeps Persian digits in Persian even when a Latin preference is stored", () => {
+    localStorage.setItem("app_digits", "latin")
+    const { result } = renderHook(() => useI18n(), { wrapper })
+    expect(result.current.digits).toBe("persian")
+    expect(result.current.formatNumber(12500000)).toBe("۱۲٬۵۰۰٬۰۰۰")
   })
 
   it("formats dates with the Jalali calendar in Persian", () => {
@@ -49,21 +54,30 @@ describe("I18nProvider locale profile", () => {
     expect(result.current.formatDate("2026-03-21")).toContain("Farvardin")
   })
 
-  it("switches to Latin digits while keeping Jalali month names", () => {
-    const { result } = renderHook(() => useI18n(), { wrapper })
-    act(() => result.current.setDigits("latin"))
-    expect(result.current.formatDate("2026-03-21")).toBe("1 فروردین 1405")
-  })
-
-  it("keeps Latin digits in English regardless of the digits preference", () => {
+  it("uses Latin digits in English while keeping Jalali month names", () => {
     const { result } = renderHook(() => useI18n(), { wrapper })
     act(() => result.current.setLanguage("en"))
-    act(() => result.current.setDigits("persian"))
+    const formatted = result.current.formatDate("2026-03-21")
+    expect(formatted).toContain("Farvardin")
+    expect(formatted).not.toMatch(/[۰-۹]/)
+  })
+
+  it("always uses Latin digits in English", () => {
+    const { result } = renderHook(() => useI18n(), { wrapper })
+    act(() => result.current.setLanguage("en"))
     expect(result.current.formatNumber(12500000)).toBe("12,500,000")
     act(() => result.current.setCalendar("gregorian"))
     expect(result.current.formatDate("2026-03-21", { year: "numeric" })).toBe(
       "2026",
     )
+  })
+
+  it("switching the language switches the digits immediately", () => {
+    const { result } = renderHook(() => useI18n(), { wrapper })
+    expect(result.current.formatNumber(7)).toBe("۷")
+    act(() => result.current.setLanguage("en"))
+    expect(result.current.digits).toBe("latin")
+    expect(result.current.formatNumber(7)).toBe("7")
   })
 
   it("adopts a server-side user profile", () => {
@@ -77,6 +91,7 @@ describe("I18nProvider locale profile", () => {
     )
     expect(result.current.language).toBe("en")
     expect(result.current.calendar).toBe("gregorian")
+    // Digits are no longer a separate preference: they follow the language.
     expect(result.current.digits).toBe("latin")
   })
 

@@ -21,7 +21,6 @@ export type { CalendarPref, DigitsPref, Language }
 
 const LANGUAGE_KEY = "app_language"
 const CALENDAR_KEY = "app_calendar"
-const DIGITS_KEY = "app_digits"
 
 const enLabels: Record<string, string> = {
   active: "Active",
@@ -103,12 +102,16 @@ type LocaleProfile = {
 type I18nContextValue = {
   language: Language
   calendar: CalendarPref
+  /**
+   * The digit glyphs in effect: Persian digits whenever the interface
+   * language is Persian, Latin digits in English. Not a separate
+   * preference — numbers follow the language.
+   */
   digits: DigitsPref
   dir: "ltr" | "rtl"
   locale: string
   setLanguage: (language: Language) => void
   setCalendar: (calendar: CalendarPref) => void
-  setDigits: (digits: DigitsPref) => void
   adoptProfile: (profile: LocaleProfile) => void
   t: (key: string, vars?: Vars) => string
   formatNumber: (value: number) => string
@@ -132,12 +135,6 @@ function initialCalendar(): CalendarPref {
   return "jalali"
 }
 
-function initialDigits(): DigitsPref {
-  const saved = localStorage.getItem(DIGITS_KEY)
-  if (saved === "persian" || saved === "latin") return saved
-  return "persian"
-}
-
 function interpolate(template: string, vars?: Vars): string {
   if (!vars) return template
   return template.replace(/\{(\w+)\}/g, (_match, key: string) =>
@@ -148,7 +145,6 @@ function interpolate(template: string, vars?: Vars): string {
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(initialLanguage)
   const [calendar, setCalendarState] = useState<CalendarPref>(initialCalendar)
-  const [digits, setDigitsState] = useState<DigitsPref>(initialDigits)
   const dir = language === "fa" ? "rtl" : "ltr"
   // The calendar preference drives the calendar system; the language drives
   // month names, direction and labels.
@@ -179,14 +175,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [persist],
   )
 
-  const setDigits = useCallback(
-    (next: DigitsPref) => {
-      setDigitsState(next)
-      persist(DIGITS_KEY, next)
-    },
-    [persist],
-  )
-
   // Stable identity: adopting must never re-trigger the sync effect that
   // applies it, so the server profile can't revert a fresh local choice.
   const adoptProfile = useCallback((profile: LocaleProfile) => {
@@ -200,14 +188,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setCalendarState((prev) => {
       if (profile.calendar && profile.calendar !== prev) {
         localStorage.setItem(CALENDAR_KEY, profile.calendar)
-        return profile.calendar
-      }
-      return prev
-    })
-    setDigitsState((prev) => {
-      if (profile.digits && profile.digits !== prev) {
-        localStorage.setItem(DIGITS_KEY, profile.digits)
-        return profile.digits
+        return prev === profile.calendar ? prev : profile.calendar
       }
       return prev
     })
@@ -222,9 +203,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [language],
   )
 
-  // Digit glyphs: English UI is always Latin; Persian UI follows the digits
-  // preference. Keeps mixed preferences predictable.
-  const effectiveDigits: DigitsPref = language === "en" ? "latin" : digits
+  // Digit glyphs follow the interface language: Persian digits in Persian,
+  // Latin digits in English. Numbers are never a separate preference.
+  const effectiveDigits: DigitsPref = language === "en" ? "latin" : "persian"
 
   const formatNumber = useCallback(
     (value: number) => formatNumberByDigits(value, effectiveDigits),
@@ -254,12 +235,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     () => ({
       language,
       calendar,
-      digits,
+      digits: effectiveDigits,
       dir: dir as "ltr" | "rtl",
       locale,
       setLanguage,
       setCalendar,
-      setDigits,
       adoptProfile,
       t,
       formatNumber,
@@ -268,12 +248,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [
       language,
       calendar,
-      digits,
+      effectiveDigits,
       dir,
       locale,
       setLanguage,
       setCalendar,
-      setDigits,
       adoptProfile,
       t,
       formatNumber,

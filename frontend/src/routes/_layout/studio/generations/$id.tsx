@@ -20,6 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { toPersianDigits } from "@/lib/persianNumber"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/studio/generations/$id")({
@@ -42,7 +43,7 @@ function GenerationDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, digits } = useI18n()
   const [refineInstruction, setRefineInstruction] = useState("")
 
   const { data, isLoading } = useQuery({
@@ -192,7 +193,11 @@ function GenerationDetailPage() {
         <div>
           <h1 className="text-2xl font-semibold capitalize">{t(data.mode)}</h1>
           <p className="text-sm text-muted-foreground">
-            {product?.name ?? t("Product")} · {data.aspect_ratio} ·{" "}
+            {product?.name ?? t("Product")} ·{" "}
+            {digits === "persian"
+              ? toPersianDigits(data.aspect_ratio)
+              : data.aspect_ratio}{" "}
+            ·{" "}
             {formatDate(data.created_at, {
               dateStyle: "medium",
               timeStyle: "short",
@@ -386,7 +391,11 @@ function GenerationDetailPage() {
                             ) ? (
                               <>
                                 {t("Mean grayscale difference")}{" "}
-                                <bdi>{check.note.split(": ")[1]}</bdi>
+                                <bdi>
+                                  {digits === "persian"
+                                    ? toPersianDigits(check.note.split(": ")[1])
+                                    : check.note.split(": ")[1]}
+                                </bdi>
                               </>
                             ) : (
                               t(check.note)

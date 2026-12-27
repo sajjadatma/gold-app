@@ -66,7 +66,7 @@ function ContentDetailPage() {
   const { brand } = useBrand()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
   const [caption, setCaption] = useState("")
   const [cta, setCta] = useState("")
   const [hashtags, setHashtags] = useState("")
@@ -267,6 +267,16 @@ function ContentDetailPage() {
     hashtags !== data.hashtags
   const canExport =
     isApprovedForDownload(data) && data.integrity_status !== "failed"
+  const statusGuide =
+    data.status === "needs_approval"
+      ? t("Review the image and caption, then approve or reject.")
+      : canExport
+        ? t(
+            "This content is approved. Download the image and copy the caption.",
+          )
+        : data.status === "rejected"
+          ? t("Revise the caption, then submit it for approval again.")
+          : t("Edit the caption, then submit it for approval.")
 
   return (
     <div className="space-y-6 pb-8">
@@ -281,7 +291,9 @@ function ContentDetailPage() {
         <div>
           <h1 className="text-2xl font-semibold">{data.product_name}</h1>
           <p className="text-sm text-muted-foreground">
-            {t("Profile v{version}", { version: data.brand_profile_version })}
+            {t("Profile v{version}", {
+              version: formatNumber(data.brand_profile_version),
+            })}
             {data.model_name
               ? ` · ${t("Model: {name}", { name: data.model_name })}`
               : ""}
@@ -291,6 +303,13 @@ function ContentDetailPage() {
         </div>
         <Badge>{t(data.status)}</Badge>
       </div>
+
+      <p
+        data-content-guidance
+        className="rounded-[18px] bg-secondary px-4 py-3 text-sm text-secondary-foreground"
+      >
+        {statusGuide}
+      </p>
 
       {data.integrity_status === "failed" ? (
         <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
@@ -452,7 +471,7 @@ function ContentDetailPage() {
                 <button
                   key={index}
                   type="button"
-                  className="w-full rounded-md border p-3 text-left text-sm hover:bg-muted/50"
+                  className="w-full rounded-[14px] border border-border bg-card p-3 text-start text-sm transition-colors hover:bg-muted/60"
                   onClick={() => setCaption(alternative)}
                 >
                   {alternative}

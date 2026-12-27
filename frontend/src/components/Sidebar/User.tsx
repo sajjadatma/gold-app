@@ -24,7 +24,7 @@ function UserInfo({ fullName, email }: UserInfoProps) {
   return (
     <div className="flex min-w-0 items-center gap-2.5">
       <Avatar className="size-8">
-        <AvatarFallback className="bg-primary text-primary-foreground">
+        <AvatarFallback className="bg-[var(--primary-container)] font-bold text-primary">
           {getInitials(fullName || "User")}
         </AvatarFallback>
       </Avatar>
@@ -63,13 +63,13 @@ export function User({
             compact ? user.full_name || user.email || t("Settings") : undefined
           }
           className={cn(
-            "flex items-center gap-1.5 rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50",
-            compact ? "p-1" : "p-1",
+            "flex min-w-0 max-w-full items-center gap-1.5 rounded-full outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/50",
+            compact ? "p-1" : "w-full p-1",
           )}
         >
           {compact ? (
             <Avatar className="size-9">
-              <AvatarFallback className="bg-gradient-to-br from-[var(--gold-hi)] to-[var(--gold-lo)] text-white">
+              <AvatarFallback className="bg-[var(--primary-container)] font-bold text-primary">
                 {getInitials(user.full_name || user.email || "U")}
               </AvatarFallback>
             </Avatar>

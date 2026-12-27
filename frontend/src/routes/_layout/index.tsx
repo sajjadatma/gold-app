@@ -1,8 +1,15 @@
+import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { ImagePlus, Sparkles } from "lucide-react"
+import { CheckCircle2, ImagePlus, Sparkles } from "lucide-react"
+import {
+  BrandImportService,
+  GenerationsService,
+  ProductsService,
+} from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { ZarnegarOverview } from "@/components/Common/ZarnegarOverview"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
@@ -18,9 +25,82 @@ export const Route = createFileRoute("/_layout/")({
 function Dashboard() {
   const { user } = useAuth()
   const { brand, isLoading } = useBrand()
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
+  const products = useQuery({
+    queryKey: ["products", brand?.id],
+    queryFn: async () =>
+      (
+        await ProductsService.readProducts({
+          path: { brand_id: brand?.id ?? "" },
+          query: {},
+        })
+      ).data,
+    enabled: Boolean(brand),
+  })
+  const profile = useQuery({
+    queryKey: ["profile", brand?.id],
+    queryFn: async () => {
+      try {
+        return (
+          await BrandImportService.readLatestProfile({
+            path: { brand_id: brand?.id ?? "" },
+          })
+        ).data
+      } catch {
+        return null
+      }
+    },
+    enabled: Boolean(brand),
+    retry: false,
+  })
+  const generations = useQuery({
+    queryKey: ["generations", brand?.id],
+    queryFn: async () =>
+      (
+        await GenerationsService.readGenerations({
+          path: { brand_id: brand?.id ?? "" },
+        })
+      ).data,
+    enabled: Boolean(brand),
+  })
+  const productCount = products.data?.count ?? products.data?.data.length ?? 0
+  const freshBrand = products.isSuccess && productCount === 0
+  const steps = [
+    {
+      key: "profile",
+      title: t("Set up your brand profile"),
+      description: t(
+        "Add your logo, colors and photography style so images match your brand.",
+      ),
+      done: profile.data?.status === "active",
+      to: "/brand/import",
+      action: t("Set up brand profile"),
+    },
+    {
+      key: "product",
+      title: t("Add your first product"),
+      description: t(
+        "Add a jewelry piece with a clear source photo for AI photography.",
+      ),
+      done: productCount > 0,
+      to: "/products/new",
+      action: t("Upload a product photo"),
+    },
+    {
+      key: "image",
+      title: t("Generate your first image"),
+      description: t(
+        "Pick the product and a style in AI Photography to create your first visual.",
+      ),
+      done: (generations.data?.data.length ?? 0) > 0,
+      to: "/studio",
+      action: t("Open AI studio"),
+    },
+  ] as const
+  const completed = steps.filter((step) => step.done).length
+  const nextStep = steps.find((step) => !step.done)
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         title={t("Hi, {name}", {
           name: user?.full_name || user?.email?.split("@")[0] || "",
@@ -33,74 +113,129 @@ function Dashboard() {
         <p role="status">{t("Loading...")}</p>
       ) : brand ? (
         <>
-          <section className="relative isolate overflow-hidden rounded-3xl bg-[#1b1b1d] p-6 text-[#f5f3ef] sm:p-9">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 440 230"
-              className="pointer-events-none absolute inset-y-0 end-0 -z-10 h-full w-auto text-[#d6b578] opacity-25 sm:opacity-90"
-              fill="none"
-              stroke="currentColor"
+          {freshBrand ? (
+            <section
+              data-first-run
+              className="apple-card grid overflow-hidden rounded-[30px] bg-card lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]"
             >
-              <defs>
-                <radialGradient id="shine">
-                  <stop stopColor="currentColor" stopOpacity=".22" />
-                  <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-                </radialGradient>
-              </defs>
-              <circle
-                cx="220"
-                cy="116"
-                r="190"
-                fill="url(#shine)"
-                stroke="none"
-              />
-              {[98, 104, 130, 164, 195].map((r) => (
-                <circle
-                  key={r}
-                  cx="220"
-                  cy="116"
-                  r={r}
-                  opacity={r === 98 ? 0.6 : 0.18}
+              <div className="flex flex-col justify-between gap-6 bg-secondary p-6 sm:p-9">
+                <div>
+                  <p className="text-sm font-semibold text-primary">
+                    {t("Getting started")}
+                  </p>
+                  <h2 className="mt-2 max-w-[18ch] text-[2rem] leading-[1.3] font-extrabold tracking-[-0.03em] text-foreground sm:text-[34px]">
+                    {t("Set up {brand} for its first image.", {
+                      brand: brand.name,
+                    })}
+                  </h2>
+                  <p className="mt-3 max-w-[42ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
+                    {t(
+                      "Complete these steps to unlock AI photography and your first content draft.",
+                    )}
+                  </p>
+                </div>
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted-foreground">
+                    <span>
+                      {t("{done} of {total} steps complete", {
+                        done: formatNumber(completed),
+                        total: formatNumber(steps.length),
+                      })}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border">
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width]"
+                      style={{
+                        width: `${(completed / steps.length) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              </div>
+              <ol className="divide-y divide-border/70 p-2 sm:p-4">
+                {steps.map((step, index) => {
+                  const isNext = nextStep?.key === step.key
+                  return (
+                    <li
+                      key={step.key}
+                      className="flex flex-col gap-3 rounded-[18px] p-4 sm:flex-row sm:items-center sm:gap-4"
+                    >
+                      <span
+                        className={
+                          step.done
+                            ? "flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-primary"
+                            : "flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-bold text-muted-foreground"
+                        }
+                      >
+                        {step.done ? (
+                          <CheckCircle2 className="size-5" aria-hidden="true" />
+                        ) : (
+                          formatNumber(index + 1)
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-heading text-base font-bold text-foreground">
+                          {step.title}
+                        </h3>
+                        <p className="mt-0.5 text-sm text-muted-foreground">
+                          {step.description}
+                        </p>
+                      </div>
+                      {step.done ? (
+                        <Badge variant="secondary">{t("Done")}</Badge>
+                      ) : (
+                        <Button
+                          asChild
+                          size="sm"
+                          variant={isNext ? "default" : "outline"}
+                        >
+                          <Link to={step.to}>{step.action}</Link>
+                        </Button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ol>
+            </section>
+          ) : (
+            <section
+              data-dashboard-hero
+              className="apple-card grid overflow-hidden rounded-[30px] bg-secondary text-foreground sm:grid-cols-[1fr_44%]"
+            >
+              <div className="flex flex-col items-start justify-center gap-4 p-6 sm:p-9 lg:p-11">
+                <h2 className="max-w-[16ch] text-[2rem] leading-[1.3] font-extrabold tracking-[-0.03em] text-foreground sm:text-[34px]">
+                  {t("Create new content")}
+                </h2>
+                <p className="max-w-[42ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  {t("From a product photo to a studio-ready image.")}
+                </p>
+                <div className="mt-1 flex flex-wrap gap-2.5">
+                  <Button asChild>
+                    <Link to="/products/new">
+                      <ImagePlus />
+                      {t("Upload a product photo")}
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" className="bg-card/85">
+                    <Link to="/studio">
+                      <Sparkles />
+                      {t("Generate image")}
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+              <div className="relative order-first min-h-[190px] overflow-hidden sm:order-last sm:min-h-[310px]">
+                <img
+                  src="/assets/images/zarnegar-hero.jpg"
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                  loading="eager"
                 />
-              ))}
-              <g
-                transform="translate(220 116) rotate(-14)"
-                strokeWidth="1.4"
-                strokeLinejoin="round"
-              >
-                <path d="M-76 -20 -43 -55 H43 L76 -20 0 65 Z M-76 -20 H76 M-43 -55 -32 -20 0 65 32 -20 43 -55 M-32 -20 0 -55 32 -20 M-76 -20 -32 -20 -43 -55 M76 -20 32 -20 43 -55" />
-                <path
-                  d="M65 -80 Q65 -60 48 -60 Q65 -60 65 -40 Q65 -60 82 -60 Q65 -60 65 -80"
-                  fill="currentColor"
-                />
-              </g>
-            </svg>
-            <h2 className="mb-5 text-2xl font-bold sm:text-3xl">
-              {t("Create new content")}
-            </h2>
-            <div className="flex flex-wrap gap-3">
-              <Button
-                asChild
-                className="bg-[#d6b578] text-black hover:bg-[#e4c99b]"
-              >
-                <Link to="/products/new">
-                  <ImagePlus />
-                  {t("Upload a product photo")}
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="ghost"
-                className="border border-white/30 bg-black/25 text-white/90 hover:bg-black/35 hover:text-white"
-              >
-                <Link to="/studio">
-                  <Sparkles />
-                  {t("Generate image")}
-                </Link>
-              </Button>
-            </div>
-          </section>
-          <ZarnegarOverview brandId={brand.id} />
+              </div>
+            </section>
+          )}
+          <ZarnegarOverview brandId={brand.id} hideMetrics={freshBrand} />
         </>
       ) : (
         <NoBrand />

@@ -70,7 +70,7 @@ function ProductThumb({
 
 function ProductsPage() {
   const { brand } = useBrand()
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["products", brand?.id],
     queryFn: async () =>
@@ -87,6 +87,7 @@ function ProductsPage() {
   if (isError) return <QueryError onRetry={() => refetch()} />
 
   const count = data?.count ?? data?.data.length ?? 0
+  const hasProducts = (data?.data.length ?? 0) > 0
 
   return (
     <div className="space-y-6">
@@ -94,22 +95,26 @@ function ProductsPage() {
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
-          <Button asChild>
-            <Link to="/products/new">
-              <Plus className="mr-2 h-4 w-4" /> {t("New product")}
-            </Link>
-          </Button>
+          hasProducts ? (
+            <Button asChild>
+              <Link to="/products/new">
+                <Plus className="mr-2 h-4 w-4" /> {t("New product")}
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
-      <p className="anim -mt-2 text-sm text-muted-foreground">
-        {t(
-          count === 1
-            ? "{count} piece in the catalog"
-            : "{count} pieces in the catalog",
-          { count },
-        )}
-      </p>
+      {hasProducts ? (
+        <p className="anim -mt-2 text-sm text-muted-foreground">
+          {t(
+            count === 1
+              ? "{count} piece in the catalog"
+              : "{count} pieces in the catalog",
+            { count: formatNumber(count) },
+          )}
+        </p>
+      ) : null}
 
       {isLoading ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -125,9 +130,9 @@ function ProductsPage() {
             "No products yet. Add a jewelry piece and at least one source photo.",
           )}
           action={
-            <Button asChild variant="secondary">
+            <Button asChild>
               <Link to="/products/new">
-                <Plus className="mr-2 h-4 w-4" /> {t("New product")}
+                <Plus className="mr-2 h-4 w-4" /> {t("Add your first product")}
               </Link>
             </Button>
           }
@@ -145,8 +150,8 @@ function ProductsPage() {
                 params={{ id: product.id }}
                 className="group block"
               >
-                <article className="anim flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]">
-                  <div className="relative mx-3 mt-3 aspect-square overflow-hidden rounded-[10px] border border-border bg-[radial-gradient(circle_at_50%_35%,#ffffff,#f3e9d8)] dark:border-border dark:bg-secondary">
+                <article className="apple-card apple-card-hover anim flex h-full flex-col overflow-hidden rounded-[22px] bg-card">
+                  <div className="relative mx-2.5 mt-2.5 aspect-square overflow-hidden rounded-[16px] bg-muted">
                     {primary ? (
                       <ProductThumb
                         brandId={brand.id}
@@ -161,23 +166,35 @@ function ProductsPage() {
                   </div>
                   <div className="flex flex-1 flex-col gap-1.5 px-4 pb-4 pt-3">
                     <div className="flex items-start justify-between gap-2">
-                      <h2 className="min-w-0 truncate font-heading text-[15px] font-semibold text-foreground">
+                      <h2 className="min-w-0 truncate font-heading text-[16px] font-bold text-foreground">
                         {product.name}
                       </h2>
-                      <Badge variant="outline" className="capitalize">
-                        {t(product.category)}
+                      <Badge
+                        variant={
+                          product.images.length ? "secondary" : "outline"
+                        }
+                      >
+                        {t(
+                          product.images.length
+                            ? "Ready for photography"
+                            : "Missing photo",
+                        )}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">
+                      {t(product.category)}
                       {product.sku ? (
-                        <span className="font-mono">{product.sku}</span>
+                        <>
+                          {" · "}
+                          <span className="font-mono">{product.sku}</span>
+                        </>
                       ) : null}
-                      {product.sku && product.images.length ? " · " : null}
+                      {" · "}
                       {t(
                         product.images.length === 1
                           ? "{count} source image"
                           : "{count} source images",
-                        { count: product.images.length },
+                        { count: formatNumber(product.images.length) },
                       )}
                     </p>
                   </div>

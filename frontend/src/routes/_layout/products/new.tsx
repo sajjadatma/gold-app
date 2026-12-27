@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { PriceInput } from "@/components/ui/price-input"
 import {
   Select,
   SelectContent,
@@ -236,14 +237,10 @@ function NewProductPage() {
                 {text("stone_type", t("Stone type"), t("e.g. diamond"))}
                 <div className="grid gap-2">
                   <Label htmlFor="product-price">{t("Price")}</Label>
-                  <Input
+                  <PriceInput
                     id="product-price"
-                    inputMode="decimal"
-                    placeholder="1250000"
                     value={form.price_amount}
-                    onChange={(event) =>
-                      setForm({ ...form, price_amount: event.target.value })
-                    }
+                    onChange={(raw) => setForm({ ...form, price_amount: raw })}
                   />
                 </div>
                 <div className="grid gap-2">

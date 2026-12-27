@@ -32,7 +32,7 @@ function ImportDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
 
   const { data, isLoading } = useQuery({
     queryKey: ["import", brand?.id, id],
@@ -83,8 +83,8 @@ function ImportDetailPage() {
           <h1 className="text-2xl font-semibold">{t("Import detail")}</h1>
           <p className="text-sm text-muted-foreground">
             {t("{count} processed · {errors} errors", {
-              count: data.processed_file_count,
-              errors: data.error_count,
+              count: formatNumber(data.processed_file_count),
+              errors: formatNumber(data.error_count),
             })}
           </p>
         </div>

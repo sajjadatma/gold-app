@@ -74,6 +74,9 @@ export async function logInUser(page: Page, email: string, password: string) {
 export async function logOutUser(page: Page) {
   await page.getByTestId("user-menu").click()
   // The account's locale drives the UI language; accept both labels.
+  // The app's logout flow revokes the server session, wipes the query
+  // cache and navigates to /login itself — wait for that navigation
+  // instead of racing it with a goto.
   await page.getByRole("menuitem", { name: /^(Log out|خروج)$/ }).click()
-  await page.goto("/login")
+  await page.waitForURL("/login")
 }

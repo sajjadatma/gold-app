@@ -270,20 +270,32 @@ test("User can switch between theme modes", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/light/)
 })
 
-test("Selected mode is preserved across sessions", async ({ page }) => {
-  await page.goto("/settings")
+// A dedicated account in a clean context: the logout below revokes its
+// session only, never the shared superuser session other parallel specs
+// are using.
+test.describe("Selected mode is preserved across sessions", () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
 
-  await page.getByTestId("theme-button").click()
-  await page.getByTestId("light-mode").click()
-  await expect(page.locator("html")).toHaveClass(/light/)
-  await expect(page.getByTestId("light-mode")).not.toBeVisible()
+  test("Selected mode is preserved across sessions", async ({ page }) => {
+    const email = randomEmail()
+    const password = randomPassword()
+    await createUser({ email, password })
+    await logInUser(page, email, password)
 
-  await page.getByTestId("theme-button").click()
-  await page.getByTestId("dark-mode").click()
-  await expect(page.locator("html")).toHaveClass(/dark/)
+    await page.goto("/settings")
 
-  await logOutUser(page)
-  await logInUser(page, firstSuperuser, firstSuperuserPassword)
+    await page.getByTestId("theme-button").click()
+    await page.getByTestId("light-mode").click()
+    await expect(page.locator("html")).toHaveClass(/light/)
+    await expect(page.getByTestId("light-mode")).not.toBeVisible()
 
-  await expect(page.locator("html")).toHaveClass(/dark/)
+    await page.getByTestId("theme-button").click()
+    await page.getByTestId("dark-mode").click()
+    await expect(page.locator("html")).toHaveClass(/dark/)
+
+    await logOutUser(page)
+    await logInUser(page, email, password)
+
+    await expect(page.locator("html")).toHaveClass(/dark/)
+  })
 })

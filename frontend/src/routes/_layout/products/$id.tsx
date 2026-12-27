@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
+import { PriceInput } from "@/components/ui/price-input"
 import {
   Select,
   SelectContent,
@@ -313,14 +314,10 @@ function ProductDetailPage() {
             </div>
             <div className="grid gap-2">
               <Label htmlFor="price_amount">{t("Price")}</Label>
-              <Input
+              <PriceInput
                 id="price_amount"
-                inputMode="decimal"
-                placeholder="1250000"
                 value={form.price_amount}
-                onChange={(event) =>
-                  setForm({ ...form, price_amount: event.target.value })
-                }
+                onChange={(raw) => setForm({ ...form, price_amount: raw })}
               />
             </div>
             <div className="grid gap-2">

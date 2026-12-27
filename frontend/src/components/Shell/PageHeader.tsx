@@ -17,14 +17,16 @@ export function PageHeader({
   className?: string
 }) {
   return (
-    <div className={cn("mb-6", className)}>
+    <div className={cn("mb-2", className)}>
       <div className="anim flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="break-words text-2xl font-semibold tracking-tight text-foreground md:text-[2rem]">
+          <h1 className="break-words text-[2rem] leading-[1.35] font-extrabold tracking-[-0.03em] text-foreground md:text-[2.25rem]">
             {title}
           </h1>
           {subtitle ? (
-            <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+            <p className="mt-1 text-sm text-muted-foreground md:text-base">
+              {subtitle}
+            </p>
           ) : null}
         </div>
         {actions ? (

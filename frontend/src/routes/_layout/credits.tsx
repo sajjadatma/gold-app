@@ -53,21 +53,37 @@ function Credits({ brandId }: { brandId: string }) {
           <div className="grid grid-cols-3 gap-2 [&_[data-slot=card]]:gap-3 [&_[data-slot=card]]:py-4 [&_[data-slot=card]>div]:px-2 sm:[&_[data-slot=card]>div]:px-5">
             {(
               [
-                ["Available credits", data.available_units],
-                ["Used credits", data.used_units],
-                ["Starting credits", data.starting_units],
+                [
+                  "Available credits",
+                  data.available_units,
+                  "Ready for new images",
+                ],
+                [
+                  "Used credits",
+                  data.used_units,
+                  "Consumed by completed images",
+                ],
+                ["Starting credits", data.starting_units, "Pilot balance"],
               ] as const
-            ).map(([label, value]) => (
+            ).map(([label, value, caption]) => (
               <Card key={label}>
                 <CardHeader>
                   <CardTitle className="text-sm">{t(label)}</CardTitle>
                 </CardHeader>
-                <CardContent className="text-2xl font-semibold">
-                  {formatNumber(value)}
+                <CardContent>
+                  <p className="text-[30px] leading-none font-extrabold tracking-[-0.03em]">
+                    {formatNumber(value)}
+                  </p>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {t(caption)}
+                  </p>
                 </CardContent>
               </Card>
             ))}
           </div>
+          <p className="text-sm text-muted-foreground">
+            {t("Queued images reserve one credit; failed images release it.")}
+          </p>
           <Card>
             <CardHeader>
               <CardTitle>{t("Credit activity")}</CardTitle>
