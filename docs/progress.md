@@ -2,10 +2,9 @@
 
 MVP1 execution status. Updated at the end of every completed stage.
 
-## 2026-12-27 — Dual Studio planning
+## 2026-12-27 — Dual Studio & Products redesign (feature/dual-studio-product-workflow)
 
-- [Gap analysis and phased plan](superpowers/plans/2026-12-27-dual-studio-product-workflow.md) on `feature/dual-studio-product-workflow`, preserving Products baseline `1b24f27`.
-- Static audit identified required product/profile lookups, draft-only Library and title-dependent exports. Application changes and running-app verification remain pending.
+- Planning stage: branch reconciled with `mvp-1` by merge (content-identical, no conflicts); baseline backend suite 270 passed; prior superseded plan replaced by the approved dual-Studio plan at [superpowers/plans/2026-12-27-dual-studio-product-workflow.md](superpowers/plans/2026-12-27-dual-studio-product-workflow.md). Local user edits preserved uncommitted (`frontend/vite.config.ts` IPv4 dev bind). Application changes and running-app verification remain pending.
 
 ## Products module — MVP1 completion (feature/products-mvp1-completion)
 
