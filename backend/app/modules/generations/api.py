@@ -73,8 +73,7 @@ def _owned_edit_source(
         return False
     image = session.get(ProductImage, source_asset_id)
     if image:
-        product = session.get(Product, image.product_id)
-        return bool(product and product.brand_id == brand_id)
+        return image.brand_id == brand_id
     asset = session.get(GeneratedAsset, source_asset_id)
     if asset:
         request = session.get(GenerationRequest, asset.generation_request_id)
@@ -91,6 +90,7 @@ def _asset_public(asset: GeneratedAsset) -> GeneratedAssetPublic:
         integrity_status=asset.integrity_status,
         integrity_findings_json=asset.integrity_findings_json,
         created_at=asset.created_at,
+        product_id=asset.product_id,
     )
 
 
@@ -144,24 +144,41 @@ def get_request_or_404(
 async def create_generation(
     *, session: SessionDep, membership: BrandMembership, request_in: GenerationCreate
 ) -> GenerationDetail:
+    # Duplicate-submission protection: the same client identity always
+    # resolves to the original request, so a lost response or a double
+    # click never starts a second job or spends a second credit.
+    if request_in.client_request_id:
+        existing = session.exec(
+            select(GenerationRequest).where(
+                GenerationRequest.brand_id == membership.brand_id,
+                GenerationRequest.client_request_id == request_in.client_request_id,
+            )
+        ).first()
+        if existing:
+            return _detail(session, existing)
+
+    # An active brand profile is required for product flows; standalone
+    # generation falls back to neutral defaults when none is activated yet.
     profile = session.exec(
         select(BrandProfile).where(
             BrandProfile.brand_id == membership.brand_id,
             BrandProfile.status == ProfileStatus.ACTIVE.value,
         )
     ).first()
-    if not profile:
+    if not profile and request_in.product_id:
         raise HTTPException(
             status_code=400, detail="Activate a brand profile before generating"
         )
 
-    product = session.get(Product, request_in.product_id)
-    if (
-        not product
-        or product.brand_id != membership.brand_id
-        or product.status != ProductStatus.ACTIVE.value
-    ):
-        raise HTTPException(status_code=404, detail="Product not found")
+    product: Product | None = None
+    if request_in.product_id:
+        product = session.get(Product, request_in.product_id)
+        if (
+            not product
+            or product.brand_id != membership.brand_id
+            or product.status != ProductStatus.ACTIVE.value
+        ):
+            raise HTTPException(status_code=404, detail="Product not found")
 
     model: BrandModel | None = None
     if request_in.brand_model_id:
@@ -173,10 +190,6 @@ async def create_generation(
     if request_in.mode == "on_model" and not model:
         raise HTTPException(status_code=400, detail="On-model mode requires a brand model")
 
-    parameters: dict[str, Any] = {
-        "source_image_id": str(request_in.source_image_id or ""),
-        "style_notes": request_in.style_notes[:500],
-    }
     if request_in.mode == "edit":
         instruction = (request_in.edit_instruction or "").strip()
         if not instruction:
@@ -190,27 +203,49 @@ async def create_generation(
             "edit_instruction": instruction[:500],
         }
     else:
-        images = session.exec(
-            select(ProductImage).where(ProductImage.product_id == product.id)
-        ).all()
-        if not any(image.retired_at is None for image in images):
+        if not request_in.source_image_id and not product:
             raise HTTPException(
-                status_code=400, detail="Add a source product image before generating"
+                status_code=400,
+                detail="Select a source image before generating",
             )
-        if request_in.source_image_id and not any(
-            image.id == request_in.source_image_id for image in images
-        ):
-            raise HTTPException(status_code=400, detail="Source image not found")
+        if request_in.source_image_id:
+            source_image = session.get(ProductImage, request_in.source_image_id)
+            if not source_image or source_image.brand_id != membership.brand_id:
+                raise HTTPException(status_code=404, detail="Source image not found")
+            if source_image.retired_at is not None:
+                raise HTTPException(
+                    status_code=400, detail="Source image not found"
+                )
+            if product and source_image.product_id != product.id:
+                raise HTTPException(status_code=400, detail="Source image not found")
+        elif product:
+            active = [
+                image
+                for image in session.exec(
+                    select(ProductImage).where(ProductImage.product_id == product.id)
+                ).all()
+                if image.retired_at is None
+            ]
+            if not active:
+                raise HTTPException(
+                    status_code=400,
+                    detail="Add a source product image before generating",
+                )
+        parameters: dict[str, Any] = {
+            "source_image_id": str(request_in.source_image_id or ""),
+            "style_notes": request_in.style_notes[:500],
+        }
 
     request = GenerationRequest(
         brand_id=membership.brand_id,
-        product_id=product.id,
-        brand_profile_id=profile.id,
+        product_id=product.id if product else None,
+        brand_profile_id=profile.id if profile else None,
         brand_model_id=model.id if model else None,
         mode=request_in.mode,
         aspect_ratio=request_in.aspect_ratio,
         status=GenerationStatus.QUEUED.value,
         parameters_json=parameters,
+        client_request_id=request_in.client_request_id,
     )
     ensure_credit_allowance(session, membership.brand_id)
     session.add(request)
@@ -230,6 +265,7 @@ def read_generations(
     session: SessionDep,
     membership: BrandMembership,
     product_id: uuid.UUID | None = None,
+    unassigned: bool = False,
     limit: Annotated[int, Query(ge=1, le=50)] = 50,
 ) -> GenerationsPublic:
     statement = select(GenerationRequest).where(
@@ -239,6 +275,9 @@ def read_generations(
         # Product-scoped creative history (bounded to avoid loading the
         # whole brand history on the product page).
         statement = statement.where(GenerationRequest.product_id == product_id)
+    elif unassigned:
+        # Standalone Quick Studio history: requests with no product context.
+        statement = statement.where(GenerationRequest.product_id.is_(None))  # type: ignore[attr-defined]
     requests = session.exec(statement).all()
     requests = sorted(requests, key=lambda request: request.created_at, reverse=True)
     requests = requests[:limit]
@@ -260,16 +299,17 @@ async def retry_generation(
     request = get_request_or_404(session, membership.brand_id, request_id)
     if request.status != GenerationStatus.FAILED.value:
         raise HTTPException(status_code=400, detail="Only failed generations can retry")
-    product = session.get(Product, request.product_id)
-    if (
-        not product
-        or product.brand_id != membership.brand_id
-        or product.status != ProductStatus.ACTIVE.value
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail="Product must be active to generate. Restore it first.",
-        )
+    if request.product_id:
+        product = session.get(Product, request.product_id)
+        if (
+            not product
+            or product.brand_id != membership.brand_id
+            or product.status != ProductStatus.ACTIVE.value
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Product must be active to generate. Restore it first.",
+            )
     ensure_credit_allowance(session, membership.brand_id)
     request.status = GenerationStatus.QUEUED.value
     request.error_message = None

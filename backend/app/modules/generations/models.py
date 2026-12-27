@@ -35,8 +35,19 @@ class IntegrityStatus(StrEnum):
 class GenerationRequest(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     brand_id: uuid.UUID = Field(foreign_key="brand.id", index=True, ondelete="CASCADE")
-    product_id: uuid.UUID = Field(foreign_key="product.id", ondelete="CASCADE")
-    brand_profile_id: uuid.UUID = Field(foreign_key="brandprofile.id")
+    # Optional: Quick Studio generations run without a product. Deleting the
+    # product must never erase its generation history.
+    product_id: uuid.UUID | None = Field(
+        default=None, foreign_key="product.id", ondelete="SET NULL"
+    )
+    # Optional: standalone generations use neutral defaults when the brand
+    # has not activated a profile.
+    brand_profile_id: uuid.UUID | None = Field(
+        default=None, foreign_key="brandprofile.id"
+    )
+    # Client-generated identity for duplicate-submission protection; a retry
+    # with the same identity returns the original request.
+    client_request_id: uuid.UUID | None = Field(default=None, index=True)
     brand_model_id: uuid.UUID | None = Field(
         default=None, foreign_key="brandmodel.id", ondelete="SET NULL"
     )
@@ -58,6 +69,11 @@ class GeneratedAsset(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     generation_request_id: uuid.UUID = Field(
         foreign_key="generationrequest.id", index=True, ondelete="CASCADE"
+    )
+    # Current product association, independent of the generation's original
+    # context: standalone results can be attached to a product afterwards.
+    product_id: uuid.UUID | None = Field(
+        default=None, foreign_key="product.id", index=True, ondelete="SET NULL"
     )
     storage_key: str = Field(unique=True, max_length=1024)
     content_type: str = Field(max_length=255)
