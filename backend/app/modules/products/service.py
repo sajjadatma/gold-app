@@ -83,7 +83,7 @@ def active_images(session: Session, product_id: uuid.UUID) -> list[ProductImage]
             select(ProductImage)
             .where(ProductImage.product_id == product_id)
             .where(ProductImage.retired_at.is_(None))  # type: ignore[attr-defined]
-            .order_by(ProductImage.created_at)  # type: ignore[attr-defined]
+            .order_by(ProductImage.sort_order, ProductImage.created_at)  # type: ignore[attr-defined]
         ).all()
     )
 
@@ -93,7 +93,7 @@ def all_images(session: Session, product_id: uuid.UUID) -> list[ProductImage]:
         session.exec(
             select(ProductImage)
             .where(ProductImage.product_id == product_id)
-            .order_by(ProductImage.created_at)  # type: ignore[attr-defined]
+            .order_by(ProductImage.sort_order, ProductImage.created_at)  # type: ignore[attr-defined]
         ).all()
     )
 
@@ -107,6 +107,27 @@ def find_duplicate_hash(
         .where(ProductImage.retired_at.is_(None))  # type: ignore[attr-defined]
         .where(ProductImage.content_hash == content_hash)  # type: ignore[attr-defined]
     ).first()
+
+
+def find_standalone_duplicate(
+    session: Session, brand_id: uuid.UUID, content_hash: str
+) -> ProductImage | None:
+    return session.exec(
+        select(ProductImage)
+        .where(ProductImage.brand_id == brand_id)  # type: ignore[attr-defined]
+        .where(ProductImage.product_id.is_(None))  # type: ignore[attr-defined]
+        .where(ProductImage.retired_at.is_(None))  # type: ignore[attr-defined]
+        .where(ProductImage.content_hash == content_hash)  # type: ignore[attr-defined]
+    ).first()
+
+
+def next_sort_order(session: Session, product_id: uuid.UUID) -> int:
+    count = session.exec(
+        select(func.count())
+        .select_from(ProductImage)
+        .where(ProductImage.product_id == product_id)  # type: ignore[attr-defined]
+    ).one()
+    return int(count)
 
 
 def retire_image(

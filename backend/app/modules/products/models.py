@@ -68,9 +68,14 @@ class Product(SQLModel, table=True):
 
 class ProductImage(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
-    product_id: uuid.UUID = Field(
-        foreign_key="product.id", index=True, ondelete="CASCADE"
+    # The brand always owns the file; product_id is an optional organizational
+    # association (standalone Quick Studio uploads have none).
+    brand_id: uuid.UUID = Field(foreign_key="brand.id", index=True, ondelete="CASCADE")
+    product_id: uuid.UUID | None = Field(
+        default=None, foreign_key="product.id", ondelete="SET NULL"
     )
+    # Stable display order within the owning product (or brand library).
+    sort_order: int = Field(default=0)
     storage_key: str = Field(unique=True, max_length=1024)
     content_type: str = Field(max_length=255)
     width: int | None = None

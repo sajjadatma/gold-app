@@ -41,14 +41,22 @@ from app.modules.products.service import (
     creation_request_digest,
     find_duplicate_hash,
     find_existing_product,
+    find_standalone_duplicate,
     generate_sku,
     image_content_hash,
+    next_sort_order,
     replace_image,
     retire_image,
 )
 from app.providers.storage import build_storage_key, get_storage
 
 router = APIRouter(prefix="/brands/{brand_id}/products", tags=["Products"])
+
+# Brand-owned source images, standalone or product-bound. Quick Studio
+# uploads originals here without any product registration.
+brand_images_router = APIRouter(
+    prefix="/brands/{brand_id}/images", tags=["Images"]
+)
 
 
 def _image_public(image: ProductImage) -> ProductImagePublic:
@@ -69,7 +77,9 @@ def _product_public(session: SessionDep, product: Product) -> ProductPublic:
     images = session.exec(
         select(ProductImage).where(ProductImage.product_id == product.id)
     ).all()
-    images = sorted(images, key=lambda image: image.created_at)
+    images = sorted(
+        images, key=lambda image: (image.sort_order, image.created_at)
+    )
     return ProductPublic(
         id=product.id,
         brand_id=product.brand_id,
@@ -350,7 +360,9 @@ async def upload_product_image(
         select(ProductImage).where(ProductImage.product_id == product_id)
     ).all()
     image = ProductImage(
+        brand_id=membership.brand_id,
         product_id=product_id,
+        sort_order=next_sort_order(session, product_id),
         storage_key=key,
         content_type=stored.content_type,
         width=quality.width,
@@ -468,7 +480,9 @@ async def replace_product_image(
     )
     stored = get_storage().save(key, validated.data, validated.content_type)
     new_image = ProductImage(
+        brand_id=membership.brand_id,
         product_id=product_id,
+        sort_order=old_image.sort_order,
         storage_key=key,
         content_type=stored.content_type,
         width=quality.width,
@@ -509,3 +523,115 @@ def download_product_image(
             "Cache-Control": "private, max-age=300",
         },
     )
+
+
+def get_brand_image_or_404(
+    session: SessionDep, brand_id: uuid.UUID, image_id: uuid.UUID
+) -> ProductImage:
+    """Resolve a brand-owned source image, standalone or product-bound."""
+    image = session.get(ProductImage, image_id)
+    if not image or image.brand_id != brand_id:
+        raise HTTPException(status_code=404, detail="Image not found")
+    return image
+
+
+@brand_images_router.post("", response_model=ProductImagePublic)
+async def upload_brand_image(
+    session: SessionDep,
+    membership: BrandMembership,
+    file: UploadFile = File(...),
+) -> ProductImagePublic:
+    """Upload a brand-owned original photo without registering a product."""
+    data = await file.read(settings.MAX_IMAGE_BYTES + 1)
+    if len(data) > settings.MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail="Image exceeds the size limit")
+    try:
+        validated = validate_upload(
+            file.filename or "image.png", file.content_type, data
+        )
+    except ValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if validated.extension not in {".png", ".jpg", ".jpeg", ".webp"}:
+        raise HTTPException(
+            status_code=400, detail="Source images must be PNG, JPEG, or WebP"
+        )
+    try:
+        quality = analyze_product_image(validated.data)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    content_hash = image_content_hash(validated.data)
+    if find_standalone_duplicate(session, membership.brand_id, content_hash) is not None:
+        raise HTTPException(
+            status_code=409, detail="This image already exists in your library"
+        )
+
+    key = build_storage_key(membership.brand_id, "library", validated.filename)
+    stored = get_storage().save(key, validated.data, validated.content_type)
+    image = ProductImage(
+        brand_id=membership.brand_id,
+        product_id=None,
+        sort_order=0,
+        storage_key=key,
+        content_type=stored.content_type,
+        width=quality.width,
+        height=quality.height,
+        is_primary=True,
+        quality_status=quality.status or QualityStatus.OK.value,
+        quality_findings_json=quality.findings,
+        content_hash=content_hash,
+    )
+    session.add(image)
+    session.commit()
+    session.refresh(image)
+    return _image_public(image)
+
+
+@brand_images_router.get("/{image_id}/download")
+def download_brand_image(
+    session: SessionDep,
+    membership: BrandMembership,
+    image_id: uuid.UUID,
+) -> Response:
+    """Serve any brand-owned source image, standalone or product-bound."""
+    image = get_brand_image_or_404(session, membership.brand_id, image_id)
+    try:
+        data = get_storage().read(image.storage_key)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=404, detail="Image object not found") from exc
+    return Response(
+        content=data,
+        media_type=image.content_type,
+        headers={
+            "Content-Disposition": "inline",
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, max-age=300",
+        },
+    )
+
+
+@router.post("/{product_id}/images/reorder", response_model=ProductPublic)
+def reorder_product_images(
+    session: SessionDep,
+    membership: BrandMembership,
+    product_id: uuid.UUID,
+    image_ids: list[uuid.UUID],
+) -> ProductPublic:
+    """Set the display order of the product's images by explicit id sequence."""
+    product = get_product_or_404(session, membership.brand_id, product_id)
+    images = session.exec(
+        select(ProductImage).where(ProductImage.product_id == product_id)
+    ).all()
+    by_id = {image.id: image for image in images}
+    unknown = [image_id for image_id in image_ids if image_id not in by_id]
+    if unknown:
+        raise HTTPException(status_code=404, detail="Image not found")
+    missing = sorted(set(by_id) - set(image_ids))
+    ordered = list(image_ids) + missing
+    for position, image_id in enumerate(ordered):
+        by_id[image_id].sort_order = position
+        session.add(by_id[image_id])
+    product.updated_at = datetime.now(UTC)
+    session.add(product)
+    session.commit()
+    session.refresh(product)
+    return _product_public(session, product)
