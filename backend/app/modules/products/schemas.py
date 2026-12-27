@@ -197,6 +197,7 @@ class ProductCatalogItem(SQLModel):
     status: str
     readiness: str
     image_count: int
+    generated_count: int
     primary_image: CatalogImageRef | None
     created_at: datetime
     updated_at: datetime

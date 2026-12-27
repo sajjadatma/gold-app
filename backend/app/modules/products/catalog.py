@@ -245,7 +245,14 @@ def list_catalog(
     items: list[dict[str, Any]] = []
     product_ids = [product.id for product, _readiness in rows]
     image_stats: dict[uuid.UUID, tuple[int, uuid.UUID | None]] = {}
+    generated_stats: dict[uuid.UUID, int] = {}
     if product_ids:
+        generated_rows = session.exec(
+            select(GeneratedAsset.product_id, func.count())
+            .where(GeneratedAsset.product_id.in_(product_ids))  # type: ignore[attr-defined]
+            .group_by(GeneratedAsset.product_id)
+        ).all()
+        generated_stats = {product_id: int(count) for product_id, count in generated_rows}
         # Postgres has no max(uuid); aggregate the primary id as text.
         primary_id = func.max(
             case(
@@ -292,6 +299,7 @@ def list_catalog(
                 "status": product.status,
                 "readiness": readiness_value,
                 "image_count": image_count,
+                "generated_count": generated_stats.get(product.id, 0),
                 "primary_image": (
                     {
                         "id": primary.id,

@@ -1602,6 +1602,10 @@ export type ProductCatalogItem = {
      * Image Count
      */
     image_count: number;
+    /**
+     * Generated Count
+     */
+    generated_count: number;
     primary_image: CatalogImageRef | null;
     /**
      * Created At
@@ -5138,6 +5142,40 @@ export type imagesDownloadBrandImageResponses = {
      */
     200: unknown;
 };
+
+export type imagesRetireBrandImageData = {
+    body?: never;
+    path: {
+        /**
+         * Image Id
+         */
+        image_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/images/{image_id}';
+};
+
+export type imagesRetireBrandImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type imagesRetireBrandImageError = imagesRetireBrandImageErrors[keyof imagesRetireBrandImageErrors];
+
+export type imagesRetireBrandImageResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type imagesRetireBrandImageResponse = imagesRetireBrandImageResponses[keyof imagesRetireBrandImageResponses];
 
 export type libraryReadAssetsData = {
     body?: never;

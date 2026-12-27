@@ -117,3 +117,41 @@ def test_standalone_rejects_non_image(
         files=[("file", ("notes.txt", b"not an image", "text/plain"))],
     )
     assert response.status_code == 400
+
+
+def test_retired_standalone_image_hidden_from_library(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    """Soft retirement keeps historical generation references resolvable."""
+    import uuid as uuid_module
+
+    from sqlmodel import Session
+
+    from app.core.db import engine
+    from app.modules.products.models import ProductImage
+
+    brand_id = _brand(client, normal_user_token_headers)
+    image_id = _upload(client, normal_user_token_headers, brand_id, _png()).json()["id"]
+
+    removed = client.delete(
+        f"{settings.API_V1_STR}/brands/{brand_id}/images/{image_id}",
+        headers=normal_user_token_headers,
+    )
+    assert removed.status_code == 204
+
+    with Session(engine) as session:
+        row = session.get(ProductImage, uuid_module.UUID(image_id))
+        assert row is not None
+        assert row.retired_at is not None
+
+    # Retiring again conflicts; download keeps working for history.
+    again = client.delete(
+        f"{settings.API_V1_STR}/brands/{brand_id}/images/{image_id}",
+        headers=normal_user_token_headers,
+    )
+    assert again.status_code == 409
+    download = client.get(
+        f"{settings.API_V1_STR}/brands/{brand_id}/images/{image_id}/download",
+        headers=normal_user_token_headers,
+    )
+    assert download.status_code == 200

@@ -609,6 +609,22 @@ def download_brand_image(
     )
 
 
+@brand_images_router.delete("/{image_id}", status_code=204)
+def retire_brand_image(
+    session: SessionDep,
+    membership: BrandMembership,
+    image_id: uuid.UUID,
+) -> None:
+    """Soft-remove a standalone original; historical references stay resolvable."""
+    image = get_brand_image_or_404(session, membership.brand_id, image_id)
+    if image.retired_at is not None:
+        raise HTTPException(status_code=409, detail="Image is already removed")
+    image.retired_at = datetime.now(UTC)
+    image.is_primary = False
+    session.add(image)
+    session.commit()
+
+
 @router.post("/{product_id}/images/reorder", response_model=ProductPublic)
 def reorder_product_images(
     session: SessionDep,
