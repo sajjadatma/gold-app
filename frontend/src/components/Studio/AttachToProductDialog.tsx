@@ -71,6 +71,7 @@ export function AttachToProductDialog({
       void queryClient.invalidateQueries({
         queryKey: ["library-standalone", brand?.id],
       })
+      void queryClient.invalidateQueries({ queryKey: ["generation", brand?.id] })
       void queryClient.invalidateQueries({ queryKey: ["product", brand?.id] })
       void queryClient.invalidateQueries({ queryKey: ["products", brand?.id] })
       void queryClient.invalidateQueries({
