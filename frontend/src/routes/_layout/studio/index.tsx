@@ -566,7 +566,9 @@ function StudioPage() {
 
       <ProductPickerDialog
         open={pickerOpen}
-        onOpenChange={setPickerOpen}
+        onOpenChange={(next) => {
+          setPickerOpen(next)
+        }}
         onPick={(productId) => {
           setPickerOpen(false)
           // Switching products discards standalone source state; the

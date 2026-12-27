@@ -70,7 +70,7 @@ export function ProductFilters({
     return () => window.clearTimeout(timer)
   }, [query, values.q, onChange])
 
-  const selectTriggerClass = "h-11 min-w-[10rem]"
+  const selectTriggerClass = "h-11 w-auto min-w-[10rem] max-w-56"
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">

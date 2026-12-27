@@ -90,7 +90,9 @@ function GenerationDetailPage() {
           },
         })
       ).data,
-    enabled: Boolean(brand && data),
+    // Standalone generations have no product; querying with an empty id
+    // would produce a redirect that loses the session cookie.
+    enabled: Boolean(brand && data?.product_id),
   })
 
   useEffect(() => {

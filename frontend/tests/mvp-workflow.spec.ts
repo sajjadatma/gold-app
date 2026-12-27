@@ -91,7 +91,11 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   // and out of the default path.
   await page.goto("/studio")
   await page.getByRole("button", { name: "Select from products" }).click()
-  await page.getByRole("button", { name: /E2E Signet Ring/ }).first().click()
+  await page
+    .getByRole("button", { name: /E2E Signet Ring/ })
+    .first()
+    .click()
+  await expect(page.getByRole("dialog")).toBeHidden()
   await expect(page.getByText("E2E Signet Ring")).toBeVisible()
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
@@ -173,7 +177,10 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   await expect(page.getByText("images in the library")).toBeVisible()
   await expect(page.getByRole("img").first()).toBeVisible({ timeout: 20000 })
   await page.getByRole("button", { name: "Delete image" }).last().click()
-  await page.getByRole("dialog").getByRole("button", { name: "Delete image" }).click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete image" })
+    .click()
   await expect(page.getByText("Image deleted")).toBeVisible()
 
   // Planner: AI suggestions are proposals saved only on confirmation.

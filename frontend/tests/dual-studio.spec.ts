@@ -1,5 +1,9 @@
+import { readFile } from "node:fs/promises"
+import path from "node:path"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./english-test"
+
+const fixtures = path.join(import.meta.dirname, "fixtures")
 
 async function createBrand(page: Page, name: string) {
   await page.goto("/")
@@ -9,9 +13,24 @@ async function createBrand(page: Page, name: string) {
   await expect(page.getByText(`Working in ${name}.`)).toBeVisible()
 }
 
+const STANDALONE_PHOTO = {
+  name: "quick-ring.png",
+  mimeType: "image/png",
+  buffer: await readFile(path.join(fixtures, "brand-hero.png")),
+}
+
+// The shared account's language is patched by other specs running in
+// parallel; pin English for these journeys at the start of each test.
+async function pinEnglish(page: Page) {
+  await page.request.patch("/api/v1/users/me", {
+    data: { language: "en", calendar: "gregorian", digits: "latin" },
+  })
+}
+
 test("zero-product journey: upload, generate, export, register product", async ({
   page,
 }) => {
+  await pinEnglish(page)
   const brandName = `E2E Quick ${Date.now()}`
   await createBrand(page, brandName)
 
@@ -25,14 +44,7 @@ test("zero-product journey: upload, generate, export, register product", async (
   await page
     .locator('input[type="file"][accept*="image/png"]')
     .first()
-    .setInputFiles({
-      name: "quick-ring.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAH0lEQVR4nGP8z8Dwn4EIwESMolGWIgeAkwj++I8HAG+1B7GzT5nqAAAAAElFTkSuQmCC",
-        "base64",
-      ),
-    })
+    .setInputFiles(STANDALONE_PHOTO)
   await expect(page.getByText("Standalone photo")).toBeVisible({
     timeout: 20000,
   })
@@ -71,6 +83,7 @@ test("zero-product journey: upload, generate, export, register product", async (
 test("standalone result attaches to an existing product without credits", async ({
   page,
 }) => {
+  await pinEnglish(page)
   const brandName = `E2E Attach ${Date.now()}`
   await createBrand(page, brandName)
 
@@ -85,14 +98,7 @@ test("standalone result attaches to an existing product without credits", async 
   await page
     .locator('input[type="file"][accept*="image/png"]')
     .first()
-    .setInputFiles({
-      name: "attach-ring.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(
-        "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAH0lEQVR4nGP8z8Dwn4EIwESMolGWIgeAkwj++I8HAG+1B7GzT5nqAAAAAElFTkSuQmCC",
-        "base64",
-      ),
-    })
+    .setInputFiles(STANDALONE_PHOTO)
   await expect(page.getByText("Standalone photo")).toBeVisible({
     timeout: 20000,
   })
@@ -104,8 +110,13 @@ test("standalone result attaches to an existing product without credits", async 
 
   // Attach the result (and optionally the source photo) to the product.
   await page.getByRole("button", { name: "Attach to product" }).click()
-  await page.getByRole("button", { name: /Attach Target Ring/ }).first().click()
-  await expect(page.getByText("Associate with Attach Target Ring?")).toBeVisible()
+  await page
+    .getByRole("button", { name: /Attach Target Ring/ })
+    .first()
+    .click()
+  await expect(
+    page.getByText("Associate with Attach Target Ring?"),
+  ).toBeVisible()
   await page.getByRole("button", { name: "Attach", exact: true }).click()
   await expect(page.getByText(/Attached .* to the product/)).toBeVisible({
     timeout: 20000,
@@ -131,6 +142,7 @@ test("standalone result attaches to an existing product without credits", async 
 test("product picker lists registered products and switches workflows", async ({
   page,
 }) => {
+  await pinEnglish(page)
   const brandName = `E2E Picker ${Date.now()}`
   await createBrand(page, brandName)
 

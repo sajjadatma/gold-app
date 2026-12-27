@@ -147,6 +147,9 @@ export function ProductPickerDialog({
                       className="anim flex h-full w-full flex-col items-stretch gap-2 rounded-xl border border-border bg-card p-2 text-start transition-colors hover:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                       onClick={() => {
                         onPick(product.id, product.name)
+                        // Guard against a navigation race re-opening the
+                        // controlled dialog before the parent state lands.
+                        onOpenChange(false)
                       }}
                     >
                       <span className="block aspect-square overflow-hidden rounded-lg bg-muted">
