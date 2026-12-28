@@ -1,4 +1,6 @@
 export const fa: Record<string, string> = {
+  "Access your products and create content for your brand.":
+    "به محصولات خود دسترسی داشته باشید و برای برندتان محتوا بسازید.",
   "Photo by": "عکس از",
   on: "در",
   Close: "بستن",

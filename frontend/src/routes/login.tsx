@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 
 import type { Body_login_login_access_token as AccessToken } from "@/client"
-import { AuthLayout } from "@/components/Common/AuthLayout"
+import { LoginLayout } from "@/components/Common/LoginLayout"
 import {
   Form,
   FormControl,
@@ -75,14 +75,17 @@ function Login() {
   }
 
   return (
-    <AuthLayout>
+    <LoginLayout>
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex flex-col gap-6"
         >
-          <div className="flex flex-col items-center gap-2 text-center">
+          <div className="flex flex-col items-start gap-2 text-start">
             <h1 className="text-2xl font-bold">{t("Login to your account")}</h1>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t("Access your products and create content for your brand.")}
+            </p>
           </div>
 
           <div className="grid gap-4">
@@ -115,7 +118,7 @@ function Login() {
                     <FormLabel>{t("Password")}</FormLabel>
                     <RouterLink
                       to="/recover-password"
-                      className="ml-auto text-sm underline-offset-4 hover:underline"
+                      className="ms-auto inline-flex min-h-11 items-center text-sm underline-offset-4 hover:underline"
                     >
                       {t("Forgot your password?")}
                     </RouterLink>
@@ -146,6 +149,6 @@ function Login() {
           </div>
         </form>
       </Form>
-    </AuthLayout>
+    </LoginLayout>
   )
 }
