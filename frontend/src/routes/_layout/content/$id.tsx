@@ -416,7 +416,7 @@ function ContentDetailPage() {
                   generate.mutate({ force: false, kind: "post" })
                 }
               }}
-              disabled={!isEditable}
+              disabled={generate.isPending || !isEditable}
               loading={generatingCaption}
             >
               {!generatingCaption && <Sparkles className="me-2 h-4 w-4" />}
@@ -438,7 +438,7 @@ function ContentDetailPage() {
                   return
                 generate.mutate({ force: true, kind: "ad" })
               }}
-              disabled={!isEditable}
+              disabled={generate.isPending || !isEditable}
               loading={generatingAd}
             >
               {!generatingAd && <Megaphone className="me-2 h-4 w-4" />}
@@ -461,7 +461,9 @@ function ContentDetailPage() {
                   instruction: t("Make it shorter and warmer."),
                 })
               }}
-              disabled={!isEditable || !data.caption.trim()}
+              disabled={
+                generate.isPending || !isEditable || !data.caption.trim()
+              }
               loading={generatingRewrite}
             >
               {!generatingRewrite && <Wand2 className="me-2 h-4 w-4" />}
@@ -616,7 +618,9 @@ function ContentDetailPage() {
                     key={format}
                     variant={format === "post" ? "default" : "outline"}
                     onClick={() => exportImage.mutate(format)}
-                    disabled={hasUnsavedCopy || save.isPending}
+                    disabled={
+                      exportImage.isPending || hasUnsavedCopy || save.isPending
+                    }
                     loading={exportingThis}
                   >
                     {!exportingThis && <Download className="h-4 w-4" />}
