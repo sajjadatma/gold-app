@@ -257,8 +257,10 @@ function StudioPage() {
         )}
       />
 
-      <CreationSteps step={photoId ? 2 : 1} />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="max-w-[1440px]">
+        <CreationSteps step={photoId ? 2 : 1} />
+      </div>
+      <div className="grid max-w-[1440px] grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className={photoId ? "min-w-0 space-y-4" : "contents"}>
           <div className="min-w-0 space-y-4">
             {/* Source: dropzone → standalone preview → selected product */}

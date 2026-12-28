@@ -48,7 +48,7 @@ export function CanvasShell() {
 
   return (
     <div className="relative min-h-svh bg-background">
-      <div className="relative mx-auto flex min-h-svh w-full max-w-[2048px] gap-6 md:px-5 md:py-4">
+      <div className="relative flex min-h-svh w-full gap-6 md:px-5 md:py-4">
         {/* Pin-style glass sidebar (desktop) */}
         <GlassSidebar collapsed={collapsed} onToggleCollapse={toggleCollapse} />
 

@@ -462,3 +462,6 @@ Centered the whole workspace and aligned its header with fluid content. DS04/DS1
 
 ### Design audit — sparse content (DS04, DS11)
 Dashboard pairs creation with metrics on wide screens. Single-result grids use a centered horizontal card above 560px of card space. Studio pairs input and settings before photo selection. No rule exceptions. Verified Chromium and WebKit at 375, 1920 and 2507 CSS px without page overflow, plus both wide-layout tests. Build, 220 unit tests, Storybook build and 11 changed story tests passed. Screen reader, accessibility automation and live generation were not checked in this pass.
+
+### Settings and wide-screen navigation
+Updated settings navigation and panel layout, and anchored the application sidebar at the viewport edge. Applicable rules DS01, DS04, DS07, DS09 and DS11. Chromium and WebKit checked settings tab selection and form visibility at 375 and 1920 CSS pixels, wide sidebar geometry in RTL and LTR, 220 unit tests and 3 changed Storybook stories. Full form submission, assistive technology, and accessibility contrast measurements remain untested in this pass.

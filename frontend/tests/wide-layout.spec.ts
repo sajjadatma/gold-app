@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 
-test("wide workspace is centered with aligned content in both directions", async ({
+test("wide workspace anchors navigation to the edge in both directions", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 })
@@ -94,10 +94,7 @@ test("wide workspace is centered with aligned content in both directions", async
         })
 
         expect(geometry).not.toBeNull()
-        expect(geometry?.edgeGap).toBeCloseTo(
-          20 + Math.max(0, width - 2048) / 2,
-          0,
-        )
+        expect(geometry?.edgeGap).toBeCloseTo(20, 0)
         expect(geometry?.headerTop).toBeCloseTo(geometry?.asideTop ?? 0, 0)
         expect(geometry?.contentWidth).toBeCloseTo(
           (geometry?.headerWidth ?? 0) - 40,
