@@ -7,20 +7,21 @@ type PriceInputProps = {
   /** The raw amount as a plain Latin digit string ("" for empty). */
   value: string
   onChange: (raw: string) => void
+  currency?: string
   label?: string
 }
 
 /**
  * Numeric price field that accepts Persian (۱۲۳), Arabic (١٢٣) and Latin
  * digits, stores plain Latin digits (the API contract), and shows a live
- * grouped preview with the Toman label. No automatic Rial↔Toman conversion.
+ * grouped preview with the selected currency. No automatic Rial↔Toman conversion.
  */
-export function PriceInput({ id, value, onChange, label }: PriceInputProps) {
+export function PriceInput({ id, value, onChange, label, currency = "IRT" }: PriceInputProps) {
   const { t, language, digits } = useI18n()
 
   const handleChange = (next: string) => {
     // Strip separators, decimals and any non-digit text; fold all digit
-    // systems to Latin. Prices are whole Toman amounts.
+    // systems to Latin. Prices are whole amounts.
     onChange(toLatinDigits(next).replace(/[^0-9]/g, ""))
   }
 
@@ -42,7 +43,7 @@ export function PriceInput({ id, value, onChange, label }: PriceInputProps) {
       />
       {preview ? (
         <p className="text-sm text-muted-foreground" aria-live="polite">
-          {preview} {t("Toman")}
+          {preview} {currency === "IRT" ? t("Toman") : currency}
         </p>
       ) : null}
     </div>

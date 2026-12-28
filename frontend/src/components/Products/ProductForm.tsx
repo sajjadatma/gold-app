@@ -153,8 +153,8 @@ export function ProductFormFields({
           <Input id={`${idPrefix}-weight`} dir="ltr" inputMode="decimal" value={values.weight_grams} onChange={(e) => onChange({ weight_grams: toLatinDigits(e.target.value).replace("٫", ".") })} />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-price`}>{t("Final price")} ({t("Optional")})</Label>
-          <PriceInput id={`${idPrefix}-price`} value={values.price_amount} onChange={(raw) => onChange({ price_amount: raw })} />
+          <Label htmlFor={`${idPrefix}-price`}>{t("Final price")} · {t(values.price_currency)} ({t("Optional")})</Label>
+          <PriceInput currency={values.price_currency} label={t("Final price")+" "+t(values.price_currency)} id={`${idPrefix}-price`} value={values.price_amount} onChange={(raw) => onChange({ price_amount: raw })} />
         </div>
         {(["manufacturing_fee", "tax"] as const).map((field) => {
           const isFee = field === "manufacturing_fee"
@@ -162,10 +162,10 @@ export function ProductFormFields({
           const mode = isFee ? values.manufacturing_fee_type : values.tax_type
           return <div key={field} className="grid gap-2">
             <Label htmlFor={`${idPrefix}-${field}`}>{t(isFee ? "Manufacturing fee" : "Tax")} ({t("Optional")})</Label>
-            <div className="flex gap-2">
+            <div className="grid min-w-0 gap-2 lg:grid-cols-2">
               <Input id={`${idPrefix}-${field}`} dir="ltr" inputMode="decimal" value={amount} onChange={(e) => onChange(isFee ? { manufacturing_fee_amount: toLatinDigits(e.target.value).replace("٫", ".") } : { tax_amount: toLatinDigits(e.target.value).replace("٫", ".") })} />
               <Select value={mode} onValueChange={(v) => onChange(isFee ? { manufacturing_fee_type: v as ProductFormValues["manufacturing_fee_type"] } : { tax_type: v as ProductFormValues["tax_type"] })}>
-                <SelectTrigger aria-label={t(isFee ? "Manufacturing fee mode" : "Tax mode")} className="min-w-32"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label={t(isFee ? "Manufacturing fee mode" : "Tax mode")} className="max-w-full min-w-0"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="percentage">{t("Percentage")}</SelectItem><SelectItem value="fixed">{t("Fixed amount")}</SelectItem>{isFee && <SelectItem value="per_gram">{t("Amount per gram")}</SelectItem>}</SelectContent>
               </Select>
             </div>

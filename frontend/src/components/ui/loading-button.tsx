@@ -26,10 +26,10 @@ function LoadingButton({
   return (
     <Comp
       className={cn(buttonVariants({ variant, size, className }))}
-      disabled={loading || disabled}
+      aria-busy={loading} disabled={loading || disabled}
       {...props}
     >
-      {loading && <Loader2 className="me-2 h-5 w-5 animate-spin" />}
+      {loading && <Loader2 aria-hidden="true" className="me-2 h-5 w-5 animate-spin" />}
       <Slottable>{children}</Slottable>
     </Comp>
   )

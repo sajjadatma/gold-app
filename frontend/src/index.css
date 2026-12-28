@@ -355,6 +355,9 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-stat-honey: var(--stat-honey);
+  --color-stat-sage: var(--stat-sage);
+  --color-stat-terracotta: var(--stat-terracotta);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
@@ -397,7 +400,10 @@
   --on-destructive: #ffffff;
   --border: #e4dfd8;
   --outline: #a7a096;
-  --input: #dcd6ce;
+  --stat-honey: #f6ecd0;
+  --stat-sage: #e9f2e4;
+  --stat-terracotta: #f9e4d8;
+  --input: #89827a;
   --ring: #815916;
   --gold: #815916;
   --gold-hi: #b8842c;
@@ -456,7 +462,10 @@
   --on-destructive: #4b110b;
   --border: #3d3a34;
   --outline: #8f897f;
-  --input: #4b4740;
+  --stat-honey: #332a14;
+  --stat-sage: #243020;
+  --stat-terracotta: #38221a;
+  --input: #928a80;
   --ring: #edc784;
   --gold: #edc784;
   --gold-hi: #edc784;
@@ -819,7 +828,7 @@ details[open] > summary::after {
     transition: none;
   }
 }
-:where(a, button, summary, input, select, textarea):focus-visible {
+:is(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 3px;
 }
@@ -909,4 +918,23 @@ details[open] > summary::after {
     width: 100%;
     opacity: 0.6;
   }
+}
+
+@media (any-pointer: coarse), (max-width: 767px) {
+  :is([data-slot="button"], [data-slot="pagination-link"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"]) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+  [data-slot="tabs-list"] { height: auto; }
+  button[data-slot="checkbox"] {
+    position: relative;
+    min-height: 24px;
+    min-width: 24px;
+  }
+  button[data-slot="checkbox"]::after {
+    content: "";
+    position: absolute;
+    inset: -11px;
+  }
+  [data-slot="input"], [data-slot="textarea"] { font-size: 1rem; }
 }

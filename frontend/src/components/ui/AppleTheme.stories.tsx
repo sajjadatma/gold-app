@@ -33,7 +33,7 @@ export const SystemSpecimen = meta.story({
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Upload photo" })
     await expect(getComputedStyle(button).backgroundColor).toBe(
-      "rgb(129, 89, 22)",
+      button.closest(".dark") ? "rgb(237, 199, 132)" : "rgb(129, 89, 22)",
     )
     const card = button.closest('[data-slot="card"]') as HTMLElement
     await expect(getComputedStyle(card).borderRadius).toBe("22px")

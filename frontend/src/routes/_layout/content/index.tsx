@@ -550,7 +550,7 @@ function ContentDrafts() {
           action={
             <Link
               to="/studio"
-              className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
+              className="text-sm font-semibold text-primary hover:underline"
             >
               <span className="inline-flex items-center gap-1">
                 {t("Open the Studio")} <span className="rtl-flip">→</span>

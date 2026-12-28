@@ -447,3 +447,7 @@ All four Phase 3 objectives complete.
 ## UI consistency guidelines
 
 Added [Persian UI acceptance rules](design/hig.fa.md) and reviewed baseline tokens and story inventory at bc16966. No runtime changes.
+
+## Design audit
+
+[Rule-by-rule report and open checks](design/audit.fa.md). Extended component stories, bilingual preview and read-only layout regression coverage.

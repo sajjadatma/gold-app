@@ -224,7 +224,7 @@ function TeamPage() {
               className="anim flex min-w-0 flex-wrap items-center gap-4 rounded-[14px] border border-border bg-card p-4 transition-shadow duration-200 hover:shadow-[0_8px_22px_rgba(160,120,60,0.12)]"
               style={{ animationDelay: `${index * 0.06}s` }}
             >
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary/80 to-[#a3641f] font-heading text-sm font-semibold text-white">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-sm font-semibold text-primary-foreground">
                 {getInitials(member.full_name || member.email)}
               </span>
               <div className="min-w-0 flex-1 basis-[calc(100%-3.75rem)] sm:basis-auto">

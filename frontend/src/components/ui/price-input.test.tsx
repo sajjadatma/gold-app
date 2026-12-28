@@ -44,3 +44,9 @@ describe("PriceInput", () => {
     expect(onChange).toHaveBeenCalledWith("1250000")
   })
 })
+
+it("does not mislabel a non-Toman amount", () => {
+  const { container } = renderPrice({ value: "123", currency: "USD" })
+  expect(container.textContent).toContain("USD")
+  expect(container.textContent).not.toContain("تومان")
+})

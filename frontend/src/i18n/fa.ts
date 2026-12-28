@@ -1,4 +1,7 @@
 export const fa: Record<string, string> = {
+  Close: "بستن",
+  Pagination: "صفحه‌بندی",
+  "Leave without saving changes?": "بدون ذخیره تغییرات خارج می‌شوید؟",
   Home: "خانه",
   Library: "کتابخانه",
   "Quick access": "دسترسی سریع",
