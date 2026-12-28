@@ -48,7 +48,7 @@ export function CanvasShell() {
 
   return (
     <div className="relative min-h-svh bg-background">
-      <div className="relative flex min-h-svh w-full gap-6 md:px-5 md:py-4">
+      <div className="relative mx-auto flex min-h-svh w-full max-w-[2048px] gap-6 md:px-5 md:py-4">
         {/* Pin-style glass sidebar (desktop) */}
         <GlassSidebar collapsed={collapsed} onToggleCollapse={toggleCollapse} />
 
@@ -89,7 +89,7 @@ export function CanvasShell() {
 
           {/* Content */}
           <main className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-5 md:py-8">
-            <div data-app-content className="me-auto w-full max-w-[1220px]">
+            <div data-app-content className="@container w-full">
               <Outlet key={brand?.id} />
             </div>
           </main>

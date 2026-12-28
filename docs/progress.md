@@ -455,3 +455,7 @@ Added [Persian UI acceptance rules](design/hig.fa.md) and reviewed baseline toke
 ## Design audit follow-up
 
 See [audit round two](design/audit.fa.md) for accessibility fixes, desktop and mobile test results, isolated export verification, and remaining physical-device checks.
+
+## Wide display layout
+
+Centered the whole workspace and aligned its header with fluid content. DS04/DS11 geometry passed in Chromium and WebKit in RTL/LTR with both sidebar states. Checked eight routes at 375, 1920 and 2507 CSS pixels with no document overflow.

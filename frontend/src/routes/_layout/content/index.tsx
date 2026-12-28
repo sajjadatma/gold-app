@@ -255,7 +255,7 @@ function LibraryImages({
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {Array.from({ length: 8 }).map((_item, index) => (
             <Skeleton key={index} className="aspect-square rounded-xl" />
           ))}
@@ -274,7 +274,7 @@ function LibraryImages({
           }
         />
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {items.map((item) => (
             <li
               key={item.id}

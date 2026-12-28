@@ -116,7 +116,7 @@ function AssetsPage() {
           {t("No assets yet. Import brand material to get started.")}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {data.data.map((asset) => (
             <div key={asset.id} className="overflow-hidden rounded-lg border">
               <div className="aspect-square bg-muted">

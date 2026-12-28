@@ -81,3 +81,7 @@
 مبنای طراحی اپل شامل [دسترس‌پذیری](https://developer.apple.com/design/human-interface-guidelines/accessibility)، [چیدمان](https://developer.apple.com/design/human-interface-guidelines/layout)، [تایپوگرافی](https://developer.apple.com/design/human-interface-guidelines/typography)، [راست به چپ](https://developer.apple.com/design/human-interface-guidelines/right-to-left)، [حرکت](https://developer.apple.com/design/human-interface-guidelines/motion) و [دکمه‌ها](https://developer.apple.com/design/human-interface-guidelines/buttons) است.
 
 برای سنجش وب از [WCAG 2.2](https://www.w3.org/TR/WCAG22/) به‌ویژه 1.4.3، 1.4.4، 1.4.10، 1.4.11، 2.1.1، 2.4.7، 2.4.11، 2.5.7، 2.5.8 و 4.1.3 و برای رفتار کنترل‌ها از [الگوهای WAI-ARIA](https://www.w3.org/WAI/ARIA/apg/patterns/) استفاده شود.
+
+## نمایشگرهای عریض، تکمیل DS04 و DS11
+
+قاب شامل سایدبار و هدر و محتوا تا سقف ۲۰۴۸ پیکسل CSS وسط‌چین است. محتوای عمومی عرض داخلی هدر را می‌گیرد. فرم مستقل مدل و تنظیمات تا ۴۸rem وسط‌چین می‌شوند. محصولات، دارایی و کتابخانه بر اساس عرض داخلی از ۱۴۴۰ و ۱۷۶۰ پیکسل به پنج و شش ستون می‌رسند. تقارن دو جهت و هر دو حالت سایدبار در عرض‌های ۱۴۴۰، ۱۹۲۰، ۲۵۶۰ و ۳۴۴۰ آزموده شود.
