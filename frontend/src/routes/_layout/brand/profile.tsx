@@ -21,6 +21,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { Textarea } from "@/components/ui/textarea"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -311,10 +312,13 @@ function BrandProfilePage() {
               })}
             </Badge>
             {isOwner ? (
-              <Button onClick={() => save.mutate()} disabled={save.isPending}>
-                <Save className="mr-2 h-4 w-4" />
+              <LoadingButton
+                onClick={() => save.mutate()}
+                loading={save.isPending}
+              >
+                {!save.isPending && <Save className="mr-2 h-4 w-4" />}
                 {save.isPending ? t("Saving...") : t("Save changes")}
-              </Button>
+              </LoadingButton>
             ) : (
               <Badge variant="outline">{t("Owner can edit")}</Badge>
             )}
@@ -370,7 +374,7 @@ function BrandProfilePage() {
                 <Link to="/studio">{t("Open AI studio")}</Link>
               </Button>
             ) : isOwner ? (
-              <Button
+              <LoadingButton
                 onClick={() => {
                   if (
                     window.confirm(
@@ -382,11 +386,13 @@ function BrandProfilePage() {
                     activate.mutate()
                   }
                 }}
-                disabled={activate.isPending}
+                loading={activate.isPending}
               >
-                <CheckCircle2 className="mr-2 h-4 w-4" />
+                {!activate.isPending && (
+                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                )}
                 {activate.isPending ? t("Activating...") : t("Activate")}
-              </Button>
+              </LoadingButton>
             ) : (
               <Badge variant="outline">{t("Owner can edit")}</Badge>
             )}
