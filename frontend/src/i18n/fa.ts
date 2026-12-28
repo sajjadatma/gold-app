@@ -1222,6 +1222,7 @@ export const fa: Record<string, string> = {
   "Duplicate photo": "تصویر تکراری",
   "Remove {name}": "حذف {name}",
   "More details": "جزئیات بیشتر",
+  "Weight and pricing (optional)": "وزن و قیمت‌گذاری (اختیاری)",
   "Assigned automatically when left empty":
     "اگر خالی بماند، خودکار اختصاص می‌یابد",
   "Weight (grams)": "وزن (گرم)",
