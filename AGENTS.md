@@ -89,6 +89,10 @@ Protect tenant boundaries.
 
 Continue stage by stage until the MVP Definition of Done is satisfied.
 
+## UI consistency
+
+For UI changes, read [Zarnegar UI rules](docs/design/hig.fa.md) before editing. Record applicable rule IDs, evidence, exceptions and untested cases before requesting approval.
+
 <!-- BEGIN:storybook-skills -->
 <!-- Storybook updates this section on upgrade. Remove both markers to keep your own edits. -->
 
