@@ -451,3 +451,7 @@ Added [Persian UI acceptance rules](design/hig.fa.md) and reviewed baseline toke
 ## Design audit
 
 [Rule-by-rule report and open checks](design/audit.fa.md). Extended component stories, bilingual preview and read-only layout regression coverage.
+
+## Design audit follow-up
+
+See [audit round two](design/audit.fa.md) for accessibility fixes, desktop and mobile test results, isolated export verification, and remaining physical-device checks.

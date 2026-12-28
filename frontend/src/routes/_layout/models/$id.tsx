@@ -78,7 +78,7 @@ function ReferenceImage({
       type="button"
       onClick={onCanonical}
       disabled={disabled}
-      className={`overflow-hidden rounded-lg border text-left transition-colors ${
+      className={`overflow-hidden rounded-lg border text-start transition-colors ${
         reference.is_canonical ? "border-primary ring-2 ring-primary/30" : ""
       }`}
     >
@@ -213,15 +213,15 @@ function ModelDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Button variant="ghost" size="sm" asChild className="-ml-2">
+      <Button variant="ghost" size="sm" asChild className="-ms-2">
         <Link to="/models">
-          <ArrowLeft className="mr-2 h-4 w-4" /> {t("All models")}
+          <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" /> {t("All models")}
         </Link>
       </Button>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{data.name}</h1>
+          <h1 className="break-all text-2xl font-semibold">{data.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <Badge variant="outline">{t(data.type)}</Badge>
             <Badge
@@ -233,7 +233,7 @@ function ModelDetailPage() {
             {data.is_default ? <Badge>{t("Default")}</Badge> : null}
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal">
           {data.type === "virtual" ? (
             <LoadingButton
               onClick={() => previews.mutate()}
@@ -331,13 +331,13 @@ function ModelDetailPage() {
                 onClick={() => upload.mutate()}
                 disabled={!file || upload.isPending}
               >
-                <Upload className="mr-2 h-4 w-4" />
+                <Upload className="me-2 h-4 w-4" />
                 {upload.isPending ? t("Uploading...") : t("Upload reference")}
               </Button>
             </div>
 
             {data.consent ? (
-              <div className="rounded-md border border-emerald-500/40 bg-emerald-500/5 p-4 text-sm">
+              <div className="rounded-md border border-success/40 bg-success/5 p-4 text-sm">
                 <p className="font-medium">{t("Consent recorded")}</p>
                 <p className="text-muted-foreground">
                   {t("Scope: {scope} · Version: {version} · {date}", {

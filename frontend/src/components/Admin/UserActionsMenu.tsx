@@ -1,6 +1,5 @@
 import { EllipsisVertical } from "lucide-react"
 import { useState } from "react"
-
 import type { UserPublic } from "@/client"
 import { Button } from "@/components/ui/button"
 import {
@@ -9,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import useAuth from "@/hooks/useAuth"
+import { useI18n } from "@/i18n"
 import DeleteUser from "./DeleteUser"
 import EditUser from "./EditUser"
 
@@ -17,6 +17,7 @@ interface UserActionsMenuProps {
 }
 
 export const UserActionsMenu = ({ user }: UserActionsMenuProps) => {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const { user: currentUser } = useAuth()
 
@@ -27,13 +28,21 @@ export const UserActionsMenu = ({ user }: UserActionsMenuProps) => {
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
+        <Button
+          aria-label={`${t("Actions")} · ${user.email}`}
+          variant="ghost"
+          size="icon"
+        >
           <EllipsisVertical />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <EditUser user={user} onSuccess={() => setOpen(false)} />
-        <DeleteUser id={user.id} onSuccess={() => setOpen(false)} />
+        <DeleteUser
+          id={user.id}
+          email={user.email}
+          onSuccess={() => setOpen(false)}
+        />
       </DropdownMenuContent>
     </DropdownMenu>
   )

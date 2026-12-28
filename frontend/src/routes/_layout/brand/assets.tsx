@@ -92,7 +92,7 @@ function AssetsPage() {
           "Originals are preserved. Removing an asset only takes it out of active use.",
         )}
       />
-      <div className="grid w-56 gap-2">
+      <div className="grid w-56 max-w-full gap-2">
         <Label htmlFor="asset-filter">{t("Filter by type")}</Label>
         <Select value={filter} onValueChange={setFilter}>
           <SelectTrigger id="asset-filter">

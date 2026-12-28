@@ -278,14 +278,14 @@ function LibraryImages({
           {items.map((item) => (
             <li
               key={item.id}
-              className="anim overflow-hidden rounded-xl border border-border bg-card"
+              className="overflow-hidden rounded-xl border border-border bg-card"
             >
               <div className="relative aspect-square bg-muted">
                 {item.kind === "original" ? (
                   <ProductImage
                     brandId={brand.id}
                     imageId={item.id}
-                    alt=""
+                    alt={t("Source photo")}
                     className="size-full object-contain"
                   />
                 ) : (

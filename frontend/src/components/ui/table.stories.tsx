@@ -1,3 +1,5 @@
+import type { StoryObj } from "@storybook/react-vite"
+import { expect } from "storybook/test"
 import {
   Table,
   TableBody,
@@ -30,4 +32,10 @@ function Example() {
   )
 }
 export default { component: Example, title: "UI/Table" }
-export const Default = {}
+export const Default: StoryObj<typeof Example> = {
+  play: async ({ canvas }) => {
+    const region = canvas.getByRole("table").parentElement
+    region?.focus()
+    await expect(region).toHaveFocus()
+  },
+}

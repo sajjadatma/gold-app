@@ -233,7 +233,7 @@ function ProductsPage() {
           )}
           {totalPages > 1 ? (
             <nav
-              aria-label="pagination"
+              aria-label={t("Pagination")}
               className="flex items-center justify-center gap-3"
             >
               <Button

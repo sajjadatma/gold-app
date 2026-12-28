@@ -234,7 +234,7 @@
   transform-origin: left;
 }
 .grow-g1 {
-  animation-delay: 0.3s;
+  animation-delay: 0.15s;
 }
 .grow-g2 {
   animation-delay: 0.38s;
@@ -501,7 +501,7 @@
 /* Atelier motion: entrance choreography (respects reduced motion) */
 @media (prefers-reduced-motion: no-preference) {
   .anim {
-    animation: atelier-fade-up 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation: atelier-fade-up 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .anim-d1 {
     animation-delay: 0.06s;
@@ -510,10 +510,10 @@
     animation-delay: 0.14s;
   }
   .anim-d3 {
-    animation-delay: 0.22s;
+    animation-delay: 0.1s;
   }
   .anim-d4 {
-    animation-delay: 0.3s;
+    animation-delay: 0.15s;
   }
 }
 @keyframes atelier-fade-up {
@@ -937,4 +937,23 @@ details[open] > summary::after {
     inset: -11px;
   }
   [data-slot="input"], [data-slot="textarea"] { font-size: 1rem; }
+}
+
+label:has(input[type="file"]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (any-pointer: coarse) {
+  aside nav a, summary { min-block-size: 44px; }
+}
+
+/* Allow translated actions to reflow with larger user text sizes. */
+@media (max-width: 767px) {
+  main [data-slot="button"]:not([aria-label]) {
+    max-inline-size: 100%;
+    block-size: auto;
+    min-block-size: max(44px, 2.75rem);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }

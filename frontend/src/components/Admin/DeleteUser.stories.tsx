@@ -12,7 +12,11 @@ export const Default = {
       <DropdownMenu defaultOpen>
         <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
         <DropdownMenuContent>
-          <DeleteUser id="example" onSuccess={() => {}} />
+          <DeleteUser
+            id="example"
+            email="member@example.com"
+            onSuccess={() => {}}
+          />
         </DropdownMenuContent>
       </DropdownMenu>
     </Fixture>

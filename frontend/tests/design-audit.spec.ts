@@ -79,3 +79,42 @@ for (const language of ["fa", "en"]) {
     })
   }
 }
+
+test("large text reflows on narrow screens", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  for (const path of [
+    "/brand/assets",
+    "/brand/import",
+    "/studio",
+    "/planner",
+    "/products",
+  ]) {
+    await page.goto(path)
+    await expect(page.locator("h1:visible")).toHaveCount(1)
+    await page.addStyleTag({ content: "html { font-size: 200% !important }" })
+    await expect
+      .poll(() =>
+        page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      )
+      .toBeLessThanOrEqual(0)
+  }
+})
+
+test("Back preserves a registration when leaving is declined", async ({
+  page,
+}) => {
+  await page.goto("/products")
+  await expect(page.locator("h1:visible")).toHaveCount(1)
+  await page
+    .getByRole("link")
+    .and(page.locator('[href="/products/new"]'))
+    .first()
+    .click()
+  const name = page.locator("#product-name")
+  await name.fill("آزمون ثبت سریع")
+  const prompt = page.waitForEvent("dialog")
+  page.once("dialog", (dialog) => dialog.dismiss())
+  await page.evaluate(() => history.back())
+  await prompt
+  await expect(name).toHaveValue("آزمون ثبت سریع")
+})

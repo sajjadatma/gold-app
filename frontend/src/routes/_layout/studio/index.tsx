@@ -258,7 +258,7 @@ function StudioPage() {
       />
 
       <CreationSteps step={photoId ? 2 : 1} />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
           {/* Source: dropzone → standalone preview → selected product */}
           {selectedProduct ? (
@@ -458,6 +458,7 @@ function StudioPage() {
                   />
                 </div>
               </details>
+              {create.isError && <p role="alert" className="text-sm text-destructive">{t("Generation failed. Check your credits and connection, then retry.")}</p>}
               <div className="action-dock flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-muted-foreground">
                   {t("One credit per successful image")}
