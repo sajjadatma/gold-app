@@ -169,7 +169,7 @@ export function PhotoQueueList({
       {items.map((item) => (
         <li
           key={item.key}
-          className="flex items-center gap-3 rounded-xl border border-border bg-card p-2"
+          className="anim flex items-center gap-3 rounded-xl border border-border bg-card p-2"
         >
           {previewUrls[item.key] ? (
             <img
