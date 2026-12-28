@@ -1,5 +1,6 @@
 import { Link as RouterLink } from "@tanstack/react-router"
-import { ChevronsUpDown, LogOut, Settings } from "lucide-react"
+import { ChevronsUpDown, Loader2, LogOut, Settings } from "lucide-react"
+import { useState } from "react"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
@@ -50,6 +51,7 @@ export function User({
 }) {
   const { logout } = useAuth()
   const { t } = useI18n()
+  const [loggingOut, setLoggingOut] = useState(false)
 
   if (!user) return null
 
@@ -93,13 +95,21 @@ export function User({
           </RouterLink>
         </DropdownMenuItem>
         <DropdownMenuItem
+          disabled={loggingOut}
+          aria-busy={loggingOut}
           onClick={(e) => {
             e.preventDefault()
-            logout()
+            if (loggingOut) return
+            setLoggingOut(true)
+            void logout()
           }}
           className="text-destructive data-[highlighted]:text-destructive"
         >
-          <LogOut className="size-4" />
+          {loggingOut ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <LogOut className="size-4" />
+          )}
           {t("Log out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
