@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs"
 import path from "node:path"
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin"
 import tailwindcss from "@tailwindcss/vite"
@@ -21,6 +22,20 @@ export default defineConfig({
       {
         resolve: {
           alias: { "@": path.resolve(import.meta.dirname, "./src") },
+        },
+        server: {
+          fs: {
+            allow: [
+              path.resolve(import.meta.dirname, ".."),
+              realpathSync(path.resolve(import.meta.dirname, "node_modules")),
+              realpathSync(
+                path.resolve(
+                  import.meta.dirname,
+                  "node_modules/@storybook/addon-vitest",
+                ),
+              ),
+            ],
+          },
         },
         plugins: [tailwindcss(), storybookTest({ configDir: ".storybook" })],
         test: {

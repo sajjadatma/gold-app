@@ -161,3 +161,18 @@ test("product picker lists registered products and switches workflows", async ({
   // The dropzone stays primary: no product selection happened.
   await expect(page.getByText("Upload photo")).toBeVisible()
 })
+
+test("team members fit on a narrow screen", async ({ page }) => {
+  await pinEnglish(page)
+  await createBrand(page, `E2E Team ${Date.now()}`)
+  await page.setViewportSize({ width: 320, height: 780 })
+  await page.goto("/team")
+  await expect(page.getByRole("heading", { name: "Team" })).toBeVisible()
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true)
+})
