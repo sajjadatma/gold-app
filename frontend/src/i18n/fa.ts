@@ -1,9 +1,13 @@
 export const fa: Record<string, string> = {
+  "Photo by": "عکس از",
+  on: "در",
   Close: "بستن",
   Pagination: "صفحه‌بندی",
   "Leave without saving changes?": "بدون ذخیره تغییرات خارج می‌شوید؟",
-  "Generation failed. Check your credits and connection, then retry.": "تولید تصویر انجام نشد. اعتبار و اتصال را بررسی و دوباره تلاش کنید.",
-  "Product was not saved. Check the fields and retry.": "محصول ذخیره نشد. اطلاعات را بررسی کنید و دوباره تلاش کنید.",
+  "Generation failed. Check your credits and connection, then retry.":
+    "تولید تصویر انجام نشد. اعتبار و اتصال را بررسی و دوباره تلاش کنید.",
+  "Product was not saved. Check the fields and retry.":
+    "محصول ذخیره نشد. اطلاعات را بررسی کنید و دوباره تلاش کنید.",
   "Balance unavailable": "موجودی در دسترس نیست",
   Home: "خانه",
   Library: "کتابخانه",

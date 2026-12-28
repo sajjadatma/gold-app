@@ -465,3 +465,6 @@ Dashboard pairs creation with metrics on wide screens. Single-result grids use a
 
 ### Settings and wide-screen navigation
 Updated settings navigation and panel layout, and anchored the application sidebar at the viewport edge. Applicable rules DS01, DS04, DS07, DS09 and DS11. Chromium and WebKit checked settings tab selection and form visibility at 375 and 1920 CSS pixels, wide sidebar geometry in RTL and LTR, 220 unit tests and 3 changed Storybook stories. Full form submission, assistive technology, and accessibility contrast measurements remain untested in this pass.
+
+### Dashboard Unsplash photo
+The established dashboard hero uses a landscape jewelry photo by PRAHANT STUDIO from Unsplash, selected via the Unsplash MCP and tracked through its download endpoint. Attribution links are displayed with the API-required referral parameters. The previous local hero remains an offline fallback. User product and generated images are unchanged. Applicable design rules include DS03, DS07, DS09, DS11 and UX11. Verified actual image loading and offline fallback in Chromium and WebKit at 375 and 1440 CSS pixels, build, Storybook build, 82 unit tests, and Biome checks. Contrast measurements, screen-reader testing, and Storybook browser tests were not completed.

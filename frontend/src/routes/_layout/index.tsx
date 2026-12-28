@@ -6,6 +6,7 @@ import {
   GenerationsService,
   ProductsService,
 } from "@/client"
+import { DashboardPhoto } from "@/components/Common/DashboardPhoto"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { ZarnegarOverview } from "@/components/Common/ZarnegarOverview"
 import { PageHeader } from "@/components/Shell/PageHeader"
@@ -231,14 +232,7 @@ function Dashboard() {
                   </Button>
                 </div>
               </div>
-              <div className="relative order-first min-h-[190px] overflow-hidden sm:order-last sm:min-h-[310px]">
-                <img
-                  src="/assets/images/zarnegar-hero.jpg"
-                  alt=""
-                  className="absolute inset-0 h-full w-full object-cover"
-                  loading="eager"
-                />
-              </div>
+              <DashboardPhoto />
             </section>
           )}
           <ZarnegarOverview brandId={brand.id} hideMetrics={freshBrand} />
