@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Gem, LayoutGrid, List, Plus } from "lucide-react"
+import { Gem, Plus } from "lucide-react"
 import { z } from "zod"
 import { ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
@@ -17,7 +17,6 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import { pageTitle, useI18n } from "@/i18n"
-import { cn } from "@/lib/utils"
 
 export const PAGE_SIZE = 24
 
@@ -151,39 +150,11 @@ function ProductsPage() {
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
-          <div className="flex items-center gap-2">
-            <div className="flex items-center rounded-lg border border-border bg-card p-0.5">
-              <button
-                type="button"
-                className={cn(
-                  "grid size-9 place-items-center rounded-md transition-colors",
-                  view === "grid" && "bg-accent text-accent-foreground",
-                )}
-                aria-pressed={view === "grid"}
-                aria-label={t("Grid view")}
-                onClick={() => setView("grid")}
-              >
-                <LayoutGrid className="h-4 w-4" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className={cn(
-                  "grid size-9 place-items-center rounded-md transition-colors",
-                  view === "list" && "bg-accent text-accent-foreground",
-                )}
-                aria-pressed={view === "list"}
-                aria-label={t("List view")}
-                onClick={() => setView("list")}
-              >
-                <List className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-            <Button asChild>
-              <Link to="/products/new">
-                <Plus className="mr-2 h-4 w-4" /> {t("Add your first product")}
-              </Link>
-            </Button>
-          </div>
+          <Button asChild>
+            <Link to="/products/new">
+              <Plus className="h-4 w-4" /> {t("Add product")}
+            </Link>
+          </Button>
         }
       />
 
@@ -192,6 +163,8 @@ function ProductsPage() {
         onChange={updateFilters}
         onClear={clearFilters}
         resultCount={data?.count}
+        view={view}
+        onViewChange={setView}
       />
 
       {isLoading ? (

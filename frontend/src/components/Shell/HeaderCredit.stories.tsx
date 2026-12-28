@@ -1,0 +1,34 @@
+import type { Meta, StoryObj } from "@storybook/react-vite"
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  Outlet,
+  RouterProvider,
+} from "@tanstack/react-router"
+import { HeaderCredit } from "./HeaderCredit"
+
+function CreditStory(props: { value?: number; loading?: boolean }) {
+  const root = createRootRoute({ component: Outlet })
+  const index = createRoute({
+    getParentRoute: () => root,
+    path: "/",
+    component: () => <HeaderCredit {...props} />,
+  })
+  const credits = createRoute({
+    getParentRoute: () => root,
+    path: "/credits",
+    component: () => null,
+  })
+  return (
+    <RouterProvider
+      router={createRouter({ routeTree: root.addChildren([index, credits]) })}
+    />
+  )
+}
+const meta = { component: CreditStory } satisfies Meta<typeof CreditStory>
+export default meta
+type Story = StoryObj<typeof meta>
+export const Available: Story = { args: { value: 128 } }
+export const Empty: Story = { args: { value: 0 } }
+export const Loading: Story = { args: { loading: true } }

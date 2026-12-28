@@ -1,6 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
-import { ZarnegarService } from "@/client"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
 import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
@@ -74,19 +72,8 @@ export function GlassSidebar({
   onClose?: () => void
   inDrawer?: boolean
 }) {
-  const { t, formatNumber, language } = useI18n()
+  const { t, language } = useI18n()
   const { brand } = useBrand()
-  const credits = useQuery({
-    queryKey: ["credits", brand?.id, 0],
-    enabled: !!brand,
-    queryFn: async () =>
-      (
-        await ZarnegarService.readCredits({
-          path: { brand_id: brand?.id ?? "" },
-          query: { offset: 0 },
-        })
-      ).data,
-  })
   const { user } = useAuth()
   const currentPath = useRouterState({ select: (s) => s.location.pathname })
   const isActive = (path: string) => {
@@ -138,6 +125,8 @@ export function GlassSidebar({
       data-collapsed={collapsed}
       className={cn(
         "z-10 shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground",
+        !inDrawer &&
+          "transition-[width] duration-300 ease-out motion-reduce:transition-none",
         inDrawer
           ? "flex min-h-0 w-full flex-1"
           : "apple-glass sticky top-4 hidden h-[calc(100svh-2rem)] rounded-[26px] border shadow-[var(--card-ring),var(--card-shadow-hover)] md:flex",
@@ -150,12 +139,15 @@ export function GlassSidebar({
           "flex shrink-0",
           inDrawer
             ? "pb-2 pt-3"
-            : collapsed
-              ? "flex-col items-center gap-2 px-2 pb-2 pt-3"
-              : "h-[72px] items-center gap-3 px-4",
+            : cn("h-[72px] items-center gap-3", collapsed ? "px-2" : "px-4"),
         )}
       >
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-container)] text-primary">
+        <div
+          className={cn(
+            "flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-container)] text-primary",
+            collapsed && !inDrawer && "hidden",
+          )}
+        >
           <MaterialSymbol name="diamond" size={20} fill />
         </div>
         {!collapsed && (
@@ -168,12 +160,13 @@ export function GlassSidebar({
             type="button"
             onClick={onToggleCollapse}
             aria-label={t("Toggle sidebar")}
+            aria-expanded={!collapsed}
             className={cn(
               "apple-press flex size-11 shrink-0 items-center justify-center rounded-full",
               "border border-border/70 bg-card/65 text-muted-foreground transition-colors",
               "focus-visible:ring-2 focus-visible:ring-[var(--gold-hi)]",
               "hover:border-border hover:bg-card hover:text-foreground",
-              !collapsed && "ms-auto",
+              collapsed ? "mx-auto" : "ms-auto",
             )}
           >
             <MaterialSymbol
@@ -234,21 +227,9 @@ export function GlassSidebar({
         ))}
       </nav>
 
-      {brand && (
-        <div
-          className={cn(
-            "shrink-0 border-t border-border/70",
-            inDrawer ? "py-1" : "py-2",
-            collapsed ? "px-2" : "px-3",
-          )}
-        >
+      {brand && inDrawer && (
+        <div className="shrink-0 border-t border-border/70 px-3 py-1">
           {item({ icon: "token", path: "/credits", label: "Studio credits" })}
-          {!collapsed && credits.data && (
-            <p className="px-3.5 text-sm text-primary">
-              {t("Available credits")} ·{" "}
-              {formatNumber(credits.data.available_units)}
-            </p>
-          )}
         </div>
       )}
 

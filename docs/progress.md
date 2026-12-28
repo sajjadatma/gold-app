@@ -437,3 +437,9 @@ All four Phase 3 objectives complete.
 - Planner shows the selected day's agenda directly under the week strip, opens the entry form on Add entry/Edit, and marks entries Planned or with their draft status. Credits explains available/used/starting balances and reservation policy; Settings previews the selected calendar format; Team explains member role permissions. Added Persian translations for every new string.
 - Tests: new `content-guidance.spec.ts` covers the first-run dashboard, single Products action, and on-demand Planner form; `apple-hig.spec.ts` verifies onboarding then creates a product to keep hero coverage.
 - Verified: build green, Vitest 119/119, Storybook 50/50, Playwright 63/63 at two workers.
+
+## Sidebar, credit and product catalog controls
+
+- Added a reduced-motion-aware transition for desktop sidebar resizing and moved the current brand's available credits into the toolbar beside the clock. The mobile toolbar shows a compact credit link.
+- Reorganized catalog search, sorting, view options and labeled expandable filters while retaining URL-backed filter state. Added Persian strings, component stories and interaction tests.
+- Verified the product controls with Chromium and WebKit across Persian and English, light and dark themes, desktop, portrait and landscape viewports. Verified the sidebar transition and reduced-motion setting.

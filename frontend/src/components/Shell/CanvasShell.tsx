@@ -1,12 +1,14 @@
 import Drawer from "@mui/material/Drawer"
+import { useQuery } from "@tanstack/react-query"
 import { Link, Outlet } from "@tanstack/react-router"
 import { useCallback, useState } from "react"
+import { ZarnegarService } from "@/client"
 import { BrandSwitcher } from "@/components/Brand/BrandSwitcher"
 import { Appearance } from "@/components/Common/Appearance"
-
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
 import { GlassSidebar } from "@/components/Shell/GlassSidebar"
+import { HeaderCredit } from "@/components/Shell/HeaderCredit"
 import { HeaderDateTime } from "@/components/Shell/HeaderDateTime"
 import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
@@ -25,6 +27,17 @@ export function CanvasShell() {
   )
   const [mobileOpen, setMobileOpen] = useState(false)
   const isMobile = useIsMobile()
+  const credits = useQuery({
+    queryKey: ["credits", brand?.id, 0],
+    enabled: Boolean(brand),
+    queryFn: async () =>
+      (
+        await ZarnegarService.readCredits({
+          path: { brand_id: brand?.id ?? "" },
+          query: { offset: 0 },
+        })
+      ).data,
+  })
 
   const toggleCollapse = useCallback(() => {
     setCollapsed((prev) => {
@@ -56,6 +69,12 @@ export function CanvasShell() {
             <div className="min-w-0 flex-1">
               <BrandSwitcher />
             </div>
+            {brand && (
+              <HeaderCredit
+                value={credits.data?.available_units}
+                loading={credits.isLoading}
+              />
+            )}
             {!isMobile && (
               <>
                 <HeaderDateTime className="hidden lg:flex" />
