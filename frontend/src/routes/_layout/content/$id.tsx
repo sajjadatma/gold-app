@@ -35,6 +35,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { Textarea } from "@/components/ui/textarea"
 import { useBrand } from "@/hooks/useBrand"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
@@ -278,6 +279,14 @@ function ContentDetailPage() {
           ? t("Revise the caption, then submit it for approval again.")
           : t("Edit the caption, then submit it for approval.")
 
+  const generatingCaption =
+    generate.isPending &&
+    generate.variables?.kind === "post" &&
+    !generate.variables?.instruction
+  const generatingAd = generate.isPending && generate.variables?.kind === "ad"
+  const generatingRewrite =
+    generate.isPending && Boolean(generate.variables?.instruction)
+
   return (
     <div className="space-y-6 pb-8">
       <Button variant="ghost" size="sm" asChild className="-ms-2">
@@ -390,7 +399,7 @@ function ContentDetailPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <Button
+            <LoadingButton
               variant="outline"
               onClick={() => {
                 if (data.user_edited) {
@@ -407,14 +416,15 @@ function ContentDetailPage() {
                   generate.mutate({ force: false, kind: "post" })
                 }
               }}
-              disabled={generate.isPending || !isEditable}
+              disabled={!isEditable}
+              loading={generatingCaption}
             >
-              <Sparkles className="me-2 h-4 w-4" />
+              {!generatingCaption && <Sparkles className="me-2 h-4 w-4" />}
               {generate.isPending
                 ? t("Generating caption...")
                 : t("Generate caption")}
-            </Button>
-            <Button
+            </LoadingButton>
+            <LoadingButton
               variant="outline"
               onClick={() => {
                 if (
@@ -428,14 +438,15 @@ function ContentDetailPage() {
                   return
                 generate.mutate({ force: true, kind: "ad" })
               }}
-              disabled={generate.isPending || !isEditable}
+              disabled={!isEditable}
+              loading={generatingAd}
             >
-              <Megaphone className="me-2 h-4 w-4" />
+              {!generatingAd && <Megaphone className="me-2 h-4 w-4" />}
               {generate.isPending && generate.variables?.kind === "ad"
                 ? t("Writing ad copy...")
                 : t("Advertising copy")}
-            </Button>
-            <Button
+            </LoadingButton>
+            <LoadingButton
               variant="outline"
               onClick={() => {
                 if (
@@ -450,15 +461,14 @@ function ContentDetailPage() {
                   instruction: t("Make it shorter and warmer."),
                 })
               }}
-              disabled={
-                generate.isPending || !isEditable || !data.caption.trim()
-              }
+              disabled={!isEditable || !data.caption.trim()}
+              loading={generatingRewrite}
             >
-              <Wand2 className="me-2 h-4 w-4" />
+              {!generatingRewrite && <Wand2 className="me-2 h-4 w-4" />}
               {generate.isPending && generate.variables?.instruction
                 ? t("Rewriting...")
                 : t("Rewrite")}
-            </Button>
+            </LoadingButton>
             {data.user_edited ? (
               <Badge variant="outline">{t("Manually edited")}</Badge>
             ) : null}
@@ -511,45 +521,50 @@ function ContentDetailPage() {
             </div>
           </div>
           <div className="action-dock flex flex-wrap gap-2">
-            <Button
+            <LoadingButton
               variant="outline"
               onClick={() => save.mutate()}
-              disabled={!isEditable || save.isPending}
+              disabled={!isEditable}
+              loading={save.isPending}
             >
               {save.isPending ? t("Saving...") : t("Save draft")}
-            </Button>
+            </LoadingButton>
             {canSubmit ? (
-              <Button
+              <LoadingButton
                 onClick={() => submit.mutate()}
-                disabled={submit.isPending || hasUnsavedCopy}
+                disabled={hasUnsavedCopy}
+                loading={submit.isPending}
               >
-                <Send className="me-2 h-4 w-4" />
+                {!submit.isPending && <Send className="me-2 h-4 w-4" />}
                 {t("Submit for approval")}
-              </Button>
+              </LoadingButton>
             ) : null}
             {canReview ? (
               <>
-                <Button
+                <LoadingButton
                   onClick={() => approve.mutate()}
                   disabled={
-                    approve.isPending ||
-                    hasUnsavedCopy ||
-                    data.integrity_status === "failed"
+                    hasUnsavedCopy || data.integrity_status === "failed"
                   }
+                  loading={approve.isPending}
                 >
-                  <CheckCircle2 className="me-2 h-4 w-4" /> {t("Approve")}
-                </Button>
-                <Button
+                  {!approve.isPending && (
+                    <CheckCircle2 className="me-2 h-4 w-4" />
+                  )}
+                  {t("Approve")}
+                </LoadingButton>
+                <LoadingButton
                   variant="outline"
                   onClick={() => {
                     if (window.confirm(t("Reject this content draft?"))) {
                       reject.mutate()
                     }
                   }}
-                  disabled={reject.isPending}
+                  loading={reject.isPending}
                 >
-                  <XCircle className="me-2 h-4 w-4" /> {t("Reject")}
-                </Button>
+                  {!reject.isPending && <XCircle className="me-2 h-4 w-4" />}
+                  {t("Reject")}
+                </LoadingButton>
               </>
             ) : null}
           </div>
@@ -593,21 +608,28 @@ function ContentDetailPage() {
               />
             )}
             <div className="action-dock flex flex-wrap gap-2">
-              {(["post", "story"] as const).map((format) => (
-                <Button
-                  key={format}
-                  variant={format === "post" ? "default" : "outline"}
-                  onClick={() => exportImage.mutate(format)}
-                  disabled={
-                    exportImage.isPending || hasUnsavedCopy || save.isPending
-                  }
-                >
-                  <Download className="h-4 w-4" />
-                  {exportImage.isPending && exportImage.variables === format
-                    ? t("Preparing download...")
-                    : t(format === "post" ? "Download post" : "Download story")}
-                </Button>
-              ))}
+              {(["post", "story"] as const).map((format) => {
+                const exportingThis =
+                  exportImage.isPending && exportImage.variables === format
+                return (
+                  <LoadingButton
+                    key={format}
+                    variant={format === "post" ? "default" : "outline"}
+                    onClick={() => exportImage.mutate(format)}
+                    disabled={hasUnsavedCopy || save.isPending}
+                    loading={exportingThis}
+                  >
+                    {!exportingThis && <Download className="h-4 w-4" />}
+                    {exportingThis
+                      ? t("Preparing download...")
+                      : t(
+                          format === "post"
+                            ? "Download post"
+                            : "Download story",
+                        )}
+                  </LoadingButton>
+                )
+              })}
               <Button
                 variant="outline"
                 disabled={!approvedCopy || hasUnsavedCopy || save.isPending}
