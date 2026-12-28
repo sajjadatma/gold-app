@@ -11,6 +11,7 @@ import {
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { ProductCreativeHistory } from "@/components/Products/ProductCreativeHistory"
+import { ProductDetailTabsList } from "@/components/Products/ProductDetailTabsList"
 import {
   emptyProductForm,
   ProductFormFields,
@@ -37,7 +38,7 @@ import {
 } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
@@ -143,14 +144,21 @@ function ProductDetailPage() {
           stone_type: form.stone_type || null,
           size: form.size || null,
           weight_grams: form.weight_grams || null,
-          manufacturing_fee_type: form.manufacturing_fee_amount ? form.manufacturing_fee_type : null,
+          manufacturing_fee_type: form.manufacturing_fee_amount
+            ? form.manufacturing_fee_type
+            : null,
           manufacturing_fee_amount: form.manufacturing_fee_amount || null,
           tax_type: form.tax_amount ? form.tax_type : null,
           tax_amount: form.tax_amount || null,
           description: form.description || null,
           integrity_notes: form.integrity_notes || null,
           price_amount: form.price_amount || null,
-          price_currency: form.price_amount || form.manufacturing_fee_amount || form.tax_amount ? form.price_currency : null,
+          price_currency:
+            form.price_amount ||
+            form.manufacturing_fee_amount ||
+            form.tax_amount
+              ? form.price_currency
+              : null,
         },
       }),
     onSuccess: async () => {
@@ -296,23 +304,21 @@ function ProductDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Button variant="ghost" size="sm" asChild className="-ms-2">
+      <Button variant="ghost" size="sm" asChild className="-ms-2 min-h-11">
         <Link to="/products">
-          <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" /> {t("All products")}
+          <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" />{" "}
+          {t("All products")}
         </Link>
       </Button>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader className="min-w-0 max-w-full"
+        <PageHeader
+          className="min-w-0 w-full"
           title={data.name}
           subtitle={
             <span className="mt-1 flex flex-wrap items-center gap-2">
               <Badge variant="outline">{t(data.category)}</Badge>
-              <Badge
-                variant={data.status === "active" ? "default" : "secondary"}
-              >
-                {t(data.status)}
-              </Badge>
+              <Badge variant="secondary">{t(data.status)}</Badge>
             </span>
           }
           actions={
@@ -368,11 +374,7 @@ function ProductDetailPage() {
           })
         }}
       >
-        <TabsList className="min-h-11">
-          <TabsTrigger value="overview">{t("Overview")}</TabsTrigger>
-          <TabsTrigger value="photos">{t("Source photos")}</TabsTrigger>
-          <TabsTrigger value="content">{t("Generated content")}</TabsTrigger>
-        </TabsList>
+        <ProductDetailTabsList />
 
         <TabsContent value="overview">
           <Card>
@@ -410,7 +412,12 @@ function ProductDetailPage() {
         </TabsContent>
 
         <TabsContent value="photos">
-          <Card>
+          <Card
+            data-source-panel
+            className={
+              data.images.length <= 1 ? "w-full max-w-xl" : "w-full max-w-4xl"
+            }
+          >
             <CardHeader>
               <CardTitle>{t("Source images")}</CardTitle>
               <CardDescription>
@@ -464,7 +471,10 @@ function ProductDetailPage() {
                   {t("No source images yet.")}
                 </p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div
+                  data-source-gallery
+                  className="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(auto-fill,minmax(14rem,18rem))]"
+                >
                   {data.images.map((image) => (
                     <div
                       key={image.id}
@@ -474,11 +484,13 @@ function ProductDetailPage() {
                           : "overflow-hidden rounded-lg border"
                       }
                     >
-                      <div className="relative aspect-square bg-muted">
+                      <div className="relative aspect-[4/3] bg-muted">
                         <ProductImage
                           brandId={brand.id}
                           productId={data.id}
                           imageId={image.id}
+                          alt={data.name}
+                          className="h-full w-full object-contain"
                         />
                         <button
                           type="button"
@@ -489,8 +501,8 @@ function ProductDetailPage() {
                           <ZoomIn className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
-                      <div className="space-y-2 p-2">
-                        <div className="flex items-center justify-between gap-2">
+                      <div className="space-y-2 p-3">
+                        <div className="flex flex-wrap items-center gap-2">
                           {image.retired ? (
                             <Badge variant="secondary">{t("Removed")}</Badge>
                           ) : (
@@ -504,10 +516,16 @@ function ProductDetailPage() {
                               {t(image.quality_status)}
                             </Badge>
                           )}
-                          <div className="flex items-center gap-1">
+                          {!image.retired && image.is_primary ? (
+                            <Badge variant="outline">{t("Primary")}</Badge>
+                          ) : null}
+                        </div>
+                        {!image.retired && (
+                          <div className="flex flex-wrap items-center gap-1">
                             <LoadingButton
                               size="sm"
                               variant="ghost"
+                              className="min-h-11"
                               onClick={() => removeBackground.mutate(image.id)}
                               loading={removeBackground.isPending}
                             >
@@ -515,13 +533,11 @@ function ProductDetailPage() {
                                 ? t("Removing background...")
                                 : t("Remove background")}
                             </LoadingButton>
-                            {!image.retired && image.is_primary ? (
-                              <Badge>{t("Primary")}</Badge>
-                            ) : null}
                             {!image.retired && !image.is_primary ? (
                               <Button
                                 size="sm"
                                 variant="ghost"
+                                className="min-h-11"
                                 onClick={() => setPrimary.mutate(image.id)}
                                 disabled={setPrimary.isPending}
                               >
@@ -529,12 +545,17 @@ function ProductDetailPage() {
                               </Button>
                             ) : null}
                           </div>
-                        </div>
+                        )}
                         {Array.isArray(image.quality_findings_json.warnings) &&
                         image.quality_findings_json.warnings.length ? (
                           <p className="text-xs text-muted-foreground">
                             {(image.quality_findings_json.warnings as string[])
-                              .map((warning) => t(warning.replace(/_/g, " ")))
+                              .map((warning) => {
+                                const translated = t(warning)
+                                return translated === warning
+                                  ? warning.replace(/_/g, " ")
+                                  : translated
+                              })
                               .join("، ")}
                           </p>
                         ) : null}

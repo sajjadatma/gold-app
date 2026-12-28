@@ -226,11 +226,8 @@ function ProductsPage() {
             </div>
           ) : (
             <div
-              className={
-                data.data.length === 1
-                  ? "@container/single mx-auto w-full max-w-3xl"
-                  : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6"
-              }
+              data-product-grid
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6"
             >
               {data.data.map((item) => (
                 <ProductCard key={item.id} brandId={brand.id} item={item} />

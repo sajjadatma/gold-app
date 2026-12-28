@@ -87,10 +87,10 @@ export function ProductFilters({
   return (
     <section
       aria-label={t("Product filters")}
-      className="space-y-4 rounded-[20px] border border-border/70 bg-card/60 p-4 sm:p-5"
+      className="space-y-3 rounded-[20px] border border-border/70 bg-card/60 p-4"
     >
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-0 basis-full sm:basis-0 sm:flex-1">
+        <div className="relative min-w-0 basis-full sm:max-w-xl sm:basis-0 sm:flex-1">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"

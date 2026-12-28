@@ -61,12 +61,12 @@ export function ProductCard({
         }
 
   return (
-    <article className="anim relative flex h-full flex-col @[560px]/single:flex-row @[560px]/single:items-center @[560px]/single:pb-3 overflow-hidden rounded-[14px] border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]">
+    <article className="anim relative flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]">
       <Link
         to="/products/$id"
         params={{ id: item.id }}
         aria-label={t("{name} details", { name: item.name })}
-        className="relative block @[560px]/single:w-2/5"
+        className="relative block"
       >
         {item.primary_image ? (
           <ProductThumb
@@ -88,7 +88,7 @@ export function ProductCard({
           asChild
           size="icon"
           variant="secondary"
-          className="absolute top-5 z-10 @[560px]/single:ltr:left-5 @[560px]/single:ltr:right-auto @[560px]/single:rtl:right-5 @[560px]/single:rtl:left-auto rounded-full opacity-95 shadow-sm ltr:right-5 rtl:left-5"
+          className="absolute top-5 z-10 rounded-full opacity-95 shadow-sm ltr:right-5 rtl:left-5"
           aria-label={t("Open in Studio")}
         >
           <Link to="/studio" search={{ product: item.id }}>
@@ -97,7 +97,7 @@ export function ProductCard({
           </Link>
         </Button>
       ) : null}
-      <div className="flex min-w-0 flex-1 flex-col gap-2 @[560px]/single:gap-4 px-4 pb-4 pt-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 px-4 pb-4 pt-3">
         <div className="flex items-start justify-between gap-2">
           <Link
             to="/products/$id"
