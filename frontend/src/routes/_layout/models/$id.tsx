@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { ArrowLeft, CheckCircle2, RefreshCw, Upload } from "lucide-react"
+import {
+  ArrowLeft,
+  CheckCircle2,
+  Loader2,
+  RefreshCw,
+  Upload,
+} from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { BrandModelsService, type ModelReferencePublic } from "@/client"
@@ -46,12 +52,14 @@ function ReferenceImage({
   reference,
   onCanonical,
   disabled = false,
+  pending = false,
 }: {
   brandId: string
   modelId: string
   reference: ModelReferencePublic
   onCanonical: () => void
   disabled?: boolean
+  pending?: boolean
 }) {
   const [url, setUrl] = useState<string | null>(null)
   const { t } = useI18n()
@@ -77,12 +85,13 @@ function ReferenceImage({
     <button
       type="button"
       onClick={onCanonical}
-      disabled={disabled}
+      disabled={disabled || pending}
+      aria-busy={pending}
       className={`overflow-hidden rounded-lg border text-start transition-colors ${
         reference.is_canonical ? "border-primary ring-2 ring-primary/30" : ""
       }`}
     >
-      <div className="aspect-[4/5] bg-muted">
+      <div className="relative aspect-[4/5] bg-muted">
         {url ? (
           <img
             src={url}
@@ -92,6 +101,12 @@ function ReferenceImage({
         ) : (
           <Skeleton className="h-full w-full" />
         )}
+        {pending ? (
+          <Loader2
+            className="absolute inset-0 m-auto h-5 w-5 animate-spin"
+            aria-hidden="true"
+          />
+        ) : null}
       </div>
       <div className="flex items-center justify-between p-2 text-xs">
         <span>
@@ -215,7 +230,8 @@ function ModelDetailPage() {
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild className="-ms-2">
         <Link to="/models">
-          <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" /> {t("All models")}
+          <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" />{" "}
+          {t("All models")}
         </Link>
       </Button>
 
@@ -243,17 +259,14 @@ function ModelDetailPage() {
               {previews.isPending ? t("Generating...") : t("Generate previews")}
             </LoadingButton>
           ) : null}
-          <Button
+          <LoadingButton
             variant="outline"
             onClick={() => makeDefault.mutate()}
-            disabled={
-              data.is_default ||
-              data.status !== "ready" ||
-              makeDefault.isPending
-            }
+            disabled={data.is_default || data.status !== "ready"}
+            loading={makeDefault.isPending}
           >
             {t("Set default")}
-          </Button>
+          </LoadingButton>
         </div>
       </div>
 
@@ -299,7 +312,9 @@ function ModelDetailPage() {
                 brandId={brand.id}
                 modelId={data.id}
                 reference={reference}
-                disabled={canonical.isPending}
+                pending={
+                  canonical.isPending && canonical.variables === reference.id
+                }
                 onCanonical={() => canonical.mutate(reference.id)}
               />
             ))}
@@ -326,14 +341,15 @@ function ModelDetailPage() {
                 accept="image/png,image/jpeg,image/webp"
                 onChange={(event) => setFile(event.target.files?.[0] ?? null)}
               />
-              <Button
+              <LoadingButton
                 className="w-fit"
                 onClick={() => upload.mutate()}
-                disabled={!file || upload.isPending}
+                disabled={!file}
+                loading={upload.isPending}
               >
-                <Upload className="me-2 h-4 w-4" />
+                {!upload.isPending && <Upload className="me-2 h-4 w-4" />}
                 {upload.isPending ? t("Uploading...") : t("Upload reference")}
-              </Button>
+              </LoadingButton>
             </div>
 
             {data.consent ? (
@@ -377,14 +393,13 @@ function ModelDetailPage() {
                     onChange={(event) => setScope(event.target.value)}
                   />
                 </div>
-                <Button
+                <LoadingButton
                   onClick={() => consent.mutate()}
-                  disabled={
-                    !consentChecked || !scope.trim() || consent.isPending
-                  }
+                  disabled={!consentChecked || !scope.trim()}
+                  loading={consent.isPending}
                 >
                   {t("Record consent")}
-                </Button>
+                </LoadingButton>
               </div>
             )}
           </CardContent>

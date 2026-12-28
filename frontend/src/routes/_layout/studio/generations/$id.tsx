@@ -1,4 +1,3 @@
-import { toPersianDigits } from "@/lib/persianNumber"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
@@ -6,10 +5,10 @@ import {
   Download,
   FileText,
   ImagePlus,
+  Loader2,
   RefreshCw,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-
 import {
   BrandImportService,
   ContentService,
@@ -37,6 +36,7 @@ import {
   type ContentExportFormat,
   downloadContentExport,
 } from "@/lib/contentExport"
+import { toPersianDigits } from "@/lib/persianNumber"
 import { downloadPrivateFile } from "@/lib/privateFiles"
 import { handleError } from "@/utils"
 
@@ -63,6 +63,7 @@ function GenerationDetailPage() {
   const { t, formatDate, digits } = useI18n()
   const [refineInstruction, setRefineInstruction] = useState("")
   const [attachOpen, setAttachOpen] = useState(false)
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const clientRequestIdRef = useRef(crypto.randomUUID())
 
   const { data, isLoading } = useQuery({
@@ -303,17 +304,31 @@ function GenerationDetailPage() {
             <>
               <Button
                 variant="outline"
-                onClick={() => {
+                disabled={downloadingId === asset.id}
+                onClick={async () => {
                   if (!brand) return
-                  void downloadPrivateFile(
-                    `/api/v1/brands/${brand.id}/generations/assets/${asset.id}/download`,
-                    `zarnegar-${asset.id}.png`,
-                  ).catch(() =>
-                    showErrorToast(t("Could not create the download.")),
-                  )
+                  setDownloadingId(asset.id)
+                  try {
+                    await downloadPrivateFile(
+                      `/api/v1/brands/${brand.id}/generations/assets/${asset.id}/download`,
+                      `zarnegar-${asset.id}.png`,
+                    )
+                  } catch {
+                    showErrorToast(t("Could not create the download."))
+                  } finally {
+                    setDownloadingId(null)
+                  }
                 }}
               >
-                <Download className="me-2 h-4 w-4" /> {t("Download")}
+                {downloadingId === asset.id ? (
+                  <Loader2
+                    className="me-2 h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Download className="me-2 h-4 w-4" />
+                )}
+                {t("Download")}
               </Button>
               <Button
                 variant="outline"

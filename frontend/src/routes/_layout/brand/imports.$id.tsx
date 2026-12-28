@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { ArrowLeft, Download, Sparkles } from "lucide-react"
+import { ArrowLeft, Download, Loader2, Sparkles } from "lucide-react"
+import { useState } from "react"
 
 import { BrandImportService } from "@/client"
 import { AssetThumb } from "@/components/Assets/AssetThumb"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
@@ -33,6 +35,7 @@ function ImportDetailPage() {
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const { t, formatNumber } = useI18n()
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
   const { data, isLoading } = useQuery({
     queryKey: ["import", brand?.id, id],
@@ -95,13 +98,14 @@ function ImportDetailPage() {
           >
             {t(data.status)}
           </Badge>
-          <Button
+          <LoadingButton
             onClick={() => analyze.mutate()}
-            disabled={analyze.isPending || data.assets.length === 0}
+            disabled={data.assets.length === 0}
+            loading={analyze.isPending}
           >
-            <Sparkles className="mr-2 h-4 w-4" />
+            {!analyze.isPending && <Sparkles className="mr-2 h-4 w-4" />}
             {analyze.isPending ? t("Analyzing") : t("Analyze brand")}
-          </Button>
+          </LoadingButton>
         </div>
       </div>
 
@@ -130,14 +134,29 @@ function ImportDetailPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() =>
-                      downloadPrivateFile(
-                        `/api/v1/brands/${brand.id}/assets/${asset.id}/download`,
-                        asset.original_filename,
-                      )
-                    }
+                    disabled={downloadingId === asset.id}
+                    onClick={async () => {
+                      setDownloadingId(asset.id)
+                      try {
+                        await downloadPrivateFile(
+                          `/api/v1/brands/${brand.id}/assets/${asset.id}/download`,
+                          asset.original_filename,
+                        )
+                      } catch {
+                        showErrorToast(t("Could not create the download."))
+                      } finally {
+                        setDownloadingId(null)
+                      }
+                    }}
                   >
-                    <Download className="h-4 w-4" />
+                    {downloadingId === asset.id ? (
+                      <Loader2
+                        className="h-4 w-4 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
                     <span className="sr-only">Download</span>
                   </Button>
                 </div>
