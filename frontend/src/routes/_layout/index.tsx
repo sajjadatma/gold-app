@@ -112,7 +112,13 @@ function Dashboard() {
       {isLoading ? (
         <p role="status">{t("Loading...")}</p>
       ) : brand ? (
-        <>
+        <div
+          className={
+            freshBrand
+              ? "space-y-6"
+              : "grid min-w-0 gap-6 @[1120px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"
+          }
+        >
           {freshBrand ? (
             <section
               data-first-run
@@ -236,7 +242,7 @@ function Dashboard() {
             </section>
           )}
           <ZarnegarOverview brandId={brand.id} hideMetrics={freshBrand} />
-        </>
+        </div>
       ) : (
         <NoBrand />
       )}

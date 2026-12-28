@@ -72,23 +72,34 @@ function UserSettings() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex w-full max-w-5xl flex-col gap-6">
       <EmailConfirmFromLink />
       <PageHeader
         title={t("User Settings")}
         subtitle={t("Manage your account settings and preferences")}
       />
 
-      <Tabs defaultValue="my-profile">
-        <TabsList>
+      <Tabs
+        defaultValue="my-profile"
+        className="gap-4 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-6"
+      >
+        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-[22px] p-1 md:grid-cols-1 md:items-stretch">
           {tabs.map((tab) => (
-            <TabsTrigger key={tab.value} value={tab.value}>
+            <TabsTrigger
+              key={tab.value}
+              value={tab.value}
+              className="min-h-11 justify-start px-4 text-start whitespace-normal"
+            >
               {tab.title}
             </TabsTrigger>
           ))}
         </TabsList>
         {tabs.map((tab) => (
-          <TabsContent key={tab.value} value={tab.value}>
+          <TabsContent
+            key={tab.value}
+            value={tab.value}
+            className="min-w-0 rounded-[22px] border border-border bg-card p-5 sm:p-6"
+          >
             <tab.component />
           </TabsContent>
         ))}

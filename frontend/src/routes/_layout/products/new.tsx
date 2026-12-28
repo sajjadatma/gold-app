@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, useBlocker, useNavigate } from "@tanstack/react-router"
 import { Camera, ImagePlus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
@@ -85,6 +85,7 @@ function NewProductPage() {
   const [nameError, setNameError] = useState<string | undefined>(undefined)
   const [dragActive, setDragActive] = useState(false)
   const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({})
+  const failedUpload = useRef(false)
   const [savedProductId, setSavedProductId] = useState<string | null>(null)
   const photoInputRef = useRef<HTMLInputElement | null>(null)
   // One request identity per registration attempt: a double-click or lost
@@ -123,7 +124,7 @@ function NewProductPage() {
 
   // Debounced autosave of the visible text fields.
   useEffect(() => {
-    if (!user || !brand) return
+    if (!user || !brand || savedProductId) return
     const timer = window.setTimeout(() => {
       const snapshot: Record<string, string> = {}
       for (const field of DRAFT_FIELDS) {
@@ -132,7 +133,7 @@ function NewProductPage() {
       draft.saveDraft(snapshot)
     }, 500)
     return () => window.clearTimeout(timer)
-  }, [form, user, brand, draft.saveDraft])
+  }, [form, user, brand, draft.saveDraft, savedProductId])
 
   // Local previews for queue thumbnails; revoked on unmount.
   useEffect(() => {
@@ -175,10 +176,12 @@ function NewProductPage() {
       ).data
     },
     onSuccess: async (product) => {
-      setSavedProductId(product.id)
+      failedUpload.current = false
       if (queue.items.length > 0) {
         const outcome = await queue.uploadAll(product.id)
         if (outcome.failed > 0) {
+          failedUpload.current = true
+          setSavedProductId(product.id)
           showErrorToast(
             t(
               "{failed} photo(s) could not be uploaded. You can retry here or on the product page.",
@@ -219,6 +222,14 @@ function NewProductPage() {
     },
   })
 
+  const leavingAfterSave = useRef(false)
+  const dirty = savedProductId ? queue.hasPending : queue.items.length > 0 || form.category !== (lastCategory() || emptyProductForm.category) ||
+    Object.entries(form).some(([key, value]) => key !== "category" && value !== emptyProductForm[key as keyof ProductFormValues])
+  useBlocker({
+    enableBeforeUnload: () => dirty && !leavingAfterSave.current,
+    shouldBlockFn: () => !leavingAfterSave.current && (mutation.isPending || queue.isUploading ||
+      (dirty && !window.confirm(t("Leave without saving changes?")))),
+  })
   if (!brand) return <NoBrand />
 
   const saving = mutation.isPending || submittedRef.current
@@ -227,6 +238,7 @@ function NewProductPage() {
     mode: "detail" | "studio" | "another",
     productId: string,
   ) => {
+    leavingAfterSave.current = mode !== "another"
     if (mode === "detail") {
       await navigate({ to: "/products/$id", params: { id: productId } })
       return
@@ -256,7 +268,8 @@ function NewProductPage() {
     setNameError(undefined)
     submittedRef.current = true
     try {
-      const product = await mutation.mutateAsync()
+      const product = await mutation.mutateAsync().catch(() => null)
+      if (!product || failedUpload.current) return
       // Photos already uploaded on this attempt are queued state; failed
       // uploads do not block navigation (retry is available on the product).
       await finish(mode, product.id)
@@ -265,20 +278,48 @@ function NewProductPage() {
     }
   }
 
+  function closeRegistration() {
+    if (saving) return
+    void navigate({ to: "/products" })
+  }
+
+  if (savedProductId) {
+    const viewProduct = () => {
+      if (!queue.isUploading) void finish("detail", savedProductId)
+    }
+    return (
+      <Dialog open onOpenChange={open => { if (!open) viewProduct() }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle asChild><h1>{t("Product saved")}</h1></DialogTitle>
+            <DialogDescription>{form.name}</DialogDescription>
+          </DialogHeader>
+          <PhotoQueueList
+            items={queue.items}
+            previewUrls={previewUrls}
+            onRetry={queue.isUploading ? undefined : key => void queue.retryItem(savedProductId, key)}
+          />
+          <Button disabled={queue.isUploading} onClick={viewProduct}>{t("View product")}</Button>
+        </DialogContent>
+      </Dialog>
+    )
+  }
+
   const canSave = form.name.trim().length > 0 && !saving
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open && !saving) void navigate({ to: "/products" }) }}>
+    <Dialog open onOpenChange={(open) => { if (!open) closeRegistration() }}>
       <DialogContent className="top-auto bottom-0 left-1/2 max-h-[92dvh] w-full max-w-none translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-b-none rounded-t-[26px] p-0 sm:top-1/2 sm:bottom-auto sm:max-w-2xl sm:-translate-y-1/2 sm:rounded-[26px]">
         <DialogHeader className="px-6 pt-6 pb-3 text-start">
-          <DialogTitle>{t("New product")}</DialogTitle>
+          <DialogTitle asChild><h1>{t("New product")}</h1></DialogTitle>
           <DialogDescription>{t("Only name and category are required.")}</DialogDescription>
         </DialogHeader>
         <form className="flex min-h-0 flex-col overflow-hidden" onSubmit={(event) => { event.preventDefault(); void submit("detail") }}>
           <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain px-6 pb-6 md:grid-cols-2">
             <input
               ref={photoInputRef}
-              className="sr-only"
+              className="hidden"
+              aria-label={t("Add photos")}
               type="file"
               multiple
               accept="image/jpeg,image/webp,image/png"
@@ -384,11 +425,7 @@ function NewProductPage() {
                   items={queue.items}
                   previewUrls={previewUrls}
                   onRemove={queue.removeItem}
-                  onRetry={
-                    savedProductId
-                      ? (key) => void queue.retryItem(savedProductId, key)
-                      : undefined
-                  }
+
                 />
               </div>
             ) : null}
@@ -398,7 +435,8 @@ function NewProductPage() {
               nameError={nameError}
             />
           </div>
-            <div className="grid shrink-0 gap-2 border-t bg-popover px-6 py-4 sm:grid-cols-2">
+            <div className="grid max-h-[42dvh] shrink-0 gap-2 overflow-y-auto border-t bg-popover px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:grid-cols-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal">
+              {mutation.isError && <p role="alert" className="text-sm text-destructive sm:col-span-2">{t("Product was not saved. Check the fields and retry.")}</p>}
               <Button type="submit" disabled={!canSave}>
                 {saving ? t("Creating...") : t("Save product")}
               </Button>
@@ -421,7 +459,7 @@ function NewProductPage() {
               <Button
                 type="button"
                 variant="ghost"
-                onClick={() => void navigate({ to: "/products" })}
+                onClick={closeRegistration} disabled={saving}
               >
                 {t("Cancel")}
               </Button>

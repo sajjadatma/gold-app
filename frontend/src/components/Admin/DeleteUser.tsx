@@ -21,11 +21,12 @@ import { useI18n } from "@/i18n"
 import { handleError } from "@/utils"
 
 interface DeleteUserProps {
+  email: string
   id: string
   onSuccess: () => void
 }
 
-const DeleteUser = ({ id, onSuccess }: DeleteUserProps) => {
+const DeleteUser = ({ id, email, onSuccess }: DeleteUserProps) => {
   const [isOpen, setIsOpen] = useState(false)
   const queryClient = useQueryClient()
   const { showSuccessToast, showErrorToast } = useCustomToast()
@@ -68,6 +69,7 @@ const DeleteUser = ({ id, onSuccess }: DeleteUserProps) => {
           <DialogHeader>
             <DialogTitle>{t("Delete User")}</DialogTitle>
             <DialogDescription>
+              <bdi className="block break-all font-semibold">{email}</bdi>
               {t(
                 "All items associated with this user will also be permanently deleted. Are you sure? You will not be able to undo this action.",
               )}
@@ -76,7 +78,11 @@ const DeleteUser = ({ id, onSuccess }: DeleteUserProps) => {
 
           <DialogFooter className="mt-4">
             <DialogClose asChild>
-              <Button variant="outline" disabled={mutation.isPending}>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={mutation.isPending}
+              >
                 {t("Cancel")}
               </Button>
             </DialogClose>

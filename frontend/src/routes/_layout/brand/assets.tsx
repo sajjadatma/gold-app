@@ -92,7 +92,7 @@ function AssetsPage() {
           "Originals are preserved. Removing an asset only takes it out of active use.",
         )}
       />
-      <div className="grid w-56 gap-2">
+      <div className="grid w-56 max-w-full gap-2">
         <Label htmlFor="asset-filter">{t("Filter by type")}</Label>
         <Select value={filter} onValueChange={setFilter}>
           <SelectTrigger id="asset-filter">
@@ -116,7 +116,7 @@ function AssetsPage() {
           {t("No assets yet. Import brand material to get started.")}
         </p>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {data.data.map((asset) => (
             <div key={asset.id} className="overflow-hidden rounded-lg border">
               <div className="aspect-square bg-muted">

@@ -42,12 +42,12 @@ export function DateCalendar({
   language,
   className,
 }: DateCalendarProps) {
-  const selected = value ? new Date(`${value}T12:00:00Z`) : undefined
+  const selected = value ? new Date(`${value}T12:00:00`) : undefined
 
   const props: DayPickerProps = {
     mode: "single", // supplies the selected-day styling via `selected`
     selected,
-    month: selected, // open the grid on the value's month
+    defaultMonth: selected, // open the grid on the value's month
     weekStartsOn: 6, // Saturday, the Persian week convention
     locale: dayPickerLocale(language),
     className,

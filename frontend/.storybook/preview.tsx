@@ -1,15 +1,23 @@
 import { withThemeByClassName } from "@storybook/addon-themes"
 import { definePreview } from "@storybook/react-vite"
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect } from "react"
 
-import { I18nProvider } from "../src/i18n"
+import { I18nProvider, useI18n } from "../src/i18n"
 import "@fontsource-variable/fraunces/full.css"
 import "@fontsource-variable/fraunces/full-italic.css"
 import "@fontsource-variable/manrope/index.css"
 import "../src/index.css"
 
-function Providers({ children }: { children: ReactNode }) {
-  return <I18nProvider>{children}</I18nProvider>
+function Locale({
+  language,
+  children,
+}: {
+  language: "fa" | "en"
+  children: ReactNode
+}) {
+  const { setLanguage } = useI18n()
+  useEffect(() => setLanguage(language), [language, setLanguage])
+  return <>{children}</>
 }
 
 export default definePreview({
@@ -19,12 +27,14 @@ export default definePreview({
       themes: { light: "", dark: "dark" },
       defaultTheme: "light",
     }),
-    (Story) => (
-      <Providers>
-        <div className="bg-background p-6 text-foreground">
-          <Story />
-        </div>
-      </Providers>
+    (Story, context) => (
+      <I18nProvider>
+        <Locale language={context.globals.language}>
+          <div className="bg-background p-6 text-foreground">
+            <Story />
+          </div>
+        </Locale>
+      </I18nProvider>
     ),
   ],
   parameters: {
@@ -42,5 +52,17 @@ export default definePreview({
       },
     },
   },
-  initialGlobals: { backgrounds: { value: "page" } },
+  globalTypes: {
+    language: {
+      toolbar: {
+        icon: "globe",
+        items: [
+          { value: "fa", title: "فارسی" },
+          { value: "en", title: "English" },
+        ],
+        dynamicTitle: true,
+      },
+    },
+  },
+  initialGlobals: { language: "fa", backgrounds: { value: "page" } },
 })

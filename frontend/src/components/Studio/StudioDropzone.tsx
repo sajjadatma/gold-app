@@ -23,13 +23,15 @@ export function StudioDropzone({
   onPickLibrary: () => void
 }) {
   const { t } = useI18n()
-  const { showErrorToast, showSuccessToast } = useCustomToast()
+  const { showSuccessToast } = useCustomToast()
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const cameraInputRef = useRef<HTMLInputElement | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const [dragActive, setDragActive] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
 
   const upload = async (file: File) => {
+    setError(null)
     setProgress(0)
     const outcome = await uploadBrandImage(brandId, file, setProgress)
     setProgress(null)
@@ -39,10 +41,10 @@ export function StudioDropzone({
       return
     }
     if (outcome.duplicate) {
-      showErrorToast(t("This image already exists in your library"))
+      setError(t("This image already exists in your library"))
       return
     }
-    showErrorToast(outcome.error ?? t("Upload failed"))
+    setError(t("Upload failed"))
   }
 
   const handleFiles = (files: FileList | null) => {
@@ -51,10 +53,11 @@ export function StudioDropzone({
   }
 
   return (
-    <div className="grid place-items-center gap-4 rounded-2xl border border-dashed bg-card p-6 sm:p-10">
+    <div className="grid min-w-0 grid-cols-1 place-items-center gap-4 rounded-2xl border border-dashed bg-card p-6 sm:p-10">
       <input
         ref={fileInputRef}
-        className="sr-only"
+        aria-label={t("Upload photo")}
+        hidden
         type="file"
         accept="image/png,image/jpeg,image/webp"
         onChange={(event) => {
@@ -64,7 +67,8 @@ export function StudioDropzone({
       />
       <input
         ref={cameraInputRef}
-        className="sr-only"
+        aria-label={t("Take photo")}
+        hidden
         type="file"
         accept="image/*"
         capture="environment"
@@ -73,6 +77,11 @@ export function StudioDropzone({
           event.target.value = ""
         }}
       />
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
       {progress === null ? (
         <button
           type="button"
@@ -105,6 +114,7 @@ export function StudioDropzone({
           <span className="text-sm font-medium">{t("Uploading photo...")}</span>
           <div
             role="progressbar"
+            aria-label={t("Uploading photo...")}
             aria-valuenow={Math.round(progress * 100)}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -120,11 +130,12 @@ export function StudioDropzone({
           </span>
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-center gap-2">
+      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2">
         <Button
           type="button"
           variant="outline"
           size="sm"
+          disabled={progress !== null}
           onClick={() => cameraInputRef.current?.click()}
         >
           <Camera className="mr-2 h-4 w-4" /> {t("Take photo")}

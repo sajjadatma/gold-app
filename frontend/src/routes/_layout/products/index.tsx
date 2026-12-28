@@ -168,7 +168,7 @@ function ProductsPage() {
       />
 
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {Array.from({ length: SKELETON_COUNT }).map((_item, index) => (
             <Skeleton key={index} className="h-80 rounded-[14px]" />
           ))}
@@ -225,7 +225,13 @@ function ProductsPage() {
               ))}
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div
+              className={
+                data.data.length === 1
+                  ? "@container/single mx-auto w-full max-w-3xl"
+                  : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6"
+              }
+            >
               {data.data.map((item) => (
                 <ProductCard key={item.id} brandId={brand.id} item={item} />
               ))}
@@ -233,7 +239,7 @@ function ProductsPage() {
           )}
           {totalPages > 1 ? (
             <nav
-              aria-label="pagination"
+              aria-label={t("Pagination")}
               className="flex items-center justify-center gap-3"
             >
               <Button

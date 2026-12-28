@@ -482,7 +482,7 @@ function Planner({ brandId }: { brandId: string }) {
                   </p>
                 ) : null}
               </div>
-              <div className="flex gap-2 sm:col-span-2">
+              <div className="flex flex-wrap gap-2 sm:col-span-2">
                 <Button
                   type="submit"
                   disabled={save.isPending || remove.isPending || !title.trim()}

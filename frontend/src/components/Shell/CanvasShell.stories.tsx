@@ -7,6 +7,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
+import { expect, waitFor } from "storybook/test"
 import { BrandProvider } from "@/hooks/useBrand"
 import { CanvasShell } from "./CanvasShell"
 
@@ -36,3 +37,21 @@ const meta = { component: ShellStory } satisfies Meta<typeof ShellStory>
 export default meta
 type Story = StoryObj<typeof meta>
 export const Default: Story = {}
+export const Wide: Story = {
+  parameters: { layout: "fullscreen" },
+  play: async ({ canvasElement }) => {
+    const content = await waitFor(() => {
+      const node = canvasElement.querySelector("[data-app-content]")
+      if (!node) throw new Error("Missing workspace")
+      return node
+    })
+    const main = content.parentElement!
+    const style = getComputedStyle(main)
+    await expect(content.clientWidth).toBeCloseTo(
+      main.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight),
+      0,
+    )
+  },
+}

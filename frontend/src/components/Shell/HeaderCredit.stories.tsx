@@ -6,6 +6,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
+import { expect } from "storybook/test"
 import { HeaderCredit } from "./HeaderCredit"
 
 function CreditStory(props: { value?: number; loading?: boolean }) {
@@ -32,3 +33,11 @@ type Story = StoryObj<typeof meta>
 export const Available: Story = { args: { value: 128 } }
 export const Empty: Story = { args: { value: 0 } }
 export const Loading: Story = { args: { loading: true } }
+export const Unavailable: Story = {
+  args: {},
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link")).toHaveAccessibleName(
+      /unavailable|در دسترس نیست/i,
+    )
+  },
+}

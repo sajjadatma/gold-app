@@ -75,7 +75,7 @@ function ModelsPage() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 @[1360px]:grid-cols-4">
           {data.data.map((model) => (
             <Link key={model.id} to="/models/$id" params={{ id: model.id }}>
               <Card className="h-full transition-colors hover:border-primary/40">

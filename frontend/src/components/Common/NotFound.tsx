@@ -10,11 +10,11 @@ const NotFound = () => {
       data-testid="not-found"
     >
       <div className="flex items-center z-10">
-        <div className="flex flex-col ml-4 items-center justify-center p-4">
+        <div className="flex flex-col items-center justify-center p-4">
           <span className="text-6xl md:text-8xl font-bold leading-none mb-4">
             404
           </span>
-          <span className="text-2xl font-bold mb-2">{t("Oops!")}</span>
+          <h1 className="text-2xl font-bold mb-2">{t("Oops!")}</h1>
         </div>
       </div>
 
@@ -22,9 +22,9 @@ const NotFound = () => {
         {t("The page you are looking for was not found.")}
       </p>
       <div className="z-10">
-        <Link to="/">
-          <Button className="mt-4">{t("Go Back")}</Button>
-        </Link>
+        <Button asChild className="mt-4">
+          <Link to="/">{t("Home")}</Link>
+        </Button>
       </div>
     </div>
   )

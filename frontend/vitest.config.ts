@@ -10,6 +10,7 @@ export default defineConfig({
     projects: [
       {
         resolve: {
+          dedupe: ["react", "react-dom"],
           alias: { "@": path.resolve(import.meta.dirname, "./src") },
         },
         test: {
@@ -21,7 +22,29 @@ export default defineConfig({
       },
       {
         resolve: {
+          dedupe: ["react", "react-dom"],
           alias: { "@": path.resolve(import.meta.dirname, "./src") },
+        },
+        optimizeDeps: {
+          include: [
+            "@emotion/cache",
+            "@emotion/react",
+            "@hookform/resolvers/zod",
+            "@mui/material/CssBaseline",
+            "@mui/material/styles",
+            "@tanstack/react-table",
+            "jalaali-js",
+            "stylis-plugin-rtl",
+            "stylis",
+            "zod",
+            "react",
+            "react-dom",
+            "react-day-picker",
+            "@radix-ui/react-tabs",
+            "@radix-ui/react-tooltip",
+            "@radix-ui/react-dialog",
+            "@radix-ui/react-dropdown-menu",
+          ],
         },
         server: {
           fs: {

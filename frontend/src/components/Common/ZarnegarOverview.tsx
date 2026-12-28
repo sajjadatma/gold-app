@@ -28,11 +28,6 @@ export function ZarnegarOverview({
         })
       ).data,
   })
-  const credits = useQuery({
-    queryKey: ["credits", brandId, 0],
-    queryFn: async () =>
-      (await ZarnegarService.readCredits({ path, query: { offset: 0 } })).data,
-  })
   const drafts = useQuery({
     queryKey: ["drafts", brandId],
     queryFn: async () => (await ContentService.readDrafts({ path })).data,
@@ -48,7 +43,7 @@ export function ZarnegarOverview({
   return (
     <>
       {!hideMetrics && (
-        <div className="grid min-w-0 grid-cols-2 gap-4 lg:grid-cols-3 [&_[data-slot=card]]:gap-4 [&_[data-slot=card]]:py-5">
+        <div className="grid min-w-0 grid-cols-2 gap-4 [&_[data-slot=card]]:gap-4 [&_[data-slot=card]]:py-5">
           <Card className="min-w-0">
             <CardHeader>
               <CardTitle>{t("Pending review")}</CardTitle>
@@ -70,7 +65,7 @@ export function ZarnegarOverview({
               )}
             </CardContent>
           </Card>
-          <Card className="order-first col-span-2 lg:col-span-1">
+          <Card className="order-first col-span-2">
             <CardHeader>
               <CardTitle>{t("Today's plan")}</CardTitle>
             </CardHeader>
@@ -117,84 +112,75 @@ export function ZarnegarOverview({
           </Card>
         </div>
       )}
-      <Link
-        to="/credits"
-        className="flex min-h-11 w-fit items-center gap-2 rounded-full bg-secondary px-4 text-sm font-semibold text-secondary-foreground transition-colors hover:bg-secondary/80"
-      >
-        {t("Available credits")}{" "}
-        <strong className="text-foreground">
-          {credits.data ? formatNumber(credits.data.available_units) : "—"}
-        </strong>{" "}
-        · {t("Credit activity")}
-      </Link>
-      {credits.isError && <p role="alert">{t("Credits could not load.")}</p>}
-      {drafts.isError && (
-        <p role="alert">{t("Something went wrong. Please try again.")}</p>
-      )}
-      {unfinished[0] && (
-        <Link
-          className="apple-card apple-card-hover flex items-center gap-4 rounded-[22px] bg-card p-3.5"
-          to="/content/$id"
-          params={{ id: unfinished[0].id }}
-        >
-          <div className="size-16 shrink-0 overflow-hidden rounded-[14px]">
-            <GeneratedImage
-              brandId={brandId}
-              assetId={unfinished[0].generated_asset_id}
-            />
-          </div>
-          <span className="truncate">
-            {unfinished[0].caption || t("Content draft")}
-          </span>
-          <strong className="ms-auto shrink-0 text-sm text-primary">
-            {t("Continue working")}
-          </strong>
-        </Link>
-      )}
-      {!hideMetrics && (
-        <>
-          <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-extrabold tracking-[-0.02em]">
-              {t("Recent creations")}
-            </h2>
-            <Link
-              to="/content"
-              className="text-sm font-semibold text-primary hover:underline"
-            >
-              {t("View all")}
-            </Link>
-          </div>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {recent.slice(0, 4).map((d) => (
+      <div className="col-span-full min-w-0 space-y-4">
+        {drafts.isError && (
+          <p role="alert">{t("Something went wrong. Please try again.")}</p>
+        )}
+        {unfinished[0] && (
+          <Link
+            className="apple-card apple-card-hover flex items-center gap-4 rounded-[22px] bg-card p-3.5"
+            to="/content/$id"
+            params={{ id: unfinished[0].id }}
+          >
+            <div className="size-16 shrink-0 overflow-hidden rounded-[14px]">
+              <GeneratedImage
+                brandId={brandId}
+                assetId={unfinished[0].generated_asset_id}
+              />
+            </div>
+            <span className="truncate">
+              {unfinished[0].caption || t("Content draft")}
+            </span>
+            <strong className="ms-auto shrink-0 text-sm text-primary">
+              {t("Continue working")}
+            </strong>
+          </Link>
+        )}
+        {!hideMetrics && (
+          <>
+            <div className="flex items-center justify-between">
+              <h2 className="text-2xl font-extrabold tracking-[-0.02em]">
+                {t("Recent creations")}
+              </h2>
               <Link
-                key={d.id}
-                to="/content/$id"
-                params={{ id: d.id }}
-                className="group min-w-0 space-y-2"
+                to="/content"
+                className="text-sm font-semibold text-primary hover:underline"
               >
-                <div className="apple-card aspect-[4/3] overflow-hidden rounded-[20px] bg-card transition-transform duration-200 group-hover:-translate-y-0.5">
-                  <GeneratedImage
-                    brandId={brandId}
-                    assetId={d.generated_asset_id}
-                  />
-                </div>
-                <p className="truncate">{d.caption || t("Content draft")}</p>
-                <p className="text-sm text-muted-foreground">{t(d.status)}</p>
+                {t("View all")}
               </Link>
-            ))}
-            {!recent.length && !drafts.isPending && (
-              <Link
-                className="col-span-full rounded-2xl border border-dashed p-5 text-center text-muted-foreground"
-                to="/studio"
-              >
-                {t(
-                  "No content drafts yet. Generate an image in Studio, then create a draft from it.",
-                )}
-              </Link>
-            )}
-          </div>
-        </>
-      )}
+            </div>
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+              {recent.slice(0, 4).map((d) => (
+                <Link
+                  key={d.id}
+                  to="/content/$id"
+                  params={{ id: d.id }}
+                  className="group min-w-0 space-y-2"
+                >
+                  <div className="apple-card aspect-[4/3] overflow-hidden rounded-[20px] bg-card transition-transform duration-200 group-hover:-translate-y-0.5">
+                    <GeneratedImage
+                      brandId={brandId}
+                      assetId={d.generated_asset_id}
+                    />
+                  </div>
+                  <p className="truncate">{d.caption || t("Content draft")}</p>
+                  <p className="text-sm text-muted-foreground">{t(d.status)}</p>
+                </Link>
+              ))}
+              {!recent.length && !drafts.isPending && (
+                <Link
+                  className="col-span-full rounded-2xl border border-dashed p-5 text-center text-muted-foreground"
+                  to="/studio"
+                >
+                  {t(
+                    "No content drafts yet. Generate an image in Studio, then create a draft from it.",
+                  )}
+                </Link>
+              )}
+            </div>
+          </>
+        )}
+      </div>
     </>
   )
 }

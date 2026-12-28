@@ -296,17 +296,17 @@ function ProductDetailPage() {
 
   return (
     <div className="space-y-6">
-      <Button variant="ghost" size="sm" asChild className="-ml-2">
+      <Button variant="ghost" size="sm" asChild className="-ms-2">
         <Link to="/products">
-          <ArrowLeft className="mr-2 h-4 w-4" /> {t("All products")}
+          <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" /> {t("All products")}
         </Link>
       </Button>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
+        <PageHeader className="min-w-0 max-w-full"
           title={data.name}
           subtitle={
-            <span className="mt-1 flex items-center gap-2">
+            <span className="mt-1 flex flex-wrap items-center gap-2">
               <Badge variant="outline">{t(data.category)}</Badge>
               <Badge
                 variant={data.status === "active" ? "default" : "secondary"}

@@ -89,7 +89,7 @@ export function CanvasShell() {
 
           {/* Content */}
           <main className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-5 md:py-8">
-            <div data-app-content className="me-auto w-full max-w-[1220px]">
+            <div data-app-content className="@container w-full">
               <Outlet key={brand?.id} />
             </div>
           </main>

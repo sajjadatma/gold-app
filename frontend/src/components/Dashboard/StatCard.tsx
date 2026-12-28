@@ -22,9 +22,9 @@ export function StatCard({
 }) {
   const tones = {
     card: "bg-card",
-    honey: "bg-[#f6ecd0] dark:bg-[#332a14]",
-    sage: "bg-[#e9f2e4] dark:bg-[#243020]",
-    terracotta: "bg-[#f9e4d8] dark:bg-[#38221a]",
+    honey: "bg-stat-honey",
+    sage: "bg-stat-sage",
+    terracotta: "bg-stat-terracotta",
   }
 
   return (

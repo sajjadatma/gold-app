@@ -51,3 +51,9 @@ describe("DateCalendar (gregorian mode)", () => {
     expect(onChange).toHaveBeenCalledWith("2026-03-21")
   })
 })
+
+it("lets users navigate away from the selected month", () => {
+  const { container } = render(<DateCalendar calendar="gregorian" language="en" value="2026-03-21" />)
+  fireEvent.click(container.querySelector(".rdp-button_next")!)
+  expect(container.textContent).toContain("April")
+})

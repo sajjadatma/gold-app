@@ -255,7 +255,7 @@ function LibraryImages({
       </div>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {Array.from({ length: 8 }).map((_item, index) => (
             <Skeleton key={index} className="aspect-square rounded-xl" />
           ))}
@@ -274,18 +274,18 @@ function LibraryImages({
           }
         />
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {items.map((item) => (
             <li
               key={item.id}
-              className="anim overflow-hidden rounded-xl border border-border bg-card"
+              className="overflow-hidden rounded-xl border border-border bg-card"
             >
               <div className="relative aspect-square bg-muted">
                 {item.kind === "original" ? (
                   <ProductImage
                     brandId={brand.id}
                     imageId={item.id}
-                    alt=""
+                    alt={t("Source photo")}
                     className="size-full object-contain"
                   />
                 ) : (
@@ -550,7 +550,7 @@ function ContentDrafts() {
           action={
             <Link
               to="/studio"
-              className="text-sm font-semibold text-[#a3641f] hover:underline dark:text-[#e9b44c]"
+              className="text-sm font-semibold text-primary hover:underline"
             >
               <span className="inline-flex items-center gap-1">
                 {t("Open the Studio")} <span className="rtl-flip">→</span>

@@ -447,3 +447,21 @@ All four Phase 3 objectives complete.
 ## UI consistency guidelines
 
 Added [Persian UI acceptance rules](design/hig.fa.md) and reviewed baseline tokens and story inventory at bc16966. No runtime changes.
+
+## Design audit
+
+[Rule-by-rule report and open checks](design/audit.fa.md). Extended component stories, bilingual preview and read-only layout regression coverage.
+
+## Design audit follow-up
+
+See [audit round two](design/audit.fa.md) for accessibility fixes, desktop and mobile test results, isolated export verification, and remaining physical-device checks.
+
+## Wide display layout
+
+Centered the whole workspace and aligned its header with fluid content. DS04/DS11 geometry passed in Chromium and WebKit in RTL/LTR with both sidebar states. Checked eight routes at 375, 1920 and 2507 CSS pixels with no document overflow.
+
+### Design audit — sparse content (DS04, DS11)
+Dashboard pairs creation with metrics on wide screens. Single-result grids use a centered horizontal card above 560px of card space. Studio pairs input and settings before photo selection. No rule exceptions. Verified Chromium and WebKit at 375, 1920 and 2507 CSS px without page overflow, plus both wide-layout tests. Build, 220 unit tests, Storybook build and 11 changed story tests passed. Screen reader, accessibility automation and live generation were not checked in this pass.
+
+### Settings and wide-screen navigation
+Updated settings navigation and panel layout, and anchored the application sidebar at the viewport edge. Applicable rules DS01, DS04, DS07, DS09 and DS11. Chromium and WebKit checked settings tab selection and form visibility at 375 and 1920 CSS pixels, wide sidebar geometry in RTL and LTR, 220 unit tests and 3 changed Storybook stories. Full form submission, assistive technology, and accessibility contrast measurements remain untested in this pass.

@@ -130,7 +130,7 @@ export function DataTable<TData extends RowData>({
                   table.setPageSize(Number(value))
                 }}
               >
-                <SelectTrigger className="h-8 w-[70px]">
+                <SelectTrigger aria-label={t("Rows per page")} className="h-8 w-[70px]">
                   <SelectValue placeholder={table.state.pagination.pageSize} />
                 </SelectTrigger>
                 <SelectContent side="top">
@@ -144,7 +144,7 @@ export function DataTable<TData extends RowData>({
             </div>
           </div>
 
-          <div className="flex items-center gap-x-6">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-x-1 text-sm text-muted-foreground">
               <span>{t("Page")}</span>
               <span className="font-medium text-foreground">
@@ -165,7 +165,7 @@ export function DataTable<TData extends RowData>({
                 disabled={!table.getCanPreviousPage()}
               >
                 <span className="sr-only">{t("Go to first page")}</span>
-                <ChevronsLeft className="h-4 w-4" />
+                <ChevronsLeft className="h-4 w-4 rtl:rotate-180" />
               </Button>
               <Button
                 variant="outline"
@@ -175,7 +175,7 @@ export function DataTable<TData extends RowData>({
                 disabled={!table.getCanPreviousPage()}
               >
                 <span className="sr-only">{t("Go to previous page")}</span>
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
               </Button>
               <Button
                 variant="outline"
@@ -185,7 +185,7 @@ export function DataTable<TData extends RowData>({
                 disabled={!table.getCanNextPage()}
               >
                 <span className="sr-only">{t("Go to next page")}</span>
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight className="h-4 w-4 rtl:rotate-180" />
               </Button>
               <Button
                 variant="outline"
@@ -195,7 +195,7 @@ export function DataTable<TData extends RowData>({
                 disabled={!table.getCanNextPage()}
               >
                 <span className="sr-only">{t("Go to last page")}</span>
-                <ChevronsRight className="h-4 w-4" />
+                <ChevronsRight className="h-4 w-4 rtl:rotate-180" />
               </Button>
             </div>
           </div>
