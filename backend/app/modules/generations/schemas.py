@@ -6,16 +6,20 @@ from sqlmodel import SQLModel
 
 
 class GenerationCreate(SQLModel):
-    product_id: uuid.UUID
+    # Optional: Quick Studio generates from a standalone upload with no
+    # product. Product flows pass product_id and get the full validation.
+    product_id: uuid.UUID | None = None
     mode: Literal["studio", "on_model", "campaign", "edit"] = "studio"
     aspect_ratio: Literal["1:1", "4:5", "9:16", "16:9"] = "4:5"
     brand_model_id: uuid.UUID | None = None
     source_image_id: uuid.UUID | None = None
-    # Edit mode: the brand-owned image to restyle (a product image or a
-    # previously generated asset) and the user instruction.
+    # Edit mode: the brand-owned image to restyle (a product image, a
+    # standalone image, or a previously generated asset) and the instruction.
     source_asset_id: uuid.UUID | None = None
     edit_instruction: str | None = None
     style_notes: str = ""
+    # Client-generated identity; resubmitting it returns the original request.
+    client_request_id: uuid.UUID | None = None
 
 
 class GeneratedAssetPublic(SQLModel):
@@ -26,13 +30,15 @@ class GeneratedAssetPublic(SQLModel):
     integrity_status: str
     integrity_findings_json: dict[str, Any]
     created_at: datetime
+    # Current product association, independent of the generation context.
+    product_id: uuid.UUID | None = None
 
 
 class GenerationPublic(SQLModel):
     id: uuid.UUID
     brand_id: uuid.UUID
-    product_id: uuid.UUID
-    brand_profile_id: uuid.UUID
+    product_id: uuid.UUID | None
+    brand_profile_id: uuid.UUID | None
     brand_model_id: uuid.UUID | None
     mode: str
     aspect_ratio: str

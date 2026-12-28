@@ -1,0 +1,141 @@
+import { Camera, ImagePlus, LibraryBig, Package } from "lucide-react"
+import { useRef, useState } from "react"
+
+import { Button } from "@/components/ui/button"
+import useCustomToast from "@/hooks/useCustomToast"
+import { useI18n } from "@/i18n"
+import { uploadBrandImage } from "@/lib/uploadProductPhoto"
+
+/**
+ * Quick Studio entry: drag-and-drop, device upload or camera capture.
+ * Product and Library pickers stay secondary so a first-time user can
+ * generate without ever registering a product.
+ */
+export function StudioDropzone({
+  brandId,
+  onUploaded,
+  onPickProduct,
+  onPickLibrary,
+}: {
+  brandId: string
+  onUploaded: (imageId: string) => void
+  onPickProduct: () => void
+  onPickLibrary: () => void
+}) {
+  const { t } = useI18n()
+  const { showErrorToast, showSuccessToast } = useCustomToast()
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const cameraInputRef = useRef<HTMLInputElement | null>(null)
+  const [dragActive, setDragActive] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
+
+  const upload = async (file: File) => {
+    setProgress(0)
+    const outcome = await uploadBrandImage(brandId, file, setProgress)
+    setProgress(null)
+    if (outcome.ok) {
+      showSuccessToast(t("Photo uploaded"))
+      onUploaded(outcome.image.id)
+      return
+    }
+    if (outcome.duplicate) {
+      showErrorToast(t("This image already exists in your library"))
+      return
+    }
+    showErrorToast(outcome.error ?? t("Upload failed"))
+  }
+
+  const handleFiles = (files: FileList | null) => {
+    const file = files?.[0]
+    if (file) void upload(file)
+  }
+
+  return (
+    <div className="grid place-items-center gap-4 rounded-2xl border border-dashed bg-card p-6 sm:p-10">
+      <input
+        ref={fileInputRef}
+        className="sr-only"
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={(event) => {
+          handleFiles(event.target.files)
+          event.target.value = ""
+        }}
+      />
+      <input
+        ref={cameraInputRef}
+        className="sr-only"
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={(event) => {
+          handleFiles(event.target.files)
+          event.target.value = ""
+        }}
+      />
+      {progress === null ? (
+        <button
+          type="button"
+          className="flex min-h-44 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          onClick={() => fileInputRef.current?.click()}
+          onDragOver={(event) => {
+            event.preventDefault()
+            setDragActive(true)
+          }}
+          onDragLeave={() => setDragActive(false)}
+          onDrop={(event) => {
+            event.preventDefault()
+            setDragActive(false)
+            handleFiles(event.dataTransfer.files)
+          }}
+        >
+          <ImagePlus
+            className="h-9 w-9 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <span className="font-heading text-lg font-semibold">
+            {dragActive ? t("Drop the photo here") : t("Upload photo")}
+          </span>
+          <span className="text-sm text-muted-foreground">
+            {t("Drag and drop, choose a file or capture with the camera")}
+          </span>
+        </button>
+      ) : (
+        <div className="grid w-full max-w-sm gap-2" aria-busy="true">
+          <span className="text-sm font-medium">{t("Uploading photo...")}</span>
+          <div
+            role="progressbar"
+            aria-valuenow={Math.round(progress * 100)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="h-2 overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-all"
+              style={{ width: `${Math.round(progress * 100)}%` }}
+            />
+          </div>
+          <span className="text-xs text-muted-foreground">
+            {Math.round(progress * 100)}%
+          </span>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => cameraInputRef.current?.click()}
+        >
+          <Camera className="mr-2 h-4 w-4" /> {t("Take photo")}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onPickLibrary}>
+          <LibraryBig className="mr-2 h-4 w-4" /> {t("Choose from library")}
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={onPickProduct}>
+          <Package className="mr-2 h-4 w-4" /> {t("Select from products")}
+        </Button>
+      </div>
+    </div>
+  )
+}

@@ -107,24 +107,29 @@ export async function renderContentExport({
   productName,
   format,
   branding,
+  sourcePath,
 }: {
   brandId: string
   assetId: string
   brandName: string
-  productName: string
+  // Optional: exports without product text center the brand line instead.
+  productName?: string
   format: ContentExportFormat
   branding?: ExportBranding
+  // Overrides the generated-asset source (e.g. exporting a library original).
+  sourcePath?: string
 }) {
   const [source, logo, fontFamily] = await Promise.all([
     fetchPrivateFile(
-      `/api/v1/brands/${brandId}/generations/assets/${assetId}/download`,
+      sourcePath ??
+        `/api/v1/brands/${brandId}/generations/assets/${assetId}/download`,
     ),
     loadLogo(brandId, branding?.logoAssetId),
     resolveFontFamily(branding?.fontFamily),
   ])
   const fonts = await Promise.all([
     document.fonts.load(`500 42px "${fontFamily}"`, brandName),
-    document.fonts.load(`700 64px "${fontFamily}"`, productName),
+    document.fonts.load(`700 64px "${fontFamily}"`, productName ?? brandName),
   ])
   if (fonts.some((faces) => faces.length === 0)) {
     throw new Error("Export font unavailable")
@@ -182,24 +187,18 @@ export async function renderContentExport({
 
   context.textAlign = "center"
   context.textBaseline = "middle"
-  context.fillStyle = "#795524"
-  drawLabel(
-    context,
-    brandName,
-    photoTop + photoHeight + 64,
-    42,
-    500,
-    fontFamily,
-  )
-  context.fillStyle = "#241a14"
-  drawLabel(
-    context,
-    productName,
-    photoTop + photoHeight + 142,
-    64,
-    700,
-    fontFamily,
-  )
+  const band = format === "story" ? 470 : 268
+  const bandTop = photoTop + photoHeight
+  if (productName?.trim()) {
+    context.fillStyle = "#795524"
+    drawLabel(context, brandName, bandTop + 64, 42, 500, fontFamily)
+    context.fillStyle = "#241a14"
+    drawLabel(context, productName, bandTop + 142, 64, 700, fontFamily)
+  } else {
+    // Image-only export: keep the brand line, centered in the text band.
+    context.fillStyle = "#241a14"
+    drawLabel(context, brandName, bandTop + band / 2, 64, 700, fontFamily)
+  }
 
   const png = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {

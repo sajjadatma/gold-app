@@ -90,10 +90,19 @@ def test_product_images_primary_and_quality(
     assert images[0]["is_primary"] is True
     assert images[0]["quality_status"] == "ok"
 
+    # Identical content on the same product is a duplicate, even with a new
+    # file name.
+    duplicate = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/products/{product['id']}/images",
+        headers=normal_user_token_headers,
+        files=[("file", ("ring-copy.png", _png(), "image/png"))],
+    )
+    assert duplicate.status_code == 409
+
     second = client.post(
         f"{settings.API_V1_STR}/brands/{brand_id}/products/{product['id']}/images",
         headers=normal_user_token_headers,
-        files=[("file", ("ring-2.png", _png(), "image/png"))],
+        files=[("file", ("ring-2.png", _png((1000, 1000)), "image/png"))],
     )
     assert second.status_code == 200
     assert sum(1 for image in second.json()["images"] if image["is_primary"]) == 1

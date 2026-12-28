@@ -52,44 +52,51 @@ def _run(client: TestClient, headers: dict[str, str], brand_id: str, product_id:
     return response.json()
 
 
-def test_generation_records_integrity_findings(
+def test_generation_is_flagged_for_manual_review(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
+    """MVP1 product decision: fidelity review is manual, never automatic AI."""
     brand_id, product_id = _setup(client, normal_user_token_headers)
     generation = _run(client, normal_user_token_headers, brand_id, product_id)
     asset = generation["assets"][0]
-    assert asset["integrity_status"] in {"passed", "needs_review", "failed"}
-    assert asset["integrity_findings_json"]["summary"]
-    assert asset["integrity_findings_json"]["checks"]
+    assert asset["integrity_status"] == "needs_review"
+    findings = asset["integrity_findings_json"]
+    assert "manual" in findings["summary"].lower()
+    assert findings["checks"] == []
 
 
-def test_materially_different_output_fails(
+def test_output_is_flagged_for_manual_review_without_ai_evaluation(
     client: TestClient,
     normal_user_token_headers: dict[str, str],
     monkeypatch,
 ) -> None:
+    """Even a visibly different output is sent to human review, not auto-failed,
+    and the AI integrity judge is never called."""
     brand_id, product_id = _setup(client, normal_user_token_headers)
 
     def white_image(*_args, **_kwargs):
         return _png((255, 255, 255), (900, 900))
 
+    def forbidden_integrity(*_args, **_kwargs):
+        raise AssertionError("Automatic AI integrity evaluation must not run")
+
     monkeypatch.setattr(
         "app.modules.generations.service.generate_image", white_image
     )
-    generation = _run(client, normal_user_token_headers, brand_id, product_id)
-    assert generation["assets"][0]["integrity_status"] == "failed"
-
-
-def test_invalid_evaluation_becomes_needs_review(
-    client: TestClient,
-    normal_user_token_headers: dict[str, str],
-    monkeypatch,
-) -> None:
-    brand_id, product_id = _setup(client, normal_user_token_headers)
-
     monkeypatch.setattr(
         "app.modules.generations.service.evaluate_integrity",
-        lambda *_args, **_kwargs: {"status": "totally-fine", "checks": []},
+        forbidden_integrity,
+        raising=False,
     )
+    generation = _run(client, normal_user_token_headers, brand_id, product_id)
+    assert generation["assets"][0]["integrity_status"] == "needs_review"
+
+
+def test_manual_review_state_can_still_be_approved(
+    client: TestClient, normal_user_token_headers: dict[str, str]
+) -> None:
+    """needs_review is an actionable state: Owner approval stays available
+    after manual comparison (enforced by the content approval workflow)."""
+    brand_id, product_id = _setup(client, normal_user_token_headers)
     generation = _run(client, normal_user_token_headers, brand_id, product_id)
     assert generation["assets"][0]["integrity_status"] == "needs_review"

@@ -19,6 +19,42 @@ export type AssetsPublic = {
 };
 
 /**
+ * AttachRequest
+ */
+export type AttachRequest = {
+    /**
+     * Original Image Ids
+     */
+    original_image_ids?: Array<string>;
+    /**
+     * Generated Asset Ids
+     */
+    generated_asset_ids?: Array<string>;
+};
+
+/**
+ * AttachResult
+ */
+export type AttachResult = {
+    /**
+     * Attached Originals
+     */
+    attached_originals: number;
+    /**
+     * Attached Generated
+     */
+    attached_generated: number;
+    /**
+     * Skipped Originals
+     */
+    skipped_originals: number;
+    /**
+     * Product Id
+     */
+    product_id: string;
+};
+
+/**
  * Body_Brand Import-create_import
  */
 export type Body_Brand_Import_create_import = {
@@ -34,6 +70,26 @@ export type Body_Brand_Import_create_import = {
  * Body_Brand Models-upload_reference
  */
 export type Body_Brand_Models_upload_reference = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
+ * Body_Images-upload_brand_image
+ */
+export type Body_Images_upload_brand_image = {
+    /**
+     * File
+     */
+    file: Blob | File;
+};
+
+/**
+ * Body_Products-replace_product_image
+ */
+export type Body_Products_replace_product_image = {
     /**
      * File
      */
@@ -499,6 +555,24 @@ export type CaptionGenerateRequest = {
 };
 
 /**
+ * CatalogImageRef
+ */
+export type CatalogImageRef = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Width
+     */
+    width: number | null;
+    /**
+     * Height
+     */
+    height: number | null;
+};
+
+/**
  * ConsentCreate
  */
 export type ConsentCreate = {
@@ -844,6 +918,10 @@ export type GeneratedAssetPublic = {
      * Created At
      */
     created_at: string;
+    /**
+     * Product Id
+     */
+    product_id?: string | null;
 };
 
 /**
@@ -853,7 +931,7 @@ export type GenerationCreate = {
     /**
      * Product Id
      */
-    product_id: string;
+    product_id?: string | null;
     /**
      * Mode
      */
@@ -882,6 +960,10 @@ export type GenerationCreate = {
      * Style Notes
      */
     style_notes?: string;
+    /**
+     * Client Request Id
+     */
+    client_request_id?: string | null;
 };
 
 /**
@@ -899,11 +981,11 @@ export type GenerationDetail = {
     /**
      * Product Id
      */
-    product_id: string;
+    product_id: string | null;
     /**
      * Brand Profile Id
      */
-    brand_profile_id: string;
+    brand_profile_id: string | null;
     /**
      * Brand Model Id
      */
@@ -971,11 +1053,11 @@ export type GenerationPublic = {
     /**
      * Product Id
      */
-    product_id: string;
+    product_id: string | null;
     /**
      * Brand Profile Id
      */
-    brand_profile_id: string;
+    brand_profile_id: string | null;
     /**
      * Brand Model Id
      */
@@ -1138,6 +1220,72 @@ export type ItemsPublic = {
      * Data
      */
     data: Array<ItemPublic>;
+    /**
+     * Count
+     */
+    count: number;
+};
+
+/**
+ * LibraryAssetPublic
+ *
+ * One creative asset in the brand library: original or generated.
+ */
+export type LibraryAssetPublic = {
+    /**
+     * Kind
+     */
+    kind: 'original' | 'generated';
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Product Id
+     */
+    product_id: string | null;
+    /**
+     * Content Type
+     */
+    content_type: string;
+    /**
+     * Width
+     */
+    width: number | null;
+    /**
+     * Height
+     */
+    height: number | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Generation Request Id
+     */
+    generation_request_id?: string | null;
+    /**
+     * Integrity Status
+     */
+    integrity_status?: string | null;
+    /**
+     * Is Primary
+     */
+    is_primary?: boolean | null;
+    /**
+     * Retired
+     */
+    retired?: boolean;
+};
+
+/**
+ * LibraryAssetsPublic
+ */
+export type LibraryAssetsPublic = {
+    /**
+     * Data
+     */
+    data: Array<LibraryAssetPublic>;
     /**
      * Count
      */
@@ -1367,25 +1515,84 @@ export type PlannerUpdate = {
 };
 
 /**
- * PrivateUserCreate
+ * ProductCatalog
  */
-export type PrivateUserCreate = {
+export type ProductCatalog = {
     /**
-     * Email
+     * Data
      */
-    email: string;
+    data: Array<ProductCatalogItem>;
     /**
-     * Password
+     * Count
      */
-    password: string;
+    count: number;
     /**
-     * Full Name
+     * Page
      */
-    full_name: string;
+    page: number;
     /**
-     * Is Verified
+     * Page Size
      */
-    is_verified?: boolean;
+    page_size: number;
+};
+
+/**
+ * ProductCatalogItem
+ */
+export type ProductCatalogItem = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Sku
+     */
+    sku: string | null;
+    /**
+     * Category
+     */
+    category: string;
+    /**
+     * Price Amount
+     */
+    price_amount: string | null;
+    /**
+     * Price Currency
+     */
+    price_currency: string | null;
+    /**
+     * Weight Grams
+     */
+    weight_grams: string | null;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Readiness
+     */
+    readiness: string;
+    /**
+     * Image Count
+     */
+    image_count: number;
+    /**
+     * Generated Count
+     */
+    generated_count: number;
+    primary_image: CatalogImageRef | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Updated At
+     */
+    updated_at: string;
 };
 
 /**
@@ -1434,6 +1641,38 @@ export type ProductCreate = {
      * Price Currency
      */
     price_currency?: string | null;
+    /**
+     * Weight Grams
+     */
+    weight_grams?: string | null;
+    /**
+     * Manufacturing Fee Type
+     */
+    manufacturing_fee_type?: 'percentage' | 'fixed' | 'per_gram' | null;
+    /**
+     * Manufacturing Fee Amount
+     */
+    manufacturing_fee_amount?: number | string | null;
+    /**
+     * Tax Type
+     */
+    tax_type?: 'percentage' | 'fixed' | null;
+    /**
+     * Tax Amount
+     */
+    tax_amount?: number | string | null;
+    /**
+     * Metal Purity
+     */
+    metal_purity?: string | null;
+    /**
+     * Size
+     */
+    size?: string | null;
+    /**
+     * Creation Request Id
+     */
+    creation_request_id?: string | null;
 };
 
 /**
@@ -1470,6 +1709,10 @@ export type ProductImagePublic = {
     quality_findings_json: {
         [key: string]: unknown;
     };
+    /**
+     * Retired
+     */
+    retired: boolean;
     /**
      * Created At
      */
@@ -1529,6 +1772,34 @@ export type ProductPublic = {
      */
     price_currency: string | null;
     /**
+     * Weight Grams
+     */
+    weight_grams: string | null;
+    /**
+     * Manufacturing Fee Type
+     */
+    manufacturing_fee_type?: 'percentage' | 'fixed' | 'per_gram' | null;
+    /**
+     * Manufacturing Fee Amount
+     */
+    manufacturing_fee_amount?: string | null;
+    /**
+     * Tax Type
+     */
+    tax_type?: 'percentage' | 'fixed' | null;
+    /**
+     * Tax Amount
+     */
+    tax_amount?: string | null;
+    /**
+     * Metal Purity
+     */
+    metal_purity: string | null;
+    /**
+     * Size
+     */
+    size: string | null;
+    /**
      * Status
      */
     status: string;
@@ -1587,6 +1858,34 @@ export type ProductUpdate = {
      * Price Currency
      */
     price_currency?: string | null;
+    /**
+     * Weight Grams
+     */
+    weight_grams?: string | null;
+    /**
+     * Manufacturing Fee Type
+     */
+    manufacturing_fee_type?: 'percentage' | 'fixed' | 'per_gram' | null;
+    /**
+     * Manufacturing Fee Amount
+     */
+    manufacturing_fee_amount?: number | string | null;
+    /**
+     * Tax Type
+     */
+    tax_type?: 'percentage' | 'fixed' | null;
+    /**
+     * Tax Amount
+     */
+    tax_amount?: number | string | null;
+    /**
+     * Metal Purity
+     */
+    metal_purity?: string | null;
+    /**
+     * Size
+     */
+    size?: string | null;
 };
 
 /**
@@ -3666,7 +3965,20 @@ export type generationsReadGenerationsData = {
          */
         brand_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+        /**
+         * Unassigned
+         */
+        unassigned?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
     url: '/api/v1/brands/{brand_id}/generations';
 };
 
@@ -4379,6 +4691,65 @@ export type productsCreateProductResponses = {
 
 export type productsCreateProductResponse = productsCreateProductResponses[keyof productsCreateProductResponses];
 
+export type productsReadProductCatalogData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: {
+        /**
+         * Q
+         */
+        q?: string | null;
+        /**
+         * Category
+         */
+        category?: ProductCategory | null;
+        /**
+         * Status
+         */
+        status?: string;
+        /**
+         * Readiness
+         */
+        readiness?: string | null;
+        /**
+         * Sort
+         */
+        sort?: string;
+        /**
+         * Page
+         */
+        page?: number;
+        /**
+         * Page Size
+         */
+        page_size?: number;
+    };
+    url: '/api/v1/brands/{brand_id}/products/catalog';
+};
+
+export type productsReadProductCatalogErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsReadProductCatalogError = productsReadProductCatalogErrors[keyof productsReadProductCatalogErrors];
+
+export type productsReadProductCatalogResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductCatalog;
+};
+
+export type productsReadProductCatalogResponse = productsReadProductCatalogResponses[keyof productsReadProductCatalogResponses];
+
 export type productsReadProductData = {
     body?: never;
     path: {
@@ -4481,6 +4852,40 @@ export type productsArchiveProductResponses = {
 
 export type productsArchiveProductResponse = productsArchiveProductResponses[keyof productsArchiveProductResponses];
 
+export type productsRestoreProductData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/restore';
+};
+
+export type productsRestoreProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsRestoreProductError = productsRestoreProductErrors[keyof productsRestoreProductErrors];
+
+export type productsRestoreProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type productsRestoreProductResponse = productsRestoreProductResponses[keyof productsRestoreProductResponses];
+
 export type productsUploadProductImageData = {
     body: Body_Products_upload_product_image;
     path: {
@@ -4553,6 +4958,82 @@ export type productsSetPrimaryImageResponses = {
 
 export type productsSetPrimaryImageResponse = productsSetPrimaryImageResponses[keyof productsSetPrimaryImageResponses];
 
+export type productsRetireProductImageData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Image Id
+         */
+        image_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}';
+};
+
+export type productsRetireProductImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsRetireProductImageError = productsRetireProductImageErrors[keyof productsRetireProductImageErrors];
+
+export type productsRetireProductImageResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type productsRetireProductImageResponse = productsRetireProductImageResponses[keyof productsRetireProductImageResponses];
+
+export type productsReplaceProductImageData = {
+    body: Body_Products_replace_product_image;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Image Id
+         */
+        image_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}/replace';
+};
+
+export type productsReplaceProductImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsReplaceProductImageError = productsReplaceProductImageErrors[keyof productsReplaceProductImageErrors];
+
+export type productsReplaceProductImageResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type productsReplaceProductImageResponse = productsReplaceProductImageResponses[keyof productsReplaceProductImageResponses];
+
 export type productsDownloadProductImageData = {
     body?: never;
     path: {
@@ -4588,6 +5069,266 @@ export type productsDownloadProductImageResponses = {
      */
     200: unknown;
 };
+
+export type productsReorderProductImagesData = {
+    /**
+     * Image Ids
+     */
+    body: Array<string>;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/images/reorder';
+};
+
+export type productsReorderProductImagesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsReorderProductImagesError = productsReorderProductImagesErrors[keyof productsReorderProductImagesErrors];
+
+export type productsReorderProductImagesResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type productsReorderProductImagesResponse = productsReorderProductImagesResponses[keyof productsReorderProductImagesResponses];
+
+export type imagesUploadBrandImageData = {
+    body: Body_Images_upload_brand_image;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/images';
+};
+
+export type imagesUploadBrandImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type imagesUploadBrandImageError = imagesUploadBrandImageErrors[keyof imagesUploadBrandImageErrors];
+
+export type imagesUploadBrandImageResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductImagePublic;
+};
+
+export type imagesUploadBrandImageResponse = imagesUploadBrandImageResponses[keyof imagesUploadBrandImageResponses];
+
+export type imagesDownloadBrandImageData = {
+    body?: never;
+    path: {
+        /**
+         * Image Id
+         */
+        image_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/images/{image_id}/download';
+};
+
+export type imagesDownloadBrandImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type imagesDownloadBrandImageError = imagesDownloadBrandImageErrors[keyof imagesDownloadBrandImageErrors];
+
+export type imagesDownloadBrandImageResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type imagesRetireBrandImageData = {
+    body?: never;
+    path: {
+        /**
+         * Image Id
+         */
+        image_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/images/{image_id}';
+};
+
+export type imagesRetireBrandImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type imagesRetireBrandImageError = imagesRetireBrandImageErrors[keyof imagesRetireBrandImageErrors];
+
+export type imagesRetireBrandImageResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type imagesRetireBrandImageResponse = imagesRetireBrandImageResponses[keyof imagesRetireBrandImageResponses];
+
+export type libraryReadAssetsData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: {
+        /**
+         * Kind
+         */
+        kind?: 'original' | 'generated' | null;
+        /**
+         * Association
+         */
+        association?: 'all' | 'product' | 'standalone';
+        /**
+         * Product Id
+         */
+        product_id?: string | null;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/brands/{brand_id}/library';
+};
+
+export type libraryReadAssetsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type libraryReadAssetsError = libraryReadAssetsErrors[keyof libraryReadAssetsErrors];
+
+export type libraryReadAssetsResponses = {
+    /**
+     * Successful Response
+     */
+    200: LibraryAssetsPublic;
+};
+
+export type libraryReadAssetsResponse = libraryReadAssetsResponses[keyof libraryReadAssetsResponses];
+
+export type libraryAttachAssetsToProductData = {
+    body: AttachRequest;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/assets/attach';
+};
+
+export type libraryAttachAssetsToProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type libraryAttachAssetsToProductError = libraryAttachAssetsToProductErrors[keyof libraryAttachAssetsToProductErrors];
+
+export type libraryAttachAssetsToProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: AttachResult;
+};
+
+export type libraryAttachAssetsToProductResponse = libraryAttachAssetsToProductResponses[keyof libraryAttachAssetsToProductResponses];
+
+export type libraryDetachAssetFromProductData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Kind
+         */
+        kind: 'original' | 'generated';
+        /**
+         * Asset Id
+         */
+        asset_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/assets/{kind}/{asset_id}';
+};
+
+export type libraryDetachAssetFromProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type libraryDetachAssetFromProductError = libraryDetachAssetFromProductErrors[keyof libraryDetachAssetFromProductErrors];
+
+export type libraryDetachAssetFromProductResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type libraryDetachAssetFromProductResponse = libraryDetachAssetFromProductResponses[keyof libraryDetachAssetFromProductResponses];
 
 export type zarnegarSuggestPlannerEntriesData = {
     body?: never;
@@ -4799,28 +5540,3 @@ export type zarnegarReadCreditsResponses = {
 };
 
 export type zarnegarReadCreditsResponse = zarnegarReadCreditsResponses[keyof zarnegarReadCreditsResponses];
-
-export type privateCreateUserData = {
-    body: PrivateUserCreate;
-    path?: never;
-    query?: never;
-    url: '/api/v1/private/users/';
-};
-
-export type privateCreateUserErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type privateCreateUserError = privateCreateUserErrors[keyof privateCreateUserErrors];
-
-export type privateCreateUserResponses = {
-    /**
-     * Successful Response
-     */
-    200: UserPublic;
-};
-
-export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];

@@ -19,7 +19,7 @@ export function Compare({
   assetId,
 }: {
   brandId: string
-  productId: string
+  productId?: string | null
   imageId: string
   assetId: string
 }) {

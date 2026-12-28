@@ -3,6 +3,11 @@ import { useEffect, useState } from "react"
 import { Skeleton } from "@/components/ui/skeleton"
 import { fetchPrivateFile } from "@/lib/privateFiles"
 
+/**
+ * A brand-owned source photo. Product images resolve through the product
+ * route; standalone (Quick Studio) originals omit `productId` and resolve
+ * through the brand-scoped image route.
+ */
 export function ProductImage({
   brandId,
   productId,
@@ -11,7 +16,7 @@ export function ProductImage({
   className = "h-full w-full object-cover",
 }: {
   brandId: string
-  productId: string
+  productId?: string | null
   imageId: string
   alt?: string
   className?: string
@@ -22,9 +27,10 @@ export function ProductImage({
     setUrl(null)
     let active = true
     let objectUrl: string | null = null
-    fetchPrivateFile(
-      `/api/v1/brands/${brandId}/products/${productId}/images/${imageId}/download`,
-    )
+    const path = productId
+      ? `/api/v1/brands/${brandId}/products/${productId}/images/${imageId}/download`
+      : `/api/v1/brands/${brandId}/images/${imageId}/download`
+    fetchPrivateFile(path)
       .then((blob) => {
         if (!active) return
         objectUrl = URL.createObjectURL(blob)
@@ -47,4 +53,10 @@ export function ProductImage({
     )
   if (!url) return <Skeleton className="h-full w-full" />
   return <img src={url} alt={alt} className={className} />
+}
+
+export function BrandImage(
+  props: Omit<Parameters<typeof ProductImage>[0], "productId">,
+) {
+  return <ProductImage {...props} />
 }

@@ -2,7 +2,7 @@
 
 import { type Client, formDataBodySerializer, type Options as Options2, type TDataShape, urlSearchParamsBodySerializer } from './client';
 import { client } from './client.gen';
-import type { brandImportActivateProfileData, brandImportActivateProfileErrors, brandImportActivateProfileResponses, brandImportAnalyzeImportEndpointData, brandImportAnalyzeImportEndpointErrors, brandImportAnalyzeImportEndpointResponses, brandImportArchiveAssetData, brandImportArchiveAssetErrors, brandImportArchiveAssetResponses, brandImportCreateImportData, brandImportCreateImportErrors, brandImportCreateImportResponses, brandImportDownloadAssetData, brandImportDownloadAssetErrors, brandImportDownloadAssetResponses, brandImportPreviewAssetData, brandImportPreviewAssetErrors, brandImportPreviewAssetResponses, brandImportReadAssetsData, brandImportReadAssetsErrors, brandImportReadAssetsResponses, brandImportReadImportData, brandImportReadImportErrors, brandImportReadImportResponses, brandImportReadImportsData, brandImportReadImportsErrors, brandImportReadImportsResponses, brandImportReadLatestProfileData, brandImportReadLatestProfileErrors, brandImportReadLatestProfileResponses, brandImportReadProfileData, brandImportReadProfileErrors, brandImportReadProfileResponses, brandImportReadProfilesData, brandImportReadProfilesErrors, brandImportReadProfilesResponses, brandImportUpdateProfileData, brandImportUpdateProfileErrors, brandImportUpdateProfileResponses, brandModelsCreateModelData, brandModelsCreateModelErrors, brandModelsCreateModelResponses, brandModelsDownloadReferenceData, brandModelsDownloadReferenceErrors, brandModelsDownloadReferenceResponses, brandModelsGeneratePreviewsData, brandModelsGeneratePreviewsErrors, brandModelsGeneratePreviewsResponses, brandModelsReadModelData, brandModelsReadModelErrors, brandModelsReadModelResponses, brandModelsReadModelsData, brandModelsReadModelsErrors, brandModelsReadModelsResponses, brandModelsRecordConsentData, brandModelsRecordConsentErrors, brandModelsRecordConsentResponses, brandModelsSetCanonicalReferenceData, brandModelsSetCanonicalReferenceErrors, brandModelsSetCanonicalReferenceResponses, brandModelsSetDefaultModelData, brandModelsSetDefaultModelErrors, brandModelsSetDefaultModelResponses, brandModelsUpdateModelData, brandModelsUpdateModelErrors, brandModelsUpdateModelResponses, brandModelsUploadReferenceData, brandModelsUploadReferenceErrors, brandModelsUploadReferenceResponses, brandsAddMemberData, brandsAddMemberErrors, brandsAddMemberResponses, brandsCreateBrandData, brandsCreateBrandErrors, brandsCreateBrandResponses, brandsDeleteMemberData, brandsDeleteMemberErrors, brandsDeleteMemberResponses, brandsReadBrandData, brandsReadBrandErrors, brandsReadBrandResponses, brandsReadBrandsData, brandsReadBrandsResponses, brandsReadMembersData, brandsReadMembersErrors, brandsReadMembersResponses, brandsUpdateBrandData, brandsUpdateBrandErrors, brandsUpdateBrandResponses, brandsUpdateMemberData, brandsUpdateMemberErrors, brandsUpdateMemberResponses, contentApproveDraftData, contentApproveDraftErrors, contentApproveDraftResponses, contentCreateDraftData, contentCreateDraftErrors, contentCreateDraftResponses, contentGenerateCaptionEndpointData, contentGenerateCaptionEndpointErrors, contentGenerateCaptionEndpointResponses, contentReadDraftData, contentReadDraftErrors, contentReadDraftResponses, contentReadDraftsData, contentReadDraftsErrors, contentReadDraftsResponses, contentRejectDraftData, contentRejectDraftErrors, contentRejectDraftResponses, contentSubmitDraftData, contentSubmitDraftErrors, contentSubmitDraftResponses, contentUpdateDraftData, contentUpdateDraftErrors, contentUpdateDraftResponses, generationsCreateGenerationData, generationsCreateGenerationErrors, generationsCreateGenerationResponses, generationsDeleteGeneratedAssetData, generationsDeleteGeneratedAssetErrors, generationsDeleteGeneratedAssetResponses, generationsDownloadGeneratedAssetData, generationsDownloadGeneratedAssetErrors, generationsDownloadGeneratedAssetResponses, generationsReadGenerationData, generationsReadGenerationErrors, generationsReadGenerationResponses, generationsReadGenerationsData, generationsReadGenerationsErrors, generationsReadGenerationsResponses, generationsRetryGenerationData, generationsRetryGenerationErrors, generationsRetryGenerationResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginLogoutData, loginLogoutResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, privateCreateUserData, privateCreateUserErrors, privateCreateUserResponses, productsArchiveProductData, productsArchiveProductErrors, productsArchiveProductResponses, productsCreateProductData, productsCreateProductErrors, productsCreateProductResponses, productsDownloadProductImageData, productsDownloadProductImageErrors, productsDownloadProductImageResponses, productsReadProductData, productsReadProductErrors, productsReadProductResponses, productsReadProductsData, productsReadProductsErrors, productsReadProductsResponses, productsSetPrimaryImageData, productsSetPrimaryImageErrors, productsSetPrimaryImageResponses, productsUpdateProductData, productsUpdateProductErrors, productsUpdateProductResponses, productsUploadProductImageData, productsUploadProductImageErrors, productsUploadProductImageResponses, publishingConnectSocialData, publishingConnectSocialErrors, publishingConnectSocialResponses, publishingDisconnectSocialData, publishingDisconnectSocialErrors, publishingDisconnectSocialResponses, publishingPublishDraftData, publishingPublishDraftErrors, publishingPublishDraftResponses, publishingReadConnectionData, publishingReadConnectionErrors, publishingReadConnectionResponses, publishingReadPublishJobsData, publishingReadPublishJobsErrors, publishingReadPublishJobsResponses, publishingRetryPublishData, publishingRetryPublishErrors, publishingRetryPublishResponses, usersConfirmEmailChangeData, usersConfirmEmailChangeErrors, usersConfirmEmailChangeResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersInviteUserData, usersInviteUserErrors, usersInviteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRequestEmailChangeData, usersRequestEmailChangeErrors, usersRequestEmailChangeResponses, usersRequestSignupEmailData, usersRequestSignupEmailErrors, usersRequestSignupEmailResponses, usersSignupData, usersSignupErrors, usersSignupResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, zarnegarCreatePlannerEntryData, zarnegarCreatePlannerEntryErrors, zarnegarCreatePlannerEntryResponses, zarnegarDeletePlannerEntryData, zarnegarDeletePlannerEntryErrors, zarnegarDeletePlannerEntryResponses, zarnegarListPlannerEntriesData, zarnegarListPlannerEntriesErrors, zarnegarListPlannerEntriesResponses, zarnegarReadCreditsData, zarnegarReadCreditsErrors, zarnegarReadCreditsResponses, zarnegarSuggestPlannerEntriesData, zarnegarSuggestPlannerEntriesErrors, zarnegarSuggestPlannerEntriesResponses, zarnegarUpdatePlannerEntryData, zarnegarUpdatePlannerEntryErrors, zarnegarUpdatePlannerEntryResponses } from './types.gen';
+import type { brandImportActivateProfileData, brandImportActivateProfileErrors, brandImportActivateProfileResponses, brandImportAnalyzeImportEndpointData, brandImportAnalyzeImportEndpointErrors, brandImportAnalyzeImportEndpointResponses, brandImportArchiveAssetData, brandImportArchiveAssetErrors, brandImportArchiveAssetResponses, brandImportCreateImportData, brandImportCreateImportErrors, brandImportCreateImportResponses, brandImportDownloadAssetData, brandImportDownloadAssetErrors, brandImportDownloadAssetResponses, brandImportPreviewAssetData, brandImportPreviewAssetErrors, brandImportPreviewAssetResponses, brandImportReadAssetsData, brandImportReadAssetsErrors, brandImportReadAssetsResponses, brandImportReadImportData, brandImportReadImportErrors, brandImportReadImportResponses, brandImportReadImportsData, brandImportReadImportsErrors, brandImportReadImportsResponses, brandImportReadLatestProfileData, brandImportReadLatestProfileErrors, brandImportReadLatestProfileResponses, brandImportReadProfileData, brandImportReadProfileErrors, brandImportReadProfileResponses, brandImportReadProfilesData, brandImportReadProfilesErrors, brandImportReadProfilesResponses, brandImportUpdateProfileData, brandImportUpdateProfileErrors, brandImportUpdateProfileResponses, brandModelsCreateModelData, brandModelsCreateModelErrors, brandModelsCreateModelResponses, brandModelsDownloadReferenceData, brandModelsDownloadReferenceErrors, brandModelsDownloadReferenceResponses, brandModelsGeneratePreviewsData, brandModelsGeneratePreviewsErrors, brandModelsGeneratePreviewsResponses, brandModelsReadModelData, brandModelsReadModelErrors, brandModelsReadModelResponses, brandModelsReadModelsData, brandModelsReadModelsErrors, brandModelsReadModelsResponses, brandModelsRecordConsentData, brandModelsRecordConsentErrors, brandModelsRecordConsentResponses, brandModelsSetCanonicalReferenceData, brandModelsSetCanonicalReferenceErrors, brandModelsSetCanonicalReferenceResponses, brandModelsSetDefaultModelData, brandModelsSetDefaultModelErrors, brandModelsSetDefaultModelResponses, brandModelsUpdateModelData, brandModelsUpdateModelErrors, brandModelsUpdateModelResponses, brandModelsUploadReferenceData, brandModelsUploadReferenceErrors, brandModelsUploadReferenceResponses, brandsAddMemberData, brandsAddMemberErrors, brandsAddMemberResponses, brandsCreateBrandData, brandsCreateBrandErrors, brandsCreateBrandResponses, brandsDeleteMemberData, brandsDeleteMemberErrors, brandsDeleteMemberResponses, brandsReadBrandData, brandsReadBrandErrors, brandsReadBrandResponses, brandsReadBrandsData, brandsReadBrandsResponses, brandsReadMembersData, brandsReadMembersErrors, brandsReadMembersResponses, brandsUpdateBrandData, brandsUpdateBrandErrors, brandsUpdateBrandResponses, brandsUpdateMemberData, brandsUpdateMemberErrors, brandsUpdateMemberResponses, contentApproveDraftData, contentApproveDraftErrors, contentApproveDraftResponses, contentCreateDraftData, contentCreateDraftErrors, contentCreateDraftResponses, contentGenerateCaptionEndpointData, contentGenerateCaptionEndpointErrors, contentGenerateCaptionEndpointResponses, contentReadDraftData, contentReadDraftErrors, contentReadDraftResponses, contentReadDraftsData, contentReadDraftsErrors, contentReadDraftsResponses, contentRejectDraftData, contentRejectDraftErrors, contentRejectDraftResponses, contentSubmitDraftData, contentSubmitDraftErrors, contentSubmitDraftResponses, contentUpdateDraftData, contentUpdateDraftErrors, contentUpdateDraftResponses, generationsCreateGenerationData, generationsCreateGenerationErrors, generationsCreateGenerationResponses, generationsDeleteGeneratedAssetData, generationsDeleteGeneratedAssetErrors, generationsDeleteGeneratedAssetResponses, generationsDownloadGeneratedAssetData, generationsDownloadGeneratedAssetErrors, generationsDownloadGeneratedAssetResponses, generationsReadGenerationData, generationsReadGenerationErrors, generationsReadGenerationResponses, generationsReadGenerationsData, generationsReadGenerationsErrors, generationsReadGenerationsResponses, generationsRetryGenerationData, generationsRetryGenerationErrors, generationsRetryGenerationResponses, imagesDownloadBrandImageData, imagesDownloadBrandImageErrors, imagesDownloadBrandImageResponses, imagesRetireBrandImageData, imagesRetireBrandImageErrors, imagesRetireBrandImageResponses, imagesUploadBrandImageData, imagesUploadBrandImageErrors, imagesUploadBrandImageResponses, itemsCreateItemData, itemsCreateItemErrors, itemsCreateItemResponses, itemsDeleteItemData, itemsDeleteItemErrors, itemsDeleteItemResponses, itemsReadItemData, itemsReadItemErrors, itemsReadItemResponses, itemsReadItemsData, itemsReadItemsErrors, itemsReadItemsResponses, itemsUpdateItemData, itemsUpdateItemErrors, itemsUpdateItemResponses, libraryAttachAssetsToProductData, libraryAttachAssetsToProductErrors, libraryAttachAssetsToProductResponses, libraryDetachAssetFromProductData, libraryDetachAssetFromProductErrors, libraryDetachAssetFromProductResponses, libraryReadAssetsData, libraryReadAssetsErrors, libraryReadAssetsResponses, loginLoginAccessTokenData, loginLoginAccessTokenErrors, loginLoginAccessTokenResponses, loginLogoutData, loginLogoutResponses, loginRecoverPasswordData, loginRecoverPasswordErrors, loginRecoverPasswordHtmlContentData, loginRecoverPasswordHtmlContentErrors, loginRecoverPasswordHtmlContentResponses, loginRecoverPasswordResponses, loginResetPasswordData, loginResetPasswordErrors, loginResetPasswordResponses, loginTestTokenData, loginTestTokenResponses, productsArchiveProductData, productsArchiveProductErrors, productsArchiveProductResponses, productsCreateProductData, productsCreateProductErrors, productsCreateProductResponses, productsDownloadProductImageData, productsDownloadProductImageErrors, productsDownloadProductImageResponses, productsReadProductCatalogData, productsReadProductCatalogErrors, productsReadProductCatalogResponses, productsReadProductData, productsReadProductErrors, productsReadProductResponses, productsReadProductsData, productsReadProductsErrors, productsReadProductsResponses, productsReorderProductImagesData, productsReorderProductImagesErrors, productsReorderProductImagesResponses, productsReplaceProductImageData, productsReplaceProductImageErrors, productsReplaceProductImageResponses, productsRestoreProductData, productsRestoreProductErrors, productsRestoreProductResponses, productsRetireProductImageData, productsRetireProductImageErrors, productsRetireProductImageResponses, productsSetPrimaryImageData, productsSetPrimaryImageErrors, productsSetPrimaryImageResponses, productsUpdateProductData, productsUpdateProductErrors, productsUpdateProductResponses, productsUploadProductImageData, productsUploadProductImageErrors, productsUploadProductImageResponses, publishingConnectSocialData, publishingConnectSocialErrors, publishingConnectSocialResponses, publishingDisconnectSocialData, publishingDisconnectSocialErrors, publishingDisconnectSocialResponses, publishingPublishDraftData, publishingPublishDraftErrors, publishingPublishDraftResponses, publishingReadConnectionData, publishingReadConnectionErrors, publishingReadConnectionResponses, publishingReadPublishJobsData, publishingReadPublishJobsErrors, publishingReadPublishJobsResponses, publishingRetryPublishData, publishingRetryPublishErrors, publishingRetryPublishResponses, usersConfirmEmailChangeData, usersConfirmEmailChangeErrors, usersConfirmEmailChangeResponses, usersCreateUserData, usersCreateUserErrors, usersCreateUserResponses, usersDeleteUserData, usersDeleteUserErrors, usersDeleteUserMeData, usersDeleteUserMeResponses, usersDeleteUserResponses, usersInviteUserData, usersInviteUserErrors, usersInviteUserResponses, usersReadUserByIdData, usersReadUserByIdErrors, usersReadUserByIdResponses, usersReadUserMeData, usersReadUserMeResponses, usersReadUsersData, usersReadUsersErrors, usersReadUsersResponses, usersRequestEmailChangeData, usersRequestEmailChangeErrors, usersRequestEmailChangeResponses, usersRequestSignupEmailData, usersRequestSignupEmailErrors, usersRequestSignupEmailResponses, usersSignupData, usersSignupErrors, usersSignupResponses, usersUpdatePasswordMeData, usersUpdatePasswordMeErrors, usersUpdatePasswordMeResponses, usersUpdateUserData, usersUpdateUserErrors, usersUpdateUserMeData, usersUpdateUserMeErrors, usersUpdateUserMeResponses, usersUpdateUserResponses, utilsHealthCheckData, utilsHealthCheckResponses, utilsTestEmailData, utilsTestEmailErrors, utilsTestEmailResponses, zarnegarCreatePlannerEntryData, zarnegarCreatePlannerEntryErrors, zarnegarCreatePlannerEntryResponses, zarnegarDeletePlannerEntryData, zarnegarDeletePlannerEntryErrors, zarnegarDeletePlannerEntryResponses, zarnegarListPlannerEntriesData, zarnegarListPlannerEntriesErrors, zarnegarListPlannerEntriesResponses, zarnegarReadCreditsData, zarnegarReadCreditsErrors, zarnegarReadCreditsResponses, zarnegarSuggestPlannerEntriesData, zarnegarSuggestPlannerEntriesErrors, zarnegarSuggestPlannerEntriesResponses, zarnegarUpdatePlannerEntryData, zarnegarUpdatePlannerEntryErrors, zarnegarUpdatePlannerEntryResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -37,7 +37,7 @@ export class LoginService {
             }
         });
     }
-    
+
     /**
      * Logout
      *
@@ -50,7 +50,7 @@ export class LoginService {
             ...options
         });
     }
-    
+
     /**
      * Test Token
      *
@@ -63,7 +63,7 @@ export class LoginService {
             ...options
         });
     }
-    
+
     /**
      * Recover Password
      *
@@ -76,7 +76,7 @@ export class LoginService {
             ...options
         });
     }
-    
+
     /**
      * Reset Password
      *
@@ -93,7 +93,7 @@ export class LoginService {
             }
         });
     }
-    
+
     /**
      * Recover Password Html Content
      *
@@ -121,7 +121,7 @@ export class UsersService {
             ...options
         });
     }
-    
+
     /**
      * Create User
      *
@@ -138,7 +138,7 @@ export class UsersService {
             }
         });
     }
-    
+
     /**
      * Delete User Me
      *
@@ -151,7 +151,7 @@ export class UsersService {
             ...options
         });
     }
-    
+
     /**
      * Read User Me
      *
@@ -164,7 +164,7 @@ export class UsersService {
             ...options
         });
     }
-    
+
     /**
      * Update User Me
      *
@@ -182,7 +182,7 @@ export class UsersService {
             }
         });
     }
-    
+
     /**
      * Update Password Me
      *
@@ -199,7 +199,7 @@ export class UsersService {
             }
         });
     }
-    
+
     /**
      * Request Signup Email
      *
@@ -218,7 +218,7 @@ export class UsersService {
             }
         });
     }
-    
+
     /**
      * Invite User
      *
@@ -235,7 +235,7 @@ export class UsersService {
             }
         });
     }
-    
+
     /**
      * Signup
      *
@@ -253,7 +253,7 @@ export class UsersService {
             }
         });
     }
-    
+
     /**
      * Request Email Change
      *
@@ -271,7 +271,7 @@ export class UsersService {
             }
         });
     }
-    
+
     /**
      * Confirm Email Change
      *
@@ -288,7 +288,7 @@ export class UsersService {
             }
         });
     }
-    
+
     /**
      * Delete User
      *
@@ -301,7 +301,7 @@ export class UsersService {
             ...options
         });
     }
-    
+
     /**
      * Read User By Id
      *
@@ -314,7 +314,7 @@ export class UsersService {
             ...options
         });
     }
-    
+
     /**
      * Update User
      *
@@ -346,7 +346,7 @@ export class UtilsService {
             ...options
         });
     }
-    
+
     /**
      * Health Check
      */
@@ -372,7 +372,7 @@ export class ItemsService {
             ...options
         });
     }
-    
+
     /**
      * Create Item
      *
@@ -389,7 +389,7 @@ export class ItemsService {
             }
         });
     }
-    
+
     /**
      * Delete Item
      *
@@ -402,7 +402,7 @@ export class ItemsService {
             ...options
         });
     }
-    
+
     /**
      * Read Item
      *
@@ -415,7 +415,7 @@ export class ItemsService {
             ...options
         });
     }
-    
+
     /**
      * Update Item
      *
@@ -445,7 +445,7 @@ export class BrandsService {
             ...options
         });
     }
-    
+
     /**
      * Create Brand
      */
@@ -460,7 +460,7 @@ export class BrandsService {
             }
         });
     }
-    
+
     /**
      * Read Brand
      */
@@ -471,7 +471,7 @@ export class BrandsService {
             ...options
         });
     }
-    
+
     /**
      * Update Brand
      *
@@ -488,7 +488,7 @@ export class BrandsService {
             }
         });
     }
-    
+
     /**
      * Read Members
      */
@@ -499,7 +499,7 @@ export class BrandsService {
             ...options
         });
     }
-    
+
     /**
      * Add Member
      */
@@ -514,7 +514,7 @@ export class BrandsService {
             }
         });
     }
-    
+
     /**
      * Delete Member
      */
@@ -525,7 +525,7 @@ export class BrandsService {
             ...options
         });
     }
-    
+
     /**
      * Update Member
      */
@@ -553,7 +553,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Create Import
      */
@@ -569,7 +569,7 @@ export class BrandImportService {
             }
         });
     }
-    
+
     /**
      * Read Import
      */
@@ -580,7 +580,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Read Assets
      */
@@ -591,7 +591,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Archive Asset
      */
@@ -602,7 +602,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Download Asset
      */
@@ -613,7 +613,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Preview Asset
      */
@@ -624,7 +624,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Analyze Import Endpoint
      */
@@ -635,7 +635,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Read Latest Profile
      */
@@ -646,7 +646,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Read Profiles
      */
@@ -657,7 +657,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Read Profile
      */
@@ -668,7 +668,7 @@ export class BrandImportService {
             ...options
         });
     }
-    
+
     /**
      * Update Profile
      */
@@ -683,7 +683,7 @@ export class BrandImportService {
             }
         });
     }
-    
+
     /**
      * Activate Profile
      */
@@ -707,7 +707,7 @@ export class BrandModelsService {
             ...options
         });
     }
-    
+
     /**
      * Create Model
      */
@@ -722,7 +722,7 @@ export class BrandModelsService {
             }
         });
     }
-    
+
     /**
      * Read Model
      */
@@ -733,7 +733,7 @@ export class BrandModelsService {
             ...options
         });
     }
-    
+
     /**
      * Update Model
      */
@@ -748,7 +748,7 @@ export class BrandModelsService {
             }
         });
     }
-    
+
     /**
      * Upload Reference
      */
@@ -764,7 +764,7 @@ export class BrandModelsService {
             }
         });
     }
-    
+
     /**
      * Generate Previews
      */
@@ -775,7 +775,7 @@ export class BrandModelsService {
             ...options
         });
     }
-    
+
     /**
      * Set Canonical Reference
      */
@@ -790,7 +790,7 @@ export class BrandModelsService {
             }
         });
     }
-    
+
     /**
      * Record Consent
      */
@@ -805,7 +805,7 @@ export class BrandModelsService {
             }
         });
     }
-    
+
     /**
      * Set Default Model
      */
@@ -816,7 +816,7 @@ export class BrandModelsService {
             ...options
         });
     }
-    
+
     /**
      * Download Reference
      */
@@ -840,7 +840,7 @@ export class GenerationsService {
             ...options
         });
     }
-    
+
     /**
      * Create Generation
      */
@@ -855,7 +855,7 @@ export class GenerationsService {
             }
         });
     }
-    
+
     /**
      * Read Generation
      */
@@ -866,7 +866,7 @@ export class GenerationsService {
             ...options
         });
     }
-    
+
     /**
      * Retry Generation
      */
@@ -877,14 +877,14 @@ export class GenerationsService {
             ...options
         });
     }
-    
+
     /**
      * Delete Generated Asset
      */
     public static deleteGeneratedAsset<ThrowOnError extends boolean = true>(options: Options<generationsDeleteGeneratedAssetData, ThrowOnError>) {
         return (options.client ?? client).delete<generationsDeleteGeneratedAssetResponses, generationsDeleteGeneratedAssetErrors, ThrowOnError>({ url: '/api/v1/brands/{brand_id}/generations/assets/{asset_id}', ...options });
     }
-    
+
     /**
      * Download Generated Asset
      */
@@ -908,7 +908,7 @@ export class ContentService {
             ...options
         });
     }
-    
+
     /**
      * Create Draft
      */
@@ -923,7 +923,7 @@ export class ContentService {
             }
         });
     }
-    
+
     /**
      * Read Draft
      */
@@ -934,7 +934,7 @@ export class ContentService {
             ...options
         });
     }
-    
+
     /**
      * Update Draft
      */
@@ -949,7 +949,7 @@ export class ContentService {
             }
         });
     }
-    
+
     /**
      * Generate Caption Endpoint
      */
@@ -964,7 +964,7 @@ export class ContentService {
             }
         });
     }
-    
+
     /**
      * Approve Draft
      */
@@ -975,7 +975,7 @@ export class ContentService {
             ...options
         });
     }
-    
+
     /**
      * Reject Draft
      */
@@ -986,7 +986,7 @@ export class ContentService {
             ...options
         });
     }
-    
+
     /**
      * Submit Draft
      */
@@ -1010,7 +1010,7 @@ export class PublishingService {
             ...options
         });
     }
-    
+
     /**
      * Read Connection
      */
@@ -1021,7 +1021,7 @@ export class PublishingService {
             ...options
         });
     }
-    
+
     /**
      * Connect Social
      */
@@ -1036,7 +1036,7 @@ export class PublishingService {
             }
         });
     }
-    
+
     /**
      * Publish Draft
      */
@@ -1047,7 +1047,7 @@ export class PublishingService {
             ...options
         });
     }
-    
+
     /**
      * Read Publish Jobs
      */
@@ -1058,7 +1058,7 @@ export class PublishingService {
             ...options
         });
     }
-    
+
     /**
      * Retry Publish
      */
@@ -1082,7 +1082,7 @@ export class ProductsService {
             ...options
         });
     }
-    
+
     /**
      * Create Product
      */
@@ -1097,7 +1097,20 @@ export class ProductsService {
             }
         });
     }
-    
+
+    /**
+     * Read Product Catalog
+     *
+     * Lightweight searchable catalog. No AI; safe without any provider.
+     */
+    public static readProductCatalog<ThrowOnError extends boolean = true>(options: Options<productsReadProductCatalogData, ThrowOnError>) {
+        return (options.client ?? client).get<productsReadProductCatalogResponses, productsReadProductCatalogErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/products/catalog',
+            ...options
+        });
+    }
+
     /**
      * Read Product
      */
@@ -1108,7 +1121,7 @@ export class ProductsService {
             ...options
         });
     }
-    
+
     /**
      * Update Product
      */
@@ -1123,7 +1136,7 @@ export class ProductsService {
             }
         });
     }
-    
+
     /**
      * Archive Product
      */
@@ -1134,7 +1147,18 @@ export class ProductsService {
             ...options
         });
     }
-    
+
+    /**
+     * Restore Product
+     */
+    public static restoreProduct<ThrowOnError extends boolean = true>(options: Options<productsRestoreProductData, ThrowOnError>) {
+        return (options.client ?? client).post<productsRestoreProductResponses, productsRestoreProductErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/products/{product_id}/restore',
+            ...options
+        });
+    }
+
     /**
      * Upload Product Image
      */
@@ -1150,7 +1174,7 @@ export class ProductsService {
             }
         });
     }
-    
+
     /**
      * Set Primary Image
      */
@@ -1161,7 +1185,38 @@ export class ProductsService {
             ...options
         });
     }
-    
+
+    /**
+     * Retire Product Image
+     *
+     * Soft-remove a source photo; historical references stay resolvable.
+     */
+    public static retireProductImage<ThrowOnError extends boolean = true>(options: Options<productsRetireProductImageData, ThrowOnError>) {
+        return (options.client ?? client).delete<productsRetireProductImageResponses, productsRetireProductImageErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}',
+            ...options
+        });
+    }
+
+    /**
+     * Replace Product Image
+     *
+     * Replace a source photo with a new upload, keeping the old record.
+     */
+    public static replaceProductImage<ThrowOnError extends boolean = true>(options: Options<productsReplaceProductImageData, ThrowOnError>) {
+        return (options.client ?? client).post<productsReplaceProductImageResponses, productsReplaceProductImageErrors, ThrowOnError>({
+            ...formDataBodySerializer,
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}/replace',
+            ...options,
+            headers: {
+                'Content-Type': null,
+                ...options.headers
+            }
+        });
+    }
+
     /**
      * Download Product Image
      */
@@ -1171,6 +1226,108 @@ export class ProductsService {
             url: '/api/v1/brands/{brand_id}/products/{product_id}/images/{image_id}/download',
             ...options
         });
+    }
+
+    /**
+     * Reorder Product Images
+     *
+     * Set the display order of the product's images by explicit id sequence.
+     */
+    public static reorderProductImages<ThrowOnError extends boolean = true>(options: Options<productsReorderProductImagesData, ThrowOnError>) {
+        return (options.client ?? client).post<productsReorderProductImagesResponses, productsReorderProductImagesErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/products/{product_id}/images/reorder',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+}
+
+export class ImagesService {
+    /**
+     * Upload Brand Image
+     *
+     * Upload a brand-owned original photo without registering a product.
+     */
+    public static uploadBrandImage<ThrowOnError extends boolean = true>(options: Options<imagesUploadBrandImageData, ThrowOnError>) {
+        return (options.client ?? client).post<imagesUploadBrandImageResponses, imagesUploadBrandImageErrors, ThrowOnError>({
+            ...formDataBodySerializer,
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/images',
+            ...options,
+            headers: {
+                'Content-Type': null,
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Download Brand Image
+     *
+     * Serve any brand-owned source image, standalone or product-bound.
+     */
+    public static downloadBrandImage<ThrowOnError extends boolean = true>(options: Options<imagesDownloadBrandImageData, ThrowOnError>) {
+        return (options.client ?? client).get<imagesDownloadBrandImageResponses, imagesDownloadBrandImageErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/images/{image_id}/download',
+            ...options
+        });
+    }
+
+    /**
+     * Retire Brand Image
+     *
+     * Soft-remove a standalone original; historical references stay resolvable.
+     */
+    public static retireBrandImage<ThrowOnError extends boolean = true>(options: Options<imagesRetireBrandImageData, ThrowOnError>) {
+        return (options.client ?? client).delete<imagesRetireBrandImageResponses, imagesRetireBrandImageErrors, ThrowOnError>({ url: '/api/v1/brands/{brand_id}/images/{image_id}', ...options });
+    }
+}
+
+export class LibraryService {
+    /**
+     * Read Assets
+     */
+    public static readAssets<ThrowOnError extends boolean = true>(options: Options<libraryReadAssetsData, ThrowOnError>) {
+        return (options.client ?? client).get<libraryReadAssetsResponses, libraryReadAssetsErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/library',
+            ...options
+        });
+    }
+
+    /**
+     * Attach Assets To Product
+     *
+     * Associate existing brand assets with a product.
+     *
+     * Organizational only: no generation runs, no credits are consumed and
+     * no files are copied. Attaching the same asset again is a no-op; an
+     * identical-hash copy is skipped so products never hold duplicates.
+     */
+    public static attachAssetsToProduct<ThrowOnError extends boolean = true>(options: Options<libraryAttachAssetsToProductData, ThrowOnError>) {
+        return (options.client ?? client).post<libraryAttachAssetsToProductResponses, libraryAttachAssetsToProductErrors, ThrowOnError>({
+            responseType: 'json',
+            url: '/api/v1/brands/{brand_id}/products/{product_id}/assets/attach',
+            ...options,
+            headers: {
+                'Content-Type': 'application/json',
+                ...options.headers
+            }
+        });
+    }
+
+    /**
+     * Detach Asset From Product
+     *
+     * Remove an organizational association; provenance and files stay.
+     */
+    public static detachAssetFromProduct<ThrowOnError extends boolean = true>(options: Options<libraryDetachAssetFromProductData, ThrowOnError>) {
+        return (options.client ?? client).delete<libraryDetachAssetFromProductResponses, libraryDetachAssetFromProductErrors, ThrowOnError>({ url: '/api/v1/brands/{brand_id}/products/{product_id}/assets/{kind}/{asset_id}', ...options });
     }
 }
 
@@ -1190,7 +1347,7 @@ export class ZarnegarService {
             ...options
         });
     }
-    
+
     /**
      * List Planner Entries
      */
@@ -1201,7 +1358,7 @@ export class ZarnegarService {
             ...options
         });
     }
-    
+
     /**
      * Create Planner Entry
      */
@@ -1216,14 +1373,14 @@ export class ZarnegarService {
             }
         });
     }
-    
+
     /**
      * Delete Planner Entry
      */
     public static deletePlannerEntry<ThrowOnError extends boolean = true>(options: Options<zarnegarDeletePlannerEntryData, ThrowOnError>) {
         return (options.client ?? client).delete<zarnegarDeletePlannerEntryResponses, zarnegarDeletePlannerEntryErrors, ThrowOnError>({ url: '/api/v1/brands/{brand_id}/planner/{entry_id}', ...options });
     }
-    
+
     /**
      * Update Planner Entry
      */
@@ -1238,7 +1395,7 @@ export class ZarnegarService {
             }
         });
     }
-    
+
     /**
      * Read Credits
      */
@@ -1247,25 +1404,6 @@ export class ZarnegarService {
             responseType: 'json',
             url: '/api/v1/brands/{brand_id}/credits',
             ...options
-        });
-    }
-}
-
-export class PrivateService {
-    /**
-     * Create User
-     *
-     * Create a new user.
-     */
-    public static createUser<ThrowOnError extends boolean = true>(options: Options<privateCreateUserData, ThrowOnError>) {
-        return (options.client ?? client).post<privateCreateUserResponses, privateCreateUserErrors, ThrowOnError>({
-            responseType: 'json',
-            url: '/api/v1/private/users/',
-            ...options,
-            headers: {
-                'Content-Type': 'application/json',
-                ...options.headers
-            }
         });
     }
 }

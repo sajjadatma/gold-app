@@ -17,13 +17,8 @@ from app.modules.generations.models import (
     GenerationStatus,
     IntegrityStatus,
 )
-from app.modules.products.models import Product, ProductImage
-from app.providers.ai import (
-    AIProviderError,
-    evaluate_integrity,
-    generate_image,
-    image_model_name,
-)
+from app.modules.products.models import Product, ProductImage, ProductStatus
+from app.providers.ai import AIProviderError, generate_image, image_model_name
 from app.providers.storage import build_storage_key, get_storage
 
 
@@ -77,27 +72,36 @@ PRODUCT_LOCK_PROMPT = (
 def build_prompt(
     mode: str,
     profile_json: dict[str, Any],
-    product: Product,
+    product: Product | None,
     model: BrandModel | None,
     style_notes: str,
 ) -> str:
     identity = profile_json.get("identity", {})
     photography = profile_json.get("photography", {})
     graphic = profile_json.get("graphic_system", {})
-    camera = (
-        f"Photography rules: lighting={photography.get('lighting', [])}, "
-        f"backgrounds={photography.get('backgrounds', [])}, "
-        f"composition={photography.get('composition', [])}, "
-        f"contrast={photography.get('contrast', '')}, "
-        f"avoid={photography.get('prohibited_styles', [])}."
-    )
-    product_text = (
-        f"Product: {product.name}. Category: {product.category}. "
-        f"Metal: {product.metal_type or 'unknown'} / {product.metal_color or 'unknown'}. "
-        f"Stone: {product.stone_type or 'unknown'}. "
-        f"Notes: {product.integrity_notes or 'none'}."
-    )
-    fidelity = PRODUCT_LOCK_PROMPT
+    sections: list[str] = []
+    if identity or photography:
+        camera = (
+            f"Photography rules: lighting={photography.get('lighting', [])}, "
+            f"backgrounds={photography.get('backgrounds', [])}, "
+            f"composition={photography.get('composition', [])}, "
+            f"contrast={photography.get('contrast', '')}, "
+            f"avoid={photography.get('prohibited_styles', [])}."
+        )
+        sections.append(
+            f"Brand: {identity.get('brand_name', '')}. "
+            f"Tagline: {identity.get('tagline', '')}. "
+            f"Positioning: {identity.get('positioning', '')}. "
+            f"Colors: {profile_json.get('colors', [])}. {camera}"
+        )
+    if product is not None:
+        product_text = (
+            f"Product: {product.name}. Category: {product.category}. "
+            f"Metal: {product.metal_type or 'unknown'} / {product.metal_color or 'unknown'}. "
+            f"Stone: {product.stone_type or 'unknown'}. "
+            f"Notes: {product.integrity_notes or 'none'}."
+        )
+        sections.append(product_text)
     mode_text = {
         GenerationMode.STUDIO.value: (
             "Create a high-end studio product photograph of this exact jewelry piece."
@@ -111,43 +115,50 @@ def build_prompt(
             f"Use the brand graphic system: {graphic}."
         ),
     }.get(mode, "Create a professional jewelry image.")
-    model_text = ""
+    sections.append(mode_text)
     if model:
-        model_text = f"Model direction: {model.name} — {model.config_json}."
-    return (
-        f"Brand: {identity.get('brand_name', '')}. Tagline: {identity.get('tagline', '')}. "
-        f"Positioning: {identity.get('positioning', '')}. Colors: {profile_json.get('colors', [])}. "
-        f"{camera} {product_text} {mode_text} {model_text} "
-        f"Additional direction: {style_notes or 'none'}. {fidelity}"
-    )
+        sections.append(f"Model direction: {model.name} — {model.config_json}.")
+    sections.append(f"Additional direction: {style_notes or 'none'}.")
+    sections.append(PRODUCT_LOCK_PROMPT)
+    return " ".join(section for section in sections if section)
 
 
 def build_edit_prompt(
-    profile_json: dict[str, Any], product: Product, instruction: str
+    profile_json: dict[str, Any],
+    product: Product | None,
+    instruction: str,
 ) -> str:
     identity = profile_json.get("identity", {})
+    brand_text = f" Brand: {identity.get('brand_name', '')}." if identity else ""
+    product_text = f" Product: {product.name}." if product is not None else ""
     return (
-        f"Edit this exact jewelry photograph. Instruction: {instruction}. "
-        f"Brand: {identity.get('brand_name', '')}. Product: {product.name}. "
-        f"{PRODUCT_LOCK_PROMPT}"
+        f"Edit this exact jewelry photograph. Instruction: {instruction}."
+        f"{brand_text}{product_text} {PRODUCT_LOCK_PROMPT}"
     )
 
 
-def _pick_source_image(
-    session: Session, product_id: uuid.UUID, image_id: uuid.UUID | None
+def _source_bytes(
+    session: Session, brand_id: uuid.UUID, source_image_id: uuid.UUID
+) -> bytes:
+    """Read the submitted source photo for a generation, standalone or not."""
+    image = session.get(ProductImage, source_image_id)
+    if image and image.brand_id == brand_id:
+        return get_storage().read(image.storage_key)
+    raise GenerationError("Source image not found")
+
+
+def _pick_primary_image(
+    session: Session, product_id: uuid.UUID
 ) -> ProductImage:
+    """Fallback for requests submitted without an explicit source image."""
     images = session.exec(
         select(ProductImage).where(ProductImage.product_id == product_id)
     ).all()
-    if not images:
+    active = [image for image in images if image.retired_at is None]
+    if not active:
         raise GenerationError("Product has no source image")
-    if image_id:
-        chosen = next((image for image in images if image.id == image_id), None)
-        if not chosen:
-            raise GenerationError("Selected source image does not belong to the product")
-        return chosen
-    primary = next((image for image in images if image.is_primary), None)
-    return primary or images[0]
+    primary = next((image for image in active if image.is_primary), None)
+    return primary or active[0]
 
 
 def _edit_source_bytes(
@@ -156,8 +167,7 @@ def _edit_source_bytes(
     """Read a brand-owned product image or generated asset for edit mode."""
     image = session.get(ProductImage, source_asset_id)
     if image:
-        product = session.get(Product, image.product_id)
-        if product and product.brand_id == brand_id:
+        if image.brand_id == brand_id:
             return get_storage().read(image.storage_key)
     asset = session.get(GeneratedAsset, source_asset_id)
     if asset:
@@ -167,13 +177,46 @@ def _edit_source_bytes(
     raise GenerationError("Edit source not found")
 
 
+# Manual fidelity review is a product decision (MVP1): automatic AI
+# verification is not used, so every freshly generated asset starts out
+# flagged for human comparison before Owner approval.
+MANUAL_REVIEW_FINDINGS: dict[str, Any] = {
+    "summary": (
+        "Manual fidelity review required. Compare the generated image with "
+        "the product's source photograph: metal color, stone count and "
+        "arrangement, shape, engravings, surface details and proportions."
+    ),
+    "checks": [],
+    "confidence": None,
+}
+
+
 def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest:
     request = session.get(GenerationRequest, request_id)
     if not request:
         raise GenerationError("Generation request not found")
-    product = session.get(Product, request.product_id)
-    profile = session.get(BrandProfile, request.brand_profile_id)
-    if not product or not profile:
+    # Product and profile context are both optional for standalone
+    # generations; whatever was pinned at submission stays authoritative.
+    product = (
+        session.get(Product, request.product_id) if request.product_id else None
+    )
+    profile = (
+        session.get(BrandProfile, request.brand_profile_id)
+        if request.brand_profile_id
+        else None
+    )
+    if request.product_id and not product:
+        raise GenerationError("Generation inputs are missing")
+    if product and product.status != ProductStatus.ACTIVE.value:
+        # Archived between queueing and execution: fail instead of silently
+        # generating for a product the merchant removed from the catalog.
+        request.status = GenerationStatus.FAILED.value
+        request.error_message = "Product is archived. Restore it before generating."
+        request.updated_at = datetime.now(UTC)
+        session.add(request)
+        session.commit()
+        raise GenerationError(request.error_message)
+    if request.brand_profile_id and not profile:
         raise GenerationError("Generation inputs are missing")
     model = session.get(BrandModel, request.brand_model_id) if request.brand_model_id else None
 
@@ -193,19 +236,21 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             )
             sources = [source_bytes]
             prompt = build_edit_prompt(
-                profile.profile_json,
+                profile.profile_json if profile else {},
                 product,
                 str(parameters.get("edit_instruction", "")),
             )
         else:
-            source_image = _pick_source_image(
-                session,
-                product.id,
-                uuid.UUID(parameters["source_image_id"])
-                if parameters.get("source_image_id")
-                else None,
-            )
-            source_bytes = get_storage().read(source_image.storage_key)
+            submitted = parameters.get("source_image_id")
+            if submitted:
+                # The exact photo submitted with the request; retirement or
+                # replacement afterwards never changes what this job reads.
+                source_bytes = _source_bytes(
+                    session, request.brand_id, uuid.UUID(submitted)
+                )
+            else:
+                source_image = _pick_primary_image(session, product.id)
+                source_bytes = get_storage().read(source_image.storage_key)
             sources = [source_bytes]
             if model:
                 references = session.exec(
@@ -219,7 +264,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
 
             prompt = build_prompt(
                 request.mode,
-                profile.profile_json,
+                profile.profile_json if profile else {},
                 product,
                 model,
                 str(parameters.get("style_notes", "")),
@@ -233,6 +278,9 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         get_storage().save(key, image_bytes, "image/png")
         asset = GeneratedAsset(
             generation_request_id=request.id,
+            # Current association mirrors the request context at completion;
+            # later organization happens through explicit attach/detach.
+            product_id=request.product_id,
             storage_key=key,
             content_type="image/png",
             width=width,
@@ -241,7 +289,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         )
         session.add(asset)
         session.flush()
-        _apply_integrity(asset, source_bytes, image_bytes, product)
+        _apply_integrity(asset)
         request.status = GenerationStatus.COMPLETED.value
         request.provider = settings.AI_PROVIDER
         request.model = image_model_name()
@@ -263,27 +311,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         raise GenerationError(request.error_message) from exc
 
 
-def _apply_integrity(
-    asset: GeneratedAsset, source: bytes, generated: bytes, product: Product
-) -> None:
-    try:
-        result = evaluate_integrity(
-            source, generated, product.name, product.integrity_notes or ""
-        )
-    except Exception as exc:  # noqa: BLE001
-        asset.integrity_status = IntegrityStatus.NEEDS_REVIEW.value
-        asset.integrity_findings_json = {
-            "summary": "Automatic integrity evaluation failed; review manually.",
-            "checks": [],
-            "error": type(exc).__name__,
-        }
-        return
-    status = result.get("status")
-    if status not in {
-        IntegrityStatus.PASSED.value,
-        IntegrityStatus.NEEDS_REVIEW.value,
-        IntegrityStatus.FAILED.value,
-    }:
-        status = IntegrityStatus.NEEDS_REVIEW.value
-    asset.integrity_status = status
-    asset.integrity_findings_json = result
+def _apply_integrity(asset: GeneratedAsset) -> None:
+    """Flag the asset for manual comparison; no automatic AI verification."""
+    asset.integrity_status = IntegrityStatus.NEEDS_REVIEW.value
+    asset.integrity_findings_json = MANUAL_REVIEW_FINDINGS

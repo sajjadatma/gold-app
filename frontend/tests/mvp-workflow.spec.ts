@@ -65,16 +65,20 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   await page.locator("#product-name").fill("E2E Signet Ring")
   await page.locator("summary").click()
   await page.locator("#product-price").fill("1250000")
-  await page.getByRole("button", { name: "Create product" }).click()
+  await page.getByRole("button", { name: "Save product" }).click()
   await page.waitForURL(/\/products\//)
+  // Source photos live in their own tab.
+  await page.getByRole("tab", { name: "Source photos" }).click()
   await page
     .locator("#source-image")
     .setInputFiles(path.join(fixtures, "brand-hero.png"))
   await page.getByRole("button", { name: "Upload", exact: true }).click()
   await expect(page.getByText("Primary")).toBeVisible()
-  await expect(page.locator("#price_amount")).toHaveValue("1250000")
+  await page.getByRole("tab", { name: "Overview" }).click()
+  await expect(page.locator("#product-price")).toHaveValue("1250000")
 
   // Background removal as an edit generation
+  await page.getByRole("tab", { name: "Source photos" }).click()
   await page.getByRole("button", { name: "Remove background" }).click()
   await page.waitForURL(/\/studio\/generations\//)
   await expect(page.getByRole("heading", { name: "Edit" })).toBeVisible()
@@ -83,10 +87,16 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   ).toBeVisible({ timeout: 20000 })
   const _editUrl = page.url()
 
-  // Studio generation
+  // Studio generation — the product picker keeps product selection optional
+  // and out of the default path.
   await page.goto("/studio")
-  await page.locator("#product").click()
-  await page.getByRole("option", { name: /E2E Signet Ring/ }).click()
+  await page.getByRole("button", { name: "Select from products" }).click()
+  await page
+    .getByRole("button", { name: /E2E Signet Ring/ })
+    .first()
+    .click()
+  await expect(page.getByRole("dialog")).toBeHidden()
+  await expect(page.getByText("E2E Signet Ring")).toBeVisible()
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
   await expect(
@@ -160,11 +170,17 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   await page.getByRole("button", { name: "Rewrite" }).click()
   await expect(page.locator("#caption")).toHaveValue(/^Rewritten:/)
 
-  // Library: thumbnails render and unreferenced images can be deleted.
+  // Library: the unified image gallery lists originals and generations and
+  // unreferenced images can be deleted.
   await page.goto("/content")
-  await page.getByRole("button", { name: "Recent generations" }).click()
+  await page.getByRole("button", { name: "Images" }).click()
+  await expect(page.getByText("images in the library")).toBeVisible()
   await expect(page.getByRole("img").first()).toBeVisible({ timeout: 20000 })
   await page.getByRole("button", { name: "Delete image" }).last().click()
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete image" })
+    .click()
   await expect(page.getByText("Image deleted")).toBeVisible()
 
   // Planner: AI suggestions are proposals saved only on confirmation.

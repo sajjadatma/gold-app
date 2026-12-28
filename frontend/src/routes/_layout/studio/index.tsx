@@ -1,7 +1,17 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Camera, Gem, ImagePlus, PartyPopper, Sun, User } from "lucide-react"
-import { useState } from "react"
+import {
+  Camera,
+  Gem,
+  ImagePlus,
+  Package,
+  PartyPopper,
+  Sun,
+  Trash2,
+  User,
+} from "lucide-react"
+import { useRef, useState } from "react"
+
 import {
   BrandImportService,
   BrandModelsService,
@@ -14,6 +24,11 @@ import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
+import { LibraryImagePickerDialog } from "@/components/Studio/LibraryImagePickerDialog"
+import { ProductPickerDialog } from "@/components/Studio/ProductPickerDialog"
+import { SelectedProductCard } from "@/components/Studio/SelectedProductCard"
+import { StudioDropzone } from "@/components/Studio/StudioDropzone"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,7 +51,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
-import { toPersianDigits } from "@/lib/persianNumber"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/studio/")({
@@ -59,40 +73,59 @@ export const Route = createFileRoute("/_layout/studio/")({
   }),
 })
 
+const STYLES = [
+  ["Studio", "studio", Camera, ""],
+  ["Lifestyle", "campaign", Sun, "Natural daylight, warm lifestyle setting."],
+  [
+    "Luxury",
+    "studio",
+    Gem,
+    "Luxury editorial, dark velvet background and soft rim light.",
+  ],
+  [
+    "Campaign",
+    "campaign",
+    PartyPopper,
+    "Editorial campaign, sculptural composition.",
+  ],
+  ["on_model", "on_model", User, ""],
+] as const
+
 function StudioPage() {
   const { brand } = useBrand()
   const navigate = useNavigate()
   const { showErrorToast } = useCustomToast()
-  const { t, formatDate, digits } = useI18n()
+  const { t, formatDate } = useI18n()
   const search = Route.useSearch()
   const isOwner = brand?.role === "owner"
-  const [productId, setProductId] = useState(search.product ?? "")
   const [preset, setPreset] = useState("Studio")
-  // Aspect ratios are values, but their digits follow the interface language.
-  const ratioLabel = (ratio: string) =>
-    digits === "persian" ? toPersianDigits(ratio) : ratio
-  const styles = [
-    ["Studio", "studio", Camera, ""],
-    ["Lifestyle", "campaign", Sun, "Natural daylight, warm lifestyle setting."],
-    [
-      "Luxury",
-      "studio",
-      Gem,
-      "Luxury editorial, dark velvet background and soft rim light.",
-    ],
-    [
-      "Campaign",
-      "campaign",
-      PartyPopper,
-      "Editorial campaign, sculptural composition.",
-    ],
-    ["on_model", "on_model", User, ""],
-  ] as const
   const [mode, setMode] = useState<GenerationCreate["mode"]>("studio")
   const [aspectRatio, setAspectRatio] =
     useState<NonNullable<GenerationCreate["aspect_ratio"]>>("4:5")
   const [modelId, setModelId] = useState("")
   const [notes, setNotes] = useState("")
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [libraryOpen, setLibraryOpen] = useState(false)
+  const [attachOpen, setAttachOpen] = useState(false)
+
+  // Standalone draft source: a directly uploaded or library-picked photo.
+  // product drafts are driven by the ?product= search param.
+  const [standaloneImageId, setStandaloneImageId] = useState(
+    !search.product && search.source ? search.source : "",
+  )
+  const clearStandalone = () => {
+    setStandaloneImageId("")
+    if (search.source && !search.product) {
+      void navigate({ to: "/studio", search: {} })
+    }
+  }
+  const pickStandalone = (imageId: string) => {
+    setStandaloneImageId(imageId)
+    if (search.product) {
+      // Leave the product workflow entirely.
+      void navigate({ to: "/studio", search: { source: imageId } })
+    }
+  }
 
   const { data: products } = useQuery({
     queryKey: ["products", brand?.id],
@@ -127,7 +160,8 @@ function StudioPage() {
           })
         ).data
       } catch {
-        // No profile yet (404) or a transient failure: generation stays locked.
+        // No profile yet (404): standalone generation still works with
+        // neutral defaults, product generation requires activation.
         return null
       }
     },
@@ -154,34 +188,52 @@ function StudioPage() {
   })
 
   const pieces = products?.data.filter((p) => p.status === "active") ?? []
-  const selected = pieces.find((p) => p.id === productId)
-  const photo =
-    selected?.images.find((i) => i.id === search.source) ??
-    selected?.images.find((i) => i.is_primary) ??
-    selected?.images[0]
+  const selectedProduct = pieces.find((p) => p.id === search.product)
+  const activeProductImages =
+    selectedProduct?.images.filter((i) => !i.retired) ?? []
+  const productPhoto =
+    activeProductImages.find((i) => i.id === search.source) ??
+    activeProductImages.find((i) => i.is_primary) ??
+    activeProductImages[0]
+
+  const standalonePhoto = standaloneImageId
+  const photoId = selectedProduct
+    ? (productPhoto?.id ?? null)
+    : standalonePhoto || null
+  const canGenerate =
+    Boolean(photoId) && (mode !== "on_model" || Boolean(modelId))
+  const productNeedsProfile = Boolean(selectedProduct) && !profileActive
+
+  const clientRequestIdRef = useRef(crypto.randomUUID())
   const create = useMutation({
     mutationFn: async () => {
       if (!brand) throw new Error(t("No brand selected"))
+      if (!photoId)
+        throw new Error(t("Select a source image before generating"))
+      const styleNotes = [
+        STYLES.find((style) => style[0] === preset)?.[3],
+        notes,
+      ]
+        .filter(Boolean)
+        .join(" ")
       return (
         await GenerationsService.createGeneration({
           path: { brand_id: brand.id },
           body: {
-            product_id: productId,
+            product_id: selectedProduct?.id ?? null,
             mode,
             aspect_ratio: aspectRatio,
             brand_model_id: mode === "on_model" ? modelId || null : null,
-            source_image_id: photo?.id,
-            style_notes: [
-              styles.find((style) => style[0] === preset)?.[3],
-              notes,
-            ]
-              .filter(Boolean)
-              .join(" "),
+            source_image_id: photoId,
+            style_notes: styleNotes,
+            client_request_id: clientRequestIdRef.current,
           },
         })
       ).data
     },
     onSuccess: (generation) => {
+      // A fresh identity for the next attempt.
+      clientRequestIdRef.current = crypto.randomUUID()
       navigate({
         to: "/studio/generations/$id",
         params: { id: generation.id },
@@ -197,318 +249,279 @@ function StudioPage() {
   )
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader
         title={t("AI photography studio")}
         subtitle={t(
-          "Generate branded jewelry imagery with the active brand profile.",
+          "Start from a photo. Product registration is always optional.",
         )}
       />
 
-      <CreationSteps step={photo ? 2 : 1} />
+      <CreationSteps step={photoId ? 2 : 1} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        {profileActive ? (
-          pieces.length === 0 ? (
-            <Card className="min-w-0">
-              <CardHeader>
-                <CardTitle>{t("Add your first product")}</CardTitle>
-                <CardDescription>
-                  {t(
-                    "Add a jewelry piece with a clear source photo for AI photography.",
-                  )}
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild>
-                  <Link to="/products/new">
-                    <ImagePlus />
-                    {t("Add your first product")}
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+        <div className="min-w-0 space-y-4">
+          {/* Source: dropzone → standalone preview → selected product */}
+          {selectedProduct ? (
+            <SelectedProductCard
+              brandId={brand.id}
+              product={selectedProduct}
+              onChange={() => setPickerOpen(true)}
+              onClear={() => void navigate({ to: "/studio", search: {} })}
+            />
+          ) : standalonePhoto ? (
+            <div className="rounded-xl border border-border bg-card p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Badge variant="secondary">{t("Standalone photo")}</Badge>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setLibraryOpen(true)}
+                  >
+                    <ImagePlus className="h-4 w-4" />
+                    <span className="sr-only sm:not-sr-only">
+                      {t("Change photo")}
+                    </span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearStandalone}
+                    aria-label={t("Remove photo")}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span className="sr-only sm:not-sr-only">
+                      {t("Remove photo")}
+                    </span>
+                  </Button>
+                </div>
+              </div>
+            </div>
           ) : (
-            <Card className="relative min-w-0 overflow-hidden">
-              <CardHeader>
-                <CardTitle>{t("New generation")}</CardTitle>
-                <CardDescription>
-                  {t("Source fidelity is prioritized over creative changes.")}
-                </CardDescription>
-              </CardHeader>
-              <CardContent
-                className="grid gap-4"
-                inert={create.isPending || undefined}
-                aria-busy={create.isPending}
+            <StudioDropzone
+              brandId={brand.id}
+              onUploaded={pickStandalone}
+              onPickProduct={() => setPickerOpen(true)}
+              onPickLibrary={() => setLibraryOpen(true)}
+            />
+          )}
+
+          {/* Secondary product actions never block generation */}
+          {standalonePhoto && !selectedProduct ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button asChild variant="ghost" size="sm">
+                <Link
+                  to="/products/new"
+                  search={{ from_image: standalonePhoto }}
+                >
+                  <ImagePlus className="h-4 w-4" /> {t("Register as product")}
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setAttachOpen(true)}
               >
-                <div className="grid min-w-0 gap-2">
-                  <div className="flex flex-wrap items-center justify-between">
-                    <Label htmlFor="product">{t("Product")}</Label>
-                    <Button size="sm" variant="ghost" asChild>
-                      <Link to="/products/new">
-                        <ImagePlus />
-                        {t("New product")}
-                      </Link>
-                    </Button>
-                  </div>
-                  <div className="grid grid-cols-[repeat(auto-fit,minmax(64px,1fr))] gap-2">
-                    {pieces.slice(0, 4).map((piece) => {
-                      const image =
-                        piece.images.find((i) => i.is_primary) ??
-                        piece.images[0]
-                      return (
-                        <button
-                          type="button"
-                          key={piece.id}
-                          className="choice"
-                          aria-pressed={productId === piece.id}
-                          onClick={() => setProductId(piece.id)}
-                        >
-                          <span className="block h-20 w-full overflow-hidden rounded-lg">
-                            {image ? (
-                              <ProductImage
-                                brandId={brand.id}
-                                productId={piece.id}
-                                imageId={image.id}
-                                alt=""
-                                className="size-full object-contain"
-                              />
-                            ) : (
-                              <ImagePlus className="mx-auto mt-4" />
-                            )}
-                          </span>
-                          <span className="w-full truncate">{piece.name}</span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                  <Select value={productId} onValueChange={setProductId}>
-                    <SelectTrigger
-                      id="product"
-                      className="w-full min-w-0 [&_span]:truncate"
-                    >
-                      <SelectValue placeholder={t("Select a product")} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {pieces.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                          {product.name} (
-                          {t(
-                            product.images.length === 1
-                              ? "{count} source image"
-                              : "{count} source images",
-                            { count: product.images.length },
-                          )}
-                          )
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                <Package className="h-4 w-4" /> {t("Attach to product")}
+              </Button>
+            </div>
+          ) : null}
 
-                {selected && !photo && (
-                  <Link
-                    className="underline"
-                    to="/products/$id"
-                    params={{ id: selected.id }}
-                  >
-                    {t("Add a photo")}
-                  </Link>
-                )}
-                <fieldset>
-                  <legend className="mb-2 font-medium">
-                    {t("Photography style")}
-                  </legend>
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
-                    {styles.map(([label, value, Icon]) => (
-                      <button
-                        key={label}
-                        className="choice"
-                        type="button"
-                        aria-pressed={preset === label}
-                        onClick={() => {
-                          setMode(value)
-                          setPreset(label)
-                        }}
-                      >
-                        <Icon size={22} />
-                        {t(label)}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-                <fieldset>
-                  <legend className="mb-2 font-medium">
-                    {t("Aspect ratio")}
-                  </legend>
-                  <div className="grid grid-cols-4 gap-2">
-                    {(["1:1", "4:5", "9:16", "16:9"] as const).map((ratio) => (
-                      <button
-                        key={ratio}
-                        className="choice"
-                        type="button"
-                        aria-pressed={aspectRatio === ratio}
-                        onClick={() => setAspectRatio(ratio)}
-                      >
-                        <span className="grid size-8 place-items-center">
-                          <span
-                            className="rounded-sm border-2 border-current"
-                            style={{
-                              aspectRatio: ratio.replace(":", "/"),
-                              ...(ratio === "16:9"
-                                ? { width: 30 }
-                                : { height: 26 }),
-                            }}
-                          />
-                        </span>
-                        <bdi dir="ltr">{ratioLabel(ratio)}</bdi>
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-                {mode === "on_model" ? (
-                  <div className="grid gap-2">
-                    <Label htmlFor="model">{t("Brand model")}</Label>
-                    <Select value={modelId} onValueChange={setModelId}>
-                      <SelectTrigger id="model">
-                        <SelectValue placeholder={t("Select a ready model")} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {readyModels.map((model) => (
-                          <SelectItem key={model.id} value={model.id}>
-                            {model.name} ({t(model.type)})
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    {readyModels.length === 0 ? (
-                      <p className="text-xs text-muted-foreground">
-                        {t(
-                          "No ready models. Create and prepare a model first.",
-                        )}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
+          {selectedProduct && !productPhoto ? (
+            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+              {t(
+                "This product has no source photo yet. Add one from the product page.",
+              )}{" "}
+              <Link
+                className="underline"
+                to="/products/$id"
+                params={{ id: selectedProduct.id }}
+                search={{ tab: "photos" }}
+              >
+                {t("Add a photo")}
+              </Link>
+            </p>
+          ) : null}
 
-                <details>
-                  <summary className="py-3">{t("Advanced settings")}</summary>
-                  <div className="grid gap-2">
-                    <Label htmlFor="notes">{t("Style notes (optional)")}</Label>
-                    <Textarea
-                      id="notes"
-                      maxLength={420}
-                      rows={2}
-                      value={notes}
-                      onChange={(event) => setNotes(event.target.value)}
-                      placeholder={t("e.g. keep the background warm ivory")}
-                    />
-                  </div>
-                </details>
-                <div className="action-dock flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs text-muted-foreground">
-                    {t("One credit per successful image")}
-                  </span>
-                  <LoadingButton
-                    onClick={() => create.mutate()}
-                    loading={create.isPending}
-                    disabled={!photo || (mode === "on_model" && !modelId)}
-                  >
-                    <Camera className="me-2 h-4 w-4" />
-                    {t("Generate image")}
-                  </LoadingButton>
-                </div>
-              </CardContent>
-              {create.isPending ? (
-                <div className="absolute inset-0 z-10 grid place-items-center rounded-[inherit] bg-card/85 p-4 backdrop-blur-sm">
-                  <GeneratingNotice label={t("Generating your image")} />
-                </div>
-              ) : null}
-            </Card>
-          )
-        ) : (
-          <Card className="min-w-0">
+          <Card className="relative min-w-0 overflow-hidden">
             <CardHeader>
-              <CardTitle>{t("Activate your brand profile")}</CardTitle>
+              <CardTitle>{t("Creative settings")}</CardTitle>
               <CardDescription>
                 {t("Source fidelity is prioritized over creative changes.")}
               </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-3">
-              <p className="text-sm text-muted-foreground">
-                {isOwner
-                  ? t(
-                      "Import your brand material and activate a profile to start generating.",
-                    )
-                  : t(
-                      "Generating unlocks after the brand owner activates a brand profile.",
-                    )}
-              </p>
-              {isOwner && (
-                <Button asChild className="w-fit">
-                  <Link to="/brand/import">{t("Set up brand profile")}</Link>
-                </Button>
-              )}
-            </CardContent>
-          </Card>
-        )}
+            <CardContent
+              className="grid gap-4"
+              inert={create.isPending || undefined}
+              aria-busy={create.isPending}
+            >
+              {productNeedsProfile ? (
+                <p className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm text-warning">
+                  {t(
+                    "Product generations use the active brand profile. Activate one first.",
+                  )}{" "}
+                  {isOwner ? (
+                    <Link className="underline" to="/brand/import">
+                      {t("Set up brand profile")}
+                    </Link>
+                  ) : null}
+                </p>
+              ) : null}
+              <fieldset>
+                <legend className="mb-2 font-medium">
+                  {t("Photography style")}
+                </legend>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-3 xl:grid-cols-5">
+                  {STYLES.map(([label, value, Icon]) => (
+                    <button
+                      key={label}
+                      className="choice"
+                      type="button"
+                      aria-pressed={preset === label}
+                      onClick={() => {
+                        setMode(value)
+                        setPreset(label)
+                      }}
+                    >
+                      <Icon size={22} />
+                      {t(label)}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-2 font-medium">
+                  {t("Aspect ratio")}
+                </legend>
+                <div className="grid grid-cols-4 gap-2">
+                  {(["1:1", "4:5", "9:16", "16:9"] as const).map((ratio) => (
+                    <button
+                      key={ratio}
+                      className="choice"
+                      type="button"
+                      aria-pressed={aspectRatio === ratio}
+                      onClick={() => setAspectRatio(ratio)}
+                    >
+                      <span className="grid size-8 place-items-center">
+                        <span
+                          className="rounded-sm border-2 border-current"
+                          style={{
+                            aspectRatio: ratio.replace(":", "/"),
+                            ...(ratio === "16:9"
+                              ? { width: 30 }
+                              : { height: 26 }),
+                          }}
+                        />
+                      </span>
+                      <bdi dir="ltr">{ratio}</bdi>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              {mode === "on_model" ? (
+                <div className="grid gap-2">
+                  <Label htmlFor="model">{t("Brand model")}</Label>
+                  <Select value={modelId} onValueChange={setModelId}>
+                    <SelectTrigger id="model">
+                      <SelectValue placeholder={t("Select a ready model")} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {readyModels.map((model) => (
+                        <SelectItem key={model.id} value={model.id}>
+                          {model.name} ({t(model.type)})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {readyModels.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      {t("No ready models. Create and prepare a model first.")}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
 
-        <div className="space-y-3">
-          <div className="apple-card grid min-h-44 place-items-center rounded-[22px] bg-card p-4">
-            {selected && photo ? (
-              <div className="flex w-full flex-col items-center gap-3">
-                <div
-                  className="w-full"
-                  style={{
-                    aspectRatio: aspectRatio.replace(":", "/"),
-                    maxWidth:
-                      "min(24rem, calc(52vh * " +
-                      aspectRatio.replace(":", "/") +
-                      "))",
-                  }}
-                >
-                  <ProductImage
-                    key={photo.id}
-                    brandId={brand.id}
-                    productId={selected.id}
-                    imageId={photo.id}
-                    alt={selected.name}
-                    className="size-full rounded-[16px] bg-muted object-contain"
+              <details>
+                <summary className="py-3">{t("Advanced settings")}</summary>
+                <div className="grid gap-2">
+                  <Label htmlFor="notes">{t("Style notes (optional)")}</Label>
+                  <Textarea
+                    id="notes"
+                    maxLength={420}
+                    rows={2}
+                    value={notes}
+                    onChange={(event) => setNotes(event.target.value)}
+                    placeholder={t("e.g. keep the background warm ivory")}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("Source photo")} · {selected.name}
-                </p>
+              </details>
+              <div className="action-dock flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs text-muted-foreground">
+                  {t("One credit per successful image")}
+                </span>
+                <LoadingButton
+                  onClick={() => create.mutate()}
+                  loading={create.isPending}
+                  disabled={!canGenerate || productNeedsProfile}
+                >
+                  <Camera className="me-2 h-4 w-4" />
+                  {t("Generate image")}
+                </LoadingButton>
               </div>
-            ) : selected && pieces.length ? (
-              <div className="flex flex-col items-center gap-2 text-center">
-                <p className="text-sm text-muted-foreground">
-                  {t("This product has no photo yet.")}
-                </p>
-                <Button asChild size="sm" variant="outline">
-                  <Link to="/products/$id" params={{ id: selected.id }}>
-                    {t("Add a photo")}
-                  </Link>
-                </Button>
+            </CardContent>
+            {create.isPending ? (
+              <div className="absolute inset-0 z-10 grid place-items-center rounded-[inherit] bg-card/85 p-4 backdrop-blur-sm">
+                <GeneratingNotice label={t("Generating your image")} />
+              </div>
+            ) : null}
+          </Card>
+        </div>
+
+        <div className="space-y-3">
+          <div className="grid min-h-44 place-items-center rounded-2xl border bg-card p-4">
+            {photoId ? (
+              <div
+                className="w-full"
+                style={{
+                  aspectRatio: aspectRatio.replace(":", "/"),
+                  maxWidth:
+                    "min(24rem, calc(52vh * " +
+                    aspectRatio.replace(":", "/") +
+                    "))",
+                }}
+              >
+                <ProductImage
+                  key={photoId}
+                  brandId={brand.id}
+                  productId={selectedProduct?.id ?? null}
+                  imageId={photoId}
+                  alt={selectedProduct?.name ?? t("Source photo")}
+                  className="size-full rounded-xl bg-muted object-contain"
+                />
               </div>
             ) : (
-              <p className="text-center text-muted-foreground">
-                {pieces.length
-                  ? t("Choose a product to begin")
-                  : t("Add your first product")}
+              <p className="text-muted-foreground">
+                {t("Choose a photo to begin")}
               </p>
             )}
           </div>
-          <h2 className="font-heading text-lg font-bold">
-            {t("Recent generations")}
-          </h2>
-          {!generations?.data.length ? (
-            <p className="rounded-[18px] border border-dashed border-border bg-card/50 p-6 text-sm text-muted-foreground">
+          {!profileActive && !selectedProduct ? (
+            <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
               {t(
-                "Your generated images will appear here after you create your first image.",
+                "No active brand profile: neutral studio defaults are used. Activate a profile for your brand look.",
               )}
             </p>
+          ) : null}
+          <h2 className="text-lg font-semibold">{t("Recent generations")}</h2>
+          {!generations?.data.length ? (
+            <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+              {t("No generations yet.")}
+            </p>
           ) : (
-            <div className="apple-card divide-y divide-border/70 overflow-hidden rounded-[18px] bg-card">
+            <div className="divide-y rounded-lg border">
               {generations.data.slice(0, 8).map((generation) => (
                 <Link
                   key={generation.id}
@@ -518,10 +531,14 @@ function StudioPage() {
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium capitalize">
-                      {t(generation.mode)} ·{" "}
-                      {ratioLabel(generation.aspect_ratio)}
+                      {t(generation.mode)} · {generation.aspect_ratio}
                     </p>
                     <p className="text-xs text-muted-foreground">
+                      {generation.product_id
+                        ? (pieces.find((p) => p.id === generation.product_id)
+                            ?.name ?? "")
+                        : t("Standalone")}{" "}
+                      ·{" "}
                       {formatDate(generation.created_at, {
                         dateStyle: "medium",
                         timeStyle: "short",
@@ -546,6 +563,35 @@ function StudioPage() {
           )}
         </div>
       </div>
+
+      <ProductPickerDialog
+        open={pickerOpen}
+        onOpenChange={(next) => {
+          setPickerOpen(next)
+        }}
+        onPick={(productId) => {
+          setPickerOpen(false)
+          // Switching products discards standalone source state; the
+          // product's own reference loads automatically.
+          void navigate({ to: "/studio", search: { product: productId } })
+        }}
+      />
+      <LibraryImagePickerDialog
+        open={libraryOpen}
+        onOpenChange={setLibraryOpen}
+        onPick={(imageId) => {
+          setLibraryOpen(false)
+          pickStandalone(imageId)
+        }}
+      />
+      <AttachToProductDialog
+        open={attachOpen}
+        onOpenChange={setAttachOpen}
+        payload={{
+          originalImageIds: standalonePhoto ? [standalonePhoto] : [],
+          generatedAssetIds: [],
+        }}
+      />
     </div>
   )
 }

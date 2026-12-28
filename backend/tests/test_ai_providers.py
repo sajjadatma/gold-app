@@ -10,7 +10,6 @@ from app.providers import ai
 from app.providers.ai import (
     AIProviderError,
     analyze_brand,
-    evaluate_integrity,
     generate_caption,
     generate_image,
     generate_model_previews,
@@ -41,20 +40,6 @@ def test_model_previews_generate_requested_count() -> None:
     assert all(Image.open(io.BytesIO(preview)).format == "PNG" for preview in previews)
 
 
-def test_fake_integrity_passes_identical_images() -> None:
-    image = _png((200, 200), (160, 130, 90))
-    result = evaluate_integrity(image, image, "Gold ring")
-    assert result["status"] == "passed"
-    assert result["checks"]
-
-
-def test_fake_integrity_fails_material_difference() -> None:
-    source = _png((200, 200), (0, 0, 0))
-    generated = _png((200, 200), (255, 255, 255))
-    result = evaluate_integrity(source, generated, "Gold ring")
-    assert result["status"] == "failed"
-
-
 def test_image_model_name_reflects_provider(monkeypatch) -> None:
     """Generation records must name the model actually called."""
     monkeypatch.setattr(settings, "AI_PROVIDER", "mflux")
@@ -62,18 +47,6 @@ def test_image_model_name_reflects_provider(monkeypatch) -> None:
     assert image_model_name() == "flux2-klein-4b"
     monkeypatch.setattr(settings, "AI_PROVIDER", "fake")
     assert image_model_name() == "fake"
-
-
-def test_real_image_provider_integrity_is_needs_review(monkeypatch) -> None:
-    """The pixel-diff heuristic is a fake-provider stand-in; a real image
-    model restyles backgrounds by design, so without a vision judge the
-    output must be flagged for human comparison instead of auto-failed."""
-    monkeypatch.setattr(settings, "AI_PROVIDER", "mflux")
-    source = _png((200, 200), (0, 0, 0))
-    generated = _png((200, 200), (255, 255, 255))
-    result = evaluate_integrity(source, generated, "Gold ring")
-    assert result["status"] == "needs_review"
-    assert "manual" in result["summary"].lower() or "compare" in result["summary"].lower()
 
 
 def test_fake_text_provider_is_available_without_credentials() -> None:
@@ -93,8 +66,6 @@ def test_configured_paid_provider_without_credentials_is_rejected(
         generate_caption("Maison Or", {}, "Ring", "ring", None, None)
     with pytest.raises(AIProviderError):
         analyze_brand("Maison Or", [])
-    with pytest.raises(AIProviderError):
-        evaluate_integrity(b"source", b"generated", "Gold ring")
 
 
 def test_real_image_edits_send_all_reference_images(monkeypatch) -> None:
