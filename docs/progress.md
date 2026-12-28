@@ -443,3 +443,7 @@ All four Phase 3 objectives complete.
 - Added a reduced-motion-aware transition for desktop sidebar resizing and moved the current brand's available credits into the toolbar beside the clock. The mobile toolbar shows a compact credit link.
 - Reorganized catalog search, sorting, view options and labeled expandable filters while retaining URL-backed filter state. Added Persian strings, component stories and interaction tests.
 - Verified the product controls with Chromium and WebKit across Persian and English, light and dark themes, desktop, portrait and landscape viewports. Verified the sidebar transition and reduced-motion setting.
+
+## UI consistency guidelines
+
+Added [Persian UI acceptance rules](design/hig.fa.md) and reviewed baseline tokens and story inventory at bc16966. No runtime changes.
