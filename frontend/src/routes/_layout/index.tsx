@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { CheckCircle2, ImagePlus, Sparkles } from "lucide-react"
+import { useState } from "react"
 import {
   BrandImportService,
   GenerationsService,
@@ -27,6 +28,7 @@ function Dashboard() {
   const { user } = useAuth()
   const { brand, isLoading } = useBrand()
   const { t, formatNumber } = useI18n()
+  const [photoUnavailable, setPhotoUnavailable] = useState(false)
   const products = useQuery({
     queryKey: ["products", brand?.id],
     queryFn: async () =>
@@ -208,23 +210,27 @@ function Dashboard() {
           ) : (
             <section
               data-dashboard-hero
-              className="apple-card grid overflow-hidden rounded-[30px] bg-secondary text-foreground sm:grid-cols-[1fr_44%]"
+              className="apple-card grid min-w-0 overflow-hidden rounded-[26px] bg-card text-card-foreground sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]"
             >
-              <div className="flex flex-col items-start justify-center gap-4 p-6 sm:p-9 lg:p-11">
-                <h2 className="max-w-[16ch] text-[2rem] leading-[1.3] font-extrabold tracking-[-0.03em] text-foreground sm:text-[34px]">
+              <div className="flex min-w-0 flex-col items-start justify-center gap-4 p-6 sm:p-8 lg:p-10">
+                <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-sm font-semibold text-secondary-foreground">
+                  <Sparkles className="size-4" aria-hidden="true" />
+                  {t("Studio")}
+                </span>
+                <h2 className="max-w-[20ch] text-[1.75rem] leading-[1.3] font-bold tracking-[-0.02em] text-foreground sm:text-[2rem]">
                   {t("Create new content")}
                 </h2>
                 <p className="max-w-[42ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
                   {t("From a product photo to a studio-ready image.")}
                 </p>
-                <div className="mt-1 flex flex-wrap gap-2.5">
+                <div className="mt-2 flex w-full flex-wrap gap-3">
                   <Button asChild>
                     <Link to="/products/new">
                       <ImagePlus />
                       {t("Upload a product photo")}
                     </Link>
                   </Button>
-                  <Button asChild variant="outline" className="bg-card/85">
+                  <Button asChild variant="outline">
                     <Link to="/studio">
                       <Sparkles />
                       {t("Generate image")}
@@ -232,10 +238,32 @@ function Dashboard() {
                   </Button>
                 </div>
               </div>
-              <DashboardPhoto />
+              <DashboardPhoto onUnavailable={() => setPhotoUnavailable(true)} />
             </section>
           )}
           <ZarnegarOverview brandId={brand.id} hideMetrics={freshBrand} />
+          {!freshBrand && !photoUnavailable && (
+            <p className="col-span-full text-xs leading-relaxed text-muted-foreground">
+              {t("Photo by")}{" "}
+              <a
+                className="underline underline-offset-2"
+                href="https://unsplash.com/@prahantstudio?utm_source=zarnegar&utm_medium=referral"
+                target="_blank"
+                rel="noreferrer"
+              >
+                PRAHANT STUDIO
+              </a>{" "}
+              {t("on")}{" "}
+              <a
+                className="underline underline-offset-2"
+                href="https://unsplash.com/?utm_source=zarnegar&utm_medium=referral"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Unsplash
+              </a>
+            </p>
+          )}
         </div>
       ) : (
         <NoBrand />
