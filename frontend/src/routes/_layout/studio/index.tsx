@@ -259,93 +259,94 @@ function StudioPage() {
 
       <CreationSteps step={photoId ? 2 : 1} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="min-w-0 space-y-4">
-          {/* Source: dropzone → standalone preview → selected product */}
-          {selectedProduct ? (
-            <SelectedProductCard
-              brandId={brand.id}
-              product={selectedProduct}
-              onChange={() => setPickerOpen(true)}
-              onClear={() => void navigate({ to: "/studio", search: {} })}
-            />
-          ) : standalonePhoto ? (
-            <div className="rounded-xl border border-border bg-card p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <Badge variant="secondary">{t("Standalone photo")}</Badge>
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setLibraryOpen(true)}
-                  >
-                    <ImagePlus className="h-4 w-4" />
-                    <span className="sr-only sm:not-sr-only">
-                      {t("Change photo")}
-                    </span>
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={clearStandalone}
-                    aria-label={t("Remove photo")}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                    <span className="sr-only sm:not-sr-only">
-                      {t("Remove photo")}
-                    </span>
-                  </Button>
+        <div className={photoId ? "min-w-0 space-y-4" : "contents"}>
+          <div className="min-w-0 space-y-4">
+            {/* Source: dropzone → standalone preview → selected product */}
+            {selectedProduct ? (
+              <SelectedProductCard
+                brandId={brand.id}
+                product={selectedProduct}
+                onChange={() => setPickerOpen(true)}
+                onClear={() => void navigate({ to: "/studio", search: {} })}
+              />
+            ) : standalonePhoto ? (
+              <div className="rounded-xl border border-border bg-card p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge variant="secondary">{t("Standalone photo")}</Badge>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setLibraryOpen(true)}
+                    >
+                      <ImagePlus className="h-4 w-4" />
+                      <span className="sr-only sm:not-sr-only">
+                        {t("Change photo")}
+                      </span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={clearStandalone}
+                      aria-label={t("Remove photo")}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                      <span className="sr-only sm:not-sr-only">
+                        {t("Remove photo")}
+                      </span>
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ) : (
-            <StudioDropzone
-              brandId={brand.id}
-              onUploaded={pickStandalone}
-              onPickProduct={() => setPickerOpen(true)}
-              onPickLibrary={() => setLibraryOpen(true)}
-            />
-          )}
+            ) : (
+              <StudioDropzone
+                brandId={brand.id}
+                onUploaded={pickStandalone}
+                onPickProduct={() => setPickerOpen(true)}
+                onPickLibrary={() => setLibraryOpen(true)}
+              />
+            )}
 
-          {/* Secondary product actions never block generation */}
-          {standalonePhoto && !selectedProduct ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <Button asChild variant="ghost" size="sm">
-                <Link
-                  to="/products/new"
-                  search={{ from_image: standalonePhoto }}
+            {/* Secondary product actions never block generation */}
+            {standalonePhoto && !selectedProduct ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <Button asChild variant="ghost" size="sm">
+                  <Link
+                    to="/products/new"
+                    search={{ from_image: standalonePhoto }}
+                  >
+                    <ImagePlus className="h-4 w-4" /> {t("Register as product")}
+                  </Link>
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setAttachOpen(true)}
                 >
-                  <ImagePlus className="h-4 w-4" /> {t("Register as product")}
+                  <Package className="h-4 w-4" /> {t("Attach to product")}
+                </Button>
+              </div>
+            ) : null}
+
+            {selectedProduct && !productPhoto ? (
+              <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+                {t(
+                  "This product has no source photo yet. Add one from the product page.",
+                )}{" "}
+                <Link
+                  className="underline"
+                  to="/products/$id"
+                  params={{ id: selectedProduct.id }}
+                  search={{ tab: "photos" }}
+                >
+                  {t("Add a photo")}
                 </Link>
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setAttachOpen(true)}
-              >
-                <Package className="h-4 w-4" /> {t("Attach to product")}
-              </Button>
-            </div>
-          ) : null}
-
-          {selectedProduct && !productPhoto ? (
-            <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-              {t(
-                "This product has no source photo yet. Add one from the product page.",
-              )}{" "}
-              <Link
-                className="underline"
-                to="/products/$id"
-                params={{ id: selectedProduct.id }}
-                search={{ tab: "photos" }}
-              >
-                {t("Add a photo")}
-              </Link>
-            </p>
-          ) : null}
-
+              </p>
+            ) : null}
+          </div>
           <Card className="relative min-w-0 overflow-hidden">
             <CardHeader>
               <CardTitle>{t("Creative settings")}</CardTitle>
@@ -458,7 +459,13 @@ function StudioPage() {
                   />
                 </div>
               </details>
-              {create.isError && <p role="alert" className="text-sm text-destructive">{t("Generation failed. Check your credits and connection, then retry.")}</p>}
+              {create.isError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t(
+                    "Generation failed. Check your credits and connection, then retry.",
+                  )}
+                </p>
+              )}
               <div className="action-dock flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs text-muted-foreground">
                   {t("One credit per successful image")}
@@ -481,9 +488,9 @@ function StudioPage() {
           </Card>
         </div>
 
-        <div className="space-y-3">
-          <div className="grid min-h-44 place-items-center rounded-2xl border bg-card p-4">
-            {photoId ? (
+        <div className={photoId ? "space-y-3" : "col-span-full space-y-3"}>
+          {photoId ? (
+            <div className="grid min-h-44 place-items-center rounded-2xl border bg-card p-4">
               <div
                 className="w-full"
                 style={{
@@ -503,12 +510,8 @@ function StudioPage() {
                   className="size-full rounded-xl bg-muted object-contain"
                 />
               </div>
-            ) : (
-              <p className="text-muted-foreground">
-                {t("Choose a photo to begin")}
-              </p>
-            )}
-          </div>
+            </div>
+          ) : null}
           {!profileActive && !selectedProduct ? (
             <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
               {t(

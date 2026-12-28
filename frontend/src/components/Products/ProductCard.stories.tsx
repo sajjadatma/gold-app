@@ -12,7 +12,11 @@ import { ProductCard } from "./ProductCard"
 
 // Minimal router so TanStack <Link> elements inside ProductCard can render.
 // Each render builds its own router holding the card in the index route.
-function makeCardRouter(brandId: string, item: ProductCatalogItem) {
+function makeCardRouter(
+  brandId: string,
+  item: ProductCatalogItem,
+  single = false,
+) {
   const storyRoot = createRootRoute({ component: Outlet })
   return createRouter({
     routeTree: storyRoot.addChildren([
@@ -20,7 +24,11 @@ function makeCardRouter(brandId: string, item: ProductCatalogItem) {
         getParentRoute: () => storyRoot,
         path: "/",
         component: () => (
-          <div className="max-w-xs">
+          <div
+            className={
+              single ? "@container/single mx-auto max-w-3xl" : "max-w-xs"
+            }
+          >
             <ProductCard brandId={brandId} item={item} />
           </div>
         ),
@@ -42,11 +50,13 @@ function makeCardRouter(brandId: string, item: ProductCatalogItem) {
 function CardWithRouter({
   brandId,
   item,
+  single,
 }: {
   brandId: string
   item: ProductCatalogItem
+  single?: boolean
 }) {
-  return <RouterProvider router={makeCardRouter(brandId, item)} />
+  return <RouterProvider router={makeCardRouter(brandId, item, single)} />
 }
 
 const baseItem: ProductCatalogItem = {
@@ -133,4 +143,8 @@ export const Archived: Story = {
       readiness: "ready",
     },
   },
+}
+
+export const SingleResult: Story = {
+  args: { ...ReadyToGenerate.args, single: true },
 }

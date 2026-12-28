@@ -459,3 +459,6 @@ See [audit round two](design/audit.fa.md) for accessibility fixes, desktop and m
 ## Wide display layout
 
 Centered the whole workspace and aligned its header with fluid content. DS04/DS11 geometry passed in Chromium and WebKit in RTL/LTR with both sidebar states. Checked eight routes at 375, 1920 and 2507 CSS pixels with no document overflow.
+
+### Design audit — sparse content (DS04, DS11)
+Dashboard pairs creation with metrics on wide screens. Single-result grids use a centered horizontal card above 560px of card space. Studio pairs input and settings before photo selection. No rule exceptions. Verified Chromium and WebKit at 375, 1920 and 2507 CSS px without page overflow, plus both wide-layout tests. Build, 220 unit tests, Storybook build and 11 changed story tests passed. Screen reader, accessibility automation and live generation were not checked in this pass.

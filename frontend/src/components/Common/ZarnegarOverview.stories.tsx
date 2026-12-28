@@ -9,3 +9,10 @@ export const Default = {
     </Fixture>
   ),
 }
+export const FirstRun = {
+  render: () => (
+    <Fixture>
+      <ZarnegarOverview brandId="sample" hideMetrics />
+    </Fixture>
+  ),
+}
