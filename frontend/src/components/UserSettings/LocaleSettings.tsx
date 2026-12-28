@@ -68,7 +68,7 @@ const LocaleSettings = () => {
               change({ language: value as "fa" | "en" })
             }}
           >
-            <SelectTrigger id="locale-language">
+            <SelectTrigger id="locale-language" disabled={mutation.isPending}>
               <SelectValue>{languageLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -87,7 +87,7 @@ const LocaleSettings = () => {
               change({ calendar: value as "jalali" | "gregorian" })
             }}
           >
-            <SelectTrigger id="locale-calendar">
+            <SelectTrigger id="locale-calendar" disabled={mutation.isPending}>
               <SelectValue>{calendarLabel}</SelectValue>
             </SelectTrigger>
             <SelectContent>
