@@ -1,5 +1,9 @@
 import { useMutation } from "@tanstack/react-query"
-import { createFileRoute, useBlocker, useNavigate } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  useBlocker,
+  useNavigate,
+} from "@tanstack/react-router"
 import { Camera, ImagePlus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
@@ -27,6 +31,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { LoadingButton } from "@/components/ui/loading-button"
 import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
@@ -163,13 +168,20 @@ function NewProductPage() {
             stone_type: form.stone_type || null,
             size: form.size || null,
             weight_grams: form.weight_grams || null,
-            manufacturing_fee_type: form.manufacturing_fee_amount ? form.manufacturing_fee_type : null,
+            manufacturing_fee_type: form.manufacturing_fee_amount
+              ? form.manufacturing_fee_type
+              : null,
             manufacturing_fee_amount: form.manufacturing_fee_amount || null,
             tax_type: form.tax_amount ? form.tax_type : null,
             tax_amount: form.tax_amount || null,
             description: form.description || null,
             price_amount: form.price_amount || null,
-            price_currency: form.price_amount || form.manufacturing_fee_amount || form.tax_amount ? form.price_currency : null,
+            price_currency:
+              form.price_amount ||
+              form.manufacturing_fee_amount ||
+              form.tax_amount
+                ? form.price_currency
+                : null,
             creation_request_id: creationRequestIdRef.current,
           },
         })
@@ -223,12 +235,22 @@ function NewProductPage() {
   })
 
   const leavingAfterSave = useRef(false)
-  const dirty = savedProductId ? queue.hasPending : queue.items.length > 0 || form.category !== (lastCategory() || emptyProductForm.category) ||
-    Object.entries(form).some(([key, value]) => key !== "category" && value !== emptyProductForm[key as keyof ProductFormValues])
+  const dirty = savedProductId
+    ? queue.hasPending
+    : queue.items.length > 0 ||
+      form.category !== (lastCategory() || emptyProductForm.category) ||
+      Object.entries(form).some(
+        ([key, value]) =>
+          key !== "category" &&
+          value !== emptyProductForm[key as keyof ProductFormValues],
+      )
   useBlocker({
     enableBeforeUnload: () => dirty && !leavingAfterSave.current,
-    shouldBlockFn: () => !leavingAfterSave.current && (mutation.isPending || queue.isUploading ||
-      (dirty && !window.confirm(t("Leave without saving changes?")))),
+    shouldBlockFn: () =>
+      !leavingAfterSave.current &&
+      (mutation.isPending ||
+        queue.isUploading ||
+        (dirty && !window.confirm(t("Leave without saving changes?")))),
   })
   if (!brand) return <NoBrand />
 
@@ -288,18 +310,31 @@ function NewProductPage() {
       if (!queue.isUploading) void finish("detail", savedProductId)
     }
     return (
-      <Dialog open onOpenChange={open => { if (!open) viewProduct() }}>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) viewProduct()
+        }}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle asChild><h1>{t("Product saved")}</h1></DialogTitle>
+            <DialogTitle asChild>
+              <h1>{t("Product saved")}</h1>
+            </DialogTitle>
             <DialogDescription>{form.name}</DialogDescription>
           </DialogHeader>
           <PhotoQueueList
             items={queue.items}
             previewUrls={previewUrls}
-            onRetry={queue.isUploading ? undefined : key => void queue.retryItem(savedProductId, key)}
+            onRetry={
+              queue.isUploading
+                ? undefined
+                : (key) => void queue.retryItem(savedProductId, key)
+            }
           />
-          <Button disabled={queue.isUploading} onClick={viewProduct}>{t("View product")}</Button>
+          <Button disabled={queue.isUploading} onClick={viewProduct}>
+            {t("View product")}
+          </Button>
         </DialogContent>
       </Dialog>
     )
@@ -308,13 +343,28 @@ function NewProductPage() {
   const canSave = form.name.trim().length > 0 && !saving
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) closeRegistration() }}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) closeRegistration()
+      }}
+    >
       <DialogContent className="top-auto bottom-0 left-1/2 max-h-[92dvh] w-full max-w-none translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-b-none rounded-t-[26px] p-0 sm:top-1/2 sm:bottom-auto sm:max-w-2xl sm:-translate-y-1/2 sm:rounded-[26px]">
         <DialogHeader className="px-6 pt-6 pb-3 text-start">
-          <DialogTitle asChild><h1>{t("New product")}</h1></DialogTitle>
-          <DialogDescription>{t("Only name and category are required.")}</DialogDescription>
+          <DialogTitle asChild>
+            <h1>{t("New product")}</h1>
+          </DialogTitle>
+          <DialogDescription>
+            {t("Only name and category are required.")}
+          </DialogDescription>
         </DialogHeader>
-        <form className="flex min-h-0 flex-col overflow-hidden" onSubmit={(event) => { event.preventDefault(); void submit("detail") }}>
+        <form
+          className="flex min-h-0 flex-col overflow-hidden"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void submit("detail")
+          }}
+        >
           <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain px-6 pb-6 md:grid-cols-2">
             <input
               ref={photoInputRef}
@@ -330,11 +380,11 @@ function NewProductPage() {
                 event.target.value = ""
               }}
             />
-            <div className="grid gap-3 md:col-span-2">
+            <div className="flex items-center gap-3 md:col-span-2">
               <button
                 type="button"
                 aria-label={t("Add photos")}
-                className="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-dashed bg-muted p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex size-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed bg-muted p-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 onClick={() => photoInputRef.current?.click()}
                 onDragOver={(event) => {
                   event.preventDefault()
@@ -350,39 +400,42 @@ function NewProductPage() {
                 }}
               >
                 {dragActive ? (
-                  <span className="font-semibold">{t("Drop photos here")}</span>
+                  <span className="text-xs font-semibold">
+                    {t("Drop photos here")}
+                  </span>
                 ) : (
                   <>
                     <ImagePlus
-                      className="h-6 w-6 text-muted-foreground"
+                      className="size-5 text-muted-foreground"
                       aria-hidden="true"
                     />
-                    <span className="font-semibold">{t("Add photos")}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {t("Choose files")}
+                    <span className="text-xs font-semibold leading-tight">
+                      {t("Add photos")}
                     </span>
                   </>
                 )}
               </button>
-              <label className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
-                <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
-                {t("Take photo")}
-                <input
-                  className="sr-only"
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(event) => {
-                    if (event.target.files?.length) {
-                      queue.addFiles(event.target.files)
-                    }
-                    event.target.value = ""
-                  }}
-                />
-              </label>
-              <span className="text-xs text-muted-foreground">
-                {t("You can also save without a photo and add one later.")}
-              </span>
+              <div className="grid min-w-0 gap-2">
+                <label className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
+                  <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {t("Take photo")}
+                  <input
+                    className="sr-only"
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={(event) => {
+                      if (event.target.files?.length) {
+                        queue.addFiles(event.target.files)
+                      }
+                      event.target.value = ""
+                    }}
+                  />
+                </label>
+                <span className="text-xs text-muted-foreground">
+                  {t("You can also save without a photo and add one later.")}
+                </span>
+              </div>
             </div>
             {(fromImage || fromAsset) && (
               <div className="grid gap-2 md:col-span-2">
@@ -425,7 +478,6 @@ function NewProductPage() {
                   items={queue.items}
                   previewUrls={previewUrls}
                   onRemove={queue.removeItem}
-
                 />
               </div>
             ) : null}
@@ -433,13 +485,19 @@ function NewProductPage() {
               values={form}
               onChange={(next) => setForm({ ...form, ...next })}
               nameError={nameError}
+              autoFocusName
             />
           </div>
-            <div className="grid max-h-[42dvh] shrink-0 gap-2 overflow-y-auto border-t bg-popover px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:grid-cols-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal">
-              {mutation.isError && <p role="alert" className="text-sm text-destructive sm:col-span-2">{t("Product was not saved. Check the fields and retry.")}</p>}
-              <Button type="submit" disabled={!canSave}>
+          <div className="shrink-0 border-t bg-popover px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+            {mutation.isError && (
+              <p role="alert" className="mb-2 text-sm text-destructive">
+                {t("Product was not saved. Check the fields and retry.")}
+              </p>
+            )}
+            <div className="grid gap-2 sm:grid-cols-3">
+              <LoadingButton type="submit" loading={saving} disabled={!canSave}>
                 {saving ? t("Creating...") : t("Save product")}
-              </Button>
+              </LoadingButton>
               <Button
                 type="button"
                 variant="secondary"
@@ -450,20 +508,14 @@ function NewProductPage() {
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 disabled={!canSave}
                 onClick={() => void submit("another")}
               >
                 {t("Save and add another")}
               </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={closeRegistration} disabled={saving}
-              >
-                {t("Cancel")}
-              </Button>
             </div>
+          </div>
         </form>
       </DialogContent>
     </Dialog>
