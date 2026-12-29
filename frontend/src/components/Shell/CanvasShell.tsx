@@ -1,4 +1,5 @@
 import Drawer from "@mui/material/Drawer"
+import useMediaQuery from "@mui/material/useMediaQuery"
 import { useQuery } from "@tanstack/react-query"
 import { Link, Outlet } from "@tanstack/react-router"
 import { useCallback, useState } from "react"
@@ -27,6 +28,7 @@ export function CanvasShell() {
   )
   const [mobileOpen, setMobileOpen] = useState(false)
   const isMobile = useIsMobile()
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
   const credits = useQuery({
     queryKey: ["credits", brand?.id, 0],
     enabled: Boolean(brand),
@@ -128,6 +130,7 @@ export function CanvasShell() {
       <Drawer
         anchor="left"
         open={mobileOpen}
+        transitionDuration={reduceMotion ? 0 : { enter: 220, exit: 160 }}
         onClose={() => setMobileOpen(false)}
         slotProps={{
           paper: {

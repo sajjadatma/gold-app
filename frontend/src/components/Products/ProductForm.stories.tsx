@@ -88,7 +88,12 @@ export const MoreDetailsToggle: Story = {
     await expect(toggle.querySelector("svg")).toBeNull()
     await userEvent.click(toggle)
     const sku = canvas.getByLabelText(/SKU|کد کالا/)
-    await expect(sku).toBeVisible()
+    await waitFor(() => expect(sku).toBeVisible())
+    await Promise.all(
+      toggle.parentElement
+        ?.getAnimations({ subtree: true })
+        .map((animation) => animation.finished) ?? [],
+    )
     await userEvent.type(sku, "ZN-42")
     await userEvent.click(toggle)
     await waitFor(() =>
@@ -96,7 +101,7 @@ export const MoreDetailsToggle: Story = {
     )
     await userEvent.click(toggle)
     await waitFor(() => expect(toggle.parentElement).toHaveAttribute("open"))
-    await expect(sku).toBeVisible()
+    await waitFor(() => expect(sku).toBeVisible())
     await expect(sku).toHaveValue("ZN-42")
   },
 }

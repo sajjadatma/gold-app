@@ -143,11 +143,13 @@ function LibraryPage() {
         </button>
       </div>
 
-      {tab === "images" ? (
-        <LibraryImages filters={filters} onFilters={setFilters} />
-      ) : (
-        <ContentDrafts />
-      )}
+      <div key={tab} className="panel-in">
+        {tab === "images" ? (
+          <LibraryImages filters={filters} onFilters={setFilters} />
+        ) : (
+          <ContentDrafts />
+        )}
+      </div>
     </div>
   )
 }

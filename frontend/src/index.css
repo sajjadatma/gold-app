@@ -71,20 +71,51 @@
   --e-spring: cubic-bezier(0.34, 1.3, 0.4, 1);
 }
 
-/* View Transitions API: route swaps cross-fade (whole-viewport movement reads
-   as a jump — only opacity animates; elements do the moving) */
-::view-transition-old(root) {
-  animation: vt-out 140ms var(--e-exit) both;
-}
-::view-transition-new(root) {
-  animation: vt-in 200ms var(--e-enter) both;
-}
-@keyframes vt-out {
-  to {
-    opacity: 0;
+/* Keep the workspace chrome steady as the route changes. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-app-content] {
+    view-transition-name: workspace;
+  }
+  ::view-transition-group(root),
+  ::view-transition-group(workspace) {
+    animation-duration: 0s;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+  ::view-transition-old(workspace),
+  ::view-transition-new(workspace) {
+    mix-blend-mode: normal;
+  }
+  ::view-transition-old(workspace) {
+    animation: workspace-out var(--d-fast) var(--e-exit) both;
+  }
+  ::view-transition-new(workspace) {
+    animation: workspace-in var(--d-base) var(--e-enter) both;
+  }
+  /* Public routes have no workspace. */
+  html:not(:has([data-app-content]))::view-transition-new(root) {
+    animation: panel-in 150ms var(--e-enter) both;
+  }
+  .panel-in,
+  [data-slot="tabs-content"][data-state="active"] {
+    animation: panel-in 150ms var(--e-enter);
   }
 }
-@keyframes vt-in {
+@keyframes workspace-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@keyframes workspace-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes panel-in {
   from {
     opacity: 0;
   }
@@ -319,8 +350,9 @@
   .rise-in {
     animation: none;
   }
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none;
   }
   .ambient .blob {
@@ -624,9 +656,13 @@ html[dir="rtl"] .font-heading {
     transform 200ms cubic-bezier(0.23, 1, 0.32, 1),
     box-shadow 200ms ease;
 }
-.apple-card-hover:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--card-ring), var(--card-shadow-hover);
+@media (hover: hover) and (pointer: fine) and (
+    prefers-reduced-motion: no-preference
+  ) {
+  .apple-card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--card-ring), var(--card-shadow-hover);
+  }
 }
 
 .apple-glass {
@@ -636,14 +672,46 @@ html[dir="rtl"] .font-heading {
   backdrop-filter: blur(26px) saturate(165%);
 }
 
-.apple-press {
+/* The Button and LoadingButton primitives both use apple-press. */
+.apple-press,
+button[aria-pressed],
+[data-slot="checkbox"],
+[data-slot="tabs-trigger"] {
   transition:
-    transform 120ms ease,
-    opacity 120ms ease,
-    background-color 160ms ease;
+    scale var(--d-fast) var(--e-enter),
+    opacity 150ms var(--e-enter),
+    color 150ms var(--e-enter),
+    background-color 150ms var(--e-enter),
+    border-color 150ms var(--e-enter),
+    box-shadow 150ms var(--e-enter);
 }
-.apple-press:active {
-  transform: scale(0.97);
+@media (prefers-reduced-motion: no-preference) {
+  :is(.apple-press, button[aria-pressed], [data-slot="tabs-trigger"]):not(
+    :disabled,
+    [aria-disabled="true"]
+  ):active {
+    scale: 0.97;
+    transition-duration: 70ms;
+  }
+  [data-slot="checkbox-indicator"] {
+    animation: panel-in var(--d-fast) var(--e-enter);
+  }
+  :is(
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="select-content"]
+  ) {
+    animation-duration: 150ms;
+    animation-timing-function: var(--e-enter);
+  }
+  :is(
+    [data-slot="dropdown-menu-content"],
+    [data-slot="dropdown-menu-sub-content"],
+    [data-slot="select-content"]
+  )[data-state="closed"] {
+    animation-duration: var(--d-fast);
+    animation-timing-function: var(--e-exit);
+  }
 }
 
 ::selection {
@@ -712,6 +780,52 @@ html[dir="rtl"] .font-heading {
 [dir="rtl"] .lucide-chevron-right,
 [dir="rtl"] .lucide-chevrons-right {
   transform: scaleX(-1);
+}
+
+/* Keep the icon track anchored while the rail changes width in either direction. */
+.sidebar-rail {
+  transition: width 240ms var(--e-enter);
+}
+.sidebar-rail .sidebar-header {
+  column-gap: 12px;
+  transition:
+    padding-inline 240ms var(--e-enter),
+    column-gap 240ms var(--e-enter);
+}
+.sidebar-rail[data-collapsed="true"] .sidebar-header {
+  padding-inline: 14px;
+  column-gap: 0;
+}
+.sidebar-label,
+.sidebar-heading,
+.sidebar-group {
+  transition: opacity 150ms var(--e-enter);
+}
+.sidebar-heading {
+  height: 22px;
+  padding-block-start: 4px;
+  transition-property: height, opacity, padding-block-start;
+}
+.sidebar-group {
+  border-top: 1px solid transparent;
+  transition-property: border-color, padding-block-start;
+}
+.sidebar-rail[data-collapsed="true"] .sidebar-group {
+  padding-block-start: 12px;
+  border-color: var(--border);
+}
+.sidebar-rail[data-collapsed="true"] .sidebar-heading {
+  height: 0;
+  padding-block-start: 0;
+}
+.sidebar-rail[data-collapsed="true"] :is(.sidebar-label, .sidebar-heading) {
+  opacity: 0;
+}
+.sidebar-chevron {
+  transition: rotate var(--d-base) var(--e-enter);
+}
+.sidebar-rail[data-collapsed="true"] .sidebar-chevron {
+  rotate: 180deg;
 }
 
 /* Sidebar nav: quiet thin scrollbar (bright default bar ruins the glass) */
@@ -811,7 +925,36 @@ summary::-webkit-details-marker {
 summary {
   list-style: none;
 }
+/* The native disclosure retains keyboard, focus and form state. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports selector(details::details-content) and
+    (interpolate-size: allow-keywords) {
+    details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        block-size var(--d-base) var(--e-enter),
+        opacity 150ms var(--e-enter),
+        content-visibility var(--d-base) allow-discrete;
+    }
+    details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+    }
+  }
+  @supports not (
+      selector(details::details-content) and
+      (interpolate-size: allow-keywords)
+    ) {
+    details[open] > summary + * {
+      animation: panel-in 150ms var(--e-enter);
+    }
+  }
+}
 details > summary {
+  transition: color 150ms var(--e-enter);
   position: relative;
   min-height: 44px;
 }
@@ -825,7 +968,7 @@ details > summary::after {
   transform: translateY(-50%);
   background: currentColor;
   opacity: 0.6;
-  transition: transform 0.2s;
+  transition: transform var(--d-base) var(--e-enter);
   mask:
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 9 6 6 6-6'/></svg>")
     center / contain no-repeat;
@@ -899,13 +1042,16 @@ details[open] > summary::after {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  /* Override state-specific transitions and inline drawer durations. */
   html body *,
   html body *::before,
   html body *::after {
-    animation-duration: 0.01ms;
-    animation-iteration-count: 1;
-    transition-duration: 0.01ms;
-    scroll-behavior: auto;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    animation-delay: 0s !important;
+    scroll-behavior: auto !important;
   }
 }
 
