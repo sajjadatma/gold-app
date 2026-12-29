@@ -306,6 +306,8 @@ def update_profile(
     profile = session.get(BrandProfile, profile_id)
     if not profile or profile.brand_id != owner.brand_id:
         raise HTTPException(status_code=404, detail="Profile not found")
+    if "kit" in profile.profile_json:
+        raise HTTPException(409, "Save a new Brand Kit version instead")
     try:
         validated = validate_profile_json(profile_in.profile_json)
     except Exception as exc:  # noqa: BLE001
@@ -328,6 +330,8 @@ def activate_profile(
     profile = session.get(BrandProfile, profile_id)
     if not profile or profile.brand_id != owner.brand_id:
         raise HTTPException(status_code=404, detail="Profile not found")
+    if "kit" in profile.profile_json and profile.status != "active":
+        raise HTTPException(409, "Archived brand kits are read-only")
     active_profiles = session.exec(
         select(BrandProfile).where(
             BrandProfile.brand_id == owner.brand_id,

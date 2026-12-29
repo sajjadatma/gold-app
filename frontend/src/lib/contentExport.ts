@@ -8,6 +8,7 @@ export const contentExportFormats = {
 export type ContentExportFormat = keyof typeof contentExportFormats
 
 export type ExportBranding = {
+  kit?: import("@/client").BrandKit
   colors?: string[]
   logoAssetId?: string
   fontFamily?: string
@@ -119,17 +120,23 @@ export async function renderContentExport({
   // Overrides the generated-asset source (e.g. exporting a library original).
   sourcePath?: string
 }) {
-  const [source, logo, fontFamily] = await Promise.all([
+  const kit = branding?.kit
+  const fontFor = (text: string) =>
+    /\p{Script=Arabic}/u.test(text) ? kit?.persian_font : kit?.english_font
+  const [source, logo, fontFamily, productFont] = await Promise.all([
     fetchPrivateFile(
       sourcePath ??
         `/api/v1/brands/${brandId}/generations/assets/${assetId}/download`,
     ),
     loadLogo(brandId, branding?.logoAssetId),
-    resolveFontFamily(branding?.fontFamily),
+    resolveFontFamily(fontFor(brandName) ?? branding?.fontFamily),
+    resolveFontFamily(
+      fontFor(productName ?? brandName) ?? branding?.fontFamily,
+    ),
   ])
   const fonts = await Promise.all([
     document.fonts.load(`500 42px "${fontFamily}"`, brandName),
-    document.fonts.load(`700 64px "${fontFamily}"`, productName ?? brandName),
+    document.fonts.load(`700 64px "${productFont}"`, productName ?? brandName),
   ])
   if (fonts.some((faces) => faces.length === 0)) {
     throw new Error("Export font unavailable")
@@ -144,10 +151,10 @@ export async function renderContentExport({
 
   const photoTop = format === "story" ? 248 : 80
   const photoHeight = height - photoTop - (format === "story" ? 470 : 268)
-  context.fillStyle = "#faf7ef"
+  context.fillStyle = kit?.background ?? "#faf7ef"
   context.fillRect(0, 0, width, height)
   const brandColor = branding?.colors?.find((color) => HEX.test(color))
-  if (brandColor) {
+  if (brandColor && !kit) {
     context.globalAlpha = 0.08
     context.fillStyle = brandColor
     context.fillRect(0, 0, width, height)
@@ -189,14 +196,18 @@ export async function renderContentExport({
   context.textBaseline = "middle"
   const band = format === "story" ? 470 : 268
   const bandTop = photoTop + photoHeight
+  if (kit?.secondary) {
+    context.fillStyle = kit.secondary
+    context.fillRect(width / 2 - 72, bandTop + 8, 144, 6)
+  }
   if (productName?.trim()) {
-    context.fillStyle = "#795524"
+    context.fillStyle = kit?.secondary ?? "#795524"
     drawLabel(context, brandName, bandTop + 64, 42, 500, fontFamily)
-    context.fillStyle = "#241a14"
-    drawLabel(context, productName, bandTop + 142, 64, 700, fontFamily)
+    context.fillStyle = kit?.primary ?? "#241a14"
+    drawLabel(context, productName, bandTop + 142, 64, 700, productFont)
   } else {
     // Image-only export: keep the brand line, centered in the text band.
-    context.fillStyle = "#241a14"
+    context.fillStyle = kit?.primary ?? "#241a14"
     drawLabel(context, brandName, bandTop + band / 2, 64, 700, fontFamily)
   }
 

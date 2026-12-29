@@ -196,7 +196,7 @@ async function measure(page: Page, name: string, path: string, width: number) {
           text: (b.textContent || "").trim().slice(0, 20),
           ...r(b),
         }))
-      out.entries = Array.from(main?.querySelectorAll("li")).length
+      out.entries = main?.querySelectorAll("li").length ?? 0
     }
     if (n === "team") {
       out.rows = Array.from(main?.querySelectorAll("li") ?? []).map((li) =>

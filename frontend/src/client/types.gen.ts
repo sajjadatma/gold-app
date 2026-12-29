@@ -194,6 +194,7 @@ export type BrandAssetPublic = {
  * BrandCreate
  */
 export type BrandCreate = {
+    kit?: KitInput | null;
     /**
      * Name
      */
@@ -274,6 +275,40 @@ export type BrandImportPublic = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * BrandKit
+ */
+export type BrandKit = {
+    /**
+     * Primary
+     */
+    primary?: string;
+    /**
+     * Secondary
+     */
+    secondary?: string;
+    /**
+     * Background
+     */
+    background?: string;
+    /**
+     * Persian Font
+     */
+    persian_font?: 'Arad' | 'Vazirmatn';
+    /**
+     * English Font
+     */
+    english_font?: 'Fraunces Variable' | 'Manrope Variable';
+    /**
+     * Visual Style
+     */
+    visual_style?: 'luxury' | 'minimal' | 'classic' | 'modern' | 'natural' | 'dramatic';
+    /**
+     * Logo Id
+     */
+    logo_id?: string | null;
 };
 
 /**
@@ -506,6 +541,11 @@ export type BrandPublic = {
  * BrandUpdate
  */
 export type BrandUpdate = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    kit?: KitInput | null;
     /**
      * Content Language
      */
@@ -929,6 +969,10 @@ export type GeneratedAssetPublic = {
  */
 export type GenerationCreate = {
     /**
+     * Visual Style
+     */
+    visual_style?: 'luxury' | 'minimal' | 'classic' | 'modern' | 'natural' | 'dramatic' | null;
+    /**
      * Product Id
      */
     product_id?: string | null;
@@ -1227,6 +1271,44 @@ export type ItemsPublic = {
 };
 
 /**
+ * KitInput
+ */
+export type KitInput = {
+    /**
+     * Primary
+     */
+    primary?: string;
+    /**
+     * Secondary
+     */
+    secondary?: string;
+    /**
+     * Background
+     */
+    background?: string;
+    /**
+     * Persian Font
+     */
+    persian_font?: 'Arad' | 'Vazirmatn';
+    /**
+     * English Font
+     */
+    english_font?: 'Fraunces Variable' | 'Manrope Variable';
+    /**
+     * Visual Style
+     */
+    visual_style?: 'luxury' | 'minimal' | 'classic' | 'modern' | 'natural' | 'dramatic';
+    /**
+     * Logo Id
+     */
+    logo_id?: string | null;
+    /**
+     * Logo
+     */
+    logo?: string | null;
+};
+
+/**
  * LibraryAssetPublic
  *
  * One creative asset in the brand library: original or generated.
@@ -1512,6 +1594,28 @@ export type PlannerUpdate = {
      * Version
      */
     version: number;
+};
+
+/**
+ * PrivateUserCreate
+ */
+export type PrivateUserCreate = {
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Password
+     */
+    password: string;
+    /**
+     * Full Name
+     */
+    full_name: string;
+    /**
+     * Is Verified
+     */
+    is_verified?: boolean;
 };
 
 /**
@@ -2999,6 +3103,52 @@ export type brandsCreateBrandResponses = {
 };
 
 export type brandsCreateBrandResponse = brandsCreateBrandResponses[keyof brandsCreateBrandResponses];
+
+export type brandsOpenStudioData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/brands/studio';
+};
+
+export type brandsOpenStudioResponses = {
+    /**
+     * Successful Response
+     */
+    200: BrandPublic;
+};
+
+export type brandsOpenStudioResponse = brandsOpenStudioResponses[keyof brandsOpenStudioResponses];
+
+export type brandsReadBrandKitData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/kit';
+};
+
+export type brandsReadBrandKitErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type brandsReadBrandKitError = brandsReadBrandKitErrors[keyof brandsReadBrandKitErrors];
+
+export type brandsReadBrandKitResponses = {
+    /**
+     * Successful Response
+     */
+    200: BrandKit;
+};
+
+export type brandsReadBrandKitResponse = brandsReadBrandKitResponses[keyof brandsReadBrandKitResponses];
 
 export type brandsReadBrandData = {
     body?: never;
@@ -5540,3 +5690,28 @@ export type zarnegarReadCreditsResponses = {
 };
 
 export type zarnegarReadCreditsResponse = zarnegarReadCreditsResponses[keyof zarnegarReadCreditsResponses];
+
+export type privateCreateUserData = {
+    body: PrivateUserCreate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/private/users/';
+};
+
+export type privateCreateUserErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type privateCreateUserError = privateCreateUserErrors[keyof privateCreateUserErrors];
+
+export type privateCreateUserResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserPublic;
+};
+
+export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];

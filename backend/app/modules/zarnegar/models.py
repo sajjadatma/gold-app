@@ -3,6 +3,7 @@ from datetime import date, time
 from typing import Literal
 
 from pydantic import field_validator
+from sqlalchemy import String
 from sqlmodel import Field, Index, SQLModel
 
 
@@ -30,7 +31,7 @@ class PlannerEntry(PlannerFields, table=True):
     __table_args__ = (Index("ix_plannerentry_brand_day", "brand_id", "day"),)
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     brand_id: uuid.UUID = Field(foreign_key="brand.id", ondelete="CASCADE")
-    kind: str = Field(default="post", max_length=8)
+    kind: Literal["post", "story"] = Field(default="post", max_length=8, sa_type=String(8))
     draft_id: uuid.UUID | None = Field(
         default=None, foreign_key="contentdraft.id", ondelete="SET NULL"
     )

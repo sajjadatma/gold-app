@@ -1,0 +1,47 @@
+.kit {
+  font-size: 0.9rem;
+}
+.kit h2,
+.kit legend {
+  font-size: 1.08rem;
+  font-weight: 700;
+  margin-block-end: 0.85rem;
+}
+.kit section {
+  padding-block-end: 1.25rem;
+  border-block-end: 1px solid var(--border);
+}
+.kit-photo {
+  background-image: url("/brand-styles.webp");
+  background-size: 300% 200%;
+  background-repeat: no-repeat;
+}
+.kit input[type="color"] {
+  background: none;
+  padding: 0;
+  border: 0;
+}
+.kit input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 3px;
+}
+.kit input[type="color"]::-webkit-color-swatch {
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.kit :disabled {
+  cursor: not-allowed;
+}
+.kit button,
+.kit select {
+  cursor: pointer;
+}
+.kit fieldset {
+  min-inline-size: 0;
+}
+.kit input[aria-invalid="true"] {
+  color: var(--destructive);
+}
+.kit input[type="radio"]:focus-visible + span {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}

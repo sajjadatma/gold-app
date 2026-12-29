@@ -9,12 +9,7 @@ import {
   RefreshCw,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import {
-  BrandImportService,
-  ContentService,
-  GenerationsService,
-  ProductsService,
-} from "@/client"
+import { ContentService, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Compare } from "@/components/Generations/Compare"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
@@ -31,6 +26,7 @@ import { LoadingButton } from "@/components/ui/loading-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useExportBranding } from "@/hooks/useExportBranding"
 import { pageTitle, useI18n } from "@/i18n"
 import {
   type ContentExportFormat,
@@ -116,46 +112,19 @@ function GenerationDetailPage() {
 
   // Brand-aware export renders from the generation's own profile; standalone
   // generations (no profile) export without product text and brand styling.
-  const { data: exportProfile } = useQuery({
-    queryKey: ["export-profile", brand?.id, data?.brand_profile_id],
-    queryFn: async () =>
-      (
-        await BrandImportService.readProfile({
-          path: {
-            brand_id: brand?.id ?? "",
-            profile_id: data?.brand_profile_id ?? "",
-          },
-        })
-      ).data,
-    enabled: Boolean(brand && data?.brand_profile_id),
-    retry: false,
-  })
+  const options = useExportBranding(brand, data?.brand_profile_id)
 
   const exportImage = useMutation({
     mutationFn: (format: ContentExportFormat) => {
       if (!brand || !asset) throw new Error(t("Missing export source"))
-      const profileJson = exportProfile?.profile_json as
-        | {
-            colors?: { hex?: string }[]
-            logos?: { asset_id?: string | null }[]
-            typography?: { family?: string }[]
-          }
-        | undefined
+      if (!options.ready) throw new Error("Brand unavailable")
       return downloadContentExport({
         brandId: brand.id,
-        brandName: brand.name,
+        brandName: options.name,
         assetId: asset.id,
         productName: product?.name ?? undefined,
         format,
-        branding: {
-          colors: profileJson?.colors
-            ? profileJson.colors.map((color) => color.hex ?? "").filter(Boolean)
-            : undefined,
-          logoAssetId:
-            profileJson?.logos?.find((logo) => logo.asset_id)?.asset_id ??
-            undefined,
-          fontFamily: profileJson?.typography?.[0]?.family,
-        },
+        branding: options.branding,
       })
     },
     onError: () => showErrorToast(t("Could not create the download.")),
@@ -330,17 +299,18 @@ function GenerationDetailPage() {
                 )}
                 {t("Download")}
               </Button>
+              {options.selector}
               <Button
                 variant="outline"
                 onClick={() => exportImage.mutate("post")}
-                disabled={exportImage.isPending}
+                disabled={!options.ready || exportImage.isPending}
               >
                 {t("Export post")}
               </Button>
               <Button
                 variant="outline"
                 onClick={() => exportImage.mutate("story")}
-                disabled={exportImage.isPending}
+                disabled={!options.ready || exportImage.isPending}
               >
                 {t("Export story")}
               </Button>

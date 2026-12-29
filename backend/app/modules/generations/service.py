@@ -5,7 +5,7 @@ from typing import Any
 
 from PIL import Image
 from sqlalchemy import func
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.modules.brand_import.models import BrandProfile
@@ -46,7 +46,7 @@ def credit_usage(session: Session, brand_id: uuid.UUID) -> tuple[int, int]:
         .select_from(GenerationRequest)
         .where(
             GenerationRequest.brand_id == brand_id,
-            GenerationRequest.status.in_(
+            col(GenerationRequest.status).in_(
                 [GenerationStatus.QUEUED.value, GenerationStatus.PROCESSING.value]
             ),
         )
@@ -80,6 +80,11 @@ def build_prompt(
     photography = profile_json.get("photography", {})
     graphic = profile_json.get("graphic_system", {})
     sections: list[str] = []
+    # Kit text, logo, fonts and swatches are rendered only after photography.
+    if "kit" in profile_json:
+        identity = {}
+        photography = {}
+        graphic = {}
     if identity or photography:
         camera = (
             f"Photography rules: lighting={photography.get('lighting', [])}, "
@@ -128,7 +133,7 @@ def build_edit_prompt(
     product: Product | None,
     instruction: str,
 ) -> str:
-    identity = profile_json.get("identity", {})
+    identity = {} if "kit" in profile_json else profile_json.get("identity", {})
     brand_text = f" Brand: {identity.get('brand_name', '')}." if identity else ""
     product_text = f" Product: {product.name}." if product is not None else ""
     return (
@@ -147,9 +152,7 @@ def _source_bytes(
     raise GenerationError("Source image not found")
 
 
-def _pick_primary_image(
-    session: Session, product_id: uuid.UUID
-) -> ProductImage:
+def _pick_primary_image(session: Session, product_id: uuid.UUID) -> ProductImage:
     """Fallback for requests submitted without an explicit source image."""
     images = session.exec(
         select(ProductImage).where(ProductImage.product_id == product_id)
@@ -197,9 +200,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         raise GenerationError("Generation request not found")
     # Product and profile context are both optional for standalone
     # generations; whatever was pinned at submission stays authoritative.
-    product = (
-        session.get(Product, request.product_id) if request.product_id else None
-    )
+    product = session.get(Product, request.product_id) if request.product_id else None
     profile = (
         session.get(BrandProfile, request.brand_profile_id)
         if request.brand_profile_id
@@ -218,7 +219,11 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         raise GenerationError(request.error_message)
     if request.brand_profile_id and not profile:
         raise GenerationError("Generation inputs are missing")
-    model = session.get(BrandModel, request.brand_model_id) if request.brand_model_id else None
+    model = (
+        session.get(BrandModel, request.brand_model_id)
+        if request.brand_model_id
+        else None
+    )
 
     request.status = GenerationStatus.PROCESSING.value
     request.error_message = None
@@ -249,6 +254,8 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     session, request.brand_id, uuid.UUID(submitted)
                 )
             else:
+                if not product:
+                    raise ValueError("Missing generation source")
                 source_image = _pick_primary_image(session, product.id)
                 source_bytes = get_storage().read(source_image.storage_key)
             sources = [source_bytes]
@@ -262,12 +269,17 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 if references:
                     sources.append(get_storage().read(references[0].storage_key))
 
+            direction = str(parameters.get("style_notes", ""))
+            if parameters.get("visual_style"):
+                direction = (
+                    f"{parameters['visual_style']} jewelry photography. {direction}"
+                )
             prompt = build_prompt(
                 request.mode,
                 profile.profile_json if profile else {},
                 product,
                 model,
-                str(parameters.get("style_notes", "")),
+                direction,
             )
         image_bytes = generate_image(prompt, sources, request.aspect_ratio)
         with Image.open(io.BytesIO(image_bytes)) as image:

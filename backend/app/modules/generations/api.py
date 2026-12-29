@@ -6,9 +6,9 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from sqlmodel import Session, select
 
 from app.api.deps import SessionDep
-from app.modules.brand_import.models import BrandProfile, ProfileStatus
 from app.modules.brand_models.models import BrandModel, BrandModelStatus
 from app.modules.brands.deps import BrandMembership
+from app.modules.brands.kit import active_profile, read_kit
 from app.modules.brands.models import Brand
 from app.modules.content.models import ContentDraft
 from app.modules.generations.models import (
@@ -98,9 +98,7 @@ def _request_public(
     session: SessionDep, request: GenerationRequest
 ) -> GenerationPublic:
     assets = session.exec(
-        select(GeneratedAsset).where(
-            GeneratedAsset.generation_request_id == request.id
-        )
+        select(GeneratedAsset).where(GeneratedAsset.generation_request_id == request.id)
     ).all()
     return GenerationPublic(
         id=request.id,
@@ -157,18 +155,8 @@ async def create_generation(
         if existing:
             return _detail(session, existing)
 
-    # An active brand profile is required for product flows; standalone
-    # generation falls back to neutral defaults when none is activated yet.
-    profile = session.exec(
-        select(BrandProfile).where(
-            BrandProfile.brand_id == membership.brand_id,
-            BrandProfile.status == ProfileStatus.ACTIVE.value,
-        )
-    ).first()
-    if not profile and request_in.product_id:
-        raise HTTPException(
-            status_code=400, detail="Activate a brand profile before generating"
-        )
+    profile = active_profile(session, membership.brand_id)
+    visual_style = request_in.visual_style or read_kit(profile).visual_style
 
     product: Product | None = None
     if request_in.product_id:
@@ -188,15 +176,18 @@ async def create_generation(
         if model.status != BrandModelStatus.READY.value:
             raise HTTPException(status_code=400, detail="Brand model is not ready")
     if request_in.mode == "on_model" and not model:
-        raise HTTPException(status_code=400, detail="On-model mode requires a brand model")
+        raise HTTPException(
+            status_code=400, detail="On-model mode requires a brand model"
+        )
 
+    parameters: dict[str, Any]
     if request_in.mode == "edit":
         instruction = (request_in.edit_instruction or "").strip()
         if not instruction:
-            raise HTTPException(
-                status_code=400, detail="Describe the edit you want"
-            )
-        if not _owned_edit_source(session, membership.brand_id, request_in.source_asset_id):
+            raise HTTPException(status_code=400, detail="Describe the edit you want")
+        if not _owned_edit_source(
+            session, membership.brand_id, request_in.source_asset_id
+        ):
             raise HTTPException(status_code=404, detail="Edit source not found")
         parameters = {
             "source_asset_id": str(request_in.source_asset_id or ""),
@@ -213,9 +204,7 @@ async def create_generation(
             if not source_image or source_image.brand_id != membership.brand_id:
                 raise HTTPException(status_code=404, detail="Source image not found")
             if source_image.retired_at is not None:
-                raise HTTPException(
-                    status_code=400, detail="Source image not found"
-                )
+                raise HTTPException(status_code=400, detail="Source image not found")
             if product and source_image.product_id != product.id:
                 raise HTTPException(status_code=400, detail="Source image not found")
         elif product:
@@ -231,8 +220,9 @@ async def create_generation(
                     status_code=400,
                     detail="Add a source product image before generating",
                 )
-        parameters: dict[str, Any] = {
+        parameters = {
             "source_image_id": str(request_in.source_image_id or ""),
+            "visual_style": visual_style,
             "style_notes": request_in.style_notes[:500],
         }
 
@@ -277,7 +267,7 @@ def read_generations(
         statement = statement.where(GenerationRequest.product_id == product_id)
     elif unassigned:
         # Standalone Quick Studio history: requests with no product context.
-        statement = statement.where(GenerationRequest.product_id.is_(None))  # type: ignore[attr-defined]
+        statement = statement.where(GenerationRequest.product_id.is_(None))  # type: ignore[union-attr]
     requests = session.exec(statement).all()
     requests = sorted(requests, key=lambda request: request.created_at, reverse=True)
     requests = requests[:limit]
@@ -289,7 +279,9 @@ def read_generations(
 def read_generation(
     session: SessionDep, membership: BrandMembership, request_id: uuid.UUID
 ) -> GenerationDetail:
-    return _detail(session, get_request_or_404(session, membership.brand_id, request_id))
+    return _detail(
+        session, get_request_or_404(session, membership.brand_id, request_id)
+    )
 
 
 @router.post("/{request_id}/retry", response_model=GenerationDetail)
@@ -360,7 +352,9 @@ def download_generated_asset(
     try:
         data = get_storage().read(asset.storage_key)
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=404, detail="Generated object not found") from exc
+        raise HTTPException(
+            status_code=404, detail="Generated object not found"
+        ) from exc
     return Response(
         content=data,
         media_type=asset.content_type,

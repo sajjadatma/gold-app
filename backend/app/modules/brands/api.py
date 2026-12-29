@@ -7,6 +7,7 @@ from sqlmodel import func, select
 from app.api.deps import CurrentUser, SessionDep
 from app.models import User
 from app.modules.brands.deps import BrandMembership, BrandOwner
+from app.modules.brands.kit import active_profile, read_kit, save_kit
 from app.modules.brands.models import (
     Brand,
     BrandStatus,
@@ -16,6 +17,7 @@ from app.modules.brands.models import (
 )
 from app.modules.brands.schemas import (
     BrandCreate,
+    BrandKit,
     BrandPublic,
     BrandsPublic,
     BrandUpdate,
@@ -82,15 +84,49 @@ def create_brand(
         role=MemberRole.OWNER.value,
     )
     session.add(membership)
+    if brand_in.kit and brand_in.kit.logo_id:
+        raise HTTPException(422, "New brands require their own logo")
+    if brand_in.kit:
+        save_kit(session, brand, current_user.id, brand_in.kit)
     session.commit()
     session.refresh(brand)
     return _brand_public(brand, membership.role)
 
 
+@router.post("/studio", response_model=BrandPublic)
+def open_studio(session: SessionDep, current_user: CurrentUser) -> BrandPublic:
+    # Standalone uploads still need a private tenant for ownership and credits.
+    session.exec(select(User).where(User.id == current_user.id).with_for_update()).one()
+    slug = f"studio-{current_user.id.hex}"
+    brand = session.exec(select(Brand).where(Brand.slug == slug)).first()
+    if not brand:
+        brand = Brand(name="استودیوی شخصی", slug=slug)
+        session.add(brand)
+        session.flush()
+        session.add(
+            Membership(
+                user_id=current_user.id, brand_id=brand.id, role=MemberRole.OWNER.value
+            )
+        )
+        session.commit()
+    elif not session.exec(
+        select(Membership).where(
+            Membership.brand_id == brand.id,
+            Membership.user_id == current_user.id,
+            Membership.role == MemberRole.OWNER.value,
+        )
+    ).first():
+        raise HTTPException(404, "Workspace unavailable")
+    return _brand_public(brand, MemberRole.OWNER.value)
+
+
+@router.get("/{brand_id}/kit")
+def read_brand_kit(session: SessionDep, membership: BrandMembership) -> BrandKit:
+    return read_kit(active_profile(session, membership.brand_id))
+
+
 @router.get("/{brand_id}", response_model=BrandPublic)
-def read_brand(
-    session: SessionDep, membership: BrandMembership
-) -> BrandPublic:
+def read_brand(session: SessionDep, membership: BrandMembership) -> BrandPublic:
     brand = session.get(Brand, membership.brand_id)
     if not brand:
         raise HTTPException(status_code=404, detail="Brand not found")
@@ -104,13 +140,21 @@ def update_brand(
     brand_owner: BrandOwner,
     brand_in: BrandUpdate,
 ) -> BrandPublic:
-    """Update brand settings (owner only). Currently: content language."""
-    brand = session.get(Brand, brand_owner.brand_id)
-    if not brand:
-        raise HTTPException(status_code=404, detail="Brand not found")
-    data = brand_in.model_dump(exclude_unset=True)
-    for key, value in data.items():
-        setattr(brand, key, value)
+    brand = session.exec(
+        select(Brand).where(Brand.id == brand_owner.brand_id).with_for_update()
+    ).one()
+    if "name" in brand_in.model_fields_set and brand_in.name is None:
+        raise HTTPException(422, "Brand name is required")
+    if brand_in.name is not None:
+        if not brand_in.name.strip():
+            raise HTTPException(422, "Brand name is required")
+        if brand.slug == f"studio-{brand_owner.user_id.hex}":
+            brand.slug = _slugify(brand_in.name)
+        brand.name = brand_in.name.strip()
+    if brand_in.content_language is not None:
+        brand.content_language = brand_in.content_language
+    if brand_in.kit:
+        save_kit(session, brand, brand_owner.user_id, brand_in.kit)
     brand.updated_at = utcnow()
     session.add(brand)
     session.commit()
@@ -238,4 +282,6 @@ def _ensure_not_last_owner(
     ).one()
     is_owner = session.get(Membership, membership_id)
     if owner_count <= 1 and is_owner and is_owner.role == MemberRole.OWNER.value:
-        raise HTTPException(status_code=400, detail="A brand must keep at least one owner")
+        raise HTTPException(
+            status_code=400, detail="A brand must keep at least one owner"
+        )

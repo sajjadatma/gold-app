@@ -41,11 +41,6 @@ const brandAssets: NavItem = {
   label: "Assets",
   path: "/brand/assets",
 }
-const brandImport: NavItem = {
-  icon: "upload_file",
-  label: "Import",
-  path: "/brand/import",
-}
 const team: NavItem = { icon: "group", label: "Team", path: "/team" }
 const account: NavItem = {
   icon: "manage_accounts",
@@ -192,7 +187,7 @@ export function GlassSidebar({
             { label: "Overview", items: [home] },
             { label: "Create", items: [products, studio, models] },
             { label: "Content", items: [library, calendar] },
-            { label: "Brand", items: [brandProfile, brandAssets, brandImport] },
+            { label: "Brand", items: [brandProfile, brandAssets] },
             {
               label: "Manage",
               items: user?.is_superuser

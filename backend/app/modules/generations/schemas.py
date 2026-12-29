@@ -4,8 +4,11 @@ from typing import Any, Literal
 
 from sqlmodel import SQLModel
 
+from app.modules.brands.schemas import VisualStyle
+
 
 class GenerationCreate(SQLModel):
+    visual_style: VisualStyle | None = None
     # Optional: Quick Studio generates from a standalone upload with no
     # product. Product flows pass product_id and get the full validation.
     product_id: uuid.UUID | None = None

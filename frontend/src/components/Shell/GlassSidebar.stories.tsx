@@ -72,3 +72,14 @@ export const Toggle: Story = {
     await expect(toggle).toHaveAttribute("aria-expanded", "true")
   },
 }
+
+export const BrandNavigation: Story = {
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("link", { name: /Brand Profile|هویت برند/ }),
+    ).toHaveAttribute("href", "/brand/profile")
+    await expect(
+      canvas.queryByRole("link", { name: /^Import$|^ورود فایل$/ }),
+    ).toBeNull()
+  },
+}

@@ -71,13 +71,13 @@ function Dashboard() {
   const steps = [
     {
       key: "profile",
-      title: t("Set up your brand profile"),
+      title: "هویت برند",
       description: t(
         "Add your logo, colors and photography style so images match your brand.",
       ),
       done: profile.data?.status === "active",
-      to: "/brand/import",
-      action: t("Set up brand profile"),
+      to: "/brand/profile",
+      action: "تنظیم هویت برند",
     },
     {
       key: "product",

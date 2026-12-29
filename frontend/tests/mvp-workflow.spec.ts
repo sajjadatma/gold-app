@@ -19,36 +19,22 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
 
   await createBrand(page, brandName)
 
-  // Brand import
+  // The simplified kit activates on save. Legacy analysis stays covered by API tests.
   await page.goto("/brand/import")
-  await page
-    .locator("#brand-files")
-    .setInputFiles([
-      path.join(fixtures, "brand-book.pdf"),
-      path.join(fixtures, "brand-hero.png"),
-      path.join(fixtures, "brand-logo.svg"),
-      path.join(fixtures, "serif.ttf"),
-    ])
-  await page.getByRole("button", { name: "Upload and process" }).click()
-  await page.waitForURL(/\/brand\/imports\//)
-  await expect(page.getByText("Import detail")).toBeVisible()
-
-  // Brand intelligence and activation
-  await page.getByRole("button", { name: "Analyze brand" }).click()
   await page.waitForURL(/\/brand\/profile/)
+  await expect(page.locator("#brand-files")).toHaveCount(0)
   await page
-    .getByLabel("Audience", { exact: true })
-    .fill("Collectors, Designers")
-  await page.getByRole("button", { name: "Save changes" }).first().click()
+    .locator('input[type="file"][accept*="svg"]')
+    .setInputFiles(path.join(fixtures, "brand-logo.png"))
+  await expect(page.getByTestId("kit-preview").locator("img")).toBeVisible()
+  await page.locator("#primary").fill("#AABBCC")
+  await page.locator(".kit button[type=submit]").click()
   await expect(
-    page.getByText("Brand profile saved", { exact: true }),
+    page.getByText("تغییرات برند با موفقیت ذخیره شد.").first(),
   ).toBeVisible()
   await page.reload()
-  await expect(page.getByLabel("Audience", { exact: true })).toHaveValue(
-    "Collectors, Designers",
-  )
-  await page.getByRole("button", { name: "Activate" }).first().click()
-  await expect(page.getByText(/v1 · active/i)).toBeVisible()
+  await expect(page.locator("#primary")).toHaveValue("#AABBCC")
+  await expect(page.getByTestId("kit-preview").locator("img")).toBeVisible()
 
   // Virtual model
   await page.goto("/models/new")
@@ -85,7 +71,6 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Create content draft" }),
   ).toBeVisible({ timeout: 20000 })
-  const _editUrl = page.url()
 
   // Studio generation — the product picker keeps product selection optional
   // and out of the default path.

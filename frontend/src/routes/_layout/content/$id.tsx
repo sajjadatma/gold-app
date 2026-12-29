@@ -12,12 +12,7 @@ import {
   XCircle,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-import {
-  BrandImportService,
-  ContentService,
-  GenerationsService,
-  ProductsService,
-} from "@/client"
+import { ContentService, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Compare } from "@/components/Generations/Compare"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
@@ -40,6 +35,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useBrand } from "@/hooks/useBrand"
 import { useCopyToClipboard } from "@/hooks/useCopyToClipboard"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useExportBranding } from "@/hooks/useExportBranding"
 import { pageTitle, useI18n } from "@/i18n"
 import {
   type ContentExportFormat,
@@ -125,46 +121,19 @@ function ContentDetailPage() {
     await queryClient.invalidateQueries({ queryKey: ["drafts", brand?.id] })
   }
 
-  const exportProfile = useQuery({
-    queryKey: ["export-profile", brand?.id, generation?.brand_profile_id],
-    queryFn: async () =>
-      (
-        await BrandImportService.readProfile({
-          path: {
-            brand_id: brand?.id ?? "",
-            profile_id: generation?.brand_profile_id ?? "",
-          },
-        })
-      ).data,
-    enabled: Boolean(brand && generation?.brand_profile_id),
-    retry: false,
-  })
+  const options = useExportBranding(brand, generation?.brand_profile_id)
 
   const exportImage = useMutation({
     mutationFn: (format: ContentExportFormat) => {
       if (!brand || !data) throw new Error("Missing export source")
-      const profileJson = exportProfile.data?.profile_json as
-        | {
-            colors?: { hex?: string }[]
-            logos?: { asset_id?: string | null }[]
-            typography?: { family?: string }[]
-          }
-        | undefined
+      if (!options.ready) throw new Error("Brand unavailable")
       return downloadContentExport({
         brandId: brand.id,
-        brandName: brand.name,
+        brandName: options.name,
         assetId: data.generated_asset_id,
         productName: data.product_name,
         format,
-        branding: {
-          colors: profileJson?.colors
-            ? profileJson.colors.map((color) => color.hex ?? "").filter(Boolean)
-            : undefined,
-          logoAssetId:
-            profileJson?.logos?.find((logo) => logo.asset_id)?.asset_id ??
-            undefined,
-          fontFamily: profileJson?.typography?.[0]?.family,
-        },
+        branding: options.branding,
       })
     },
     onError: () => showErrorToast(t("Could not create the download.")),
@@ -600,11 +569,13 @@ function ContentDetailPage() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {!hasUnsavedCopy && !save.isPending && (
+            {options.selector}
+            {options.ready && !hasUnsavedCopy && !save.isPending && (
               <ExportPreview
                 key={data.id}
                 brandId={brand.id}
-                brandName={brand.name}
+                brandName={options.name}
+                branding={options.branding}
                 assetId={data.generated_asset_id}
                 productName={data.product_name}
               />
@@ -619,7 +590,10 @@ function ContentDetailPage() {
                     variant={format === "post" ? "default" : "outline"}
                     onClick={() => exportImage.mutate(format)}
                     disabled={
-                      exportImage.isPending || hasUnsavedCopy || save.isPending
+                      !options.ready ||
+                      exportImage.isPending ||
+                      hasUnsavedCopy ||
+                      save.isPending
                     }
                     loading={exportingThis}
                   >

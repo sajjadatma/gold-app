@@ -13,13 +13,13 @@ import {
 import { useRef, useState } from "react"
 
 import {
-  BrandImportService,
   BrandModelsService,
+  BrandsService,
   type GenerationCreate,
   GenerationsService,
   ProductsService,
 } from "@/client"
-import { NoBrand } from "@/components/Common/NoBrand"
+import { styles } from "@/components/Brand/styles"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { ProductImage } from "@/components/Products/ProductImage"
@@ -92,12 +92,19 @@ const STYLES = [
 ] as const
 
 function StudioPage() {
-  const { brand } = useBrand()
+  const { brand, openStudio, isLoading, brands } = useBrand()
   const navigate = useNavigate()
   const { showErrorToast } = useCustomToast()
   const { t, formatDate } = useI18n()
   const search = Route.useSearch()
-  const isOwner = brand?.role === "owner"
+  const [override, setOverride] = useState<{
+    id: string
+    style: NonNullable<GenerationCreate["visual_style"]>
+  } | null>(null)
+  const workspace = useMutation({
+    mutationFn: openStudio,
+    onError: handleError.bind(showErrorToast),
+  })
   const [preset, setPreset] = useState("Studio")
   const [mode, setMode] = useState<GenerationCreate["mode"]>("studio")
   const [aspectRatio, setAspectRatio] =
@@ -150,25 +157,17 @@ function StudioPage() {
     enabled: Boolean(brand),
   })
 
-  const { data: profile } = useQuery({
-    queryKey: ["profile", brand?.id],
-    queryFn: async () => {
-      try {
-        return (
-          await BrandImportService.readLatestProfile({
-            path: { brand_id: brand?.id ?? "" },
-          })
-        ).data
-      } catch {
-        // No profile yet (404): standalone generation still works with
-        // neutral defaults, product generation requires activation.
-        return null
-      }
-    },
+  const { data: kit } = useQuery({
+    queryKey: ["kit", brand?.id],
+    queryFn: async () =>
+      (
+        await BrandsService.readBrandKit({
+          path: { brand_id: brand?.id ?? "" },
+        })
+      ).data,
     enabled: Boolean(brand),
-    retry: false,
   })
-  const profileActive = profile?.status === "active"
+  const currentStyle = override?.id === brand?.id ? override?.style : undefined
 
   const { data: generations } = useQuery({
     queryKey: ["generations", brand?.id],
@@ -202,7 +201,6 @@ function StudioPage() {
     : standalonePhoto || null
   const canGenerate =
     Boolean(photoId) && (mode !== "on_model" || Boolean(modelId))
-  const productNeedsProfile = Boolean(selectedProduct) && !profileActive
 
   const clientRequestIdRef = useRef(crypto.randomUUID())
   const create = useMutation({
@@ -225,6 +223,7 @@ function StudioPage() {
             aspect_ratio: aspectRatio,
             brand_model_id: mode === "on_model" ? modelId || null : null,
             source_image_id: photoId,
+            visual_style: currentStyle,
             style_notes: styleNotes,
             client_request_id: clientRequestIdRef.current,
           },
@@ -234,6 +233,7 @@ function StudioPage() {
     onSuccess: (generation) => {
       // A fresh identity for the next attempt.
       clientRequestIdRef.current = crypto.randomUUID()
+      setOverride(null)
       navigate({
         to: "/studio/generations/$id",
         params: { id: generation.id },
@@ -242,7 +242,14 @@ function StudioPage() {
     onError: handleError.bind(showErrorToast),
   })
 
-  if (!brand) return <NoBrand />
+  if (!brand)
+    return isLoading || brands.length ? (
+      <p role="status">در حال بارگذاری…</p>
+    ) : (
+      <Button disabled={workspace.isPending} onClick={() => workspace.mutate()}>
+        شروع با عکس
+      </Button>
+    )
 
   const readyModels = (models?.data ?? []).filter(
     (model) => model.status === "ready",
@@ -252,6 +259,17 @@ function StudioPage() {
     <div className="space-y-6">
       <PageHeader
         title={t("AI photography studio")}
+        actions={
+          !/^studio-[a-f0-9]{32}$/.test(brand.slug) && !photoId ? (
+            <Button
+              variant="outline"
+              disabled={workspace.isPending}
+              onClick={() => workspace.mutate()}
+            >
+              شروع بدون برند
+            </Button>
+          ) : undefined
+        }
         subtitle={t(
           "Start from a photo. Product registration is always optional.",
         )}
@@ -361,18 +379,34 @@ function StudioPage() {
               inert={create.isPending || undefined}
               aria-busy={create.isPending}
             >
-              {productNeedsProfile ? (
-                <p className="rounded-md border border-warning/40 bg-warning/5 p-3 text-sm text-warning">
-                  {t(
-                    "Product generations use the active brand profile. Activate one first.",
-                  )}{" "}
-                  {isOwner ? (
-                    <Link className="underline" to="/brand/import">
-                      {t("Set up brand profile")}
-                    </Link>
-                  ) : null}
-                </p>
-              ) : null}
+              <label className="grid gap-2 font-medium">
+                سبک بصری
+                <select
+                  className="h-11 rounded-xl border bg-card px-3"
+                  value={currentStyle ?? ""}
+                  onChange={(event) =>
+                    setOverride(
+                      event.target.value && brand
+                        ? {
+                            id: brand.id,
+                            style: event.target.value as NonNullable<
+                              GenerationCreate["visual_style"]
+                            >,
+                          }
+                        : null,
+                    )
+                  }
+                >
+                  <option value="">
+                    پیش‌فرض ({styles[kit?.visual_style ?? "minimal"]})
+                  </option>
+                  {Object.entries(styles).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <fieldset>
                 <legend className="mb-2 font-medium">
                   {t("Photography style")}
@@ -475,7 +509,7 @@ function StudioPage() {
                 <LoadingButton
                   onClick={() => create.mutate()}
                   loading={create.isPending}
-                  disabled={!canGenerate || productNeedsProfile}
+                  disabled={!canGenerate}
                 >
                   <Camera className="me-2 h-4 w-4" />
                   {t("Generate image")}
@@ -513,13 +547,6 @@ function StudioPage() {
                 />
               </div>
             </div>
-          ) : null}
-          {!profileActive && !selectedProduct ? (
-            <p className="rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
-              {t(
-                "No active brand profile: neutral studio defaults are used. Activate a profile for your brand look.",
-              )}
-            </p>
           ) : null}
           <h2 className="text-lg font-semibold">{t("Recent generations")}</h2>
           {!generations?.data.length ? (

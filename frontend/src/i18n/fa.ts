@@ -165,7 +165,7 @@ export const fa: Record<string, string> = {
   Dashboard: "داشبورد",
   "Brand Import": "ورود برند",
   "Brand Assets": "دارایی‌های برند",
-  "Brand Profile": "پروفایل برند",
+  "Brand Profile": "هویت برند",
   Models: "مدل‌ها",
   Products: "محصولات",
   Campaign: "کمپین",
