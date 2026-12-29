@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import {
   Select,
   SelectContent,
@@ -316,7 +317,7 @@ function Planner({ brandId }: { brandId: string }) {
               {dayEntries.map((row) => (
                 <li
                   key={row.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-[18px] border border-border/70 bg-card/70 p-3.5"
+                  className="anim flex flex-wrap items-center justify-between gap-2 rounded-[18px] border border-border/70 bg-card/70 p-3.5"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -354,7 +355,7 @@ function Planner({ brandId }: { brandId: string }) {
                     >
                       {t("Edit")}
                     </Button>
-                    <Button
+                    <LoadingButton
                       size="sm"
                       variant="ghost"
                       onClick={() => {
@@ -362,9 +363,12 @@ function Planner({ brandId }: { brandId: string }) {
                           remove.mutate(row)
                       }}
                       disabled={save.isPending || remove.isPending}
+                      loading={
+                        remove.isPending && remove.variables?.id === row.id
+                      }
                     >
                       {t("Remove")}
-                    </Button>
+                    </LoadingButton>
                   </div>
                 </li>
               ))}
@@ -483,12 +487,13 @@ function Planner({ brandId }: { brandId: string }) {
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2 sm:col-span-2">
-                <Button
+                <LoadingButton
                   type="submit"
-                  disabled={save.isPending || remove.isPending || !title.trim()}
+                  disabled={remove.isPending || !title.trim()}
+                  loading={save.isPending}
                 >
                   {t("Save calendar entry")}
-                </Button>
+                </LoadingButton>
                 <Button
                   type="button"
                   variant="outline"
@@ -511,14 +516,14 @@ function Planner({ brandId }: { brandId: string }) {
             <p role="status">{t("Thinking...")}</p>
           ) : suggestions.length === 0 ? (
             <div className="flex flex-wrap items-center gap-2">
-              <Button
+              <LoadingButton
                 size="sm"
                 variant="outline"
                 onClick={() => suggest.mutate()}
-                disabled={suggest.isPending}
+                loading={suggest.isPending}
               >
                 {t("Suggest content for this week")}
-              </Button>
+              </LoadingButton>
               <span className="text-sm text-muted-foreground">
                 {t("Editable proposals are saved only when you confirm them.")}
               </span>
@@ -528,7 +533,7 @@ function Planner({ brandId }: { brandId: string }) {
               {suggestions.map((suggestion, index) => (
                 <div
                   key={index}
-                  className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
+                  className="anim flex flex-wrap items-center gap-3 rounded-lg border p-3"
                 >
                   <Checkbox
                     aria-label={t("Include {title}", {
@@ -567,15 +572,16 @@ function Planner({ brandId }: { brandId: string }) {
                 </div>
               ))}
               <div className="flex flex-wrap gap-2">
-                <Button
+                <LoadingButton
                   size="sm"
                   onClick={() => saveSuggestions.mutate()}
-                  disabled={saveSuggestions.isPending || picked.size === 0}
+                  disabled={picked.size === 0}
+                  loading={saveSuggestions.isPending}
                 >
                   {saveSuggestions.isPending
                     ? t("Saving...")
                     : t("Add selected to calendar")}
-                </Button>
+                </LoadingButton>
                 <Button
                   size="sm"
                   variant="ghost"

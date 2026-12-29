@@ -4,7 +4,6 @@ import { useState } from "react"
 import { BrandModelsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { PageHeader } from "@/components/Shell/PageHeader"
-import { Button } from "@/components/ui/button"
 import {
   Card,
   CardContent,
@@ -14,6 +13,7 @@ import {
 } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import {
   Select,
   SelectContent,
@@ -167,9 +167,13 @@ function NewModelPage() {
               </p>
             )}
 
-            <Button type="submit" disabled={!name.trim() || mutation.isPending}>
+            <LoadingButton
+              type="submit"
+              disabled={!name.trim()}
+              loading={mutation.isPending}
+            >
               {mutation.isPending ? t("Creating...") : t("Create model")}
-            </Button>
+            </LoadingButton>
           </CardContent>
         </Card>
       </form>

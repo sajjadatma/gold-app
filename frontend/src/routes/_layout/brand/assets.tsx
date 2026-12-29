@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Download, Trash2 } from "lucide-react"
+import { Download, Loader2, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { BrandImportService } from "@/client"
 import { AssetThumb } from "@/components/Assets/AssetThumb"
@@ -20,6 +20,7 @@ import {
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { exitDelayMs } from "@/lib/motion"
 import { downloadPrivateFile } from "@/lib/privateFiles"
 import { handleError } from "@/utils"
 
@@ -49,12 +50,17 @@ const assetTypes = [
   "other",
 ]
 
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, ms))
+
 function AssetsPage() {
   const { brand } = useBrand()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const { t } = useI18n()
   const [filter, setFilter] = useState("all")
+  const [leavingId, setLeavingId] = useState<string | null>(null)
+  const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["assets", brand?.id, filter],
@@ -73,8 +79,11 @@ function AssetsPage() {
       BrandImportService.archiveAsset({
         path: { brand_id: brand?.id ?? "", asset_id: assetId },
       }),
-    onSuccess: async () => {
+    onSuccess: async (_data, assetId) => {
+      setLeavingId(assetId)
+      await wait(exitDelayMs())
       await queryClient.invalidateQueries({ queryKey: ["assets", brand?.id] })
+      setLeavingId(null)
       showSuccessToast(t("Asset removed from active use"))
     },
     onError: handleError.bind(showErrorToast),
@@ -118,7 +127,12 @@ function AssetsPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {data.data.map((asset) => (
-            <div key={asset.id} className="overflow-hidden rounded-lg border">
+            <div
+              key={asset.id}
+              className={`overflow-hidden rounded-lg border ${
+                leavingId === asset.id ? "anim-out" : "anim"
+              }`}
+            >
               <div className="aspect-square bg-muted">
                 <AssetThumb brandId={brand.id} asset={asset} />
               </div>
@@ -137,22 +151,40 @@ function AssetsPage() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      disabled={downloadingId === asset.id}
                       aria-label={t("Download {name}", {
                         name: asset.original_filename,
                       })}
-                      onClick={() =>
-                        downloadPrivateFile(
-                          `/api/v1/brands/${brand.id}/assets/${asset.id}/download`,
-                          asset.original_filename,
-                        )
-                      }
+                      onClick={async () => {
+                        setDownloadingId(asset.id)
+                        try {
+                          await downloadPrivateFile(
+                            `/api/v1/brands/${brand.id}/assets/${asset.id}/download`,
+                            asset.original_filename,
+                          )
+                        } catch {
+                          showErrorToast(t("Could not create the download."))
+                        } finally {
+                          setDownloadingId(null)
+                        }
+                      }}
                     >
-                      <Download className="h-4 w-4" />
+                      {downloadingId === asset.id ? (
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Download className="h-4 w-4" />
+                      )}
                     </Button>
                     {isOwner ? (
                       <Button
                         variant="ghost"
                         size="icon"
+                        disabled={
+                          archive.isPending && archive.variables === asset.id
+                        }
                         aria-label={t("Archive {name}", {
                           name: asset.original_filename,
                         })}
@@ -168,7 +200,14 @@ function AssetsPage() {
                           }
                         }}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        {archive.isPending && archive.variables === asset.id ? (
+                          <Loader2
+                            className="h-4 w-4 animate-spin"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Trash2 className="h-4 w-4" />
+                        )}
                       </Button>
                     ) : null}
                   </div>

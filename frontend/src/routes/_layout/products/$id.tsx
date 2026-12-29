@@ -1,6 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Archive, ArrowLeft, Camera, ImagePlus, ZoomIn } from "lucide-react"
+import {
+  Archive,
+  ArrowLeft,
+  Camera,
+  ImagePlus,
+  Loader2,
+  ZoomIn,
+} from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { z } from "zod"
 
@@ -242,6 +249,7 @@ function ProductDetailPage() {
         path: { brand_id: brand?.id ?? "", product_id: id },
       }),
     onSuccess: async () => {
+      setArchiveOpen(false)
       await refresh()
       showSuccessToast(t("Product archived"))
     },
@@ -343,13 +351,13 @@ function ProductDetailPage() {
                   </Button>
                 ))}
               {data.status === "archived" ? (
-                <Button
+                <LoadingButton
                   variant="outline"
                   onClick={() => restore.mutate()}
-                  disabled={restore.isPending}
+                  loading={restore.isPending}
                 >
                   {t("Restore")}
-                </Button>
+                </LoadingButton>
               ) : (
                 <Button
                   variant="outline"
@@ -393,7 +401,7 @@ function ProductDetailPage() {
                 nameError={nameError}
               />
               <div className="sm:col-span-2">
-                <Button
+                <LoadingButton
                   onClick={() => {
                     if (!form.name.trim()) {
                       setNameError(t("Product name is required"))
@@ -402,10 +410,10 @@ function ProductDetailPage() {
                     setNameError(undefined)
                     save.mutate()
                   }}
-                  disabled={save.isPending}
+                  loading={save.isPending}
                 >
                   {save.isPending ? t("Saving...") : t("Save product")}
-                </Button>
+                </LoadingButton>
               </div>
             </CardContent>
           </Card>
@@ -456,12 +464,13 @@ function ProductDetailPage() {
                       }}
                     />
                   </label>
-                  <Button
+                  <LoadingButton
                     onClick={() => upload.mutate()}
-                    disabled={!file || upload.isPending}
+                    disabled={!file}
+                    loading={upload.isPending}
                   >
                     {upload.isPending ? t("Uploading...") : t("Upload")}
-                  </Button>
+                  </LoadingButton>
                   {file ? <bdi className="text-sm">{file.name}</bdi> : null}
                 </div>
               </div>
@@ -534,15 +543,18 @@ function ProductDetailPage() {
                                 : t("Remove background")}
                             </LoadingButton>
                             {!image.retired && !image.is_primary ? (
-                              <Button
+                              <LoadingButton
                                 size="sm"
                                 variant="ghost"
                                 className="min-h-11"
                                 onClick={() => setPrimary.mutate(image.id)}
-                                disabled={setPrimary.isPending}
+                                loading={
+                                  setPrimary.isPending &&
+                                  setPrimary.variables === image.id
+                                }
                               >
                                 {t("Set primary")}
-                              </Button>
+                              </LoadingButton>
                             ) : null}
                           </div>
                         )}
@@ -561,13 +573,31 @@ function ProductDetailPage() {
                         ) : null}
                         {!image.retired ? (
                           <div className="flex flex-wrap gap-1">
-                            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-xs text-muted-foreground underline">
-                              {t("Replace")}
+                            <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground underline">
+                              {replace.isPending &&
+                              replace.variables?.imageId === image.id ? (
+                                <>
+                                  <Loader2
+                                    className="h-4 w-4 animate-spin"
+                                    aria-hidden="true"
+                                  />
+                                  {t("Uploading...")}
+                                </>
+                              ) : (
+                                t("Replace")
+                              )}
                               <input
                                 className="sr-only"
                                 type="file"
                                 accept="image/png,image/jpeg,image/webp"
                                 onChange={(event) => {
+                                  if (
+                                    replace.isPending &&
+                                    replace.variables?.imageId === image.id
+                                  ) {
+                                    event.target.value = ""
+                                    return
+                                  }
                                   const next = event.target.files?.[0]
                                   if (next) {
                                     replace.mutate({
@@ -612,7 +642,12 @@ function ProductDetailPage() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={archiveOpen} onOpenChange={setArchiveOpen}>
+      <Dialog
+        open={archiveOpen}
+        onOpenChange={(open) => {
+          if (!archive.isPending) setArchiveOpen(open)
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
@@ -625,18 +660,20 @@ function ProductDetailPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setArchiveOpen(false)}>
+            <Button
+              variant="outline"
+              disabled={archive.isPending}
+              onClick={() => setArchiveOpen(false)}
+            >
               {t("Cancel")}
             </Button>
-            <Button
+            <LoadingButton
               variant="destructive"
-              onClick={() => {
-                setArchiveOpen(false)
-                archive.mutate()
-              }}
+              loading={archive.isPending}
+              onClick={() => archive.mutate()}
             >
               {t("Archive")}
-            </Button>
+            </LoadingButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -644,7 +681,7 @@ function ProductDetailPage() {
       <Dialog
         open={confirmRemoveId !== null}
         onOpenChange={(open) => {
-          if (!open) setConfirmRemoveId(null)
+          if (!open && !retire.isPending) setConfirmRemoveId(null)
         }}
       >
         <DialogContent>
@@ -657,16 +694,20 @@ function ProductDetailPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmRemoveId(null)}>
+            <Button
+              variant="outline"
+              disabled={retire.isPending}
+              onClick={() => setConfirmRemoveId(null)}
+            >
               {t("Cancel")}
             </Button>
-            <Button
+            <LoadingButton
               variant="destructive"
-              disabled={retire.isPending}
+              loading={retire.isPending}
               onClick={() => confirmRemoveId && retire.mutate(confirmRemoveId)}
             >
               {t("Remove")}
-            </Button>
+            </LoadingButton>
           </DialogFooter>
         </DialogContent>
       </Dialog>

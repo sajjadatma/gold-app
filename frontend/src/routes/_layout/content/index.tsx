@@ -36,14 +36,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
 import { isApprovedForDownload } from "@/lib/contentExport"
+import { exitDelayMs } from "@/lib/motion"
 import { downloadPrivateFile } from "@/lib/privateFiles"
 import { cn } from "@/lib/utils"
 import { handleError } from "@/utils"
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 
 export const Route = createFileRoute("/_layout/content/")({
   validateSearch: z.object({
@@ -164,6 +169,7 @@ function LibraryImages({
   const [deleteTarget, setDeleteTarget] = useState<LibraryAssetPublic | null>(
     null,
   )
+  const [leavingId, setLeavingId] = useState<string | null>(null)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["library", brand?.id, filters],
@@ -186,8 +192,12 @@ function LibraryImages({
       ImagesService.retireBrandImage({
         path: { brand_id: brand?.id ?? "", image_id: imageId },
       }),
-    onSuccess: async () => {
+    onSuccess: async (_data, imageId) => {
+      setDeleteTarget(null)
+      setLeavingId(imageId)
+      await wait(exitDelayMs())
       await queryClient.invalidateQueries({ queryKey: ["library", brand?.id] })
+      setLeavingId(null)
       showSuccessToast(t("Image deleted"))
     },
     onError: handleError.bind(showErrorToast),
@@ -200,12 +210,18 @@ function LibraryImages({
         path: { brand_id: brand.id, asset_id: assetId },
       })
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, assetId) => {
+      setDeleteTarget(null)
+      setLeavingId(assetId)
+      await wait(exitDelayMs())
       await queryClient.invalidateQueries({ queryKey: ["library", brand?.id] })
+      setLeavingId(null)
       showSuccessToast(t("Image deleted"))
     },
     onError: handleError.bind(showErrorToast),
   })
+
+  const deleting = retireOriginal.isPending || removeGenerated.isPending
 
   if (!brand) return <NoBrand />
   if (isError) return <QueryError onRetry={() => refetch()} />
@@ -278,7 +294,10 @@ function LibraryImages({
           {items.map((item) => (
             <li
               key={item.id}
-              className="overflow-hidden rounded-xl border border-border bg-card"
+              className={cn(
+                "overflow-hidden rounded-xl border border-border bg-card",
+                leavingId === item.id ? "anim-out" : "anim",
+              )}
             >
               <div className="relative aspect-square bg-muted">
                 {item.kind === "original" ? (
@@ -450,7 +469,7 @@ function LibraryImages({
         <Dialog
           open
           onOpenChange={(next) => {
-            if (!next) setDeleteTarget(null)
+            if (!next && !deleting) setDeleteTarget(null)
           }}
         >
           <DialogContent className="sm:max-w-md" aria-describedby={undefined}>
@@ -461,22 +480,26 @@ function LibraryImages({
               {t("Delete this image? This cannot be undone.")}
             </p>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+              <Button
+                variant="ghost"
+                disabled={deleting}
+                onClick={() => setDeleteTarget(null)}
+              >
                 {t("Cancel")}
               </Button>
-              <Button
+              <LoadingButton
                 variant="destructive"
+                loading={deleting}
                 onClick={() => {
                   if (deleteTarget.kind === "original") {
                     retireOriginal.mutate(deleteTarget.id)
                   } else {
                     removeGenerated.mutate(deleteTarget.id)
                   }
-                  setDeleteTarget(null)
                 }}
               >
                 {t("Delete image")}
-              </Button>
+              </LoadingButton>
             </DialogFooter>
           </DialogContent>
         </Dialog>

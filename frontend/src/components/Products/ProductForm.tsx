@@ -67,14 +67,19 @@ export const emptyProductForm: ProductFormValues = {
 
 type TextFieldKey = Exclude<
   keyof ProductFormValues,
-  "category" | "price_currency" | "price_amount" | "manufacturing_fee_type" | "tax_type"
+  | "category"
+  | "price_currency"
+  | "price_amount"
+  | "manufacturing_fee_type"
+  | "tax_type"
 >
 
 /**
  * Shared product form fields for creation and editing. Controlled component:
  * values and change handler come from the page. Name/category are required
- * and always visible; every other field lives inside a collapsed section
- * (progressive disclosure).
+ * and always visible; optional pricing fields form their own labeled group
+ * and every remaining field lives inside a collapsed section (progressive
+ * disclosure).
  */
 export function ProductFormFields({
   values,
@@ -82,17 +87,19 @@ export function ProductFormFields({
   idPrefix = "product",
   showIntegrityNotes = false,
   nameError,
+  autoFocusName = false,
 }: {
   values: ProductFormValues
   onChange: (next: Partial<ProductFormValues>) => void
   idPrefix?: string
   showIntegrityNotes?: boolean
   nameError?: string
+  autoFocusName?: boolean
 }) {
   const { t } = useI18n()
 
   const text = (key: TextFieldKey, label: string, placeholder = "") => (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 content-start gap-2">
       <Label htmlFor={`${idPrefix}-${key}`}>{label}</Label>
       <Input
         id={`${idPrefix}-${key}`}
@@ -103,12 +110,23 @@ export function ProductFormFields({
     </div>
   )
 
+  // Required-field marker (UX04); the accessible name keeps the plain label
+  // because the inputs carry the native `required` attribute.
+  const requiredMark = (
+    <span className="text-destructive" aria-hidden="true">
+      *
+    </span>
+  )
+
   return (
     <>
-      <div className="grid gap-2">
-        <Label htmlFor={`${idPrefix}-name`}>{t("Name")}</Label>
+      <div className="grid min-w-0 content-start gap-2">
+        <Label htmlFor={`${idPrefix}-name`}>
+          {t("Name")} {requiredMark}
+        </Label>
         <Input
           id={`${idPrefix}-name`}
+          autoFocus={autoFocusName}
           maxLength={255}
           value={values.name}
           onChange={(event) => onChange({ name: event.target.value })}
@@ -123,8 +141,10 @@ export function ProductFormFields({
           </p>
         ) : null}
       </div>
-      <div className="grid gap-2">
-        <Label htmlFor={`${idPrefix}-category`}>{t("Category")}</Label>
+      <div className="grid min-w-0 content-start gap-2">
+        <Label htmlFor={`${idPrefix}-category`}>
+          {t("Category")} {requiredMark}
+        </Label>
         <Select
           value={values.category}
           onValueChange={(value) =>
@@ -147,43 +167,154 @@ export function ProductFormFields({
           </SelectContent>
         </Select>
       </div>
-      <div className="grid gap-4 md:col-span-2 sm:grid-cols-2">
-        <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-weight`}>{t("Weight (grams)")} ({t("Optional")})</Label>
-          <Input id={`${idPrefix}-weight`} dir="ltr" inputMode="decimal" value={values.weight_grams} onChange={(e) => onChange({ weight_grams: toLatinDigits(e.target.value).replace("٫", ".") })} />
+      <div className="col-span-full grid min-w-0 gap-4 border-t pt-4 sm:grid-cols-2">
+        <p className="col-span-full text-sm font-semibold">
+          {t("Weight and pricing (optional)")}
+        </p>
+        <div className="grid min-w-0 content-start gap-2">
+          <Label htmlFor={`${idPrefix}-weight`}>{t("Weight (grams)")}</Label>
+          <Input
+            id={`${idPrefix}-weight`}
+            dir="ltr"
+            inputMode="decimal"
+            value={values.weight_grams}
+            onChange={(e) =>
+              onChange({
+                weight_grams: toLatinDigits(e.target.value).replace("٫", "."),
+              })
+            }
+          />
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-price`}>{t("Final price")} · {t(values.price_currency)} ({t("Optional")})</Label>
-          <PriceInput currency={values.price_currency} label={t("Final price")+" "+t(values.price_currency)} id={`${idPrefix}-price`} value={values.price_amount} onChange={(raw) => onChange({ price_amount: raw })} />
-        </div>
-        {(["manufacturing_fee", "tax"] as const).map((field) => {
-          const isFee = field === "manufacturing_fee"
-          const amount = isFee ? values.manufacturing_fee_amount : values.tax_amount
-          const mode = isFee ? values.manufacturing_fee_type : values.tax_type
-          return <div key={field} className="grid gap-2">
-            <Label htmlFor={`${idPrefix}-${field}`}>{t(isFee ? "Manufacturing fee" : "Tax")} ({t("Optional")})</Label>
-            <div className="grid min-w-0 gap-2 lg:grid-cols-2">
-              <Input id={`${idPrefix}-${field}`} dir="ltr" inputMode="decimal" value={amount} onChange={(e) => onChange(isFee ? { manufacturing_fee_amount: toLatinDigits(e.target.value).replace("٫", ".") } : { tax_amount: toLatinDigits(e.target.value).replace("٫", ".") })} />
-              <Select value={mode} onValueChange={(v) => onChange(isFee ? { manufacturing_fee_type: v as ProductFormValues["manufacturing_fee_type"] } : { tax_type: v as ProductFormValues["tax_type"] })}>
-                <SelectTrigger aria-label={t(isFee ? "Manufacturing fee mode" : "Tax mode")} className="max-w-full min-w-0"><SelectValue /></SelectTrigger>
-                <SelectContent><SelectItem value="percentage">{t("Percentage")}</SelectItem><SelectItem value="fixed">{t("Fixed amount")}</SelectItem>{isFee && <SelectItem value="per_gram">{t("Amount per gram")}</SelectItem>}</SelectContent>
+        <div className="grid min-w-0 content-start gap-2">
+          <Label htmlFor={`${idPrefix}-price`}>{t("Final price")}</Label>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,auto)] items-start gap-2">
+            <PriceInput
+              currency={values.price_currency}
+              label={`${t("Final price")} ${t(values.price_currency)}`}
+              id={`${idPrefix}-price`}
+              value={values.price_amount}
+              onChange={(raw) => onChange({ price_amount: raw })}
+            />
+            <div className="min-w-0">
+              <Label className="sr-only" htmlFor={`${idPrefix}-currency`}>
+                {t("Currency")}
+              </Label>
+              <Select
+                value={values.price_currency}
+                onValueChange={(value) => onChange({ price_currency: value })}
+              >
+                <SelectTrigger
+                  className="gap-1 px-2"
+                  id={`${idPrefix}-currency`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRODUCT_CURRENCIES.map((currency) => (
+                    <SelectItem key={currency} value={currency}>
+                      {t(currency)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
             </div>
           </div>
+        </div>
+        {(["manufacturing_fee", "tax"] as const).map((field) => {
+          const isFee = field === "manufacturing_fee"
+          const amount = isFee
+            ? values.manufacturing_fee_amount
+            : values.tax_amount
+          const mode = isFee ? values.manufacturing_fee_type : values.tax_type
+          return (
+            <div key={field} className="grid min-w-0 content-start gap-2">
+              <Label htmlFor={`${idPrefix}-${field}`}>
+                {t(isFee ? "Manufacturing fee" : "Tax")}
+              </Label>
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-2">
+                <Input
+                  id={`${idPrefix}-${field}`}
+                  dir="ltr"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) =>
+                    onChange(
+                      isFee
+                        ? {
+                            manufacturing_fee_amount: toLatinDigits(
+                              e.target.value,
+                            ).replace("٫", "."),
+                          }
+                        : {
+                            tax_amount: toLatinDigits(e.target.value).replace(
+                              "٫",
+                              ".",
+                            ),
+                          },
+                    )
+                  }
+                />
+                <Select
+                  value={mode}
+                  onValueChange={(v) =>
+                    onChange(
+                      isFee
+                        ? {
+                            manufacturing_fee_type:
+                              v as ProductFormValues["manufacturing_fee_type"],
+                          }
+                        : { tax_type: v as ProductFormValues["tax_type"] },
+                    )
+                  }
+                >
+                  <SelectTrigger
+                    aria-label={t(
+                      isFee ? "Manufacturing fee mode" : "Tax mode",
+                    )}
+                    className="max-w-full min-w-0"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="percentage">
+                      {t("Percentage")}
+                    </SelectItem>
+                    <SelectItem value="fixed">{t("Fixed amount")}</SelectItem>
+                    {isFee && (
+                      <SelectItem value="per_gram">
+                        {t("Amount per gram")}
+                      </SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          )
         })}
       </div>
-      <details className="min-w-0 md:col-span-2">
-        <summary className="text-sm">{t("More details")}</summary>
-        <div className="mt-3 grid gap-4 md:grid-cols-2">
-          <div className="grid gap-2">
+      <details
+        className="col-span-full min-w-0 scroll-mt-2 border-t pt-2"
+        onToggle={(event) => {
+          if (
+            event.currentTarget.open &&
+            event.currentTarget.closest('[role="dialog"]')
+          ) {
+            event.currentTarget.scrollIntoView({ block: "start" })
+          }
+        }}
+      >
+        <summary className="flex select-none items-center gap-2 rounded-lg py-2 pe-9 text-sm font-semibold hover:text-primary after:end-2">
+          {t("More details")}
+        </summary>
+        <div className="grid gap-4 pt-3 sm:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-2">
             <Label htmlFor={`${idPrefix}-sku`}>{t("SKU (optional)")}</Label>
             <Input
               id={`${idPrefix}-sku`}
-              dir="ltr"
-              className="font-mono"
+              dir={values.sku ? "ltr" : undefined}
               maxLength={128}
               value={values.sku}
-              placeholder={t("Assigned automatically when left empty")}
+              placeholder={t("Auto-generated if empty")}
               onChange={(event) => onChange({ sku: event.target.value })}
             />
           </div>
@@ -192,25 +323,7 @@ export function ProductFormFields({
           {text("metal_color", t("Metal color"), t("e.g. yellow gold"))}
           {text("stone_type", t("Stone type"), t("e.g. diamond"))}
           {text("size", t("Size"), t("e.g. ring size 54"))}
-          <div className="grid gap-2">
-            <Label htmlFor={`${idPrefix}-currency`}>{t("Currency")}</Label>
-            <Select
-              value={values.price_currency}
-              onValueChange={(value) => onChange({ price_currency: value })}
-            >
-              <SelectTrigger id={`${idPrefix}-currency`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PRODUCT_CURRENCIES.map((currency) => (
-                  <SelectItem key={currency} value={currency}>
-                    {t(currency)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2 md:col-span-2">
+          <div className="grid gap-2 col-span-full">
             <Label htmlFor={`${idPrefix}-description`}>
               {t("Description")}
             </Label>
@@ -224,7 +337,7 @@ export function ProductFormFields({
             />
           </div>
           {showIntegrityNotes ? (
-            <div className="grid gap-2 md:col-span-2">
+            <div className="grid gap-2 col-span-full">
               <Label htmlFor={`${idPrefix}-integrity-notes`}>
                 {t("Integrity notes")}
               </Label>

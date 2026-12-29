@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useI18n } from "@/i18n"
@@ -71,9 +72,13 @@ export function CreateBrandDialog({ trigger }: { trigger?: ReactNode }) {
             />
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={!name.trim() || mutation.isPending}>
+            <LoadingButton
+              type="submit"
+              disabled={!name.trim()}
+              loading={mutation.isPending}
+            >
               {mutation.isPending ? t("Creating...") : t("Create brand")}
-            </Button>
+            </LoadingButton>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Plus, Trash2 } from "lucide-react"
+import { Loader2, Plus, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { BrandsService, type MemberPublic, type MemberRole } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { LoadingButton } from "@/components/ui/loading-button"
 import {
   Select,
   SelectContent,
@@ -29,6 +30,7 @@ import {
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { exitDelayMs } from "@/lib/motion"
 import { getInitials, handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/team")({
@@ -44,6 +46,9 @@ export const Route = createFileRoute("/_layout/team")({
     ],
   }),
 })
+
+const wait = (ms: number) =>
+  new Promise<void>((resolve) => window.setTimeout(resolve, ms))
 
 function AddMemberDialog({
   brandId,
@@ -132,9 +137,9 @@ function AddMemberDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="submit" disabled={mutation.isPending}>
+            <LoadingButton type="submit" loading={mutation.isPending}>
               {mutation.isPending ? t("Adding...") : t("Add member")}
-            </Button>
+            </LoadingButton>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -147,6 +152,7 @@ function TeamPage() {
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const { t } = useI18n()
+  const [leavingId, setLeavingId] = useState<string | null>(null)
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["members", brand?.id],
@@ -187,8 +193,11 @@ function TeamPage() {
       BrandsService.deleteMember({
         path: { brand_id: brand?.id ?? "", membership_id: membershipId },
       }),
-    onSuccess: async () => {
+    onSuccess: async (_data, membershipId) => {
+      setLeavingId(membershipId)
+      await wait(exitDelayMs())
       await refresh()
+      setLeavingId(null)
       showSuccessToast(t("Member removed"))
     },
     onError: handleError.bind(showErrorToast),
@@ -221,8 +230,16 @@ function TeamPage() {
           {members.map((member, index) => (
             <li
               key={member.id}
-              className="anim flex min-w-0 flex-wrap items-center gap-4 rounded-[14px] border border-border bg-card p-4 transition-shadow duration-200 hover:shadow-[0_8px_22px_rgba(160,120,60,0.12)]"
-              style={{ animationDelay: `${index * 0.06}s` }}
+              className={`${
+                leavingId === member.id
+                  ? "anim-out pointer-events-none"
+                  : "anim"
+              } flex min-w-0 flex-wrap items-center gap-4 rounded-[14px] border border-border bg-card p-4 transition-shadow duration-200 hover:shadow-[0_8px_22px_rgba(160,120,60,0.12)]`}
+              style={
+                leavingId === member.id
+                  ? undefined
+                  : { animationDelay: `${index * 0.06}s` }
+              }
             >
               <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-sm font-semibold text-primary-foreground">
                 {getInitials(member.full_name || member.email)}
@@ -238,7 +255,10 @@ function TeamPage() {
               {isOwner ? (
                 <Select
                   value={member.role}
-                  disabled={updateMutation.isPending}
+                  disabled={
+                    updateMutation.isPending &&
+                    updateMutation.variables?.membershipId === member.id
+                  }
                   onValueChange={(value) =>
                     updateMutation.mutate({
                       membershipId: member.id,
@@ -265,6 +285,10 @@ function TeamPage() {
                 <Button
                   variant="ghost"
                   size="icon"
+                  disabled={
+                    removeMutation.isPending &&
+                    removeMutation.variables === member.id
+                  }
                   aria-label={t("Remove {email}", {
                     email: member.email,
                   })}
@@ -281,7 +305,15 @@ function TeamPage() {
                     }
                   }}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  {removeMutation.isPending &&
+                  removeMutation.variables === member.id ? (
+                    <Loader2
+                      className="h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Trash2 className="h-4 w-4" />
+                  )}
                 </Button>
               ) : null}
             </li>
