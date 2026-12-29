@@ -17,7 +17,14 @@ import { AtelierProviders } from "./theme/AtelierProviders"
 
 const router = createRouter({
   routeTree,
-  defaultViewTransition: true,
+  defaultViewTransition: {
+    types: ({ pathChanged, fromLocation }) =>
+      fromLocation &&
+      pathChanged &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? ["page"]
+        : false,
+  },
   scrollRestoration: true,
 })
 declare module "@tanstack/react-router" {

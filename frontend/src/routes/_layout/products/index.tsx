@@ -219,15 +219,16 @@ function ProductsPage() {
             )}
           </p>
           {view === "list" ? (
-            <div className="grid gap-3">
+            <div key="list" className="panel-in grid gap-3">
               {data.data.map((item) => (
                 <ProductListRow key={item.id} brandId={brand.id} item={item} />
               ))}
             </div>
           ) : (
             <div
+              key="grid"
               data-product-grid
-              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6"
+              className="panel-in grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6"
             >
               {data.data.map((item) => (
                 <ProductCard key={item.id} brandId={brand.id} item={item} />

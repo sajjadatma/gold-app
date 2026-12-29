@@ -72,7 +72,7 @@ export function GlassSidebar({
   onClose?: () => void
   inDrawer?: boolean
 }) {
-  const { t, language } = useI18n()
+  const { t } = useI18n()
   const { brand } = useBrand()
   const { user } = useAuth()
   const currentPath = useRouterState({ select: (s) => s.location.pathname })
@@ -100,10 +100,9 @@ export function GlassSidebar({
               : undefined
         }
         className={cn(
-          "apple-press relative flex shrink-0 items-center gap-3 rounded-full text-sm outline-none motion-reduce:transition-none",
+          "apple-press relative flex min-w-0 shrink-0 items-center gap-3 overflow-hidden rounded-full px-3.5 text-sm outline-none motion-reduce:transition-none",
           inDrawer ? "min-h-11" : "min-h-10",
           "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--gold-hi)]",
-          collapsed ? "w-11 justify-center" : "px-3.5",
           active
             ? "bg-[var(--sidebar-accent)] font-bold text-[var(--sidebar-accent-foreground)] shadow-[inset_0_0_0_1px_rgba(129,89,22,0.08)]"
             : "text-muted-foreground hover:bg-muted/75 hover:text-foreground",
@@ -113,9 +112,11 @@ export function GlassSidebar({
           name={n.icon}
           size={19}
           fill={active}
-          className={cn(active ? "text-primary" : "")}
+          className={cn("shrink-0", active && "text-primary")}
         />
-        <span className={cn("truncate", collapsed && "hidden")}>{label}</span>
+        <span aria-hidden={collapsed} className="sidebar-label truncate">
+          {label}
+        </span>
       </RouterLink>
     )
   }
@@ -125,8 +126,7 @@ export function GlassSidebar({
       data-collapsed={collapsed}
       className={cn(
         "z-10 shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground",
-        !inDrawer &&
-          "transition-[width] duration-300 ease-out motion-reduce:transition-none",
+        !inDrawer && "sidebar-rail",
         inDrawer
           ? "flex min-h-0 w-full flex-1"
           : "apple-glass sticky top-4 hidden h-[calc(100svh-2rem)] rounded-[26px] border shadow-[var(--card-ring),var(--card-shadow-hover)] md:flex",
@@ -136,25 +136,21 @@ export function GlassSidebar({
       {/* Logo + collapse */}
       <div
         className={cn(
-          "flex shrink-0",
-          inDrawer
-            ? "pb-2 pt-3"
-            : cn("h-[72px] items-center gap-3", collapsed ? "px-2" : "px-4"),
+          "flex shrink-0 items-center",
+          inDrawer ? "gap-3 pb-2 pt-3" : "sidebar-header h-[72px] px-4",
         )}
       >
         <div
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-container)] text-primary",
-            collapsed && !inDrawer && "hidden",
-          )}
+          aria-hidden={collapsed}
+          className="sidebar-label flex min-w-0 items-center gap-3 overflow-hidden"
         >
-          <MaterialSymbol name="diamond" size={20} fill />
-        </div>
-        {!collapsed && (
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-container)] text-primary">
+            <MaterialSymbol name="diamond" size={20} fill />
+          </div>
           <span className="font-heading truncate text-[20px] font-extrabold tracking-[-0.03em] text-foreground">
             {t("Zarnegar")}
           </span>
-        )}
+        </div>
         {onToggleCollapse && !inDrawer && (
           <button
             type="button"
@@ -162,17 +158,16 @@ export function GlassSidebar({
             aria-label={t("Toggle sidebar")}
             aria-expanded={!collapsed}
             className={cn(
-              "apple-press flex size-11 shrink-0 items-center justify-center rounded-full",
+              "apple-press ms-auto flex size-11 shrink-0 items-center justify-center rounded-full",
               "border border-border/70 bg-card/65 text-muted-foreground transition-colors",
               "focus-visible:ring-2 focus-visible:ring-[var(--gold-hi)]",
               "hover:border-border hover:bg-card hover:text-foreground",
-              collapsed ? "mx-auto" : "ms-auto",
             )}
           >
             <MaterialSymbol
-              name={collapsed ? "chevron_right" : "chevron_left"}
+              name="chevron_left"
               size={16}
-              className="rtl-flip"
+              className="rtl-flip sidebar-chevron"
             />
           </button>
         )}
@@ -208,20 +203,14 @@ export function GlassSidebar({
         ).map((group, index) => (
           <div
             key={group.label}
-            className={cn(
-              index > 0 && collapsed && "border-t border-border/70 pt-3",
-            )}
+            className={index > 0 ? "sidebar-group" : undefined}
           >
-            {!collapsed && (
-              <p
-                className={cn(
-                  "px-3.5 pb-0.5 pt-1 text-[11px] leading-4 font-semibold text-muted-foreground",
-                  language === "fa" ? "tracking-normal" : "tracking-normal",
-                )}
-              >
-                {t(group.label)}
-              </p>
-            )}
+            <p
+              aria-hidden={collapsed}
+              className="sidebar-heading truncate px-3.5 text-[11px] leading-4 font-semibold text-muted-foreground"
+            >
+              {t(group.label)}
+            </p>
             <div className="grid gap-1">{group.items.map(item)}</div>
           </div>
         ))}

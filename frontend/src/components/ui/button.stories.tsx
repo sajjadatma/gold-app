@@ -60,3 +60,13 @@ export const CssCheck: Story = {
     )
   },
 }
+
+export const PressFeedback: Story = {
+  args: { children: "Save" },
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Save" })
+    await userEvent.pointer({ target: button, keys: "[MouseLeft>]" })
+    await expect(button).toHaveFocus()
+    await userEvent.pointer({ target: button, keys: "[/MouseLeft]" })
+  },
+}

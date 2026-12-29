@@ -87,7 +87,7 @@ export function ProductFilters({
   return (
     <section
       aria-label={t("Product filters")}
-      className="space-y-3 rounded-[20px] border border-border/70 bg-card/60 p-4"
+      className="rounded-[20px] border border-border/70 bg-card/60 p-4"
     >
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-0 basis-full sm:max-w-xl sm:basis-0 sm:flex-1">
@@ -165,96 +165,105 @@ export function ProductFilters({
       </div>
       <div
         id={panelId}
-        hidden={!expanded}
+        inert={!expanded}
+        aria-hidden={!expanded}
         className={cn(
-          "gap-3 border-t border-border/70 pt-4 sm:grid-cols-3",
-          expanded ? "grid" : "hidden",
+          "grid transition-[grid-template-rows,opacity] duration-200 ease-[var(--e-enter)] motion-reduce:transition-none",
+          expanded
+            ? "grid-rows-[1fr] opacity-100"
+            : "grid-rows-[0fr] opacity-0",
         )}
       >
-        <div className="grid min-w-0 gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("Category")}
-          </span>
-          <Select
-            value={values.category ?? "all-categories"}
-            onValueChange={(value) =>
-              onChange({
-                category:
-                  value === "all-categories"
-                    ? undefined
-                    : (value as ProductCategory),
-              })
-            }
-          >
-            <SelectTrigger aria-label={t("Category")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all-categories">
-                {t("All categories")}
-              </SelectItem>
-              {CATALOG_CATEGORIES.map((category) => (
-                <SelectItem key={category} value={category}>
-                  {t(category)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("Status")}
-          </span>
-          <Select
-            value={values.status}
-            onValueChange={(value) =>
-              onChange({ status: value as CatalogStatus })
-            }
-          >
-            <SelectTrigger aria-label={t("Status")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">{t("active")}</SelectItem>
-              <SelectItem value="archived">{t("archived")}</SelectItem>
-              <SelectItem value="all">{t("All")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="grid min-w-0 gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("Readiness")}
-          </span>
-          <Select
-            value={values.readiness ?? "all-readiness"}
-            onValueChange={(value) =>
-              onChange({
-                readiness:
-                  value === "all-readiness"
-                    ? undefined
-                    : (value as CatalogReadinessFilter),
-              })
-            }
-          >
-            <SelectTrigger aria-label={t("Readiness")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all-readiness">{t("All")}</SelectItem>
-              <SelectItem value="missing_image">
-                {t("Without image")}
-              </SelectItem>
-              <SelectItem value="ready">{t("Ready to generate")}</SelectItem>
-              <SelectItem value="processing">{t("Generating")}</SelectItem>
-              <SelectItem value="review_required">
-                {t("Needs review")}
-              </SelectItem>
-              <SelectItem value="approved">{t("Approved")}</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="min-h-0 overflow-clip">
+          <div className="mt-3 grid gap-3 border-t border-border/70 pt-4 sm:grid-cols-3">
+            <div className="grid min-w-0 gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t("Category")}
+              </span>
+              <Select
+                value={values.category ?? "all-categories"}
+                onValueChange={(value) =>
+                  onChange({
+                    category:
+                      value === "all-categories"
+                        ? undefined
+                        : (value as ProductCategory),
+                  })
+                }
+              >
+                <SelectTrigger aria-label={t("Category")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all-categories">
+                    {t("All categories")}
+                  </SelectItem>
+                  {CATALOG_CATEGORIES.map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {t(category)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid min-w-0 gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t("Status")}
+              </span>
+              <Select
+                value={values.status}
+                onValueChange={(value) =>
+                  onChange({ status: value as CatalogStatus })
+                }
+              >
+                <SelectTrigger aria-label={t("Status")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="active">{t("active")}</SelectItem>
+                  <SelectItem value="archived">{t("archived")}</SelectItem>
+                  <SelectItem value="all">{t("All")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="grid min-w-0 gap-1.5">
+              <span className="text-xs font-medium text-muted-foreground">
+                {t("Readiness")}
+              </span>
+              <Select
+                value={values.readiness ?? "all-readiness"}
+                onValueChange={(value) =>
+                  onChange({
+                    readiness:
+                      value === "all-readiness"
+                        ? undefined
+                        : (value as CatalogReadinessFilter),
+                  })
+                }
+              >
+                <SelectTrigger aria-label={t("Readiness")}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all-readiness">{t("All")}</SelectItem>
+                  <SelectItem value="missing_image">
+                    {t("Without image")}
+                  </SelectItem>
+                  <SelectItem value="ready">
+                    {t("Ready to generate")}
+                  </SelectItem>
+                  <SelectItem value="processing">{t("Generating")}</SelectItem>
+                  <SelectItem value="review_required">
+                    {t("Needs review")}
+                  </SelectItem>
+                  <SelectItem value="approved">{t("Approved")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
       </div>
-      <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
+      <div className="mt-3 flex min-h-6 flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {resultCount === undefined
             ? null
