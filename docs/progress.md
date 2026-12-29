@@ -1,3 +1,9 @@
+## New product dialog — feature/new-product-ux
+
+- DS01, DS04, DS07, UX04–UX07. Simplified the photo controls, grouped optional pricing with currency beside the price, and kept save actions in two rows on phones. The shared create/edit disclosure uses the existing CSS arrow only. Opening the dialog's details scrolls to the first fields.
+- Chromium with mocked API responses on 5175 at widths 320, 375, 390, 640, 768 and 1440. Checked RTL and LTR layouts, keyboard disclosure, retained SKU, numeric entry and currency selection. Tested save-and-add-another at 375 and 1440. Live uploads, physical camera and real writes untested.
+- Frontend build type check and unit suite passed. Static Storybook built and the dialog and disclosure interactions ran in Chromium. Docgen reported a file watcher limit. The full test-tree type check reports errors in unrelated test files.
+
 ## 2026-12-28 — merge: Apple HIG redesign into mvp-1
 - Merged `design/apple-hig` (Dec 17: warm-paper/honey-gold tokens, frosted glass sidebar + toolbar, 44px control targets, photo-led dashboard hero, Apple-style nav pills, onboarding checklist, `wide-layout` + `apple-hig` specs) into `mvp-1` on top of the cookie-session line.
 - Conflict resolution: kept cookie-session auth everywhere (frontend `useAuth`/client untouched from mvp-1); ported `tests/global-teardown.ts` to the session cookie; i18n strings union-merged (880 keys, no duplicates); Studio page combines the Apple HIG form redesign with mvp-1's generating-state UX (`GeneratingNotice` overlay, `inert`/`aria-busy`, `LoadingButton`); E2E helpers de-raced (`logOutUser` waits for the app's own logout navigation) and the theme-persistence test now uses a dedicated account so it no longer revokes the shared superuser session other parallel specs rely on.
