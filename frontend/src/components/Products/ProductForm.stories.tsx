@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { useState } from "react"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 
 import {
   emptyProductForm,
@@ -84,7 +84,19 @@ export const MoreDetailsToggle: Story = {
   play: async ({ canvas, userEvent }) => {
     // Collapsed by default; toggling reveals the optional detail fields.
     await expect(canvas.getByLabelText(/SKU|کد کالا/)).not.toBeVisible()
-    await userEvent.click(canvas.getByText(/More details|جزئیات بیشتر/))
-    await expect(canvas.getByLabelText(/SKU|کد کالا/)).toBeVisible()
+    const toggle = canvas.getByText(/More details|جزئیات بیشتر/)
+    await expect(toggle.querySelector("svg")).toBeNull()
+    await userEvent.click(toggle)
+    const sku = canvas.getByLabelText(/SKU|کد کالا/)
+    await expect(sku).toBeVisible()
+    await userEvent.type(sku, "ZN-42")
+    await userEvent.click(toggle)
+    await waitFor(() =>
+      expect(toggle.parentElement).not.toHaveAttribute("open"),
+    )
+    await userEvent.click(toggle)
+    await waitFor(() => expect(toggle.parentElement).toHaveAttribute("open"))
+    await expect(sku).toBeVisible()
+    await expect(sku).toHaveValue("ZN-42")
   },
 }

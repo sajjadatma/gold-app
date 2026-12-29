@@ -1,5 +1,3 @@
-import { ChevronDown } from "lucide-react"
-
 import type { ProductCategory } from "@/client"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -101,7 +99,7 @@ export function ProductFormFields({
   const { t } = useI18n()
 
   const text = (key: TextFieldKey, label: string, placeholder = "") => (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 content-start gap-2">
       <Label htmlFor={`${idPrefix}-${key}`}>{label}</Label>
       <Input
         id={`${idPrefix}-${key}`}
@@ -122,7 +120,7 @@ export function ProductFormFields({
 
   return (
     <>
-      <div className="grid gap-2">
+      <div className="grid min-w-0 content-start gap-2">
         <Label htmlFor={`${idPrefix}-name`}>
           {t("Name")} {requiredMark}
         </Label>
@@ -143,7 +141,7 @@ export function ProductFormFields({
           </p>
         ) : null}
       </div>
-      <div className="grid gap-2">
+      <div className="grid min-w-0 content-start gap-2">
         <Label htmlFor={`${idPrefix}-category`}>
           {t("Category")} {requiredMark}
         </Label>
@@ -169,14 +167,12 @@ export function ProductFormFields({
           </SelectContent>
         </Select>
       </div>
-      <div className="grid gap-4 md:col-span-2 sm:grid-cols-2">
+      <div className="col-span-full grid min-w-0 gap-4 border-t pt-4 sm:grid-cols-2">
         <p className="col-span-full text-sm font-semibold">
           {t("Weight and pricing (optional)")}
         </p>
-        <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-weight`}>
-            {t("Weight (grams)")} ({t("Optional")})
-          </Label>
+        <div className="grid min-w-0 content-start gap-2">
+          <Label htmlFor={`${idPrefix}-weight`}>{t("Weight (grams)")}</Label>
           <Input
             id={`${idPrefix}-weight`}
             dir="ltr"
@@ -189,17 +185,40 @@ export function ProductFormFields({
             }
           />
         </div>
-        <div className="grid gap-2">
-          <Label htmlFor={`${idPrefix}-price`}>
-            {t("Final price")} · {t(values.price_currency)} ({t("Optional")})
-          </Label>
-          <PriceInput
-            currency={values.price_currency}
-            label={`${t("Final price")} ${t(values.price_currency)}`}
-            id={`${idPrefix}-price`}
-            value={values.price_amount}
-            onChange={(raw) => onChange({ price_amount: raw })}
-          />
+        <div className="grid min-w-0 content-start gap-2">
+          <Label htmlFor={`${idPrefix}-price`}>{t("Final price")}</Label>
+          <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,auto)] items-start gap-2">
+            <PriceInput
+              currency={values.price_currency}
+              label={`${t("Final price")} ${t(values.price_currency)}`}
+              id={`${idPrefix}-price`}
+              value={values.price_amount}
+              onChange={(raw) => onChange({ price_amount: raw })}
+            />
+            <div className="min-w-0">
+              <Label className="sr-only" htmlFor={`${idPrefix}-currency`}>
+                {t("Currency")}
+              </Label>
+              <Select
+                value={values.price_currency}
+                onValueChange={(value) => onChange({ price_currency: value })}
+              >
+                <SelectTrigger
+                  className="gap-1 px-2"
+                  id={`${idPrefix}-currency`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRODUCT_CURRENCIES.map((currency) => (
+                    <SelectItem key={currency} value={currency}>
+                      {t(currency)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         </div>
         {(["manufacturing_fee", "tax"] as const).map((field) => {
           const isFee = field === "manufacturing_fee"
@@ -208,11 +227,11 @@ export function ProductFormFields({
             : values.tax_amount
           const mode = isFee ? values.manufacturing_fee_type : values.tax_type
           return (
-            <div key={field} className="grid gap-2">
+            <div key={field} className="grid min-w-0 content-start gap-2">
               <Label htmlFor={`${idPrefix}-${field}`}>
-                {t(isFee ? "Manufacturing fee" : "Tax")} ({t("Optional")})
+                {t(isFee ? "Manufacturing fee" : "Tax")}
               </Label>
-              <div className="grid min-w-0 gap-2 lg:grid-cols-2">
+              <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] gap-2">
                 <Input
                   id={`${idPrefix}-${field}`}
                   dir="ltr"
@@ -273,24 +292,29 @@ export function ProductFormFields({
           )
         })}
       </div>
-      <details className="group min-w-0 rounded-xl border border-border md:col-span-2">
-        <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 rounded-xl px-4 py-2 text-sm font-medium list-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      <details
+        className="col-span-full min-w-0 scroll-mt-2 border-t pt-2"
+        onToggle={(event) => {
+          if (
+            event.currentTarget.open &&
+            event.currentTarget.closest('[role="dialog"]')
+          ) {
+            event.currentTarget.scrollIntoView({ block: "start" })
+          }
+        }}
+      >
+        <summary className="flex select-none items-center gap-2 rounded-lg py-2 pe-9 text-sm font-semibold hover:text-primary after:end-2">
           {t("More details")}
-          <ChevronDown
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-open:rotate-180"
-          />
         </summary>
-        <div className="grid gap-4 px-4 pb-4 pt-1 md:grid-cols-2">
-          <div className="grid gap-2">
+        <div className="grid gap-4 pt-3 sm:grid-cols-2">
+          <div className="grid min-w-0 content-start gap-2">
             <Label htmlFor={`${idPrefix}-sku`}>{t("SKU (optional)")}</Label>
             <Input
               id={`${idPrefix}-sku`}
-              dir="ltr"
-              className="font-mono"
+              dir={values.sku ? "ltr" : undefined}
               maxLength={128}
               value={values.sku}
-              placeholder={t("Assigned automatically when left empty")}
+              placeholder={t("Auto-generated if empty")}
               onChange={(event) => onChange({ sku: event.target.value })}
             />
           </div>
@@ -299,25 +323,7 @@ export function ProductFormFields({
           {text("metal_color", t("Metal color"), t("e.g. yellow gold"))}
           {text("stone_type", t("Stone type"), t("e.g. diamond"))}
           {text("size", t("Size"), t("e.g. ring size 54"))}
-          <div className="grid gap-2">
-            <Label htmlFor={`${idPrefix}-currency`}>{t("Currency")}</Label>
-            <Select
-              value={values.price_currency}
-              onValueChange={(value) => onChange({ price_currency: value })}
-            >
-              <SelectTrigger id={`${idPrefix}-currency`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PRODUCT_CURRENCIES.map((currency) => (
-                  <SelectItem key={currency} value={currency}>
-                    {t(currency)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2 md:col-span-2">
+          <div className="grid gap-2 col-span-full">
             <Label htmlFor={`${idPrefix}-description`}>
               {t("Description")}
             </Label>
@@ -331,7 +337,7 @@ export function ProductFormFields({
             />
           </div>
           {showIntegrityNotes ? (
-            <div className="grid gap-2 md:col-span-2">
+            <div className="grid gap-2 col-span-full">
               <Label htmlFor={`${idPrefix}-integrity-notes`}>
                 {t("Integrity notes")}
               </Label>

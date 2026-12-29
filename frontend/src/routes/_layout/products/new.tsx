@@ -350,7 +350,7 @@ function NewProductPage() {
       }}
     >
       <DialogContent className="top-auto bottom-0 left-1/2 max-h-[92dvh] w-full max-w-none translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-b-none rounded-t-[26px] p-0 sm:top-1/2 sm:bottom-auto sm:max-w-2xl sm:-translate-y-1/2 sm:rounded-[26px]">
-        <DialogHeader className="px-6 pt-6 pb-3 text-start">
+        <DialogHeader className="gap-1 border-b px-4 py-4 pe-16 text-start sm:ps-6">
           <DialogTitle asChild>
             <h1>{t("New product")}</h1>
           </DialogTitle>
@@ -365,7 +365,7 @@ function NewProductPage() {
             void submit("detail")
           }}
         >
-          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain px-6 pb-6 md:grid-cols-2">
+          <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain p-4 sm:grid-cols-2 sm:p-6">
             <input
               ref={photoInputRef}
               className="hidden"
@@ -380,11 +380,12 @@ function NewProductPage() {
                 event.target.value = ""
               }}
             />
-            <div className="flex items-center gap-3 md:col-span-2">
+            <div className="col-span-full flex items-center gap-2 rounded-xl border border-dashed bg-muted/40 p-2 sm:gap-4 sm:p-3">
               <button
                 type="button"
                 aria-label={t("Add photos")}
-                className="flex size-24 shrink-0 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed bg-muted p-2 text-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-2 text-start hover:bg-muted data-[dragging=true]:bg-primary/15"
+                data-dragging={dragActive}
                 onClick={() => photoInputRef.current?.click()}
                 onDragOver={(event) => {
                   event.preventDefault()
@@ -399,46 +400,38 @@ function NewProductPage() {
                   }
                 }}
               >
-                {dragActive ? (
-                  <span className="text-xs font-semibold">
-                    {t("Drop photos here")}
+                <ImagePlus
+                  className="size-5 shrink-0 text-primary"
+                  aria-hidden="true"
+                />
+                <span className="grid gap-1">
+                  <span className="text-sm font-semibold">
+                    {dragActive ? t("Drop photos here") : t("Add photos")}
                   </span>
-                ) : (
-                  <>
-                    <ImagePlus
-                      className="size-5 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <span className="text-xs font-semibold leading-tight">
-                      {t("Add photos")}
-                    </span>
-                  </>
-                )}
-              </button>
-              <div className="grid min-w-0 gap-2">
-                <label className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-lg border border-border bg-card px-4 text-sm">
-                  <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {t("Take photo")}
-                  <input
-                    className="sr-only"
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={(event) => {
-                      if (event.target.files?.length) {
-                        queue.addFiles(event.target.files)
-                      }
-                      event.target.value = ""
-                    }}
-                  />
-                </label>
-                <span className="text-xs text-muted-foreground">
-                  {t("You can also save without a photo and add one later.")}
+                  <span className="hidden text-xs text-muted-foreground sm:block">
+                    {t("You can also save without a photo and add one later.")}
+                  </span>
                 </span>
-              </div>
+              </button>
+              <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-medium hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
+                <Camera className="size-4 shrink-0" aria-hidden="true" />
+                {t("Take photo")}
+                <input
+                  className="sr-only"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(event) => {
+                    if (event.target.files?.length) {
+                      queue.addFiles(event.target.files)
+                    }
+                    event.target.value = ""
+                  }}
+                />
+              </label>
             </div>
             {(fromImage || fromAsset) && (
-              <div className="grid gap-2 md:col-span-2">
+              <div className="grid gap-2 col-span-full">
                 <p className="text-xs text-muted-foreground">
                   {t(
                     "Saved from Studio: these existing images will be associated after saving. No re-upload and no new generation.",
@@ -473,7 +466,7 @@ function NewProductPage() {
               </div>
             )}
             {queue.items.length > 0 ? (
-              <div className="md:col-span-2">
+              <div className="col-span-full">
                 <PhotoQueueList
                   items={queue.items}
                   previewUrls={previewUrls}
@@ -494,12 +487,18 @@ function NewProductPage() {
                 {t("Product was not saved. Check the fields and retry.")}
               </p>
             )}
-            <div className="grid gap-2 sm:grid-cols-3">
-              <LoadingButton type="submit" loading={saving} disabled={!canSave}>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <LoadingButton
+                className="col-span-full h-auto min-h-11 whitespace-normal px-2 sm:col-span-1"
+                type="submit"
+                loading={saving}
+                disabled={!canSave}
+              >
                 {saving ? t("Creating...") : t("Save product")}
               </LoadingButton>
               <Button
                 type="button"
+                className="h-auto min-h-11 whitespace-normal px-2"
                 variant="secondary"
                 disabled={!canSave}
                 onClick={() => void submit("studio")}
@@ -508,6 +507,7 @@ function NewProductPage() {
               </Button>
               <Button
                 type="button"
+                className="h-auto min-h-11 whitespace-normal px-2"
                 variant="ghost"
                 disabled={!canSave}
                 onClick={() => void submit("another")}
