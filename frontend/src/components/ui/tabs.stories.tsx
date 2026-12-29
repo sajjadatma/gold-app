@@ -1,4 +1,4 @@
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs"
 
 function Example() {
@@ -19,6 +19,6 @@ import type { StoryObj } from "@storybook/react-vite"
 export const Default: StoryObj<typeof Example> = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByText("Photos"))
-    await expect(canvas.getByText("Empty")).toBeVisible()
+    await waitFor(() => expect(canvas.getByText("Empty")).toBeVisible())
   },
 }

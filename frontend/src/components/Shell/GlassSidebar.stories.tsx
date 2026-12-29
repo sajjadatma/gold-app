@@ -1,15 +1,31 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
+  createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
-import { fn } from "storybook/test"
+import { useState } from "react"
+import { expect } from "storybook/test"
 import { BrandProvider } from "@/hooks/useBrand"
 import { GlassSidebar } from "./GlassSidebar"
+
+function InteractiveSidebar({
+  initialCollapsed,
+}: {
+  initialCollapsed: boolean
+}) {
+  const [compact, setCompact] = useState(initialCollapsed)
+  return (
+    <GlassSidebar
+      collapsed={compact}
+      onToggleCollapse={() => setCompact(!compact)}
+    />
+  )
+}
 
 function SidebarStory({ collapsed = false }: { collapsed?: boolean }) {
   const query = new QueryClient({
@@ -21,11 +37,12 @@ function SidebarStory({ collapsed = false }: { collapsed?: boolean }) {
   const index = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => (
-      <GlassSidebar collapsed={collapsed} onToggleCollapse={fn()} />
-    ),
+    component: () => <InteractiveSidebar initialCollapsed={collapsed} />,
   })
-  const router = createRouter({ routeTree: root.addChildren([index]) })
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ["/"] }),
+    routeTree: root.addChildren([index]),
+  })
   return (
     <QueryClientProvider client={query}>
       <BrandProvider>
@@ -42,3 +59,16 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Expanded: Story = { args: { collapsed: false } }
 export const Collapsed: Story = { args: { collapsed: true } }
+
+export const Toggle: Story = {
+  parameters: { layout: "fullscreen" },
+  play: async ({ canvas, userEvent }) => {
+    const toggle = await canvas.findByRole("button", {
+      name: /Toggle sidebar|باز و بسته کردن نوار/,
+    })
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await userEvent.click(toggle)
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+  },
+}

@@ -1,3 +1,9 @@
+## Workspace motion — feature/smooth-interactions
+
+- DS10, UX02, UX03, UX06, UX07. Path changes animate the workspace while the navigation stays anchored. Tabs, catalog views, disclosure panels, filter controls, menu surfaces and sidebar states share short transitions. Native details use intrinsic height where supported and a fade fallback elsewhere. Reduced motion skips spatial movement.
+- Checked TypeScript, 85 unit tests and the static Storybook build. Ran the filter, sidebar, product disclosure, press and tabs stories in Chromium with Playwright using intercepted static files on 5175. Storybook docgen reported a file watcher limit.
+- Browser checks used mocked data on 5175. Chromium covered Persian and English at 320, 375, 768 and 1440 for navigation and catalog filters. WebKit covered Persian at 375 and 1440. Checked reduced motion, route animations in Chromium and keyboard disclosure on a mobile viewport. Remaining coverage includes physical touch, VoiceOver, zoom, the full theme matrix and other routes.
+
 ## New product dialog — feature/new-product-ux
 
 - DS01, DS04, DS07, UX04–UX07. Simplified the photo controls, grouped optional pricing with currency beside the price, and kept save actions in two rows on phones. The shared create/edit disclosure uses the existing CSS arrow only. Opening the dialog's details scrolls to the first fields.

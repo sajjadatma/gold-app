@@ -295,12 +295,32 @@ export function ProductFormFields({
       <details
         className="col-span-full min-w-0 scroll-mt-2 border-t pt-2"
         onToggle={(event) => {
-          if (
-            event.currentTarget.open &&
-            event.currentTarget.closest('[role="dialog"]')
-          ) {
-            event.currentTarget.scrollIntoView({ block: "start" })
+          const details = event.currentTarget
+          if (!details.open || !details.closest('[role="dialog"]')) return
+
+          // The disclosure and chevron use the same duration. The scroll
+          // range is only available once the panel has expanded.
+          const summary = details.querySelector("summary")
+          const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches
+          const reveal = () => {
+            if (details.open && details.isConnected) {
+              details.scrollIntoView({
+                block: "start",
+                behavior: reduced ? "instant" : "smooth",
+              })
+            }
           }
+          const transitions = summary?.getAnimations?.({ subtree: true }) ?? []
+          if (reduced || transitions.length === 0) {
+            reveal()
+            return
+          }
+          void Promise.all(transitions.map((item) => item.finished)).then(
+            reveal,
+            () => {}, // A second toggle interrupted the opening.
+          )
         }}
       >
         <summary className="flex select-none items-center gap-2 rounded-lg py-2 pe-9 text-sm font-semibold hover:text-primary after:end-2">
