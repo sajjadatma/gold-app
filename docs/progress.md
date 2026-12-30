@@ -533,3 +533,7 @@ Verified 12 product API tests against isolated PostgreSQL, frontend type checkin
 ### Automatic product-trash retention
 
 The background worker permanently removes products whose 30-day trash recovery window has ended, at worker startup and hourly thereafter. The atomic conditional delete preserves restored products when cleanup and restoration overlap. As with manual permanent deletion, associated content drafts and their publishing jobs are removed, while brand-owned images and generated assets remain in the library. Local previews use an hourly scheduled maintenance job because they do not run the Redis worker. Verified 15 product tests on isolated PostgreSQL, including exact expiry, idempotency, media preservation and concurrent restoration; the scheduled 5175 job also removed a temporary expired product. The previously noted absence of automatic deletion is superseded by this stage.
+
+### Sidebar navigation grouping
+
+Home is ungrouped, products and Studio share a group, models sit alongside brand identity and brand assets, and account settings remain accessible in the user menu on desktop and mobile. The content library and brand asset labels are clarified, and the Studio model selector links to model management. Verified TypeScript and four sidebar Storybook tests, plus the running 5175 service. Full browser and screen-reader review were not performed.

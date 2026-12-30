@@ -461,6 +461,12 @@ function StudioPage() {
               {mode === "on_model" ? (
                 <div className="grid gap-2">
                   <Label htmlFor="model">{t("Brand model")}</Label>
+                  <Link
+                    to="/models"
+                    className="text-sm text-primary underline underline-offset-4"
+                  >
+                    {t("Manage models")}
+                  </Link>
                   <Select value={modelId} onValueChange={setModelId}>
                     <SelectTrigger id="model">
                       <SelectValue placeholder={t("Select a ready model")} />

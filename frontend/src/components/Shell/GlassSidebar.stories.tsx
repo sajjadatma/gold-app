@@ -81,5 +81,11 @@ export const BrandNavigation: Story = {
     await expect(
       canvas.queryByRole("link", { name: /^Import$|^ورود فایل$/ }),
     ).toBeNull()
+    await expect(
+      canvas.getByRole("link", { name: /Brand models|مدل‌های برند/ }),
+    ).toHaveAttribute("href", "/models")
+    await expect(
+      canvas.getByRole("link", { name: /Content library|کتابخانهٔ محتوا/ }),
+    ).toHaveAttribute("href", "/content")
   },
 }
