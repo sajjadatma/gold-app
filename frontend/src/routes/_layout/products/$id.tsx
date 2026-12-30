@@ -16,8 +16,8 @@ import {
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { z } from "zod"
-
 import {
+  BrandModelsService,
   GenerationsService,
   type ProductCategory,
   ProductsService,
@@ -33,6 +33,8 @@ import {
 } from "@/components/Products/ProductForm"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { modeFor, sceneName } from "@/components/Studio/scenes"
+import { useScenes } from "@/components/Studio/useScenes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -55,6 +57,7 @@ import { LoadingButton } from "@/components/ui/loading-button"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useStudioPrices } from "@/hooks/useStudioPrices"
 import { pageTitle, useI18n } from "@/i18n"
 import { uploadProductPhoto } from "@/lib/uploadProductPhoto"
 import { handleError } from "@/utils"
@@ -365,6 +368,51 @@ function ProductDetailPage() {
     },
   })
 
+  const { prefs } = useScenes(brand?.id)
+  const usual = prefs.data?.default_scene
+  const units = useStudioPrices(brand?.id).data?.["1K"]
+  const models = useQuery({
+    queryKey: ["models", brand?.id],
+    enabled: !!brand && usual === "model",
+    queryFn: async () =>
+      (
+        await BrandModelsService.readModels({
+          path: { brand_id: brand?.id ?? "" },
+        })
+      ).data,
+  })
+  const quickModel =
+    usual === "model"
+      ? models.data?.data.find((m) => m.status === "ready")
+      : undefined
+  const quickId = useRef(crypto.randomUUID())
+  const quick = useMutation({
+    mutationFn: async () => {
+      if (!brand || !usual || !units) throw new Error("Missing settings")
+      return (
+        await GenerationsService.createGeneration({
+          path: { brand_id: brand.id },
+          body: {
+            product_id: id,
+            scene: usual,
+            brand_model_id: quickModel?.id,
+            mode: modeFor(usual),
+            aspect_ratio: "4:5",
+            quoted_units: units,
+            client_request_id: quickId.current,
+          },
+        })
+      ).data
+    },
+    onSuccess: async (generation) => {
+      quickId.current = crypto.randomUUID()
+      await navigate({
+        to: "/studio/generations/$id",
+        params: { id: generation.id },
+      })
+    },
+    onError: handleError.bind(showErrorToast),
+  })
   const removeBackground = useMutation({
     mutationFn: async (imageId: string) => {
       if (!brand) throw new Error(t("No brand selected"))
@@ -491,6 +539,20 @@ function ProductDetailPage() {
           }
           actions={
             <>
+              {data.status === "active" &&
+                hasActiveImage &&
+                usual &&
+                (usual !== "model" || quickModel) &&
+                !!units && (
+                  <Button
+                    disabled={quick.isPending}
+                    onClick={() => quick.mutate()}
+                    variant="outline"
+                  >
+                    تولید پست با {sceneName(usual, data.category)}{" "}
+                    {quickModel?.name} · {units.toLocaleString("fa-IR")} اعتبار
+                  </Button>
+                )}
               {data.status === "active" &&
                 (hasActiveImage ? (
                   <Button asChild>

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { StudioWorkspace } from "@/components/Studio/StudioWorkspace"
+import { useBrand } from "@/hooks/useBrand"
 import { pageTitle } from "@/i18n"
 export const Route = createFileRoute("/_layout/studio/")({
   validateSearch: (
@@ -23,7 +24,6 @@ export const Route = createFileRoute("/_layout/studio/")({
 
 function StudioPage() {
   const search = Route.useSearch()
-  return (
-    <StudioWorkspace key={search.product ?? search.source} search={search} />
-  )
+  const { brand } = useBrand()
+  return <StudioWorkspace key={brand?.id} search={search} />
 }

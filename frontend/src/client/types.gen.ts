@@ -969,6 +969,10 @@ export type GeneratedAssetPublic = {
  */
 export type GenerationCreate = {
     /**
+     * Scene
+     */
+    scene?: 'white' | 'black' | 'beige' | 'marble' | 'silk' | 'stone' | 'model' | 'macro' | 'campaign' | null;
+    /**
      * Preview Count
      */
     preview_count?: number;
@@ -2198,6 +2202,38 @@ export type SocialConnectionUpdate = {
      * Token Expires At
      */
     token_expires_at?: string | null;
+};
+
+/**
+ * StudioChange
+ */
+export type StudioChange = {
+    /**
+     * Scene
+     */
+    scene: 'white' | 'black' | 'beige' | 'marble' | 'silk' | 'stone' | 'model' | 'macro' | 'campaign';
+    /**
+     * Action
+     */
+    action: 'favorite' | 'unfavorite' | 'default' | 'clear';
+};
+
+/**
+ * StudioPreferences
+ */
+export type StudioPreferences = {
+    /**
+     * Favorites
+     */
+    favorites: Array<'white' | 'black' | 'beige' | 'marble' | 'silk' | 'stone' | 'model' | 'macro' | 'campaign'>;
+    /**
+     * Default Scene
+     */
+    default_scene: 'white' | 'black' | 'beige' | 'marble' | 'silk' | 'stone' | 'model' | 'macro' | 'campaign' | null;
+    /**
+     * Owner
+     */
+    owner: boolean;
 };
 
 /**
@@ -4134,6 +4170,66 @@ export type brandModelsDownloadReferenceResponses = {
      */
     200: unknown;
 };
+
+export type generationsStudioPreferencesData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/generations/styles';
+};
+
+export type generationsStudioPreferencesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type generationsStudioPreferencesError = generationsStudioPreferencesErrors[keyof generationsStudioPreferencesErrors];
+
+export type generationsStudioPreferencesResponses = {
+    /**
+     * Successful Response
+     */
+    200: StudioPreferences;
+};
+
+export type generationsStudioPreferencesResponse = generationsStudioPreferencesResponses[keyof generationsStudioPreferencesResponses];
+
+export type generationsUpdateStudioPreferencesData = {
+    body: StudioChange;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/generations/styles';
+};
+
+export type generationsUpdateStudioPreferencesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type generationsUpdateStudioPreferencesError = generationsUpdateStudioPreferencesErrors[keyof generationsUpdateStudioPreferencesErrors];
+
+export type generationsUpdateStudioPreferencesResponses = {
+    /**
+     * Successful Response
+     */
+    200: StudioPreferences;
+};
+
+export type generationsUpdateStudioPreferencesResponse = generationsUpdateStudioPreferencesResponses[keyof generationsUpdateStudioPreferencesResponses];
 
 export type generationsStudioPricingData = {
     body?: never;

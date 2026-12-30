@@ -561,3 +561,11 @@ Kie defaults to GPT Image 2.5 Sunburst. Text and reference-image requests use th
 ### Single-page photography Studio
 
 The Studio and saved result URLs now share a responsive workspace. Results replace the source canvas, settings stay accessible without a stepper, and recent requests appear below. Comparison, refinement and verification details remain available. Production build, 261 frontend tests and two upload stories passed. Mocked 5175 checks at 390 and 1440 pixels covered entry and processing without horizontal overflow. No paid generation was submitted.
+
+### Guided Studio styles and favorites
+
+Checkpoint c109d1d already contained the previous single-page workspace. On the same feature branch, scene-1 adds six surface recipes with original jewelry-free texture references, plus model, macro and campaign directions. The server validates modes and composes the scene with the brand palette, frame and product constraints. The Kie preview receives the surface sample separately from product or model references. The preserved-product path only asks for the empty plate. Legacy requests without a scene retain the existing prompt path.
+
+Membership favorites are private within each brand. Owners can set a shared default. Recent styles follow the latest 50 brand requests. The product shortcut uses one 4:5 preview at the displayed price and shows the selected model when applicable. The picker uses generated illustrations, not verified samples from the live Kie model.
+
+Migration b6c805d4fc17 applied only to the isolated preview and test databases. OpenAPI client regenerated. Production build, 45 backend tests, 268 frontend tests (including four picker stories), and mocked browser checks at widths 360, 390 and 1440 passed. The 5175 API health check and Studio returned success, and the dedicated worker was running. No paid generation or live image quality benchmark. The complete network-bound workspace needs MSW for a standalone Storybook story.

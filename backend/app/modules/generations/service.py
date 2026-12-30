@@ -290,7 +290,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     sources.append(get_storage().read(references[0].storage_key))
 
             direction = str(parameters.get("style_notes", ""))
-            if parameters.get("visual_style"):
+            if parameters.get("visual_style") and not parameters.get("scene"):
                 direction = (
                     f"{parameters['visual_style']} jewelry photography. {direction}"
                 )
@@ -354,7 +354,28 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 "Preserve jewelry design, stones, metal color and engraving while adapting pose and perspective.",
             )
         kit = profile.profile_json.get("kit", {}) if profile else {}
-        prompt += f" Scene palette: {kit.get('primary', '')} {kit.get('secondary', '')} {kit.get('background', '')}. No text, price or logos."
+        if parameters.get("scene"):
+            from .styles import material_reference, scene_prompt
+
+            prompt = scene_prompt(
+                parameters["scene"],
+                prompt,
+                locked,
+                kit,
+                parameters.get("visual_style", ""),
+                request.aspect_ratio,
+                product.category if product else "",
+                notes,
+            )
+            if request.provider == "kie" and not parameters.get("concept_id"):
+                texture = material_reference(parameters["scene"])
+                if texture:
+                    sources.append(texture)
+                    prompt += " Use the last image only as a surface texture and lighting reference."
+                    if not locked:
+                        prompt += " Only the first image defines the actual jewelry."
+        else:
+            prompt += f" Scene palette: {kit.get('primary', '')} {kit.get('secondary', '')} {kit.get('background', '')}. No text, price or logos."
         count = parameters.get("preview_count", 1)
         sheet = parameters.get("sheet")
         if sheet:
@@ -362,9 +383,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 raise ValueError("Sheet requires isolated product")
             prompt += f" Exactly {count // 2} columns, 2 rows, equal distinct scenes, 4px pure white dividers."
         elif count > 1:
-            prompt += (
-                f" Concept {job['index'] + 1} of {count}, vary backdrop and light."
-            )
+            prompt += f" Concept {job['index'] + 1} of {count}, vary composition subtly within the selected surface and light."
         resolution = job.get("resolution", "1K")
         image = None
         if parameters.get("concept_id"):

@@ -184,6 +184,7 @@ function GenerationDetailPage() {
           body: {
             product_id: data?.product_id ?? null,
             mode: "edit",
+            quoted_units: prices?.["1K"],
             aspect_ratio: (data?.aspect_ratio ?? "4:5") as
               | "1:1"
               | "4:5"
@@ -316,7 +317,8 @@ function GenerationDetailPage() {
                 onClick={() => retry.mutate()}
                 loading={retry.isPending}
               >
-                <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")}
+                <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")} · حداکثر{" "}
+                {formatNumber(Number(data.parameters_json.credits ?? 1))} اعتبار
               </LoadingButton>
             ) : null}
             {asset && data.status === "completed" ? (
@@ -524,6 +526,24 @@ function GenerationDetailPage() {
                   <Label htmlFor="refine-instruction">
                     {t("Refine this image")}
                   </Label>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      "روشن‌تر",
+                      "پس‌زمینه ساده‌تر",
+                      "نمای نزدیک‌تر",
+                      "سایه کمتر",
+                    ].map((value) => (
+                      <Button
+                        key={value}
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setRefineInstruction(value)}
+                      >
+                        {value}
+                      </Button>
+                    ))}
+                  </div>
                   <Input
                     id="refine-instruction"
                     value={refineInstruction}
@@ -537,9 +557,14 @@ function GenerationDetailPage() {
                   variant="outline"
                   onClick={() => refine.mutate()}
                   loading={refine.isPending}
-                  disabled={!refineInstruction.trim()}
+                  disabled={!refineInstruction.trim() || !prices?.["1K"]}
                 >
-                  {refine.isPending ? t("Refining...") : t("Refine")}
+                  {refine.isPending
+                    ? t("Refining...")
+                    : t("Refine") +
+                      " · " +
+                      formatNumber(prices?.["1K"] ?? 0) +
+                      " اعتبار"}
                 </LoadingButton>
               </div>
               {refine.isPending ? (

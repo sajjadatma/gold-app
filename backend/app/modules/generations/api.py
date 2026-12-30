@@ -35,6 +35,9 @@ from app.providers.ai import image_model_name
 from app.providers.storage import get_storage
 from app.workers.tasks import enqueue_generation
 
+from .schemas import StudioChange, StudioPreferences
+from .styles import SCENES, VERSION
+
 router = APIRouter(prefix="/brands/{brand_id}/generations", tags=["Generations"])
 
 
@@ -145,6 +148,41 @@ def get_request_or_404(
     return request
 
 
+@router.get("/styles")
+def studio_preferences(
+    session: SessionDep, membership: BrandMembership
+) -> StudioPreferences:
+    brand = session.get(Brand, membership.brand_id)
+    assert brand
+    return StudioPreferences(
+        favorites=membership.studio_favorites or [],
+        default_scene=brand.studio_default,
+        owner=membership.role == "owner",
+    )
+
+
+@router.put("/styles")
+def update_studio_preferences(
+    session: SessionDep, membership: BrandMembership, change: StudioChange
+) -> StudioPreferences:
+    if change.action in ("default", "clear"):
+        if membership.role != "owner":
+            raise HTTPException(403, "Owner role required")
+        brand = session.get(Brand, membership.brand_id)
+        assert brand
+        brand.studio_default = change.scene if change.action == "default" else None
+        session.add(brand)
+    else:
+        session.refresh(membership, with_for_update=True)
+        favorites = [x for x in membership.studio_favorites or [] if x != change.scene]
+        membership.studio_favorites = (
+            [change.scene, *favorites] if change.action == "favorite" else favorites
+        )
+        session.add(membership)
+    session.commit()
+    return studio_preferences(session, membership)
+
+
 @router.get("/pricing")
 def studio_pricing(_membership: BrandMembership) -> dict[str, int]:
     high = settings.IMAGE_PROVIDER == "kie" or settings.AI_PROVIDER == "fake"
@@ -212,6 +250,8 @@ async def create_generation(
         )
     elif request_in.resolution != "1K":
         raise HTTPException(422, "Select a preview first")
+    if request_in.scene and SCENES[request_in.scene].mode != request_in.mode:
+        raise HTTPException(422, "Incompatible scene and photography mode")
     profile = active_profile(session, membership.brand_id)
     visual_style = request_in.visual_style or read_kit(profile).visual_style
 
@@ -283,6 +323,8 @@ async def create_generation(
             "style_notes": request_in.style_notes[:500],
         }
 
+    if request_in.scene:
+        parameters["scene"] = request_in.scene
     if product and request_in.mode != "edit" and not parameters.get("source_image_id"):
         parameters["source_image_id"] = str(
             next((x for x in active if x.is_primary), active[0]).id
@@ -321,6 +363,11 @@ async def create_generation(
     if parent:
         parameters["strategy"] = parent.parameters_json.get("strategy")
     request = GenerationRequest(
+        prompt_version=parent.prompt_version
+        if parent
+        else VERSION
+        if request_in.scene
+        else "mvp1",
         provider=provider,
         model=model_name,
         brand_id=membership.brand_id,

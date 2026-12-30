@@ -1,15 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import {
-  Camera,
-  Gem,
-  ImagePlus,
-  Package,
-  PartyPopper,
-  Sun,
-  Trash2,
-  User,
-} from "lucide-react"
+import { Camera, ImagePlus, Package, Trash2 } from "lucide-react"
 import { useRef, useState } from "react"
 import {
   BrandModelsService,
@@ -18,7 +9,7 @@ import {
   GenerationsService,
   ProductsService,
 } from "@/client"
-import { styles } from "@/components/Brand/styles"
+
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { PreviewCount } from "@/components/Generations/PreviewCount"
@@ -31,7 +22,7 @@ import { SelectedProductCard } from "@/components/Studio/SelectedProductCard"
 import { StudioDropzone } from "@/components/Studio/StudioDropzone"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { LoadingButton } from "@/components/ui/loading-button"
 import {
@@ -48,23 +39,9 @@ import { useStudioPrices } from "@/hooks/useStudioPrices"
 import { useI18n } from "@/i18n"
 import { handleError } from "@/utils"
 
-const STYLES = [
-  ["Studio", "studio", Camera, ""],
-  ["Lifestyle", "campaign", Sun, "Natural daylight, warm lifestyle setting."],
-  [
-    "Luxury",
-    "studio",
-    Gem,
-    "Luxury editorial, dark velvet background and soft rim light.",
-  ],
-  [
-    "Campaign",
-    "campaign",
-    PartyPopper,
-    "Editorial campaign, sculptural composition.",
-  ],
-  ["on_model", "on_model", User, ""],
-] as const
+import { ScenePicker } from "./ScenePicker"
+import { isScene, modeFor, type Scene, suggestions } from "./scenes"
+import { useScenes } from "./useScenes"
 
 export function StudioWorkspace({
   search,
@@ -78,71 +55,40 @@ export function StudioWorkspace({
   const { brand, openStudio, isLoading, brands } = useBrand()
   const navigate = useNavigate()
   const { showErrorToast } = useCustomToast()
-  const { t, formatDate } = useI18n()
+  const { t, formatDate, formatNumber } = useI18n()
 
-  const savedStyle = previous?.parameters_json.visual_style
-  const [override, setOverride] = useState<{
-    id: string
-    style: NonNullable<GenerationCreate["visual_style"]>
-  } | null>(() =>
-    brand &&
-    typeof savedStyle === "string" &&
-    Object.keys(styles).includes(savedStyle)
-      ? { id: brand.id, style: savedStyle as keyof typeof styles }
-      : null,
+  const { prefs, save } = useScenes(brand?.id)
+  const saved = previous?.parameters_json.scene
+  const [chosen, setChosen] = useState<Scene | undefined>(
+    isScene(saved)
+      ? saved
+      : previous?.mode === "on_model"
+        ? "model"
+        : previous?.mode === "campaign"
+          ? "campaign"
+          : undefined,
   )
   const workspace = useMutation({
     mutationFn: openStudio,
     onError: handleError.bind(showErrorToast),
   })
-  const savedNotes = String(previous?.parameters_json.style_notes ?? "")
-  const match = STYLES.find(
-    (x) => x[1] === previous?.mode && x[3] && savedNotes.startsWith(x[3]),
-  )
-  const [preset, setPreset] = useState<(typeof STYLES)[number][0]>(
-    match?.[0] ??
-      (previous?.mode === "campaign"
-        ? "Campaign"
-        : previous?.mode === "on_model"
-          ? "on_model"
-          : "Studio"),
-  )
-  const [mode, setMode] = useState<GenerationCreate["mode"]>(
-    previous?.mode === "on_model" || previous?.mode === "campaign"
-      ? previous.mode
-      : "studio",
-  )
   const [aspectRatio, setAspectRatio] = useState<
     NonNullable<GenerationCreate["aspect_ratio"]>
   >((previous?.aspect_ratio as GenerationCreate["aspect_ratio"]) ?? "4:5")
-  const [modelId, setModelId] = useState(previous?.brand_model_id ?? "")
+  const [selectedModel, setModelId] = useState(previous?.brand_model_id ?? "")
   const [notes, setNotes] = useState(
-    savedNotes.slice(match?.[3].length ?? 0).trimStart(),
+    String(previous?.parameters_json.style_notes ?? ""),
   )
   const [pickerOpen, setPickerOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
   const [attachOpen, setAttachOpen] = useState(false)
 
-  // Standalone draft source: a directly uploaded or library-picked photo.
-  // product drafts are driven by the ?product= search param.
-  const [standaloneImageId, setStandaloneImageId] = useState(
-    !search.product && search.source ? search.source : "",
-  )
-  const clearStandalone = () => {
-    setStandaloneImageId("")
-    if (previous || (search.source && !search.product)) {
-      void navigate({ to: "/studio", search: {} })
-    }
-  }
-  const pickStandalone = (imageId: string) => {
-    setStandaloneImageId(imageId)
-    if (search.product || previous) {
-      // Leave the product workflow entirely.
-      void navigate({ to: "/studio", search: { source: imageId } })
-    }
-  }
+  const standaloneImageId = search.product ? "" : (search.source ?? "")
+  const clearStandalone = () => void navigate({ to: "/studio", search: {} })
+  const pickStandalone = (source: string) =>
+    void navigate({ to: "/studio", search: { source } })
 
-  const { data: products } = useQuery({
+  const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["products", brand?.id],
     queryFn: async () =>
       (
@@ -154,7 +100,7 @@ export function StudioWorkspace({
     enabled: Boolean(brand),
   })
 
-  const { data: models } = useQuery({
+  const { data: models, isLoading: modelsLoading } = useQuery({
     queryKey: ["models", brand?.id],
     queryFn: async () =>
       (
@@ -165,7 +111,7 @@ export function StudioWorkspace({
     enabled: Boolean(brand),
   })
 
-  const { data: kit } = useQuery({
+  const { data: kit, isLoading: kitLoading } = useQuery({
     queryKey: ["kit", brand?.id],
     queryFn: async () =>
       (
@@ -175,8 +121,6 @@ export function StudioWorkspace({
       ).data,
     enabled: Boolean(brand),
   })
-  const currentStyle = override?.id === brand?.id ? override?.style : undefined
-
   const { data: generations } = useQuery({
     queryKey: ["generations", brand?.id],
     queryFn: async () =>
@@ -207,6 +151,26 @@ export function StudioWorkspace({
   const photoId = selectedProduct
     ? (productPhoto?.id ?? null)
     : standalonePhoto || null
+  const readyModels = (models?.data ?? []).filter((m) => m.status === "ready")
+  const modelId =
+    readyModels.find((m) => m.id === selectedModel)?.id ??
+    readyModels[0]?.id ??
+    ""
+  const recommended = suggestions(
+    selectedProduct?.category,
+    kit?.visual_style,
+    prefs.data?.default_scene,
+    !!modelId,
+  )
+  const scene = chosen ?? recommended[0]
+  const mode = modeFor(scene)
+  const recent = [
+    ...new Set(
+      (generations?.data ?? [])
+        .map((g) => g.parameters_json.scene)
+        .filter(isScene),
+    ),
+  ]
   const [count, setCount] = useState(1)
   const [sheet, setSheet] = useState(false)
   const { data: prices, isError: priceError } = useStudioPrices(brand?.id)
@@ -215,6 +179,10 @@ export function StudioWorkspace({
   )
   const cost = useSheet ? prices?.["4K"] : (prices?.["1K"] ?? 0) * count
   const canGenerate =
+    !prefs.isPending &&
+    !modelsLoading &&
+    !kitLoading &&
+    !productsLoading &&
     Boolean(cost) &&
     Boolean(photoId) &&
     (mode !== "on_model" || Boolean(modelId))
@@ -225,12 +193,6 @@ export function StudioWorkspace({
       if (!brand) throw new Error(t("No brand selected"))
       if (!photoId)
         throw new Error(t("Select a source image before generating"))
-      const styleNotes = [
-        STYLES.find((style) => style[0] === preset)?.[3],
-        notes,
-      ]
-        .filter(Boolean)
-        .join(" ")
       return (
         await GenerationsService.createGeneration({
           path: { brand_id: brand.id },
@@ -243,8 +205,8 @@ export function StudioWorkspace({
             aspect_ratio: aspectRatio,
             brand_model_id: mode === "on_model" ? modelId || null : null,
             source_image_id: photoId,
-            visual_style: currentStyle,
-            style_notes: styleNotes,
+            scene,
+            style_notes: notes,
             client_request_id: clientRequestIdRef.current,
           },
         })
@@ -253,7 +215,7 @@ export function StudioWorkspace({
     onSuccess: (generation) => {
       // A fresh identity for the next attempt.
       clientRequestIdRef.current = crypto.randomUUID()
-      setOverride(null)
+
       navigate({
         to: "/studio/generations/$id",
         params: { id: generation.id },
@@ -270,10 +232,6 @@ export function StudioWorkspace({
         شروع با عکس
       </Button>
     )
-
-  const readyModels = (models?.data ?? []).filter(
-    (model) => model.status === "ready",
-  )
 
   return (
     <div className="space-y-6">
@@ -295,8 +253,12 @@ export function StudioWorkspace({
           ) : undefined
         }
       />
-      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <section className="min-w-0 space-y-3">
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem]">
+        <section
+          className={
+            children ? "min-w-0" : "min-w-0 space-y-3 lg:sticky lg:top-5"
+          }
+        >
           {children ?? (
             <>
               {/* Source: dropzone → standalone preview → selected product */}
@@ -416,87 +378,50 @@ export function StudioWorkspace({
           tabIndex={-1}
           className="scroll-mt-20 relative min-w-0 gap-3 rounded-2xl"
         >
-          <CardHeader>
-            <CardTitle>{t("Creative settings")}</CardTitle>
-          </CardHeader>
           <CardContent
-            className="grid gap-4"
+            className="grid min-w-0 grid-cols-1 gap-3"
             inert={create.isPending || undefined}
             aria-busy={create.isPending}
           >
-            <label className="grid gap-2 font-medium">
-              سبک بصری
-              <select
-                className="h-11 rounded-xl border bg-card px-3"
-                value={currentStyle ?? ""}
-                onChange={(event) =>
-                  setOverride(
-                    event.target.value && brand
-                      ? {
-                          id: brand.id,
-                          style: event.target.value as NonNullable<
-                            GenerationCreate["visual_style"]
-                          >,
-                        }
-                      : null,
-                  )
-                }
-              >
-                <option value="">
-                  پیش‌فرض ({styles[kit?.visual_style ?? "minimal"]})
-                </option>
-                {Object.entries(styles).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <fieldset>
-              <legend className="mb-2 font-medium">
-                {t("Photography style")}
-              </legend>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 lg:grid-cols-2">
-                {STYLES.map(([label, value, Icon]) => (
-                  <button
-                    key={label}
-                    className="choice min-h-11 cursor-pointer !flex items-center justify-center !rounded-xl !p-2 text-xs"
-                    type="button"
-                    aria-pressed={preset === label}
-                    onClick={() => {
-                      setMode(value)
-                      setPreset(label)
-                    }}
-                  >
-                    <Icon size={22} />
-                    {t(label)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            <ScenePicker
+              key={brand.id}
+              scene={scene}
+              select={setChosen}
+              recommended={recommended}
+              recent={recent}
+              preferences={prefs.data}
+              category={selectedProduct?.category}
+              change={(v) => {
+                setChosen(scene)
+                save.mutate(v)
+              }}
+              busy={save.isPending}
+              error={save.isError || prefs.isError}
+            />
             <fieldset>
               <legend className="mb-2 font-medium">{t("Aspect ratio")}</legend>
               <div className="grid grid-cols-4 gap-2">
-                {(["1:1", "4:5", "9:16", "16:9"] as const).map((ratio) => (
+                {(["4:5", "9:16", "1:1", "16:9"] as const).map((ratio) => (
                   <button
                     key={ratio}
-                    className="choice cursor-pointer !rounded-xl !py-2"
+                    className="choice cursor-pointer !flex !flex-col !gap-1 !rounded-xl !py-2 !text-xs"
                     type="button"
                     aria-pressed={aspectRatio === ratio}
                     onClick={() => setAspectRatio(ratio)}
                   >
-                    <span className="grid size-8 place-items-center">
-                      <span
-                        className="rounded-sm border-2 border-current"
-                        style={{
-                          aspectRatio: ratio.replace(":", "/"),
-                          ...(ratio === "16:9"
-                            ? { width: 30 }
-                            : { height: 26 }),
-                        }}
-                      />
+                    <span>
+                      {
+                        {
+                          "1:1": "مربعی",
+                          "4:5": "پست",
+                          "9:16": "استوری",
+                          "16:9": "افقی",
+                        }[ratio]
+                      }
                     </span>
-                    <bdi dir="ltr">{ratio}</bdi>
+                    <bdi className="text-xs" dir="ltr">
+                      {ratio}
+                    </bdi>
                   </button>
                 ))}
               </div>
@@ -546,48 +471,58 @@ export function StudioWorkspace({
                   placeholder={t("e.g. keep the background warm ivory")}
                 />
               </div>
-            </details>
-            {create.isError && (
-              <p role="alert" className="text-sm text-destructive">
-                {t(
-                  "Generation failed. Check your credits and connection, then retry.",
-                )}
-              </p>
-            )}
-            {mode === "studio" && (
-              <p className="text-xs leading-6 text-muted-foreground">
-                برای ثابت ماندن جزئیات، عکس با پس‌زمینهٔ شفاف و حاشیهٔ خالی انتخاب
-                کنید. اگر مرز محصول مشخص نباشد، تصویر به‌صورت خلاقانه بازسازی
-                می‌شود.
-              </p>
-            )}
-            {prices && (
-              <PreviewCount
-                count={count}
-                limit={prices.limit}
-                units={cost ?? 0}
-                onChange={(value) => {
-                  setCount(value)
-                  setSheet(false)
-                }}
-                disabled={create.isPending}
-              />
-            )}
-            {prices?.sheet === 1 &&
-              mode === "studio" &&
-              [4, 6, 10].includes(count) && (
-                <label className="flex gap-2">
-                  <input
-                    type="checkbox"
-                    checked={sheet}
-                    onChange={(e) => setSheet(e.target.checked)}
-                  />
-                  برگهٔ آزمایشی برای تصویر با پس‌زمینهٔ شفاف
-                </label>
+
+              {create.isError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {t(
+                    "Generation failed. Check your credits and connection, then retry.",
+                  )}
+                </p>
               )}
+              {mode === "studio" && (
+                <p className="text-xs leading-6 text-muted-foreground">
+                  برای ثابت ماندن جزئیات، عکس با پس‌زمینهٔ شفاف و حاشیهٔ خالی
+                  انتخاب کنید. اگر مرز محصول مشخص نباشد، تصویر به‌صورت خلاقانه
+                  بازسازی می‌شود.
+                </p>
+              )}
+              {prices && (
+                <PreviewCount
+                  count={count}
+                  limit={prices.limit}
+                  units={cost ?? 0}
+                  onChange={(value) => {
+                    setCount(value)
+                    setSheet(false)
+                  }}
+                  disabled={create.isPending}
+                />
+              )}
+              {prices?.sheet === 1 &&
+                mode === "studio" &&
+                [4, 6, 10].includes(count) && (
+                  <label className="flex gap-2">
+                    <input
+                      type="checkbox"
+                      checked={sheet}
+                      onChange={(e) => setSheet(e.target.checked)}
+                    />
+                    برگهٔ آزمایشی برای تصویر با پس‌زمینهٔ شفاف
+                  </label>
+                )}
+            </details>
+            {!photoId && (
+              <p className="text-sm text-muted-foreground">
+                برای شروع، عکس یا محصول را انتخاب کنید.
+              </p>
+            )}
             {priceError && <p role="alert">دریافت هزینه ممکن نشد.</p>}
             <div className="grid [&_button]:min-h-12">
               <LoadingButton
+                aria-label={
+                  count === 1 ? t("Generate image") : t("Generate previews")
+                }
+                aria-describedby="generation-price"
                 onClick={() => create.mutate()}
                 loading={create.isPending}
                 disabled={
@@ -597,7 +532,12 @@ export function StudioWorkspace({
                 }
               >
                 <Camera className="me-2 h-4 w-4" />
-                {count === 1 ? t("Generate image") : t("Generate previews")}
+                {count === 1
+                  ? t("Generate image")
+                  : formatNumber(count) + " تصویر"}
+                <span id="generation-price">
+                  {cost ? " · " + formatNumber(cost) + " اعتبار" : ""}
+                </span>
               </LoadingButton>
             </div>
           </CardContent>

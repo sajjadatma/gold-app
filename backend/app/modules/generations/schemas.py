@@ -6,8 +6,22 @@ from sqlmodel import SQLModel
 
 from app.modules.brands.schemas import VisualStyle
 
+from .styles import Scene
+
+
+class StudioPreferences(SQLModel):
+    favorites: list[Scene]
+    default_scene: Scene | None
+    owner: bool
+
+
+class StudioChange(SQLModel):
+    scene: Scene
+    action: Literal["favorite", "unfavorite", "default", "clear"]
+
 
 class GenerationCreate(SQLModel):
+    scene: Scene | None = None
     preview_count: int = 1
     sheet: bool = False
     concept_id: uuid.UUID | None = None
