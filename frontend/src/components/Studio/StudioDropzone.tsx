@@ -53,7 +53,7 @@ export function StudioDropzone({
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 place-items-center gap-4 rounded-2xl border border-dashed bg-card p-6 sm:p-10">
+    <div className="grid min-w-0 grid-cols-1 place-items-center content-center gap-5 rounded-2xl border border-dashed border-primary/40 bg-gradient-to-b from-primary/5 to-card p-4 lg:min-h-[28rem]">
       <input
         ref={fileInputRef}
         aria-label={t("Upload photo")}
@@ -85,7 +85,7 @@ export function StudioDropzone({
       {progress === null ? (
         <button
           type="button"
-          className="flex min-h-44 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="flex min-h-52 hover:bg-primary/5 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           onClick={() => fileInputRef.current?.click()}
           onDragOver={(event) => {
             event.preventDefault()
@@ -99,7 +99,7 @@ export function StudioDropzone({
           }}
         >
           <ImagePlus
-            className="h-9 w-9 text-muted-foreground"
+            className="size-16 rounded-full bg-primary/10 p-4 text-primary"
             aria-hidden="true"
           />
           <span className="font-heading text-lg font-semibold">
@@ -138,13 +138,25 @@ export function StudioDropzone({
           disabled={progress !== null}
           onClick={() => cameraInputRef.current?.click()}
         >
-          <Camera className="mr-2 h-4 w-4" /> {t("Take photo")}
+          <Camera className="h-4 w-4" /> {t("Take photo")}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onPickLibrary}>
-          <LibraryBig className="mr-2 h-4 w-4" /> {t("Choose from library")}
+        <Button
+          type="button"
+          disabled={progress !== null}
+          variant="outline"
+          size="sm"
+          onClick={onPickLibrary}
+        >
+          <LibraryBig className="h-4 w-4" /> {t("Choose from library")}
         </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onPickProduct}>
-          <Package className="mr-2 h-4 w-4" /> {t("Select from products")}
+        <Button
+          type="button"
+          disabled={progress !== null}
+          variant="outline"
+          size="sm"
+          onClick={onPickProduct}
+        >
+          <Package className="h-4 w-4" /> {t("Select from products")}
         </Button>
       </div>
     </div>

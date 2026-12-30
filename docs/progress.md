@@ -557,3 +557,7 @@ The preview runs fake providers on 5175 with a dedicated local database and sock
 ### GPT Image 2.5 on the feature preview
 
 Kie defaults to GPT Image 2.5 Sunburst. Text and reference-image requests use the documented model names. The unsupported 4:5 aspect ratio is rendered as 3:4 and center-cropped to 4:5. Other providers and previously recorded requests retain their model identifiers. The preview API and its isolated worker use the same configured model. The provider contract and existing generation tests passed (32 tests). No paid GPT Image 2.5 request was submitted during this change, so the live model response remains unverified.
+
+### Single-page photography Studio
+
+The Studio and saved result URLs now share a responsive workspace. Results replace the source canvas, settings stay accessible without a stepper, and recent requests appear below. Comparison, refinement and verification details remain available. Production build, 261 frontend tests and two upload stories passed. Mocked 5175 checks at 390 and 1440 pixels covered entry and processing without horizontal overflow. No paid generation was submitted.

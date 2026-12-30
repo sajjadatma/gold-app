@@ -1,22 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import {
-  ArrowLeft,
-  Download,
-  FileText,
-  ImagePlus,
-  Loader2,
-  RefreshCw,
-} from "lucide-react"
+import { Download, FileText, ImagePlus, Loader2, RefreshCw } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { ContentService, GenerationsService, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Compare } from "@/components/Generations/Compare"
-import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
-import { ProductImage } from "@/components/Products/ProductImage"
 import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
+import { StudioWorkspace } from "@/components/Studio/StudioWorkspace"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -34,6 +26,7 @@ import {
   downloadContentExport,
 } from "@/lib/contentExport"
 import { toPersianDigits } from "@/lib/persianNumber"
+
 import { downloadPrivateFile } from "@/lib/privateFiles"
 import { handleError } from "@/utils"
 
@@ -252,311 +245,21 @@ function GenerationDetailPage() {
   const attached = Boolean(asset?.product_id)
 
   return (
-    <div className="space-y-6">
-      <Button variant="ghost" size="sm" asChild className="-ml-2">
-        <Link to="/studio">
-          <ArrowLeft className="rtl-flip me-2 h-4 w-4" /> {t("Studio")}
-        </Link>
-      </Button>
-
-      <CreationSteps step={3} />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold capitalize">{t(data.mode)}</h1>
-          <p className="text-sm text-muted-foreground">
-            {product?.name ?? t("Standalone generation")} · {data.aspect_ratio}{" "}
-            ·{" "}
-            {formatDate(data.created_at, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant={
-              data.status === "completed"
-                ? "default"
-                : data.status === "failed"
-                  ? "destructive"
-                  : "secondary"
-            }
-            className="capitalize"
-          >
-            {t(data.status)}
-          </Badge>
-          {data.status === "failed" ? (
-            <LoadingButton
-              variant="outline"
-              onClick={() => retry.mutate()}
-              loading={retry.isPending}
-            >
-              <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")}
-            </LoadingButton>
-          ) : null}
-          {asset && data.status === "completed" ? (
-            <>
-              <Button
-                variant="outline"
-                disabled={downloadingId === asset.id}
-                onClick={async () => {
-                  if (!brand) return
-                  setDownloadingId(asset.id)
-                  try {
-                    await downloadPrivateFile(
-                      `/api/v1/brands/${brand.id}/generations/assets/${asset.id}/download`,
-                      `zarnegar-${asset.id}.png`,
-                    )
-                  } catch {
-                    showErrorToast(t("Could not create the download."))
-                  } finally {
-                    setDownloadingId(null)
-                  }
-                }}
-              >
-                {downloadingId === asset.id ? (
-                  <Loader2
-                    className="me-2 h-4 w-4 animate-spin"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <Download className="me-2 h-4 w-4" />
-                )}
-                {t("Download")}
-              </Button>
-              {options.selector}
-              <Button
-                variant="outline"
-                onClick={() => exportImage.mutate("post")}
-                disabled={!options.ready || exportImage.isPending}
-              >
-                {t("Export post")}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => exportImage.mutate("story")}
-                disabled={!options.ready || exportImage.isPending}
-              >
-                {t("Export story")}
-              </Button>
-            </>
-          ) : null}
-          {asset && data.status === "completed" && !attached ? (
-            <Button variant="ghost" onClick={() => setAttachOpen(true)}>
-              <ImagePlus className="me-2 h-4 w-4" /> {t("Attach to product")}
-            </Button>
-          ) : null}
-          {asset &&
-          data.status === "completed" &&
-          !attached &&
-          sourceImageId ? (
-            <Button variant="ghost" asChild>
-              <Link
-                to="/products/new"
-                search={{
-                  from_image: sourceImageId,
-                  from_asset: asset.id,
-                }}
-              >
-                {t("Register as product")}
-              </Link>
-            </Button>
-          ) : null}
-          {asset && attached ? (
-            <Button variant="ghost" asChild>
-              <Link to="/products/$id" params={{ id: asset.product_id ?? "" }}>
-                {t("View product")}
-              </Link>
-            </Button>
-          ) : null}
-          {existingDraft ? (
-            <Button asChild>
-              <Link to="/content/$id" params={{ id: existingDraft.id }}>
-                <FileText className="me-2 h-4 w-4" /> {t("Open content draft")}
-              </Link>
-            </Button>
-          ) : asset && data.status === "completed" ? (
-            <LoadingButton
-              variant="outline"
-              onClick={() => createDraft.mutate(asset.id)}
-              loading={createDraft.isPending}
-            >
-              <FileText className="me-2 h-4 w-4" /> {t("Create content draft")}
-            </LoadingButton>
-          ) : null}
-        </div>
-      </div>
-
-      {asset && data.status === "processing" && (
-        <GeneratingNotice variant="inline" label="در حال تولید تصاویر" />
-      )}
-      {data.assets.length > 1 && (
-        <fieldset
-          aria-label="انتخاب تصویر"
-          className="grid grid-cols-3 gap-3 sm:grid-cols-5"
-        >
-          {data.assets.map((a, i) => (
-            <button
-              key={a.id}
-              type="button"
-              aria-pressed={a.id === asset?.id}
-              disabled={final.isPending}
-              onClick={() => setSelected(a.id)}
-              className="aspect-square overflow-hidden rounded-xl border-2 border-transparent aria-pressed:border-primary"
-            >
-              <GeneratedImage
-                brandId={brand.id}
-                assetId={a.id}
-                alt={t("Preview") + " " + formatNumber(i + 1)}
-              />
-            </button>
-          ))}
-        </fieldset>
-      )}
-      {Array.isArray(data.parameters_json.feedback) && (
-        <p className="text-sm text-muted-foreground">
-          {data.parameters_json.feedback.join(" ")}
-        </p>
-      )}
-      {asset && (
-        <p role="status">
-          {asset.integrity_status === "passed"
-            ? "بررسی تصویر انجام شد."
-            : asset.integrity_status === "failed"
-              ? "جزئیات محصول تأیید نشد."
-              : (asset.integrity_findings_json.verification_available
-                  ? "احتمال تغییر در جزئیات محصول وجود دارد. "
-                  : "امکان بررسی خودکار این تصویر وجود نداشت. ") +
-                "لطفاً جزئیات محصول را با تصویر اصلی مقایسه کنید."}
-        </p>
-      )}
-      {asset &&
-        data.status === "completed" &&
-        data.parameters_json.kind === "preview" &&
-        prices &&
-        asset.integrity_status !== "failed" && (
-          <div className="flex flex-wrap gap-2">
-            {(["2K", "4K"] as const)
-              .filter(
-                (r) =>
-                  prices[r] &&
-                  (r !== "2K" ||
-                    data.aspect_ratio !== "4:5" ||
-                    prices.portrait2),
-              )
-              .map((r) => (
-                <Button
-                  key={r}
-                  disabled={final.isPending}
-                  onClick={() => final.mutate(r)}
-                >
-                  {t("Final image")} {r} · {formatNumber(prices[r])} اعتبار
-                </Button>
-              ))}
-            {final.isPending && (
-              <GeneratingNotice
-                variant="inline"
-                label="در حال آماده‌سازی خروجی نهایی"
-              />
-            )}
-          </div>
-        )}
-      {data.error_message ? (
-        <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-          {data.error_message}
-        </p>
-      ) : null}
-
-      {asset && (
-        <div className="flex flex-wrap gap-3">
-          {sourceImageId ? (
-            <Compare
-              brandId={brand.id}
-              productId={data.product_id}
-              imageId={sourceImageId}
-              assetId={asset.id}
-            />
-          ) : null}
-          <Button variant="outline" asChild>
-            <Link
-              to="/studio"
-              search={{
-                product: data.product_id ?? undefined,
-                source: sourceImageId || undefined,
-              }}
-            >
-              <RefreshCw />
-              {t("Generate again")}
-            </Link>
-          </Button>
-          <div className="w-full space-y-2">
-            <div className="flex flex-wrap items-end gap-2">
-              <div className="grid min-w-0 flex-1 gap-2">
-                <Label htmlFor="refine-instruction">
-                  {t("Refine this image")}
-                </Label>
-                <Input
-                  id="refine-instruction"
-                  value={refineInstruction}
-                  placeholder={t("e.g. warmer light, darker backdrop")}
-                  onChange={(event) => setRefineInstruction(event.target.value)}
-                />
-              </div>
-              <LoadingButton
-                variant="outline"
-                onClick={() => refine.mutate()}
-                loading={refine.isPending}
-                disabled={!refineInstruction.trim()}
-              >
-                {refine.isPending ? t("Refining...") : t("Refine")}
-              </LoadingButton>
-            </div>
-            {refine.isPending ? (
-              <GeneratingNotice
-                variant="inline"
-                label={t("Refining your image")}
-                description={t("This usually takes 1–2 minutes.")}
-              />
-            ) : null}
-          </div>
-        </div>
-      )}
-      {asset?.integrity_status === "failed" && (
-        <p role="alert" className="text-destructive">
-          {t(
-            "Integrity failed: this output cannot be approved. Regenerate the image.",
-          )}
-        </p>
-      )}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("Source")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="aspect-square overflow-hidden rounded-md bg-muted">
-              {sourceImageId ? (
-                <ProductImage
-                  brandId={brand.id}
-                  productId={data.product_id}
-                  imageId={sourceImageId}
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  {t("Source image unavailable")}
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
+    <StudioWorkspace
+      key={id}
+      previous={data}
+      search={{
+        product: data.product_id ?? undefined,
+        source: sourceImageId || undefined,
+      }}
+    >
+      <div className="min-w-0 space-y-4">
         <Card aria-busy={!asset && data.status !== "failed"}>
           <CardHeader>
             <CardTitle>{t("Generated result")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="aspect-square overflow-hidden rounded-md bg-muted">
+            <div className="h-[clamp(16rem,50dvh,36rem)] overflow-hidden rounded-xl bg-muted/50">
               {asset ? (
                 <GeneratedImage brandId={brand.id} assetId={asset.id} />
               ) : data.status === "failed" ? (
@@ -580,89 +283,360 @@ function GenerationDetailPage() {
                 </div>
               )}
             </div>
-            {asset ? (
-              <div className="mt-3 space-y-2 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">
-                    {t("Integrity")}
-                  </span>
-                  <Badge
-                    variant={
-                      asset.integrity_status === "failed"
-                        ? "destructive"
-                        : "outline"
-                    }
-                    className="capitalize"
-                  >
-                    {t(asset.integrity_status)}
-                  </Badge>
-                </div>
-                {!asset.integrity_findings_json.verification_version &&
-                typeof asset.integrity_findings_json.summary === "string" ? (
-                  <p className="text-muted-foreground">
-                    {t(asset.integrity_findings_json.summary)}
-                  </p>
-                ) : null}
-                {Array.isArray(asset.integrity_findings_json.checks) ? (
-                  <ul className="list-disc ps-5 text-xs text-muted-foreground">
-                    {(
-                      asset.integrity_findings_json.checks as Array<
-                        Record<string, unknown>
-                      >
-                    ).map((check, index) => (
-                      <li key={index}>
-                        {t(String(check.name))}: {t(String(check.result))}
-                        {typeof check.note === "string" && (
-                          <>
-                            {" "}
-                            —{" "}
-                            {check.note.startsWith(
-                              "Mean grayscale difference: ",
-                            ) ? (
-                              <>
-                                {t("Mean grayscale difference")}{" "}
-                                <bdi>
-                                  {digits === "persian"
-                                    ? toPersianDigits(check.note.split(": ")[1])
-                                    : check.note.split(": ")[1]}
-                                </bdi>
-                              </>
-                            ) : (
-                              t(check.note)
-                            )}
-                          </>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            ) : null}
           </CardContent>
         </Card>
-      </div>
-
-      <details className="rounded-lg border p-4 text-sm">
-        <summary className="cursor-pointer font-medium">
-          {t("Request details")}
-        </summary>
-        <dl className="mt-3 grid gap-2 text-muted-foreground sm:grid-cols-2">
+        <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            {t("Status")}: {t(data.status)}
+            <h2 className="text-lg font-semibold capitalize">{t(data.mode)}</h2>
+            <p className="text-sm text-muted-foreground">
+              {product?.name ?? t("Standalone generation")} ·{" "}
+              {data.aspect_ratio} ·{" "}
+              {formatDate(data.created_at, {
+                dateStyle: "medium",
+                timeStyle: "short",
+              })}
+            </p>
           </div>
-        </dl>
-      </details>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant={
+                data.status === "completed"
+                  ? "default"
+                  : data.status === "failed"
+                    ? "destructive"
+                    : "secondary"
+              }
+              className="capitalize"
+            >
+              {t(data.status)}
+            </Badge>
+            {data.status === "failed" ? (
+              <LoadingButton
+                variant="outline"
+                onClick={() => retry.mutate()}
+                loading={retry.isPending}
+              >
+                <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")}
+              </LoadingButton>
+            ) : null}
+            {asset && data.status === "completed" ? (
+              <>
+                <Button
+                  variant="outline"
+                  disabled={downloadingId === asset.id}
+                  onClick={async () => {
+                    if (!brand) return
+                    setDownloadingId(asset.id)
+                    try {
+                      await downloadPrivateFile(
+                        `/api/v1/brands/${brand.id}/generations/assets/${asset.id}/download`,
+                        `zarnegar-${asset.id}.png`,
+                      )
+                    } catch {
+                      showErrorToast(t("Could not create the download."))
+                    } finally {
+                      setDownloadingId(null)
+                    }
+                  }}
+                >
+                  {downloadingId === asset.id ? (
+                    <Loader2
+                      className="me-2 h-4 w-4 animate-spin"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Download className="me-2 h-4 w-4" />
+                  )}
+                  {t("Download")}
+                </Button>
+                {options.selector}
+                <Button
+                  variant="outline"
+                  onClick={() => exportImage.mutate("post")}
+                  disabled={!options.ready || exportImage.isPending}
+                >
+                  {t("Export post")}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => exportImage.mutate("story")}
+                  disabled={!options.ready || exportImage.isPending}
+                >
+                  {t("Export story")}
+                </Button>
+              </>
+            ) : null}
+            {asset && data.status === "completed" && !attached ? (
+              <Button variant="ghost" onClick={() => setAttachOpen(true)}>
+                <ImagePlus className="me-2 h-4 w-4" /> {t("Attach to product")}
+              </Button>
+            ) : null}
+            {asset &&
+            data.status === "completed" &&
+            !attached &&
+            sourceImageId ? (
+              <Button variant="ghost" asChild>
+                <Link
+                  to="/products/new"
+                  search={{
+                    from_image: sourceImageId,
+                    from_asset: asset.id,
+                  }}
+                >
+                  {t("Register as product")}
+                </Link>
+              </Button>
+            ) : null}
+            {asset && attached ? (
+              <Button variant="ghost" asChild>
+                <Link
+                  to="/products/$id"
+                  params={{ id: asset.product_id ?? "" }}
+                >
+                  {t("View product")}
+                </Link>
+              </Button>
+            ) : null}
+            {existingDraft ? (
+              <Button asChild>
+                <Link to="/content/$id" params={{ id: existingDraft.id }}>
+                  <FileText className="me-2 h-4 w-4" />{" "}
+                  {t("Open content draft")}
+                </Link>
+              </Button>
+            ) : asset && data.status === "completed" ? (
+              <LoadingButton
+                variant="outline"
+                onClick={() => createDraft.mutate(asset.id)}
+                loading={createDraft.isPending}
+              >
+                <FileText className="me-2 h-4 w-4" />{" "}
+                {t("Create content draft")}
+              </LoadingButton>
+            ) : null}
+          </div>
+        </div>
 
-      {asset && data.status === "completed" ? (
-        <AttachToProductDialog
-          open={attachOpen}
-          onOpenChange={setAttachOpen}
-          payload={{
-            generatedAssetIds: [asset.id],
-            originalImageIds: sourceImageId ? [sourceImageId] : [],
-          }}
-        />
-      ) : null}
-    </div>
+        {asset && data.status === "processing" && (
+          <GeneratingNotice variant="inline" label="در حال تولید تصاویر" />
+        )}
+        {data.assets.length > 1 && (
+          <fieldset
+            aria-label="انتخاب تصویر"
+            className="grid grid-cols-3 gap-3 sm:grid-cols-5"
+          >
+            {data.assets.map((a, i) => (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={a.id === asset?.id}
+                disabled={final.isPending}
+                onClick={() => setSelected(a.id)}
+                className="aspect-square overflow-hidden rounded-xl border-2 border-transparent aria-pressed:border-primary"
+              >
+                <GeneratedImage
+                  brandId={brand.id}
+                  assetId={a.id}
+                  alt={t("Preview") + " " + formatNumber(i + 1)}
+                />
+              </button>
+            ))}
+          </fieldset>
+        )}
+        {Array.isArray(data.parameters_json.feedback) && (
+          <p className="text-sm text-muted-foreground">
+            {data.parameters_json.feedback.join(" ")}
+          </p>
+        )}
+        {asset && (
+          <p role="status">
+            {asset.integrity_status === "passed"
+              ? "بررسی تصویر انجام شد."
+              : asset.integrity_status === "failed"
+                ? "جزئیات محصول تأیید نشد."
+                : (asset.integrity_findings_json.verification_available
+                    ? "احتمال تغییر در جزئیات محصول وجود دارد. "
+                    : "امکان بررسی خودکار این تصویر وجود نداشت. ") +
+                  "لطفاً جزئیات محصول را با تصویر اصلی مقایسه کنید."}
+          </p>
+        )}
+        {asset &&
+          data.status === "completed" &&
+          data.parameters_json.kind === "preview" &&
+          prices &&
+          asset.integrity_status !== "failed" && (
+            <div className="flex flex-wrap gap-2">
+              {(["2K", "4K"] as const)
+                .filter(
+                  (r) =>
+                    prices[r] &&
+                    (r !== "2K" ||
+                      data.aspect_ratio !== "4:5" ||
+                      prices.portrait2),
+                )
+                .map((r) => (
+                  <Button
+                    key={r}
+                    disabled={final.isPending}
+                    onClick={() => final.mutate(r)}
+                  >
+                    {t("Final image")} {r} · {formatNumber(prices[r])} اعتبار
+                  </Button>
+                ))}
+              {final.isPending && (
+                <GeneratingNotice
+                  variant="inline"
+                  label="در حال آماده‌سازی خروجی نهایی"
+                />
+              )}
+            </div>
+          )}
+        {data.error_message ? (
+          <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+            {data.error_message}
+          </p>
+        ) : null}
+
+        {asset && (
+          <div className="flex flex-wrap gap-3">
+            {sourceImageId ? (
+              <Compare
+                brandId={brand.id}
+                productId={data.product_id}
+                imageId={sourceImageId}
+                assetId={asset.id}
+              />
+            ) : null}
+            <Button
+              variant="outline"
+              onClick={() => {
+                const panel = document.getElementById("studio-settings")
+                panel?.focus()
+                panel?.scrollIntoView({ block: "start" })
+              }}
+            >
+              <RefreshCw />
+              {t("Generate again")}
+            </Button>
+            <div className="w-full space-y-2">
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="grid min-w-0 flex-1 gap-2">
+                  <Label htmlFor="refine-instruction">
+                    {t("Refine this image")}
+                  </Label>
+                  <Input
+                    id="refine-instruction"
+                    value={refineInstruction}
+                    placeholder={t("e.g. warmer light, darker backdrop")}
+                    onChange={(event) =>
+                      setRefineInstruction(event.target.value)
+                    }
+                  />
+                </div>
+                <LoadingButton
+                  variant="outline"
+                  onClick={() => refine.mutate()}
+                  loading={refine.isPending}
+                  disabled={!refineInstruction.trim()}
+                >
+                  {refine.isPending ? t("Refining...") : t("Refine")}
+                </LoadingButton>
+              </div>
+              {refine.isPending ? (
+                <GeneratingNotice
+                  variant="inline"
+                  label={t("Refining your image")}
+                  description={t("This usually takes 1–2 minutes.")}
+                />
+              ) : null}
+            </div>
+          </div>
+        )}
+        {asset?.integrity_status === "failed" && (
+          <p role="alert" className="text-destructive">
+            {t(
+              "Integrity failed: this output cannot be approved. Regenerate the image.",
+            )}
+          </p>
+        )}
+        <details className="rounded-lg border p-4 text-sm">
+          <summary className="cursor-pointer font-medium">
+            {t("Request details")}
+          </summary>
+          <dl className="mt-3 grid gap-2 text-muted-foreground sm:grid-cols-2">
+            <div>
+              {t("Status")}: {t(data.status)}
+            </div>
+          </dl>
+          {asset ? (
+            <div className="mt-3 space-y-2 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">{t("Integrity")}</span>
+                <Badge
+                  variant={
+                    asset.integrity_status === "failed"
+                      ? "destructive"
+                      : "outline"
+                  }
+                  className="capitalize"
+                >
+                  {t(asset.integrity_status)}
+                </Badge>
+              </div>
+              {!asset.integrity_findings_json.verification_version &&
+              typeof asset.integrity_findings_json.summary === "string" ? (
+                <p className="text-muted-foreground">
+                  {t(asset.integrity_findings_json.summary)}
+                </p>
+              ) : null}
+              {Array.isArray(asset.integrity_findings_json.checks) ? (
+                <ul className="list-disc ps-5 text-xs text-muted-foreground">
+                  {(
+                    asset.integrity_findings_json.checks as Array<
+                      Record<string, unknown>
+                    >
+                  ).map((check, index) => (
+                    <li key={index}>
+                      {t(String(check.name))}: {t(String(check.result))}
+                      {typeof check.note === "string" && (
+                        <>
+                          {" "}
+                          —{" "}
+                          {check.note.startsWith(
+                            "Mean grayscale difference: ",
+                          ) ? (
+                            <>
+                              {t("Mean grayscale difference")}{" "}
+                              <bdi>
+                                {digits === "persian"
+                                  ? toPersianDigits(check.note.split(": ")[1])
+                                  : check.note.split(": ")[1]}
+                              </bdi>
+                            </>
+                          ) : (
+                            t(check.note)
+                          )}
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </div>
+          ) : null}
+        </details>
+
+        {asset && data.status === "completed" ? (
+          <AttachToProductDialog
+            open={attachOpen}
+            onOpenChange={setAttachOpen}
+            payload={{
+              generatedAssetIds: [asset.id],
+              originalImageIds: sourceImageId ? [sourceImageId] : [],
+            }}
+          />
+        ) : null}
+      </div>
+    </StudioWorkspace>
   )
 }
