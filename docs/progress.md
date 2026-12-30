@@ -609,3 +609,7 @@ Adjusted native select arrow positioning and text spacing for RTL and LTR. Verif
 ### Dropdown layout
 
 Removed duplicated Studio cost and improved preview count spacing. Fixed shared select viewport height and constrained menu width to the screen. Frontend build and Storybook dropdown tests passed, including an RTL selection case.
+
+### Preview count select
+
+Replaced the browser-native preview count picker with the shared Select component, improved spacing in advanced settings, and verified the build and interactive stories.

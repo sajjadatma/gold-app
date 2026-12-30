@@ -484,12 +484,12 @@ export function StudioWorkspace({
               </div>
             ) : null}
 
-            <details className="border-y">
+            <details className="border-y pb-4">
               <summary className="cursor-pointer py-3 text-sm font-medium">
                 {t("Advanced settings")}
               </summary>
 
-              <div className="grid gap-2">
+              <div className="grid gap-2 pt-2">
                 <Label htmlFor="notes">{t("Style notes (optional)")}</Label>
                 <Textarea
                   id="notes"
