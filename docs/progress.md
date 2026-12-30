@@ -601,3 +601,7 @@ Verified the account endpoint (zero), 37 backend tests on a separate database, 2
 Added model-specific provider rates, server validation of quoted totals and balance checks against the required amount. Studio shows per-image and total Zar before submission. Quick generation, background removal, retries, refinement, shared sheets and final rendering reflect their task costs. Shared balances remain restricted to administrators. No migration or repricing of historical data.
 
 Verified 41 backend tests on a separate database, 270 frontend tests, 9 Storybook checks, production build and 5175 health and Studio. Browser simulation at 360, 390 and 1440 pixels verified 6 to 18 Zar for three images and a disabled submission at zero balance. No paid task.
+
+### Native select spacing
+
+Adjusted native select arrow positioning and text spacing for RTL and LTR. Verified frontend build and four PreviewCount stories.
