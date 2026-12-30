@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./english-test"
+import { reviewSource } from "./utils/photoCheck"
 
 const fixtures = path.join(import.meta.dirname, "fixtures")
 
@@ -68,6 +69,7 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   await page.getByRole("button", { name: "Remove background" }).click()
   await page.waitForURL(/\/studio\/generations\//)
   await expect(page.getByRole("heading", { name: "Edit" })).toBeVisible()
+  await page.getByText("محصول و محتوای مرتبط").click()
   await expect(
     page.getByRole("button", { name: "Create content draft" }),
   ).toBeVisible({ timeout: 20000 })
@@ -82,17 +84,21 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
     .click()
   await expect(page.getByRole("dialog")).toBeHidden()
   await expect(page.getByText("E2E Signet Ring")).toBeVisible()
+  await reviewSource(page)
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
+  await page.getByText("محصول و محتوای مرتبط").click()
   await expect(
     page.getByRole("button", { name: "Create content draft" }),
   ).toBeVisible({ timeout: 20000 })
 
   // Refine the completed result into a new, separate generation
   const generationUrl = page.url()
+  await page.locator("summary").filter({ hasText: "Refine this image" }).click()
   await page.locator("#refine-instruction").fill("Warm the lighting")
   await page.getByRole("button", { name: "Refine", exact: true }).click()
   await expect.poll(() => page.url()).not.toBe(generationUrl)
+  await page.getByText("محصول و محتوای مرتبط").click()
   await expect(
     page.getByRole("button", { name: "Create content draft" }),
   ).toBeVisible({ timeout: 20000 })
@@ -100,6 +106,7 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
   expect(refinedUrl).not.toBe(generationUrl)
   // Continue the flow on the original generation.
   await page.goto(generationUrl)
+  await page.getByText("محصول و محتوای مرتبط").click()
   await expect(
     page.getByRole("button", { name: "Create content draft" }),
   ).toBeVisible({ timeout: 20000 })

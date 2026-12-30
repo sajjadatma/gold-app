@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image, ImageFilter, ImageStat
 
 from app.core.config import settings
+from app.modules.generations.photo import mask
 
 
 @dataclass
@@ -27,7 +28,7 @@ def analyze_product_image(data: bytes) -> QualityResult:
     except Exception as exc:  # noqa: BLE001
         raise ValueError("Image could not be decoded") from exc
 
-    findings: dict[str, Any] = {}
+    findings: dict[str, Any] = {"isolated": mask(image.convert("RGBA")) is not None}
     warnings: list[str] = []
 
     if min(width, height) < settings.MIN_PHOTO_EDGE:

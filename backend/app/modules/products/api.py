@@ -29,6 +29,7 @@ from app.modules.products.models import (
 from app.modules.products.normalization import normalize_sku
 from app.modules.products.quality import analyze_product_image
 from app.modules.products.schemas import (
+    PhotoCheck,
     ProductCatalog,
     ProductCatalogItem,
     ProductCreate,
@@ -687,6 +688,35 @@ async def upload_brand_image(
     session.commit()
     session.refresh(image)
     return _image_public(image)
+
+
+@brand_images_router.get("/{image_id}/quality")
+def check_photo(
+    session: SessionDep, membership: BrandMembership, image_id: uuid.UUID
+) -> PhotoCheck:
+    """Check an immutable original without creating a job or reserving credits."""
+    image = get_brand_image_or_404(session, membership.brand_id, image_id)
+    if image.retired_at is not None:
+        raise HTTPException(404, "Image not found")
+    findings = image.quality_findings_json or {}
+    width, height = image.width, image.height
+    if (
+        not width
+        or not height
+        or "isolated" not in findings
+        or "warnings" not in findings
+    ):
+        try:
+            result = analyze_product_image(get_storage().read(image.storage_key))
+        except (OSError, ValueError) as exc:
+            raise HTTPException(422, "Cannot check photo") from exc
+        width, height, findings = result.width, result.height, result.findings
+    return PhotoCheck(
+        width=width,
+        height=height,
+        warnings=findings["warnings"],
+        isolated=findings["isolated"],
+    )
 
 
 @brand_images_router.get("/{image_id}/download")

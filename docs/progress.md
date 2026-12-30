@@ -569,3 +569,9 @@ Checkpoint c109d1d already contained the previous single-page workspace. On the 
 Membership favorites are private within each brand. Owners can set a shared default. Recent styles follow the latest 50 brand requests. The product shortcut uses one 4:5 preview at the displayed price and shows the selected model when applicable. The picker uses generated illustrations, not verified samples from the live Kie model.
 
 Migration b6c805d4fc17 applied only to the isolated preview and test databases. OpenAPI client regenerated. Production build, 45 backend tests, 268 frontend tests (including four picker stories), and mocked browser checks at widths 360, 390 and 1440 passed. The 5175 API health check and Studio returned success, and the dedicated worker was running. No paid generation or live image quality benchmark. The complete network-bound workspace needs MSW for a standalone Storybook story.
+
+### Source review and simplified results
+
+Studio checks the selected original before enabling generation. The brand-scoped quality endpoint uses stored findings for new uploads and analyzes older originals when needed. Accepting a warning does not create a generation. Quick generation uses the same check and submits the reviewed image ID. The result view keeps downloads and comparison near the selected preview, with separate publishing, product, refinement and request detail controls.
+
+Verified 56 backend tests in the isolated database, 273 frontend tests including five PhotoNotice stories, and a production build. Mocked browser tests on 5175 covered warning acknowledgement before submission, result controls and widths of 360, 390, 1024 and 1440 pixels. The preview API was restarted and health verified. No live Kie generation or full paid end-to-end run. Network-bound page stories require MSW.

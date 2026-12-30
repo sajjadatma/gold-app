@@ -190,6 +190,13 @@ class ProductUpdate(SQLModel):
         return parse_weight_grams(value)
 
 
+class PhotoCheck(SQLModel):
+    width: int
+    height: int
+    warnings: list[str]
+    isolated: bool
+
+
 class ProductImagePublic(SQLModel):
     id: uuid.UUID
     content_type: str

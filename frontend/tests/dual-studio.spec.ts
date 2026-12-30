@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./english-test"
+import { reviewSource } from "./utils/photoCheck"
 
 const fixtures = path.join(import.meta.dirname, "fixtures")
 
@@ -50,7 +51,8 @@ test("zero-product journey: upload, generate, export, register product", async (
   })
 
   // Creative settings are shared; generate without any product metadata.
-  await page.getByRole("button", { name: "Studio", exact: true }).click()
+  await page.getByRole("button", { name: "فروشگاهی", exact: true }).click()
+  await reviewSource(page)
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
 
@@ -59,10 +61,12 @@ test("zero-product journey: upload, generate, export, register product", async (
     timeout: 20000,
   })
   await expect(page.getByText("Standalone generation")).toBeVisible()
+  await page.getByText("خروجی پست و استوری", { exact: true }).click()
   await expect(page.getByRole("button", { name: "Export post" })).toBeVisible()
 
   // Register the product from the result: the original photo and the
   // generated image attach without another upload or generation.
+  await page.getByText("محصول و محتوای مرتبط").click()
   await page.getByRole("link", { name: "Register as product" }).click()
   await page.waitForURL(/\/products\/new/)
   await expect(page.getByText("Source photo")).toBeVisible()
@@ -110,6 +114,7 @@ test("standalone result attaches to an existing product without credits", async 
   await expect(page.getByText("Standalone photo")).toBeVisible({
     timeout: 20000,
   })
+  await reviewSource(page)
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
   await expect(page.getByRole("button", { name: "Download" })).toBeVisible({
@@ -117,6 +122,7 @@ test("standalone result attaches to an existing product without credits", async 
   })
 
   // Attach the result (and optionally the source photo) to the product.
+  await page.getByText("محصول و محتوای مرتبط").click()
   await page.getByRole("button", { name: "Attach to product" }).click()
   await page
     .getByRole("button", { name: /Attach Target Ring/ })
@@ -198,6 +204,8 @@ test("choose the second proposal and render a final without registering a produc
     .first()
     .setInputFiles(STANDALONE_PHOTO)
   await expect(page.getByText("Standalone photo")).toBeVisible()
+  await reviewSource(page)
+  await page.getByText("Advanced settings").click()
   await page.getByRole("combobox", { name: "Preview count" }).selectOption("2")
   await expect(page.getByText(/Estimated cost · 2/)).toBeVisible()
   await page.getByRole("button", { name: "Generate previews" }).click()

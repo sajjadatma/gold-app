@@ -33,7 +33,9 @@ import {
 } from "@/components/Products/ProductForm"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { PhotoNotice } from "@/components/Studio/PhotoNotice"
 import { modeFor, sceneName } from "@/components/Studio/scenes"
+import { usePhotoCheck } from "@/components/Studio/usePhotoCheck"
 import { useScenes } from "@/components/Studio/useScenes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -385,16 +387,27 @@ function ProductDetailPage() {
     usual === "model"
       ? models.data?.data.find((m) => m.status === "ready")
       : undefined
+  const activeImages = data?.images.filter((image) => !image.retired) ?? []
+  const primaryImageId =
+    activeImages.find((image) => image.is_primary)?.id ??
+    activeImages[0]?.id ??
+    null
+  const check = usePhotoCheck(
+    brand?.id,
+    usual && data?.status === "active" ? primaryImageId : null,
+  )
   const quickId = useRef(crypto.randomUUID())
   const quick = useMutation({
     mutationFn: async () => {
-      if (!brand || !usual || !units) throw new Error("Missing settings")
+      if (!brand || !usual || !units || !check.ready || check.warning)
+        throw new Error("Missing settings")
       return (
         await GenerationsService.createGeneration({
           path: { brand_id: brand.id },
           body: {
             product_id: id,
             scene: usual,
+            source_image_id: primaryImageId,
             brand_model_id: quickModel?.id,
             mode: modeFor(usual),
             aspect_ratio: "4:5",
@@ -508,14 +521,8 @@ function ProductDetailPage() {
     )
   }
 
-  const activeImages = data.images.filter((image) => !image.retired)
-  const hasActiveImage = activeImages.length > 0
   const activeTab = search.tab ?? "overview"
-  const primaryImageId =
-    activeImages.find((image) => image.is_primary)?.id ??
-    activeImages[0]?.id ??
-    null
-
+  const hasActiveImage = !!primaryImageId
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild className="-ms-2 min-h-11">
@@ -545,7 +552,7 @@ function ProductDetailPage() {
                 (usual !== "model" || quickModel) &&
                 !!units && (
                   <Button
-                    disabled={quick.isPending}
+                    disabled={quick.isPending || !check.ready || check.warning}
                     onClick={() => quick.mutate()}
                     variant="outline"
                   >
@@ -607,6 +614,21 @@ function ProductDetailPage() {
         />
       </div>
 
+      {usual &&
+        hasActiveImage &&
+        data.status === "active" &&
+        (check.warning || check.props.failed) && (
+          <PhotoNotice
+            {...check.props}
+            change={() =>
+              void navigate({
+                to: "/products/$id",
+                params: { id },
+                search: { tab: "photos" },
+              })
+            }
+          />
+        )}
       <Tabs
         value={activeTab}
         onValueChange={(value) => {

@@ -1509,6 +1509,28 @@ export type NewPassword = {
 };
 
 /**
+ * PhotoCheck
+ */
+export type PhotoCheck = {
+    /**
+     * Width
+     */
+    width: number;
+    /**
+     * Height
+     */
+    height: number;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
+    /**
+     * Isolated
+     */
+    isolated: boolean;
+};
+
+/**
  * PlannerFields
  */
 export type PlannerFields = {
@@ -5512,6 +5534,40 @@ export type imagesUploadBrandImageResponses = {
 };
 
 export type imagesUploadBrandImageResponse = imagesUploadBrandImageResponses[keyof imagesUploadBrandImageResponses];
+
+export type imagesCheckPhotoData = {
+    body?: never;
+    path: {
+        /**
+         * Image Id
+         */
+        image_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/images/{image_id}/quality';
+};
+
+export type imagesCheckPhotoErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type imagesCheckPhotoError = imagesCheckPhotoErrors[keyof imagesCheckPhotoErrors];
+
+export type imagesCheckPhotoResponses = {
+    /**
+     * Successful Response
+     */
+    200: PhotoCheck;
+};
+
+export type imagesCheckPhotoResponse = imagesCheckPhotoResponses[keyof imagesCheckPhotoResponses];
 
 export type imagesDownloadBrandImageData = {
     body?: never;

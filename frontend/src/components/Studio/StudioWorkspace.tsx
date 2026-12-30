@@ -9,7 +9,6 @@ import {
   GenerationsService,
   ProductsService,
 } from "@/client"
-
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { PreviewCount } from "@/components/Generations/PreviewCount"
@@ -17,9 +16,11 @@ import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
 import { LibraryImagePickerDialog } from "@/components/Studio/LibraryImagePickerDialog"
+import { PhotoNotice } from "@/components/Studio/PhotoNotice"
 import { ProductPickerDialog } from "@/components/Studio/ProductPickerDialog"
 import { SelectedProductCard } from "@/components/Studio/SelectedProductCard"
 import { StudioDropzone } from "@/components/Studio/StudioDropzone"
+import { usePhotoCheck } from "@/components/Studio/usePhotoCheck"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -151,6 +152,8 @@ export function StudioWorkspace({
   const photoId = selectedProduct
     ? (productPhoto?.id ?? null)
     : standalonePhoto || null
+  const check = usePhotoCheck(brand?.id, photoId)
+  const [showAlternatives, setShowAlternatives] = useState(false)
   const readyModels = (models?.data ?? []).filter((m) => m.status === "ready")
   const modelId =
     readyModels.find((m) => m.id === selectedModel)?.id ??
@@ -175,10 +178,15 @@ export function StudioWorkspace({
   const [sheet, setSheet] = useState(false)
   const { data: prices, isError: priceError } = useStudioPrices(brand?.id)
   const useSheet = Boolean(
-    prices?.sheet && mode === "studio" && [4, 6, 10].includes(count) && sheet,
+    check.props.report?.isolated &&
+      prices?.sheet &&
+      mode === "studio" &&
+      [4, 6, 10].includes(count) &&
+      sheet,
   )
   const cost = useSheet ? prices?.["4K"] : (prices?.["1K"] ?? 0) * count
   const canGenerate =
+    check.ready &&
     !prefs.isPending &&
     !modelsLoading &&
     !kitLoading &&
@@ -191,7 +199,7 @@ export function StudioWorkspace({
   const create = useMutation({
     mutationFn: async () => {
       if (!brand) throw new Error(t("No brand selected"))
-      if (!photoId)
+      if (!photoId || !check.ready || check.warning)
         throw new Error(t("Select a source image before generating"))
       return (
         await GenerationsService.createGeneration({
@@ -309,6 +317,64 @@ export function StudioWorkspace({
                 />
               )}
 
+              {photoId && (
+                <div className="space-y-3">
+                  <PhotoNotice
+                    {...check.props}
+                    change={() =>
+                      selectedProduct
+                        ? setShowAlternatives(true)
+                        : clearStandalone()
+                    }
+                  />
+                  {showAlternatives && selectedProduct && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {activeProductImages.map((img, i) => (
+                        <button
+                          key={img.id}
+                          type="button"
+                          aria-label={"عکس " + formatNumber(i + 1)}
+                          aria-pressed={img.id === photoId}
+                          className="size-16 overflow-hidden rounded-xl border aria-pressed:border-primary"
+                          onClick={() => {
+                            setShowAlternatives(false)
+                            void navigate({
+                              to: "/studio",
+                              search: {
+                                product: selectedProduct.id,
+                                source: img.id,
+                              },
+                            })
+                          }}
+                        >
+                          <ProductImage
+                            brandId={brand.id}
+                            productId={selectedProduct.id}
+                            imageId={img.id}
+                            className="size-full object-contain"
+                          />
+                        </button>
+                      ))}
+                      <Button type="button" variant="outline" asChild>
+                        <Link
+                          to="/products/$id"
+                          params={{ id: selectedProduct.id }}
+                          search={{ tab: "photos" }}
+                        >
+                          افزودن عکس محصول
+                        </Link>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={clearStandalone}
+                      >
+                        انتخاب عکس دیگر
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
               {photoId ? (
                 <div className="grid min-h-64 place-items-center rounded-2xl border bg-muted/40 p-4">
                   <div
@@ -472,20 +538,6 @@ export function StudioWorkspace({
                 />
               </div>
 
-              {create.isError && (
-                <p role="alert" className="text-sm text-destructive">
-                  {t(
-                    "Generation failed. Check your credits and connection, then retry.",
-                  )}
-                </p>
-              )}
-              {mode === "studio" && (
-                <p className="text-xs leading-6 text-muted-foreground">
-                  برای ثابت ماندن جزئیات، عکس با پس‌زمینهٔ شفاف و حاشیهٔ خالی
-                  انتخاب کنید. اگر مرز محصول مشخص نباشد، تصویر به‌صورت خلاقانه
-                  بازسازی می‌شود.
-                </p>
-              )}
               {prices && (
                 <PreviewCount
                   count={count}
@@ -498,7 +550,8 @@ export function StudioWorkspace({
                   disabled={create.isPending}
                 />
               )}
-              {prices?.sheet === 1 &&
+              {check.props.report?.isolated &&
+                prices?.sheet === 1 &&
                 mode === "studio" &&
                 [4, 6, 10].includes(count) && (
                   <label className="flex gap-2">
@@ -511,9 +564,24 @@ export function StudioWorkspace({
                   </label>
                 )}
             </details>
+            {create.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                {t(
+                  "Generation failed. Check your credits and connection, then retry.",
+                )}
+              </p>
+            )}
+            {previous && photoId && (!check.ready || check.requested) && (
+              <PhotoNotice {...check.props} change={clearStandalone} />
+            )}
             {!photoId && (
               <p className="text-sm text-muted-foreground">
                 برای شروع، عکس یا محصول را انتخاب کنید.
+              </p>
+            )}
+            {!previous && check.warning && (
+              <p className="text-xs text-muted-foreground">
+                اول هشدار کنار عکس را بررسی کنید.
               </p>
             )}
             {priceError && <p role="alert">دریافت هزینه ممکن نشد.</p>}
@@ -523,10 +591,18 @@ export function StudioWorkspace({
                   count === 1 ? t("Generate image") : t("Generate previews")
                 }
                 aria-describedby="generation-price"
-                onClick={() => create.mutate()}
+                onClick={() => {
+                  if (check.warning) {
+                    check.request()
+
+                    return
+                  }
+                  create.mutate()
+                }}
                 loading={create.isPending}
                 disabled={
                   !canGenerate ||
+                  (check.warning && (!previous || check.requested)) ||
                   previous?.status === "processing" ||
                   previous?.status === "queued"
                 }
@@ -568,7 +644,7 @@ export function StudioWorkspace({
                     <GeneratedImage
                       brandId={brand.id}
                       assetId={generation.assets[0].id}
-                      className="size-full object-cover"
+                      className="size-full object-contain"
                     />
                   ) : (
                     <Camera aria-hidden />
