@@ -541,3 +541,7 @@ Home is ungrouped, products and Studio share a group, models sit alongside brand
 ### Sidebar responsive review and brand identity consistency
 
 The brand identity page now uses the shared page header and aligns with the app content grid. Added stories for the mobile drawer and brand form. TypeScript and 12 component stories passed; authenticated browser verification of 5175 is pending sign-in.
+
+### Content library refresh
+
+The content library uses a compact section switcher, a clearer filter panel and more touch-friendly image actions. The all-images filter now reflects the actual combined filter state, and filtered empty results offer a reset while genuinely empty libraries retain the Studio action. Draft cards and status messaging use the shared visual language. Verified TypeScript, production build, six component stories including a mobile layout and the local 5175 HTTP response. Authenticated in-app visual review remains pending sign-in; screen-reader and contrast measurements were not performed.

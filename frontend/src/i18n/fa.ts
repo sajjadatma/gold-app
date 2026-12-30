@@ -14,6 +14,12 @@ export const fa: Record<string, string> = {
   Home: "خانه",
   "Products and Studio": "محصولات و استودیو",
   "Content library": "کتابخانهٔ محتوا",
+  "Library sections": "بخش‌های کتابخانه",
+  "Image filters": "فیلتر تصاویر",
+  "No images match your filters": "تصویری با این فیلترها پیدا نشد",
+  "Try a different filter or show all images.":
+    "فیلتر دیگری انتخاب کنید یا همهٔ تصاویر را ببینید.",
+  "Show all images": "نمایش همهٔ تصاویر",
   "Manage models": "مدیریت مدل‌ها",
   Library: "کتابخانه",
   "Quick access": "دسترسی سریع",
