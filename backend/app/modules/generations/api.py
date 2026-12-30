@@ -121,7 +121,9 @@ def _request_public(
         model=request.model,
         prompt_version=request.prompt_version,
         parameters_json={
-            k: v for k, v in request.parameters_json.items() if not k.startswith("_")
+            k: v
+            for k, v in request.parameters_json.items()
+            if not k.startswith("_") and k != "feedback"
         },
         error_message=request.error_message,
         created_at=request.created_at,

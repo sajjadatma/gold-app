@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { expect, type Page } from "@playwright/test"
 import { test } from "./english-test"
-import { reviewSource } from "./utils/photoCheck"
 
 const fixtures = path.join(import.meta.dirname, "fixtures")
 
@@ -84,7 +83,6 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
     .click()
   await expect(page.getByRole("dialog")).toBeHidden()
   await expect(page.getByText("E2E Signet Ring")).toBeVisible()
-  await reviewSource(page)
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
   await page.getByText("محصول و محتوای مرتبط").click()

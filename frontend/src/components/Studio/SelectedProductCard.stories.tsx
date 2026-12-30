@@ -72,8 +72,6 @@ const product: ProductPublic = {
       width: 900,
       height: 1200,
       is_primary: true,
-      quality_status: "ok",
-      quality_findings_json: {},
       retired: false,
       created_at: "2026-12-01T10:00:00Z",
     },

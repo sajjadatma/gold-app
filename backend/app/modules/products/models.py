@@ -28,12 +28,6 @@ class ProductStatus(StrEnum):
     DELETED = "deleted"
 
 
-class QualityStatus(StrEnum):
-    OK = "ok"
-    WARNING = "warning"
-    BLOCKED = "blocked"
-
-
 class Product(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     brand_id: uuid.UUID = Field(foreign_key="brand.id", index=True, ondelete="CASCADE")
@@ -90,7 +84,7 @@ class ProductImage(SQLModel, table=True):
     width: int | None = None
     height: int | None = None
     is_primary: bool = Field(default=False)
-    quality_status: str = Field(default=QualityStatus.OK.value, max_length=32)
+    quality_status: str = Field(default="unchecked", max_length=32)
     quality_findings_json: dict[str, Any] = Field(
         default_factory=dict, sa_column=Column(JSON, nullable=False)
     )

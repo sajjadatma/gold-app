@@ -336,15 +336,12 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         if locked and alpha is None:
             raise ValueError("Missing mask")
         parameters["strategy"] = "lock" if locked else "creative"
-        if not job.get("input"):
-            job["input"] = analyze_product_image(source_bytes).findings["feedback"]
-            parameters["feedback"] = job["input"]
-            if suitable and not locked:
-                parameters["feedback"].append(
-                    "مرز محصول قابل تشخیص نبود. خروجی خلاقانه را با اصل مقایسه کنید."
-                )
-            if alpha is not None and not parameters.get("concept_id"):
-                job["mask"] = photo.store_mask(request.brand_id, source_bytes, alpha)
+        if (
+            alpha is not None
+            and not parameters.get("concept_id")
+            and not job.get("mask")
+        ):
+            job["mask"] = photo.store_mask(request.brand_id, source_bytes, alpha)
         if locked:
             prompt = f"Empty seamless tabletop backdrop, soft overhead light, flat surface for the existing viewpoint, clear center. Style: {parameters.get('visual_style', '')}. {notes}. No objects, jewelry, text or shadows."
             sources = []

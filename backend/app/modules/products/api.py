@@ -1,9 +1,11 @@
+import io
 import uuid
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, Query, Response, UploadFile
+from PIL import Image
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import select
 
@@ -11,7 +13,6 @@ from app.api.deps import SessionDep
 from app.core.config import settings
 from app.modules.brand_import.validation import ValidationError, validate_upload
 from app.modules.brands.deps import BrandMembership
-from app.modules.products.assessment import inspect_photo
 from app.modules.products.catalog import (
     _DEFAULT_PAGE_SIZE,
     _MAX_PAGE_SIZE,
@@ -25,12 +26,9 @@ from app.modules.products.models import (
     ProductCategory,
     ProductImage,
     ProductStatus,
-    QualityStatus,
 )
 from app.modules.products.normalization import normalize_sku
-from app.modules.products.quality import analyze_product_image
 from app.modules.products.schemas import (
-    PhotoCheck,
     ProductCatalog,
     ProductCatalogItem,
     ProductCreate,
@@ -59,6 +57,18 @@ router = APIRouter(prefix="/brands/{brand_id}/products", tags=["Products"])
 brand_images_router = APIRouter(prefix="/brands/{brand_id}/images", tags=["Images"])
 
 
+def _image_dimensions(raw: bytes) -> tuple[int, int]:
+    """Validate safe decoding only. No minimum resolution or visual assessment."""
+    try:
+        with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG", "WEBP"]) as image:
+            if image.width * image.height > settings.MAX_IMAGE_PIXELS:
+                raise HTTPException(400, "Image dimensions exceed the safe pixel limit")
+            image.load()
+            return image.size
+    except (Image.DecompressionBombError, OSError, ValueError, SyntaxError) as exc:
+        raise HTTPException(400, "Image could not be decoded") from exc
+
+
 def _image_public(image: ProductImage) -> ProductImagePublic:
     return ProductImagePublic(
         id=image.id,
@@ -66,8 +76,6 @@ def _image_public(image: ProductImage) -> ProductImagePublic:
         width=image.width,
         height=image.height,
         is_primary=image.is_primary,
-        quality_status=image.quality_status,
-        quality_findings_json=image.quality_findings_json,
         retired=image.retired_at is not None,
         created_at=image.created_at,
     )
@@ -440,10 +448,7 @@ async def upload_product_image(
         raise HTTPException(
             status_code=400, detail="Product source images must be PNG, JPEG, or WebP"
         )
-    try:
-        quality = analyze_product_image(validated.data)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    width, height = _image_dimensions(validated.data)
     content_hash = image_content_hash(validated.data)
     duplicate = find_duplicate_hash(session, product_id, content_hash)
     if duplicate is not None:
@@ -464,13 +469,11 @@ async def upload_product_image(
         sort_order=next_sort_order(session, product_id),
         storage_key=key,
         content_type=stored.content_type,
-        width=quality.width,
-        height=quality.height,
+        width=width,
+        height=height,
         is_primary=not any(
             item.is_primary and item.retired_at is None for item in existing
         ),
-        quality_status=quality.status or QualityStatus.OK.value,
-        quality_findings_json=quality.findings,
         content_hash=content_hash,
     )
     session.add(image)
@@ -566,10 +569,7 @@ async def replace_product_image(
         raise HTTPException(
             status_code=400, detail="Product source images must be PNG, JPEG, or WebP"
         )
-    try:
-        quality = analyze_product_image(validated.data)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    width, height = _image_dimensions(validated.data)
     content_hash = image_content_hash(validated.data)
     duplicate = find_duplicate_hash(session, product_id, content_hash)
     if duplicate is not None and duplicate.id != old_image.id:
@@ -587,11 +587,9 @@ async def replace_product_image(
         sort_order=old_image.sort_order,
         storage_key=key,
         content_type=stored.content_type,
-        width=quality.width,
-        height=quality.height,
+        width=width,
+        height=height,
         is_primary=False,
-        quality_status=quality.status or QualityStatus.OK.value,
-        quality_findings_json=quality.findings,
         content_hash=content_hash,
     )
     replace_image(session, product, old_image, new_image, now=datetime.now(UTC))
@@ -657,10 +655,7 @@ async def upload_brand_image(
         raise HTTPException(
             status_code=400, detail="Source images must be PNG, JPEG, or WebP"
         )
-    try:
-        quality = analyze_product_image(validated.data)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    width, height = _image_dimensions(validated.data)
     content_hash = image_content_hash(validated.data)
     if (
         find_standalone_duplicate(session, membership.brand_id, content_hash)
@@ -678,34 +673,15 @@ async def upload_brand_image(
         sort_order=0,
         storage_key=key,
         content_type=stored.content_type,
-        width=quality.width,
-        height=quality.height,
+        width=width,
+        height=height,
         is_primary=True,
-        quality_status=quality.status or QualityStatus.OK.value,
-        quality_findings_json=quality.findings,
         content_hash=content_hash,
     )
     session.add(image)
     session.commit()
     session.refresh(image)
     return _image_public(image)
-
-
-@brand_images_router.get("/{image_id}/quality")
-def check_photo(
-    session: SessionDep, membership: BrandMembership, image_id: uuid.UUID
-) -> PhotoCheck:
-    """Check an immutable original without creating a job or reserving credits."""
-    image = get_brand_image_or_404(session, membership.brand_id, image_id)
-    return inspect_photo(session, image)
-
-
-@brand_images_router.post("/{image_id}/analysis")
-def analyze_photo(
-    session: SessionDep, membership: BrandMembership, image_id: uuid.UUID
-) -> PhotoCheck:
-    image = get_brand_image_or_404(session, membership.brand_id, image_id)
-    return inspect_photo(session, image, request_analysis=True)
 
 
 @brand_images_router.get("/{image_id}/download")

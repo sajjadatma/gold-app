@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test"
-import { reviewSource } from "./utils/photoCheck"
 
 test("RTL kit previews are local and responsive", async ({ page }, info) => {
   const modified: string[] = []
@@ -191,7 +190,6 @@ test("Studio takes a single upload without a kit or a catalog entry", async ({
   const incoming = await upload
   expect(incoming.url()).toContain(`/brands/${target}/images`)
   expect(incoming.ok()).toBe(true)
-  await reviewSource(page)
   const submit = page.getByRole("button", {
     name: /^(Generate image|تولید تصویر)$/,
   })

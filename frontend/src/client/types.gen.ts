@@ -1295,40 +1295,6 @@ export type ItemsPublic = {
 };
 
 /**
- * JewelryAssessment
- */
-export type JewelryAssessment = {
-    /**
-     * Category
-     */
-    category: 'ring' | 'necklace' | 'bracelet' | 'earrings' | 'set' | 'pendant' | 'other' | 'unknown';
-    /**
-     * Focus
-     */
-    focus: number;
-    /**
-     * Lighting
-     */
-    lighting: number;
-    /**
-     * Framing
-     */
-    framing: number;
-    /**
-     * Detail
-     */
-    detail: number;
-    /**
-     * Advice
-     */
-    advice: string;
-    /**
-     * Styles
-     */
-    styles: Array<'white' | 'black' | 'beige' | 'marble' | 'silk' | 'stone' | 'model' | 'macro' | 'campaign'>;
-};
-
-/**
  * KitInput
  */
 export type KitInput = {
@@ -1540,41 +1506,6 @@ export type NewPassword = {
      * New Password
      */
     new_password: string;
-};
-
-/**
- * PhotoCheck
- */
-export type PhotoCheck = {
-    /**
-     * Readiness
-     */
-    readiness: number;
-    /**
-     * Analysis Status
-     */
-    analysis_status: 'available' | 'disabled' | 'processing' | 'completed' | 'uncertain';
-    assessment?: JewelryAssessment | null;
-    /**
-     * Score
-     */
-    score?: number | null;
-    /**
-     * Width
-     */
-    width: number;
-    /**
-     * Height
-     */
-    height: number;
-    /**
-     * Warnings
-     */
-    warnings: Array<string>;
-    /**
-     * Isolated
-     */
-    isolated: boolean;
 };
 
 /**
@@ -1900,16 +1831,6 @@ export type ProductImagePublic = {
      * Is Primary
      */
     is_primary: boolean;
-    /**
-     * Quality Status
-     */
-    quality_status: string;
-    /**
-     * Quality Findings Json
-     */
-    quality_findings_json: {
-        [key: string]: unknown;
-    };
     /**
      * Retired
      */
@@ -5581,74 +5502,6 @@ export type imagesUploadBrandImageResponses = {
 };
 
 export type imagesUploadBrandImageResponse = imagesUploadBrandImageResponses[keyof imagesUploadBrandImageResponses];
-
-export type imagesCheckPhotoData = {
-    body?: never;
-    path: {
-        /**
-         * Image Id
-         */
-        image_id: string;
-        /**
-         * Brand Id
-         */
-        brand_id: string;
-    };
-    query?: never;
-    url: '/api/v1/brands/{brand_id}/images/{image_id}/quality';
-};
-
-export type imagesCheckPhotoErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type imagesCheckPhotoError = imagesCheckPhotoErrors[keyof imagesCheckPhotoErrors];
-
-export type imagesCheckPhotoResponses = {
-    /**
-     * Successful Response
-     */
-    200: PhotoCheck;
-};
-
-export type imagesCheckPhotoResponse = imagesCheckPhotoResponses[keyof imagesCheckPhotoResponses];
-
-export type imagesAnalyzePhotoData = {
-    body?: never;
-    path: {
-        /**
-         * Image Id
-         */
-        image_id: string;
-        /**
-         * Brand Id
-         */
-        brand_id: string;
-    };
-    query?: never;
-    url: '/api/v1/brands/{brand_id}/images/{image_id}/analysis';
-};
-
-export type imagesAnalyzePhotoErrors = {
-    /**
-     * Validation Error
-     */
-    422: HTTPValidationError;
-};
-
-export type imagesAnalyzePhotoError = imagesAnalyzePhotoErrors[keyof imagesAnalyzePhotoErrors];
-
-export type imagesAnalyzePhotoResponses = {
-    /**
-     * Successful Response
-     */
-    200: PhotoCheck;
-};
-
-export type imagesAnalyzePhotoResponse = imagesAnalyzePhotoResponses[keyof imagesAnalyzePhotoResponses];
 
 export type imagesDownloadBrandImageData = {
     body?: never;

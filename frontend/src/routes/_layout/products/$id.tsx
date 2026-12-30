@@ -33,9 +33,7 @@ import {
 } from "@/components/Products/ProductForm"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
-import { PhotoNotice } from "@/components/Studio/PhotoNotice"
 import { modeFor, sceneName } from "@/components/Studio/scenes"
-import { usePhotoCheck } from "@/components/Studio/usePhotoCheck"
 import { useScenes } from "@/components/Studio/useScenes"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -392,17 +390,10 @@ function ProductDetailPage() {
     activeImages.find((image) => image.is_primary)?.id ??
     activeImages[0]?.id ??
     null
-  const check = usePhotoCheck(
-    brand?.id,
-    (usual || search.tab === "photos") && data?.status === "active"
-      ? primaryImageId
-      : null,
-  )
   const quickId = useRef(crypto.randomUUID())
   const quick = useMutation({
     mutationFn: async () => {
-      if (!brand || !usual || !units || !check.ready || check.warning)
-        throw new Error("Missing settings")
+      if (!brand || !usual || !units) throw new Error("Missing settings")
       return (
         await GenerationsService.createGeneration({
           path: { brand_id: brand.id },
@@ -554,7 +545,7 @@ function ProductDetailPage() {
                 (usual !== "model" || quickModel) &&
                 !!units && (
                   <Button
-                    disabled={quick.isPending || !check.ready || check.warning}
+                    disabled={quick.isPending}
                     onClick={() => quick.mutate()}
                     variant="outline"
                   >
@@ -616,24 +607,6 @@ function ProductDetailPage() {
         />
       </div>
 
-      {(usual || activeTab === "photos") &&
-        hasActiveImage &&
-        data.status === "active" &&
-        (activeTab === "photos" ||
-          check.warning ||
-          check.props.failed ||
-          check.props.busy) && (
-          <PhotoNotice
-            {...check.props}
-            change={() =>
-              void navigate({
-                to: "/products/$id",
-                params: { id },
-                search: { tab: "photos" },
-              })
-            }
-          />
-        )}
       <Tabs
         value={activeTab}
         onValueChange={(value) => {
@@ -776,17 +749,7 @@ function ProductDetailPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           {image.retired ? (
                             <Badge variant="secondary">{t("Removed")}</Badge>
-                          ) : (
-                            <Badge
-                              variant={
-                                image.quality_status === "ok"
-                                  ? "outline"
-                                  : "secondary"
-                              }
-                            >
-                              {t(image.quality_status)}
-                            </Badge>
-                          )}
+                          ) : null}
                           {!image.retired && image.is_primary ? (
                             <Badge variant="outline">{t("Primary")}</Badge>
                           ) : null}
@@ -820,19 +783,6 @@ function ProductDetailPage() {
                             ) : null}
                           </div>
                         )}
-                        {Array.isArray(image.quality_findings_json.warnings) &&
-                        image.quality_findings_json.warnings.length ? (
-                          <p className="text-xs text-muted-foreground">
-                            {(image.quality_findings_json.warnings as string[])
-                              .map((warning) => {
-                                const translated = t(warning)
-                                return translated === warning
-                                  ? warning.replace(/_/g, " ")
-                                  : translated
-                              })
-                              .join("، ")}
-                          </p>
-                        ) : null}
                         {!image.retired ? (
                           <div>
                             <p className="text-xs text-muted-foreground">

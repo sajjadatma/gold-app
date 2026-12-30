@@ -583,3 +583,9 @@ Studio and the primary product photo have a free readiness estimate. Resolution 
 Migration ac75043f126b reserves a unique (brand, original SHA-256) before contacting Kie. Reads, concurrent selection and repeat uploads reuse the assessment. Upload failures before model submission allow a manual retry. Uncertain submissions do not automatically resubmit. No Studio generation credits are reserved for analysis. The owner of the Kie account pays the applicable API charges.
 
 Preview migration applied only to studio_v2_preview and a separate test database. Checked API health, protected route, build, 62 backend tests and 277 frontend tests including nine photo notice stories. Mocked browser checks at 360, 390 and 1440 px verified reuse after reload. No paid Gemini request or production model calibration was performed.
+
+### Input photo assessment removed
+
+Studio and product uploads, replacements and generation no longer grade the original or require approval. Removed both assessment endpoints, the Gemini analysis integration, quality badges, source reports and generation feedback about originals. Existing database records remain intact. File decoding, file type, memory limits, duplicate detection, product compositing and generated-output checks remain active.
+
+Verified 59 backend tests, 268 frontend tests, four targeted Storybook checks and production build. Browser simulation at widths 360, 390 and 1440 confirmed direct generation without review calls. The isolated 5175 API and worker restarted with an empty queue. The Studio and health check passed and the removed quality endpoint returned 404. No paid request or database migration.

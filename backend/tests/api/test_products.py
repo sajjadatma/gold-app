@@ -73,7 +73,7 @@ def test_product_category_is_required(
     assert response.status_code == 422
 
 
-def test_product_images_primary_and_quality(
+def test_product_images_primary_without_scoring(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     brand_id = _brand(client, normal_user_token_headers)
@@ -88,7 +88,8 @@ def test_product_images_primary_and_quality(
     images = first.json()["images"]
     assert len(images) == 1
     assert images[0]["is_primary"] is True
-    assert images[0]["quality_status"] == "ok"
+    assert "quality_status" not in images[0]
+    assert "quality_findings_json" not in images[0]
 
     # Identical content on the same product is a duplicate, even with a new
     # file name.
@@ -118,7 +119,7 @@ def test_product_images_primary_and_quality(
     )["is_primary"]
 
 
-def test_low_resolution_image_is_advisory(
+def test_low_resolution_image_accepted_without_review(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     brand_id = _brand(client, normal_user_token_headers)
@@ -130,8 +131,9 @@ def test_low_resolution_image_is_advisory(
     )
     assert response.status_code == 200
     image = response.json()["images"][0]
-    assert image["quality_status"] == "warning"
-    assert "low_resolution" in image["quality_findings_json"]["warnings"]
+    assert image["width"] == image["height"] == 64
+    assert "quality_status" not in image
+    assert "quality_findings_json" not in image
 
 
 def test_product_image_must_be_raster(
