@@ -7,6 +7,13 @@ export const Default = {
     <Fixture>
       <ExportPreview
         brandId="sample"
+        branding={{
+          kit: {
+            primary: "#483420",
+            background: "#FFF8EA",
+            secondary: "#B18948",
+          },
+        }}
         assetId="example"
         brandName="زرنگار"
         productName="انگشتر"

@@ -1,5 +1,4 @@
 import { expect } from "@playwright/test"
-import { firstSuperuser, firstSuperuserPassword } from "./config.ts"
 import { test } from "./english-test"
 import { waitForEmailHtml } from "./utils/mailpit"
 import { createUser } from "./utils/privateApi.ts"

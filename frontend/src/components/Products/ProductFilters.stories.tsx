@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect, fn } from "storybook/test"
+import { expect, fn, screen } from "storybook/test"
 
 import { ProductFilters } from "./ProductFilters"
 
@@ -52,9 +52,9 @@ export const ToggleFilters: Story = {
     await expect(
       canvas.getByRole("combobox", { name: /Category|دسته‌بندی/ }),
     ).toBeInTheDocument()
-    await userEvent.click(toggle)
-    await expect(
-      canvas.queryByRole("combobox", { name: /Category|دسته‌بندی/ }),
-    ).toBeNull()
+    await userEvent.click(
+      canvas.getByRole("combobox", { name: /^(Status|وضعیت)$/ }),
+    )
+    await expect(screen.queryByRole("option", { name: "سطل زباله" })).toBeNull()
   },
 }

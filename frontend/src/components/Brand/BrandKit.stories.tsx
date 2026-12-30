@@ -1,0 +1,74 @@
+import { expect, fn, waitFor } from "storybook/test"
+import preview from "../../../.storybook/preview"
+import { BrandKitForm } from "./BrandKit"
+
+const meta = preview.meta({
+  component: BrandKitForm,
+  args: { onSave: fn(async () => {}) },
+})
+export const Create = meta.story({
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.type(
+      canvas.getByRole("textbox", { name: "نام برند" }),
+      "زرنگار",
+    )
+    await userEvent.click(canvas.getByText("لوکس"))
+    await userEvent.click(canvas.getByRole("button", { name: "استوری" }))
+    await expect(canvas.getByTestId("kit-preview")).toHaveTextContent("زرنگار")
+    await expect(
+      canvas.getByRole("button", { name: "استوری" }),
+    ).toHaveAttribute("aria-pressed", "true")
+    await userEvent.click(canvas.getByRole("button", { name: "ایجاد برند" }))
+    await expect(args.onSave).toHaveBeenCalledWith(
+      "زرنگار",
+      expect.objectContaining({ visual_style: "luxury" }),
+    )
+  },
+})
+export const Existing = meta.story({
+  args: {
+    initialName: "زرنگار",
+    existing: true,
+    initial: { visual_style: "luxury", persian_font: "Vazirmatn" },
+  },
+})
+export const Mobile = meta.story({
+  globals: { viewport: { value: "mobile1" } },
+  args: { initialName: "زرنگار", existing: true },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole("heading", { name: "هویت برند" })).toBeVisible())
+    await expect(
+      canvas.getByRole("link", { name: "پیش‌نمایش زنده" }),
+    ).toHaveAttribute("href", "#kit-preview")
+  },
+})
+export const Viewer = meta.story({
+  args: { initialName: "طلا و جواهر", readOnly: true },
+})
+export const InvalidColor = meta.story({
+  args: { initialName: "طلا", initial: { primary: "#12" } },
+})
+export const WithLogo = meta.story({
+  args: {
+    initialName: "گالری زر",
+    initialLogo: "/brand-styles.webp",
+    existing: true,
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "حذف لوگو" }))
+    await expect(canvas.queryByRole("img", { name: "لوگوی برند" })).toBeNull()
+  },
+})
+export const SaveFailure = meta.story({
+  args: {
+    initialName: "زرنگار",
+    existing: true,
+    onSave: fn(async () => {
+      throw new Error("Offline")
+    }),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "ذخیره تغییرات" }))
+    await expect(await canvas.findByRole("alert")).toBeVisible()
+  },
+})

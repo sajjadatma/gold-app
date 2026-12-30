@@ -11,6 +11,7 @@ export function ExportPreview({
   assetId,
   brandName,
   productName,
+  branding,
 }: Omit<Parameters<typeof renderContentExport>[0], "format">) {
   const { t } = useI18n()
   const [format, setFormat] = useState<ContentExportFormat>()
@@ -22,7 +23,14 @@ export function ExportPreview({
     if (!format) return
     let active = true
     let src = ""
-    renderContentExport({ brandId, assetId, brandName, productName, format })
+    renderContentExport({
+      brandId,
+      assetId,
+      brandName,
+      productName,
+      branding,
+      format,
+    })
       .then((blob) => {
         if (!active) return
         src = URL.createObjectURL(blob)
@@ -35,7 +43,7 @@ export function ExportPreview({
       active = false
       if (src) URL.revokeObjectURL(src)
     }
-  }, [brandId, assetId, brandName, productName, format])
+  }, [brandId, assetId, brandName, productName, branding, format])
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">

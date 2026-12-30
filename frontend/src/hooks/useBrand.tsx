@@ -7,7 +7,7 @@ import {
   useState,
 } from "react"
 
-import { type BrandPublic, BrandsService } from "@/client"
+import { type BrandPublic, BrandsService, type KitInput } from "@/client"
 
 const STORAGE_KEY = "selected_brand_id"
 
@@ -16,7 +16,8 @@ type BrandContextValue = {
   brand: BrandPublic | null
   isLoading: boolean
   selectBrand: (id: string) => void
-  createBrand: (name: string) => Promise<BrandPublic>
+  openStudio: () => Promise<BrandPublic>
+  createBrand: (name: string, kit?: KitInput) => Promise<BrandPublic>
   refresh: () => Promise<void>
 }
 
@@ -57,14 +58,22 @@ export function BrandProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, id)
   }
 
-  const createBrand = async (name: string) => {
-    const created = (await BrandsService.createBrand({ body: { name } })).data
+  const createBrand = async (name: string, kit?: KitInput) =>
+    selectCreated(
+      (await BrandsService.createBrand({ body: { name, kit } })).data,
+    )
+
+  const openStudio = async () =>
+    selectCreated((await BrandsService.openStudio()).data)
+
+  const selectCreated = async (created: BrandPublic) => {
     // Put the new brand in the cache before selecting it so the provider
     // cannot fall back to the previously selected brand during a refetch.
     queryClient.setQueryData<{ data: BrandPublic[]; count: number }>(
       ["brands"],
       (old) => {
         if (!old) return { data: [created], count: 1 }
+        if (old.data.some((item) => item.id === created.id)) return old
         return { data: [...old.data, created], count: old.count + 1 }
       },
     )
@@ -79,7 +88,15 @@ export function BrandProvider({ children }: { children: ReactNode }) {
 
   return (
     <BrandContext.Provider
-      value={{ brands, brand, isLoading, selectBrand, createBrand, refresh }}
+      value={{
+        brands,
+        brand,
+        isLoading,
+        selectBrand,
+        createBrand,
+        openStudio,
+        refresh,
+      }}
     >
       {children}
     </BrandContext.Provider>

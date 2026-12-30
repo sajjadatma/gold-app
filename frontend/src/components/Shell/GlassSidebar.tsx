@@ -20,10 +20,14 @@ const studio: NavItem = {
   label: "Studio",
   path: "/studio",
 }
-const models: NavItem = { icon: "person", label: "Models", path: "/models" }
+const models: NavItem = {
+  icon: "person",
+  label: "Brand models",
+  path: "/models",
+}
 const library: NavItem = {
   icon: "description",
-  label: "Library",
+  label: "Content library",
   path: "/content",
 }
 const calendar: NavItem = {
@@ -38,20 +42,10 @@ const brandProfile: NavItem = {
 }
 const brandAssets: NavItem = {
   icon: "photo_library",
-  label: "Assets",
+  label: "Brand assets",
   path: "/brand/assets",
 }
-const brandImport: NavItem = {
-  icon: "upload_file",
-  label: "Import",
-  path: "/brand/import",
-}
 const team: NavItem = { icon: "group", label: "Team", path: "/team" }
-const account: NavItem = {
-  icon: "manage_accounts",
-  label: "Account settings",
-  path: "/settings",
-}
 
 const admin: NavItem = {
   icon: "admin_panel_settings",
@@ -187,27 +181,22 @@ export function GlassSidebar({
         aria-label={t("Main navigation")}
         className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-3 pb-2 pt-1"
       >
+        {item(home)}
         {(
           [
-            { label: "Overview", items: [home] },
-            { label: "Create", items: [products, studio, models] },
+            { label: "Products and Studio", items: [products, studio] },
             { label: "Content", items: [library, calendar] },
-            { label: "Brand", items: [brandProfile, brandAssets, brandImport] },
+            { label: "Brand", items: [brandProfile, models, brandAssets] },
             {
               label: "Manage",
-              items: user?.is_superuser
-                ? [team, account, admin]
-                : [team, account],
+              items: user?.is_superuser ? [team, admin] : [team],
             },
           ] as NavGroup[]
-        ).map((group, index) => (
-          <div
-            key={group.label}
-            className={index > 0 ? "sidebar-group" : undefined}
-          >
+        ).map((group) => (
+          <div key={group.label} className="sidebar-group pt-3">
             <p
               aria-hidden={collapsed}
-              className="sidebar-heading truncate px-3.5 text-[11px] leading-4 font-semibold text-muted-foreground"
+              className="sidebar-heading truncate px-3.5 text-[11px] leading-4 font-normal text-muted-foreground"
             >
               {t(group.label)}
             </p>

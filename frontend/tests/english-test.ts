@@ -10,7 +10,7 @@ export const test = base.extend<{ englishByDefault: undefined }>({
           localStorage.setItem("app_language", "en")
         }
       })
-      await use()
+      await use(undefined)
     },
     { auto: true },
   ],

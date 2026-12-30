@@ -168,7 +168,7 @@ def test_campaign_generation_completes(
     assert generation["assets"][0]["width"] == 1024
 
 
-def test_generation_requires_active_profile(
+def test_generation_accepts_product_without_profile(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     brand_id = _brand(client, normal_user_token_headers)
@@ -178,7 +178,8 @@ def test_generation_requires_active_profile(
         headers=normal_user_token_headers,
         json={"product_id": product_id, "mode": "studio"},
     )
-    assert response.status_code == 400
+    assert response.status_code == 200
+    assert response.json()["brand_profile_id"] is None
 
 
 def test_generation_requires_source_image(

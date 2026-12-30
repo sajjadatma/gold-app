@@ -497,3 +497,51 @@ The new-product registration keeps its modal form but its open state is rebuilt:
 
 ### Action loading and micro-feedback
 Every async action now acknowledges the press: text buttons use the shared LoadingButton (spinner + aria-busy) with labels unchanged, icon buttons swap to a spinner on the acting row only, confirmation dialogs (library delete, product archive, photo remove) stay open until the mutation settles and close on success, the logout menu item shows pending, and download buttons give brief feedback. Removed rows leave with a new `.anim-out` transition (150 ms, skipped under prefers-reduced-motion) and lists that lacked the existing `.anim` enter animation (assets, library items, planner rows, upload queue) gained it. LocaleSettings locks both selects while saving. Applicable rules DS01, DS09, DS10, DS11, DS12, UX01, UX04, UX08, UX09, UX11. Verified: 230 unit tests (2 new motion tests, 1 new LocaleSettings pending test), tsc, vite build, storybook build, e2e dual-studio 6/6 against the feature checkout with the same pre-existing mvp-workflow strict-mode failure as dev, and browser checks (no horizontal overflow at 1440/375 on ten routes, no page errors, selects disabled during a delayed save, logout aria-busy/spinner during a delayed logout). No shared kit component or story changed, so no story tests were affected. Untested in this pass: WebKit, the full locale/theme/width matrix, VoiceOver.
+
+### MVP1 — Simplified Brand Kit
+
+- `feat/mvp1-simplified-brand-kit` started at `dev`. The single RTL page at `/brand/profile` accepts a name alone. It includes a private PNG/SVG logo, a three-color palette, two bundled font selectors, six photography choices and a local post/story preview. The jewelry comparison sheet was generated for this project with ImageGen and is served as a local WebP.
+- No migration is needed. The existing profile JSON, version column and private asset store hold each saved kit. Older profile versions and assets remain available. Exports start with their pinned version. The current kit can be applied to a new local download without a generation.
+- Studio accepts a standalone photo. A personal workspace supplies tenant ownership and credit accounting when the user starts without a brand. The visual style is resolved once per request from the Studio override, selected kit or Minimal default. Graphic fields are excluded from the kit photography prompt.
+- Verified on isolated PostgreSQL with the fake provider. Backend 305 passed, frontend unit 85 passed, Storybook 156 passed. Two Chromium journeys passed against the built app and FastAPI TestClient via Playwright interception. The local adapter submitted the PNG fixture for the multipart step. Production build, frontend type checks, Ruff and scoped mypy passed. No provider calls are needed for preview.
+- [Desktop post](screenshots/brand-kit/kit-1440.png), [mobile form](screenshots/brand-kit/kit-390.png), [mobile story](screenshots/brand-kit/kit-story.png). Browser coverage includes light/dark, RTL, saved edits, style inheritance, and a standalone generation.
+
+### Product archive and recoverable deletion
+
+Products can be archived, moved to a trash view, and restored to their previous active or archived state for 30 days. Deleted products are excluded from the regular catalog and cannot be edited until restored. After the recovery window they are hidden from the trash and restoration is rejected; automatic physical deletion is not implemented. The deadline uses timezone-aware timestamps and access remains brand-scoped.
+
+Verified product API tests on isolated PostgreSQL, frontend type checking, the changed component stories, and a browser journey on the separate 5175 preview. The preview uses its own database, file storage and session cookies; dev is unchanged.
+
+### Dedicated product trash page
+
+The product catalog now links to `/products/trash`; trash is no longer a catalog status filter. Deletion opens the dedicated page, and a deleted product links back to it. The page includes loading, empty, populated, error and paginated states using the existing catalog and shell components. Verified the navigation and restore journey on 5175, direct reload and responsive layouts (375px, 812px landscape, 1440px; light/dark and reduced motion), frontend type checking and six Storybook component tests. Contrast measurements and screen-reader testing were not performed.
+
+### Dedicated product archive page
+
+The catalog now links to `/products/archive`, where archived products can be reviewed and restored. Archiving opens the archive page; archived product details link back to it. Existing archive filtering remains available. Verified frontend type checking, 10 Storybook component tests, and the archive/reload/restore journey at 375px on the isolated 5175 preview. Screen-reader and contrast testing were not performed.
+
+### Product action navigation and confirmations
+
+Normal product creation, deletion and archiving return to the product catalog; creating another and continuing to Studio retain their explicit destinations. Restoring returns to the archive or trash, while edits and image actions stay on the detail page. Deletion and photo removal retain confirmation, archiving is immediate, unsaved product edits warn before leaving, and archive/restore actions offer undo with a current-status check. Trash restoration does not offer undo because re-deletion would restart the original recovery deadline. Added guidance for photo replacement and links to archive/trash in success messages. Verified frontend type checking, six component stories, and isolated 5175 browser journeys for creation, create-another, archive undo, deletion, both restore destinations, edit saving and unsaved-change warnings. Screen-reader review was not performed.
+
+### Trash cards and permanent product deletion
+
+Trash now uses compact cards with recovery time, direct restore, an explicit permanent-delete confirmation, and a link to a readable deleted-product detail. The permanent-delete endpoint accepts only brand members and products already in trash, locks the product against concurrent restoration, removes the product and its dependent content drafts/publishing jobs, and retains brand-owned source and generated images as unassociated library assets. The dialog states these effects. Product, catalog, library, drafts and planner caches are refreshed as appropriate. Automatic permanent deletion at 30 days is still not implemented; the deadline limits recovery.
+
+Verified 12 product API tests against isolated PostgreSQL, frontend type checking, four Storybook tests, and 5175 browser flows for product details, restore, cancel/confirm permanent deletion, archive and recovery using temporary products. Checked the new card in mobile and desktop layouts and confirmed the dev API does not expose the new endpoint. Screen-reader and measured contrast testing were not performed.
+
+### Automatic product-trash retention
+
+The background worker permanently removes products whose 30-day trash recovery window has ended, at worker startup and hourly thereafter. The atomic conditional delete preserves restored products when cleanup and restoration overlap. As with manual permanent deletion, associated content drafts and their publishing jobs are removed, while brand-owned images and generated assets remain in the library. Local previews use an hourly scheduled maintenance job because they do not run the Redis worker. Verified 15 product tests on isolated PostgreSQL, including exact expiry, idempotency, media preservation and concurrent restoration; the scheduled 5175 job also removed a temporary expired product. The previously noted absence of automatic deletion is superseded by this stage.
+
+### Sidebar navigation grouping
+
+Home is ungrouped, products and Studio share a group, models sit alongside brand identity and brand assets, and account settings remain accessible in the user menu on desktop and mobile. The content library and brand asset labels are clarified, and the Studio model selector links to model management. Verified TypeScript and four sidebar Storybook tests, plus the running 5175 service. Full browser and screen-reader review were not performed.
+
+### Sidebar responsive review and brand identity consistency
+
+The brand identity page now uses the shared page header and aligns with the app content grid. Added stories for the mobile drawer and brand form. TypeScript and 12 component stories passed; authenticated browser verification of 5175 is pending sign-in.
+
+### Content library refresh
+
+The content library uses a compact section switcher, a clearer filter panel and more touch-friendly image actions. The all-images filter now reflects the actual combined filter state, and filtered empty results offer a reset while genuinely empty libraries retain the Studio action. Draft cards and status messaging use the shared visual language. Verified TypeScript, production build, six component stories including a mobile layout and the local 5175 HTTP response. Authenticated in-app visual review remains pending sign-in; screen-reader and contrast measurements were not performed.

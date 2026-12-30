@@ -2,8 +2,7 @@ import re
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field, field_validator
 from sqlmodel import SQLModel
@@ -54,9 +53,13 @@ class ProductCreate(SQLModel):
     price_currency: str | None = Field(default=None, max_length=8)
     weight_grams: str | None = Field(default=None, max_length=16)
     manufacturing_fee_type: Literal["percentage", "fixed", "per_gram"] | None = None
-    manufacturing_fee_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    manufacturing_fee_amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=2
+    )
     tax_type: Literal["percentage", "fixed"] | None = None
-    tax_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    tax_amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=2
+    )
     metal_purity: str | None = Field(default=None, max_length=32)
     size: str | None = Field(default=None, max_length=64)
     # Client-generated identity for retry-safe registration (optional).
@@ -66,7 +69,13 @@ class ProductCreate(SQLModel):
     @classmethod
     def normalize_financial_amount(cls, value):
         if isinstance(value, str):
-            value = to_latin_digits(value).strip().replace("٫", ".").replace("٬", "").replace(",", "")
+            value = (
+                to_latin_digits(value)
+                .strip()
+                .replace("٫", ".")
+                .replace("٬", "")
+                .replace(",", "")
+            )
             return value or None
         return value
 
@@ -78,7 +87,9 @@ class ProductCreate(SQLModel):
             raise ValueError("Product name is required")
         return name
 
-    @field_validator("sku", "metal_type", "metal_color", "stone_type", "size", "metal_purity")
+    @field_validator(
+        "sku", "metal_type", "metal_color", "stone_type", "size", "metal_purity"
+    )
     @classmethod
     def clean_short_text(cls, value: str | None) -> str | None:
         return clean_optional_text(value)
@@ -117,9 +128,13 @@ class ProductUpdate(SQLModel):
     price_currency: str | None = Field(default=None, max_length=8)
     weight_grams: str | None = Field(default=None, max_length=16)
     manufacturing_fee_type: Literal["percentage", "fixed", "per_gram"] | None = None
-    manufacturing_fee_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    manufacturing_fee_amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=2
+    )
     tax_type: Literal["percentage", "fixed"] | None = None
-    tax_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    tax_amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=2
+    )
     metal_purity: str | None = Field(default=None, max_length=32)
     size: str | None = Field(default=None, max_length=64)
 
@@ -127,7 +142,13 @@ class ProductUpdate(SQLModel):
     @classmethod
     def normalize_financial_amount(cls, value):
         if isinstance(value, str):
-            value = to_latin_digits(value).strip().replace("٫", ".").replace("٬", "").replace(",", "")
+            value = (
+                to_latin_digits(value)
+                .strip()
+                .replace("٫", ".")
+                .replace("٬", "")
+                .replace(",", "")
+            )
             return value or None
         return value
 
@@ -141,7 +162,9 @@ class ProductUpdate(SQLModel):
             raise ValueError("Product name is required")
         return name
 
-    @field_validator("sku", "metal_type", "metal_color", "stone_type", "size", "metal_purity")
+    @field_validator(
+        "sku", "metal_type", "metal_color", "stone_type", "size", "metal_purity"
+    )
     @classmethod
     def clean_short_text(cls, value: str | None) -> str | None:
         return clean_optional_text(value)
@@ -194,12 +217,17 @@ class ProductPublic(SQLModel):
     price_currency: str | None
     weight_grams: str | None
     manufacturing_fee_type: Literal["percentage", "fixed", "per_gram"] | None = None
-    manufacturing_fee_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    manufacturing_fee_amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=2
+    )
     tax_type: Literal["percentage", "fixed"] | None = None
-    tax_amount: Decimal | None = Field(default=None, ge=0, max_digits=14, decimal_places=2)
+    tax_amount: Decimal | None = Field(
+        default=None, ge=0, max_digits=14, decimal_places=2
+    )
     metal_purity: str | None
     size: str | None
     status: str
+    deleted_at: datetime | None = None
     images: list[ProductImagePublic]
     created_at: datetime
     updated_at: datetime
@@ -225,6 +253,7 @@ class ProductCatalogItem(SQLModel):
     price_currency: str | None
     weight_grams: str | None
     status: str
+    deleted_at: datetime | None = None
     readiness: str
     image_count: int
     generated_count: int

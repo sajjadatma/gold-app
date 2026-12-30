@@ -118,14 +118,13 @@ test.describe("Persian mobile", () => {
     await page.locator("#product-name").fill("انگشتر طلا با نگین الماس سفید")
     await page.getByRole("button", { name: "ذخیره و ادامه در استودیو" }).click()
     await page.waitForURL(/studio.*product=/)
-    // A brand new workspace has no active profile yet: product generation
-    // is locked behind setup instead of failing at the API.
-    await expect(
-      page.getByRole("link", { name: "راه‌اندازی پروفایل برند" }),
-    ).toBeVisible()
+    // A source photo is sufficient without profile activation.
     await expect(
       page.getByRole("button", { name: "تولید تصویر" }),
-    ).toBeDisabled()
+    ).toBeEnabled()
+    await expect(
+      page.getByRole("combobox", { name: "سبک بصری" }),
+    ).toContainText("مینیمال")
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(375)

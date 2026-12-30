@@ -150,3 +150,10 @@ export const Archived: Story = {
 export const SingleResult: Story = {
   args: { ...ReadyToGenerate.args, single: true },
 }
+
+export const Deleted: Story = {
+  args: {
+    ...Archived.args,
+    item: { ...Archived.args!.item!, status: "deleted" },
+  },
+}

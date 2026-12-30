@@ -23,6 +23,7 @@ import {
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
+import { LibraryNavigation } from "@/components/Library/LibraryNavigation"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
@@ -109,39 +110,15 @@ function LibraryPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t("Library")}
+        title={t("Content library")}
         subtitle={t("Every creative asset: originals, generations and drafts.")}
       />
-      <div className="grid grid-cols-2 gap-2 sm:max-w-md">
-        <button
-          type="button"
-          className="choice"
-          aria-pressed={tab === "images"}
-          onClick={() =>
-            void navigate({
-              to: "/content",
-              search: { ...search, tab: "images" },
-            })
-          }
-        >
-          <ImageIcon className="mx-auto mb-1" size={18} aria-hidden="true" />
-          {t("Images")}
-        </button>
-        <button
-          type="button"
-          className="choice"
-          aria-pressed={tab === "content"}
-          onClick={() =>
-            void navigate({
-              to: "/content",
-              search: { ...search, tab: "content" },
-            })
-          }
-        >
-          <FileText className="mx-auto mb-1" size={18} aria-hidden="true" />
-          {t("Content")}
-        </button>
-      </div>
+      <LibraryNavigation
+        value={tab}
+        onChange={(next) =>
+          void navigate({ to: "/content", search: { ...search, tab: next } })
+        }
+      />
 
       <div key={tab} className="panel-in">
         {tab === "images" ? (
@@ -154,7 +131,7 @@ function LibraryPage() {
   )
 }
 
-function LibraryImages({
+export function LibraryImages({
   filters,
   onFilters,
 }: {
@@ -240,17 +217,22 @@ function LibraryImages({
     { key: "generated", label: "Generated" },
   ]
   const isFilterActive = (key: string) =>
-    key === filters.kind || key === filters.association
+    key === "all"
+      ? filters.kind === "all" && filters.association === "all"
+      : key === filters.kind || key === filters.association
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <fieldset
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card/60 p-3 sm:p-4"
+        aria-label={t("Image filters")}
+      >
         {FILTERS.map((filter) => (
           <button
             key={filter.key}
             type="button"
             aria-pressed={isFilterActive(filter.key)}
-            className="choice min-h-9 px-3 text-xs"
+            className="choice min-h-11 px-4 text-sm"
             onClick={() =>
               filter.key === "original" || filter.key === "generated"
                 ? onFilters({ kind: filter.key, association: "all" })
@@ -260,7 +242,10 @@ function LibraryImages({
             {t(filter.label)}
           </button>
         ))}
-        <p className="ms-auto text-xs text-muted-foreground">
+        <p
+          className="w-full text-sm text-muted-foreground sm:ms-auto sm:w-auto"
+          aria-live="polite"
+        >
           {data
             ? t(
                 data.count === 1
@@ -270,7 +255,7 @@ function LibraryImages({
               )
             : null}
         </p>
-      </div>
+      </fieldset>
 
       {isLoading ? (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
@@ -281,14 +266,31 @@ function LibraryImages({
       ) : items.length === 0 ? (
         <EmptyState
           icon={ImageIcon}
-          title={t("No images yet")}
-          hint={t(
-            "Upload a photo in Studio or generate from a product to see images here.",
-          )}
+          title={
+            filters.kind !== "all" || filters.association !== "all"
+              ? t("No images match your filters")
+              : t("No images yet")
+          }
+          hint={
+            filters.kind !== "all" || filters.association !== "all"
+              ? t("Try a different filter or show all images.")
+              : t(
+                  "Upload a photo in Studio or generate from a product to see images here.",
+                )
+          }
           action={
-            <Button asChild variant="secondary">
-              <Link to="/studio">{t("Open the Studio")}</Link>
-            </Button>
+            filters.kind !== "all" || filters.association !== "all" ? (
+              <Button
+                variant="secondary"
+                onClick={() => onFilters({ kind: "all", association: "all" })}
+              >
+                {t("Show all images")}
+              </Button>
+            ) : (
+              <Button asChild variant="secondary">
+                <Link to="/studio">{t("Open the Studio")}</Link>
+              </Button>
+            )
           }
         />
       ) : (
@@ -297,7 +299,7 @@ function LibraryImages({
             <li
               key={item.id}
               className={cn(
-                "overflow-hidden rounded-xl border border-border bg-card",
+                "overflow-hidden rounded-2xl border border-border bg-card shadow-sm",
                 leavingId === item.id ? "anim-out" : "anim",
               )}
             >
@@ -320,7 +322,7 @@ function LibraryImages({
                   )}
                 </span>
               </div>
-              <div className="grid gap-1.5 p-2">
+              <div className="grid gap-2 p-3">
                 <p className="truncate text-xs text-muted-foreground">
                   {formatDate(item.created_at, {
                     dateStyle: "medium",
@@ -331,7 +333,7 @@ function LibraryImages({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2"
+                    className="min-h-11 min-w-11 px-2"
                     onClick={() => {
                       if (!brand) return
                       const path =
@@ -354,7 +356,7 @@ function LibraryImages({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-2"
+                      className="min-h-11 min-w-11 px-2"
                       asChild
                       aria-label={t("Generation details")}
                     >
@@ -372,7 +374,7 @@ function LibraryImages({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-2"
+                      className="min-h-11 min-w-11 px-2"
                       asChild
                       aria-label={t("Open in Studio")}
                     >
@@ -386,7 +388,7 @@ function LibraryImages({
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-2"
+                      className="min-h-11 min-w-11 px-2"
                       asChild
                       aria-label={t("View product")}
                     >
@@ -400,7 +402,7 @@ function LibraryImages({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-8 px-2"
+                        className="min-h-11 min-w-11 px-2"
                         onClick={() =>
                           setAttachPayload({
                             originalImageIds:
@@ -419,7 +421,7 @@ function LibraryImages({
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="h-8 px-2"
+                        className="min-h-11 min-w-11 px-2"
                         asChild
                         aria-label={t("Register as product")}
                       >
@@ -443,7 +445,7 @@ function LibraryImages({
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-8 px-2"
+                    className="min-h-11 min-w-11 px-2"
                     onClick={() => setDeleteTarget(item)}
                     aria-label={t("Delete image")}
                   >
@@ -515,7 +517,7 @@ type AttachPayloadState = {
   generatedAssetIds: string[]
 }
 
-function ContentDrafts() {
+export function ContentDrafts() {
   const { brand } = useBrand()
   const { t, formatDate, formatNumber } = useI18n()
   const { data, isLoading, isError, refetch } = useQuery({
@@ -551,7 +553,10 @@ function ContentDrafts() {
 
   return (
     <div className="space-y-4">
-      <p className="anim -mt-2 text-sm text-muted-foreground">
+      <p
+        className="anim rounded-2xl border border-border/70 bg-card/60 px-4 py-3 text-sm text-muted-foreground"
+        aria-live="polite"
+      >
         {t(
           approved === 1
             ? "{count} item ready to download"
@@ -573,14 +578,9 @@ function ContentDrafts() {
             "No content drafts yet. Generate an image in Studio, then create a draft from it.",
           )}
           action={
-            <Link
-              to="/studio"
-              className="text-sm font-semibold text-primary hover:underline"
-            >
-              <span className="inline-flex items-center gap-1">
-                {t("Open the Studio")} <span className="rtl-flip">→</span>
-              </span>
-            </Link>
+            <Button asChild variant="secondary">
+              <Link to="/studio">{t("Open the Studio")}</Link>
+            </Button>
           }
         />
       ) : (
@@ -589,7 +589,7 @@ function ContentDrafts() {
             <Link key={draft.id} to="/content/$id" params={{ id: draft.id }}>
               <article
                 className={cn(
-                  "anim flex h-full gap-4 rounded-[14px] border border-border bg-card p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]",
+                  "anim flex h-full gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm transition-colors hover:border-primary/50",
                 )}
               >
                 <div className="size-24 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary">

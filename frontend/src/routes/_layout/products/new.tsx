@@ -1,4 +1,4 @@
-import { useMutation } from "@tanstack/react-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   createFileRoute,
   useBlocker,
@@ -81,6 +81,7 @@ function NewProductPage() {
   const { user } = useAuth()
   const { t } = useI18n()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const search = Route.useSearch()
   const fromImage = search.from_image
@@ -222,6 +223,9 @@ function NewProductPage() {
         }
       }
       draft.clearDraft()
+      await queryClient.invalidateQueries({
+        queryKey: ["product-catalog", brand?.id],
+      })
       draft.rememberLastCategory(form.category)
       // A fresh identity for the next registration attempt.
       creationRequestIdRef.current = crypto.randomUUID()
@@ -257,10 +261,15 @@ function NewProductPage() {
   const saving = mutation.isPending || submittedRef.current
 
   const finish = async (
-    mode: "detail" | "studio" | "another",
+    mode: "catalog" | "detail" | "studio" | "another",
     productId: string,
   ) => {
     leavingAfterSave.current = mode !== "another"
+    if (mode === "catalog") {
+      showSuccessToast(t("Product saved"))
+      await navigate({ to: "/products" })
+      return
+    }
     if (mode === "detail") {
       await navigate({ to: "/products/$id", params: { id: productId } })
       return
@@ -281,7 +290,7 @@ function NewProductPage() {
     showSuccessToast(t("Product saved"))
   }
 
-  const submit = async (mode: "detail" | "studio" | "another") => {
+  const submit = async (mode: "catalog" | "detail" | "studio" | "another") => {
     if (saving) return
     if (!form.name.trim()) {
       setNameError(t("Product name is required"))
@@ -362,7 +371,7 @@ function NewProductPage() {
           className="flex min-h-0 flex-col overflow-hidden"
           onSubmit={(event) => {
             event.preventDefault()
-            void submit("detail")
+            void submit("catalog")
           }}
         >
           <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain p-4 sm:grid-cols-2 sm:p-6">

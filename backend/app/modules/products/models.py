@@ -4,7 +4,7 @@ from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import JSON, Column, Numeric
+from sqlalchemy import JSON, Column, DateTime, Numeric
 from sqlmodel import Field, SQLModel
 
 
@@ -25,6 +25,7 @@ class ProductCategory(StrEnum):
 class ProductStatus(StrEnum):
     ACTIVE = "active"
     ARCHIVED = "archived"
+    DELETED = "deleted"
 
 
 class QualityStatus(StrEnum):
@@ -50,15 +51,19 @@ class Product(SQLModel, table=True):
     price_amount: str | None = Field(default=None, max_length=32)
     price_currency: str | None = Field(default=None, max_length=8)
     manufacturing_fee_type: str | None = Field(default=None, max_length=16)
-    manufacturing_fee_amount: Decimal | None = Field(default=None, sa_column=Column(Numeric(14, 2)))
+    manufacturing_fee_amount: Decimal | None = Field(
+        default=None, sa_column=Column(Numeric(14, 2))
+    )
     tax_type: str | None = Field(default=None, max_length=16)
     tax_amount: Decimal | None = Field(default=None, sa_column=Column(Numeric(14, 2)))
-    weight_grams: Decimal | None = Field(
-        default=None, sa_column=Column(Numeric(10, 3))
-    )
+    weight_grams: Decimal | None = Field(default=None, sa_column=Column(Numeric(10, 3)))
     metal_purity: str | None = Field(default=None, max_length=32)
     size: str | None = Field(default=None, max_length=64)
     status: str = Field(default=ProductStatus.ACTIVE.value, max_length=32)
+    deleted_at: datetime | None = Field(
+        default=None, sa_column=Column(DateTime(timezone=True), nullable=True)
+    )
+    deleted_previous_status: str | None = Field(default=None, max_length=32)
     # Registration idempotency: client-generated request identity, scoped to
     # the creator. A retry with the same identity returns the first product.
     creation_request_id: uuid.UUID | None = Field(default=None, index=True)

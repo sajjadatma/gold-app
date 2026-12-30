@@ -43,7 +43,7 @@ The project PostgreSQL is exposed on host port **5433** so it never collides wit
 docker compose up --build -d
 ```
 
-This starts PostgreSQL, Redis, the API, the arq worker, Mailpit, and Traefik. The worker consumes import/generation/publish jobs; set `TASKS_EAGER=false` only when the worker is running (the Compose services already do).
+This starts PostgreSQL, Redis, the API, the arq worker, Mailpit, and Traefik. The worker consumes import/generation/publish jobs; set `TASKS_EAGER=false` only when the worker is running (the Compose services already do). It also permanently removes products from the trash on startup and hourly once their 30-day recovery period has expired. A running worker is required for automatic cleanup, including when other jobs run eagerly. Brand-owned images remain in the library; product content drafts and their publishing jobs are removed.
 
 ## Tests
 

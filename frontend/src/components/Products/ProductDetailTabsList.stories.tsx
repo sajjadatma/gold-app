@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
-import { expect } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { Fixture } from "../../../.storybook/Fixture"
 import { ProductDetailTabsList } from "./ProductDetailTabsList"
@@ -25,6 +25,7 @@ export const SourcePhotos: StoryObj<typeof meta> = {
     await expect(tabs[1]).toHaveAttribute("aria-selected", "true")
     await userEvent.click(tabs[0])
     await expect(tabs[0]).toHaveAttribute("aria-selected", "true")
-    await expect(canvas.getByText("Overview content")).toBeVisible()
+    // The selected state changes before the panel's entrance transition ends.
+    await waitFor(() => expect(canvas.getByText("Overview content")).toBeVisible())
   },
 }

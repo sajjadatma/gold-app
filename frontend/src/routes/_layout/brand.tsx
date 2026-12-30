@@ -1,11 +1,12 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router"
-import { BrandSectionNav } from "@/components/Brand/BrandSectionNav"
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router"
 
 export const Route = createFileRoute("/_layout/brand")({
-  component: () => (
-    <div className="space-y-5">
-      <BrandSectionNav />
-      <Outlet />
-    </div>
-  ),
+  beforeLoad: ({ location }) => {
+    if (
+      location.pathname !== "/brand/profile" &&
+      location.pathname !== "/brand/assets"
+    )
+      throw redirect({ to: "/brand/profile", replace: true })
+  },
+  component: Outlet,
 })
