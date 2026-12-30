@@ -617,3 +617,7 @@ Replaced the browser-native preview count picker with the shared Select componen
 ### Brand font selection
 
 Replaced native font selectors with the shared Select component, preserving font previews and read-only behavior. Build and eight BrandKit stories passed.
+
+### Dropdown review and Persian product statuses
+
+Visually reviewed product readiness filter and planner time menus. Translated product readiness statuses into Persian, verified both desktop and mobile preview, frontend build and 12 product stories.
