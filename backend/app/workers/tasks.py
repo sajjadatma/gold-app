@@ -16,7 +16,9 @@ from app.modules.publishing.service import run_publish
 from app.workers.maintenance import purge_expired_products_task
 
 
-async def run_generation_task(_ctx: dict[str, Any], request_id: str) -> None:
+async def run_generation_task(ctx: dict[str, Any], request_id: str) -> None:
+    del ctx
+
     def step() -> str:
         with Session(engine) as session:
             return run_generation(session, uuid.UUID(request_id)).status
@@ -48,7 +50,11 @@ async def enqueue_generation(request_id: uuid.UUID) -> None:
         return
     redis = await create_pool(RedisSettings.from_dsn(settings.REDIS_URL))
     await redis.enqueue_job(
-        "run_generation_task", str(request_id), _job_id=f"studio:{request_id}"
+        "run_generation_task",
+        str(request_id),
+        _job_id=f"studio:{request_id}",
+        # Give the client time to show Cancel before any paid submission.
+        _defer_by=5 if settings.IMAGE_PROVIDER == "kie" else None,
     )
     await redis.aclose()
 

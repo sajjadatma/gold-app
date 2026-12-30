@@ -26,19 +26,48 @@ def remote_step(
     if not job.get("task"):
         if job.get("sent"):
             raise kie.KieError("unknown submission")
-        save_state(session, request, sent=True)
+        # Uploading references is not a billable submission. Release the row
+        # while uploading and claim the paid POST once, under lock, afterwards.
+        session.commit()
+
+        def claim() -> bool:
+            session.refresh(request, with_for_update=True)
+            current = request.parameters_json["_job"]
+            if (
+                request.status != "processing"
+                or current.get("sent")
+                or current.get("task")
+                or current.get("started") != job["started"]
+                or current.get("index") != job.get("index")
+            ):
+                return False
+            save_state(session, request, sent=True)
+            return True
+
         task = kie.submit(
             request.model or "",
             prompt,
             sources,
             request.aspect_ratio,
             job["resolution"],
+            before_submit=claim,
         )
+        if task is None:
+            return None
         session.refresh(request, with_for_update=True)
         save_state(session, request, task=task)
         return None
+    # A slow poll or file download must not block cancellation. Discard late
+    # results when a different attempt or cancellation has won the row.
+    session.commit()
     try:
         result = kie.poll(job["task"])
+        session.refresh(request, with_for_update=True)
+        if (
+            request.status != "processing"
+            or request.parameters_json["_job"].get("task") != job["task"]
+        ):
+            return None
         if isinstance(result, int):
             save_state(session, request, progress=max(result, job.get("progress", 0)))
             return None

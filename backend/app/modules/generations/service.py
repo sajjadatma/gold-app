@@ -531,7 +531,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         return request
     except Exception as exc:
         session.rollback()
-        session.refresh(request)
+        session.refresh(request, with_for_update=True)
         if request.status in ("completed", "cancelled"):
             return request
         from app.providers.kie import KieError

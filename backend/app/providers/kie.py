@@ -5,6 +5,7 @@ import json
 import math
 import time
 import uuid
+from collections.abc import Callable
 from datetime import UTC, datetime
 from threading import Lock
 from typing import Any
@@ -79,8 +80,14 @@ def provider_ratio(model: str, ratio: str) -> str:
 
 
 def submit(
-    model: str, prompt: str, sources: list[bytes], ratio: str, resolution: str
-) -> str:
+    model: str,
+    prompt: str,
+    sources: list[bytes],
+    ratio: str,
+    resolution: str,
+    *,
+    before_submit: Callable[[], bool] | None = None,
+) -> str | None:
     params: dict[str, Any] = {
         "prompt": prompt,
         "aspect_ratio": provider_ratio(model, ratio),
@@ -90,6 +97,8 @@ def submit(
         params["image_input" if model == "nano-banana-3" else "input_urls"] = [
             upload(x) for x in sources
         ]
+    if before_submit is not None and not before_submit():
+        return None
     task = call("/api/v1/jobs/createTask", json={"model": model, "input": params})[
         "taskId"
     ]

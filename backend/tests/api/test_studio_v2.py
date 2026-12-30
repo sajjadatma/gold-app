@@ -74,7 +74,13 @@ def test_remote_recovery(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
     calls = []
-    monkeypatch.setattr(kie, "submit", lambda *args: calls.append(True) or "abc")
+    monkeypatch.setattr(
+        kie,
+        "submit",
+        lambda *args, before_submit: (
+            (calls.append(True) or "abc") if before_submit() else None
+        ),
+    )
     results = iter([None, _png()])
     monkeypatch.setattr(kie, "poll", lambda task: next(results))
     path = f"/api/v1/brands/{b}/generations"

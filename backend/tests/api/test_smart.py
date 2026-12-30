@@ -150,7 +150,11 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
     submitted = []
     monkeypatch.setattr(
-        kie, "submit", lambda *args: submitted.append(args) or str(len(submitted))
+        kie,
+        "submit",
+        lambda *args, before_submit: (
+            (submitted.append(args) or str(len(submitted))) if before_submit() else None
+        ),
     )
     results = iter(
         [kie.KieError("download"), fixture(2048), kie.KieError("failed"), fixture(1024)]
@@ -228,7 +232,13 @@ def test_cancel_and_progress(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
     submissions = []
-    monkeypatch.setattr(kie, "submit", lambda *args: submissions.append(True) or "abc")
+    monkeypatch.setattr(
+        kie,
+        "submit",
+        lambda *args, before_submit: (
+            (submissions.append(True) or "abc") if before_submit() else None
+        ),
+    )
     monkeypatch.setattr(
         kie, "call", lambda *args, **kwargs: {"state": "generating", "progress": 63}
     )
@@ -267,3 +277,86 @@ def test_cancel_and_progress(client, normal_user_token_headers, monkeypatch):
             assert service.run_generation(session, rid).status == "cancelled"
             assert service.credit_usage(session, uuid.UUID(b)) == (10 if sent else 0, 0)
     assert len(submissions) == 1
+
+
+@pytest.mark.parametrize("phase", ["upload", "dispatch", "poll"])
+def test_cancel_during_provider_io(
+    client, normal_user_token_headers, monkeypatch, phase
+):
+    from app.core.config import settings
+    from app.providers import kie
+
+    async def queued(_):
+        pass
+
+    h = normal_user_token_headers
+    brand = _brand(client, h)
+    source = _standalone_image(client, h, brand)
+    path = f"/api/v1/brands/{brand}/generations"
+    monkeypatch.setattr("app.modules.generations.api.enqueue_generation", queued)
+    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
+    monkeypatch.setattr(settings, "TASKS_EAGER", False)
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
+    result = client.post(
+        path,
+        headers=h,
+        json={
+            "client_request_id": str(uuid.uuid4()),
+            "source_image_id": source,
+            "quoted_units": 10,
+            "smart": {"action": "start", "style": "studio"},
+        },
+    ).json()
+    rid = uuid.UUID(result["id"])
+    calls = []
+
+    def cancel():
+        response = client.post(f"{path}/{rid}/cancel", headers=h)
+        assert response.json()["status"] == "cancelled"
+
+    def upload(_):
+        if phase == "upload":
+            cancel()
+        return "https://example.invalid/ref.png"
+
+    def dispatch(endpoint, **_kwargs):
+        assert endpoint == "/api/v1/jobs/createTask"
+        calls.append(endpoint)
+        if phase == "dispatch":
+            cancel()
+        return {"taskId": "mock"}
+
+    def poll(_):
+        cancel()
+        return fixture(2048)
+
+    monkeypatch.setattr(kie, "upload", upload)
+    monkeypatch.setattr(kie, "call", dispatch)
+    monkeypatch.setattr(kie, "poll", poll)
+    with Session(engine) as session:
+        if phase == "poll":
+            assert service.run_generation(session, rid).status == "processing"
+        assert service.run_generation(session, rid).status == "cancelled"
+        assert service.run_generation(session, rid).status == "cancelled"
+        assert len(calls) == (0 if phase == "upload" else 1)
+        assert service.credit_usage(session, uuid.UUID(brand)) == (10 * len(calls), 0)
+    assert client.get(f"{path}/{rid}", headers=h).json()["assets"] == []
+
+
+def test_kie_cancel_window(monkeypatch):
+    import asyncio
+    from unittest.mock import AsyncMock
+
+    from app.core.config import settings
+    from app.workers import tasks
+
+    pool = AsyncMock()
+    monkeypatch.setattr(tasks, "create_pool", AsyncMock(return_value=pool))
+    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
+    rid = uuid.uuid4()
+    asyncio.run(tasks.enqueue_generation(rid))
+    pool.enqueue_job.assert_awaited_once_with(
+        "run_generation_task", str(rid), _job_id=f"studio:{rid}", _defer_by=5
+    )
+    pool.aclose.assert_awaited_once()
