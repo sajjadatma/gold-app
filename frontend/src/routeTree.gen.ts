@@ -33,6 +33,7 @@ import { Route as LayoutModelsNewRouteImport } from './routes/_layout/models/new
 import { Route as LayoutProductsIndexRouteImport } from './routes/_layout/products/index'
 import { Route as LayoutProductsIdRouteImport } from './routes/_layout/products/$id'
 import { Route as LayoutProductsNewRouteImport } from './routes/_layout/products/new'
+import { Route as LayoutProductsTrashRouteImport } from './routes/_layout/products/trash'
 import { Route as LayoutSocialIndexRouteImport } from './routes/_layout/social/index'
 import { Route as LayoutStudioIndexRouteImport } from './routes/_layout/studio/index'
 import { Route as LayoutBrandImportsIdRouteImport } from './routes/_layout/brand/imports.$id'
@@ -157,6 +158,11 @@ const LayoutProductsNewRoute = LayoutProductsNewRouteImport.update({
   path: '/products/new',
   getParentRoute: () => LayoutRoute,
 } as any)
+const LayoutProductsTrashRoute = LayoutProductsTrashRouteImport.update({
+  id: '/products/trash',
+  path: '/products/trash',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const LayoutSocialIndexRoute = LayoutSocialIndexRouteImport.update({
   id: '/social/',
   path: '/social/',
@@ -200,6 +206,7 @@ export interface FileRoutesByFullPath {
   '/models/new': typeof LayoutModelsNewRoute
   '/products/$id': typeof LayoutProductsIdRoute
   '/products/new': typeof LayoutProductsNewRoute
+  '/products/trash': typeof LayoutProductsTrashRoute
   '/content/': typeof LayoutContentIndexRoute
   '/models/': typeof LayoutModelsIndexRoute
   '/products/': typeof LayoutProductsIndexRoute
@@ -229,6 +236,7 @@ export interface FileRoutesByTo {
   '/models/new': typeof LayoutModelsNewRoute
   '/products/$id': typeof LayoutProductsIdRoute
   '/products/new': typeof LayoutProductsNewRoute
+  '/products/trash': typeof LayoutProductsTrashRoute
   '/content': typeof LayoutContentIndexRoute
   '/models': typeof LayoutModelsIndexRoute
   '/products': typeof LayoutProductsIndexRoute
@@ -260,6 +268,7 @@ export interface FileRoutesById {
   '/_layout/models/new': typeof LayoutModelsNewRoute
   '/_layout/products/$id': typeof LayoutProductsIdRoute
   '/_layout/products/new': typeof LayoutProductsNewRoute
+  '/_layout/products/trash': typeof LayoutProductsTrashRoute
   '/_layout/content/': typeof LayoutContentIndexRoute
   '/_layout/models/': typeof LayoutModelsIndexRoute
   '/_layout/products/': typeof LayoutProductsIndexRoute
@@ -291,6 +300,7 @@ export interface FileRouteTypes {
     | '/models/new'
     | '/products/$id'
     | '/products/new'
+    | '/products/trash'
     | '/content/'
     | '/models/'
     | '/products/'
@@ -320,6 +330,7 @@ export interface FileRouteTypes {
     | '/models/new'
     | '/products/$id'
     | '/products/new'
+    | '/products/trash'
     | '/content'
     | '/models'
     | '/products'
@@ -350,6 +361,7 @@ export interface FileRouteTypes {
     | '/_layout/models/new'
     | '/_layout/products/$id'
     | '/_layout/products/new'
+    | '/_layout/products/trash'
     | '/_layout/content/'
     | '/_layout/models/'
     | '/_layout/products/'
@@ -537,6 +549,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LayoutProductsNewRouteImport
       parentRoute: typeof LayoutRoute
     }
+    '/_layout/products/trash': {
+      id: '/_layout/products/trash'
+      path: '/products/trash'
+      fullPath: '/products/trash'
+      preLoaderRoute: typeof LayoutProductsTrashRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_layout/social/': {
       id: '/_layout/social/'
       path: '/social'
@@ -600,6 +619,7 @@ interface LayoutRouteChildren {
   LayoutModelsNewRoute: typeof LayoutModelsNewRoute
   LayoutProductsIdRoute: typeof LayoutProductsIdRoute
   LayoutProductsNewRoute: typeof LayoutProductsNewRoute
+  LayoutProductsTrashRoute: typeof LayoutProductsTrashRoute
   LayoutContentIndexRoute: typeof LayoutContentIndexRoute
   LayoutModelsIndexRoute: typeof LayoutModelsIndexRoute
   LayoutProductsIndexRoute: typeof LayoutProductsIndexRoute
@@ -622,6 +642,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutModelsNewRoute: LayoutModelsNewRoute,
   LayoutProductsIdRoute: LayoutProductsIdRoute,
   LayoutProductsNewRoute: LayoutProductsNewRoute,
+  LayoutProductsTrashRoute: LayoutProductsTrashRoute,
   LayoutContentIndexRoute: LayoutContentIndexRoute,
   LayoutModelsIndexRoute: LayoutModelsIndexRoute,
   LayoutProductsIndexRoute: LayoutProductsIndexRoute,

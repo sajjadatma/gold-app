@@ -511,3 +511,7 @@ Every async action now acknowledges the press: text buttons use the shared Loadi
 Products can be archived, moved to a trash view, and restored to their previous active or archived state for 30 days. Deleted products are excluded from the regular catalog and cannot be edited until restored. After the recovery window they are hidden from the trash and restoration is rejected; automatic physical deletion is not implemented. The deadline uses timezone-aware timestamps and access remains brand-scoped.
 
 Verified product API tests on isolated PostgreSQL, frontend type checking, the changed component stories, and a browser journey on the separate 5175 preview. The preview uses its own database, file storage and session cookies; dev is unchanged.
+
+### Dedicated product trash page
+
+The product catalog now links to `/products/trash`; trash is no longer a catalog status filter. Deletion opens the dedicated page, and a deleted product links back to it. The page includes loading, empty, populated, error and paginated states using the existing catalog and shell components. Verified the navigation and restore journey on 5175, direct reload and responsive layouts (375px, 812px landscape, 1440px; light/dark and reduced motion), frontend type checking and six Storybook component tests. Contrast measurements and screen-reader testing were not performed.

@@ -278,7 +278,7 @@ function ProductDetailPage() {
       setDeleteOpen(false)
       await refresh()
       showSuccessToast("محصول به سطل زباله منتقل شد")
-      await navigate({ to: "/products", search: { status: "deleted" } })
+      await navigate({ to: "/products/trash" })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -321,9 +321,7 @@ function ProductDetailPage() {
     return (
       <div className="space-y-6">
         <Button variant="ghost" size="sm" asChild>
-          <Link to="/products" search={{ status: "deleted" }}>
-            بازگشت به سطل زباله
-          </Link>
+          <Link to="/products/trash">بازگشت به سطل زباله</Link>
         </Button>
         <PageHeader
           title={data.name}
