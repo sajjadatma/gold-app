@@ -9,3 +9,21 @@ export const Default = {
     </Fixture>
   ),
 }
+export const Processing = {
+  render: () => (
+    <Fixture>
+      <GeneratingNotice
+        progress={63}
+        label="در حال آماده‌سازی ۹ پیشنهاد برای محصول شما…"
+        description="در حال پردازش تصویر"
+      />
+    </Fixture>
+  ),
+}
+export const Inline = {
+  render: () => (
+    <Fixture>
+      <GeneratingNotice variant="inline" progress={35} />
+    </Fixture>
+  ),
+}

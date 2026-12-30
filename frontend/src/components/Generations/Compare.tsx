@@ -17,10 +17,12 @@ export function Compare({
   productId,
   imageId,
   assetId,
+  ratio = 1,
 }: {
   brandId: string
   productId?: string | null
   imageId: string
+  ratio?: number
   assetId: string
 }) {
   const { t } = useI18n()
@@ -53,56 +55,62 @@ export function Compare({
             </Button>
           </DialogClose>
         </div>
-        <div
-          className="relative min-h-0 overflow-hidden rounded-xl bg-muted"
-          dir="ltr"
-        >
-          <button
-            type="button"
-            className="absolute inset-0 size-full cursor-crosshair overflow-hidden"
-            aria-label={t("Zoom level")}
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect()
-              setCenter(
-                e.detail
-                  ? ((e.clientX - rect.left) / rect.width) * 100 +
-                      "% " +
-                      ((e.clientY - rect.top) / rect.height) * 100 +
-                      "%"
-                  : "50% 50%",
-              )
-              if (zoom === 1) setZoom(2)
+        <div className="grid min-h-0 min-w-0 place-items-center [container-type:size]">
+          <div
+            style={{
+              width: `min(100cqw, ${100 * ratio}cqh)`,
+              aspectRatio: ratio,
             }}
+            className="relative overflow-hidden rounded-lg bg-muted"
+            dir="ltr"
           >
-            <span className="absolute inset-0" style={style}>
-              <GeneratedImage
-                brandId={brandId}
-                assetId={assetId}
-                alt={t("Generated result")}
-              />
-            </span>
-            <span
-              className="absolute inset-0 overflow-hidden bg-muted"
-              style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
+            <button
+              type="button"
+              className="absolute inset-0 size-full cursor-crosshair overflow-hidden"
+              aria-label={t("Zoom level")}
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect()
+                setCenter(
+                  e.detail
+                    ? ((e.clientX - rect.left) / rect.width) * 100 +
+                        "% " +
+                        ((e.clientY - rect.top) / rect.height) * 100 +
+                        "%"
+                    : "50% 50%",
+                )
+                if (zoom === 1) setZoom(2)
+              }}
             >
               <span className="absolute inset-0" style={style}>
-                <ProductImage
+                <GeneratedImage
                   brandId={brandId}
-                  productId={productId}
-                  imageId={imageId}
-                  className="size-full object-contain"
-                  alt={t("Source")}
+                  assetId={assetId}
+                  alt={t("Generated result")}
                 />
               </span>
-            </span>
-          </button>
-          <span
-            className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow"
-            style={{ left: `${split}%` }}
-          />
-          <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-between text-sm text-white [&>span]:rounded-lg [&>span]:bg-black/70 [&>span]:p-2">
-            <span>{t("Source")}</span>
-            <span>{t("Generated result")}</span>
+              <span
+                className="absolute inset-0 overflow-hidden bg-muted"
+                style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
+              >
+                <span className="absolute inset-0" style={style}>
+                  <ProductImage
+                    brandId={brandId}
+                    productId={productId}
+                    imageId={imageId}
+                    className="size-full object-contain"
+                    alt={t("Source")}
+                  />
+                </span>
+              </span>
+            </button>
+            <span
+              className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow"
+              style={{ left: `clamp(0px, calc(${split}% - 1px), 100% - 2px)` }}
+            />
+            <div className="pointer-events-none absolute inset-x-2 top-2 flex justify-between text-sm text-white [&>span]:rounded-lg [&>span]:bg-black/70 [&>span]:p-2">
+              <span>{t("Source")}</span>
+              <span>{t("Generated result")}</span>
+            </div>
           </div>
         </div>
         <div className="mx-auto grid w-full max-w-3xl gap-x-8 sm:grid-cols-2">

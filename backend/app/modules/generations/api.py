@@ -132,6 +132,17 @@ def _request_public(
         for k, v in request.parameters_json.items()
         if not k.startswith("_") and k != "feedback"
     }
+    job = request.parameters_json.get("_job", {})
+    if request.status in ("queued", "processing"):
+        calls = (
+            1
+            if public_params.get("sheet")
+            else max(1, public_params.get("preview_count", 1))
+        )
+        public_params["submitted"] = bool(job.get("sent") or job.get("task"))
+        public_params["progress"] = min(
+            99, (100 * job.get("index", 0) + job.get("progress", 0)) // calls
+        )
     if request.status == "failed" and request.provider == "kie":
         public_params["retry_zar"] = retry_zar(request)
     return GenerationPublic(
@@ -279,6 +290,8 @@ async def create_generation(
     if plan:
         if not request_in.client_request_id or request_in.quoted_units is None:
             raise HTTPException(422, "Missing quote or request identity")
+        if plan.new_version and not final:
+            raise HTTPException(422, "Invalid version")
         if (plan.action in ("similar", "final")) != (plan.cell is not None):
             raise HTTPException(422, "Invalid cell")
         if plan.action != "start":
@@ -298,6 +311,36 @@ async def create_generation(
                 ).first()
             ):
                 raise HTTPException(422, "Invalid batch")
+            if final:
+                # The brand row is locked across lookup and reservation, including across tabs.
+                prior = session.exec(
+                    select(GenerationRequest)
+                    .where(
+                        GenerationRequest.brand_id == membership.brand_id,
+                        GenerationRequest.parameters_json["batch_id"].as_string()
+                        == str(batch.id),
+                        GenerationRequest.parameters_json["smart_action"].as_string()
+                        == "final",
+                        GenerationRequest.parameters_json["cell"].as_integer()
+                        == plan.cell,
+                        GenerationRequest.parameters_json["_owner"].as_string()
+                        == str(membership.user_id),
+                    )
+                    .order_by(GenerationRequest.created_at.desc())  # type: ignore[attr-defined]
+                ).all()
+                for item in prior:
+                    if item.status in ("queued", "processing"):
+                        return _detail(session, item)
+                    if (
+                        not plan.new_version
+                        and item.status == "completed"
+                        and session.exec(
+                            select(GeneratedAsset).where(
+                                GeneratedAsset.generation_request_id == item.id
+                            )
+                        ).first()
+                    ):
+                        return _detail(session, item)
             request_in.product_id = batch.product_id
             request_in.source_image_id = uuid.UUID(params["source_image_id"])
             request_in.style_notes = params["style_notes"]
@@ -470,7 +513,6 @@ async def create_generation(
             }
         )
         parameters.update(
-            _owner=str(membership.user_id),
             _direction=direction,
             smart_style=plan.style,
             smart_action=plan.action,
@@ -534,6 +576,7 @@ async def create_generation(
     )
     if parent:
         parameters["strategy"] = parent.parameters_json.get("strategy")
+    parameters["_owner"] = str(membership.user_id)
     request = GenerationRequest(
         prompt_version=smart.VERSION
         if plan
@@ -616,6 +659,35 @@ def read_generation(
     )
 
 
+@router.post("/{request_id}/cancel")
+def cancel_generation(
+    session: SessionDep, membership: BrandMembership, request_id: uuid.UUID
+) -> GenerationDetail:
+    request = smart.owned(
+        session, membership.brand_id, str(membership.user_id), request_id
+    )
+    session.refresh(request, with_for_update=True)
+    if request.status == "cancelled":
+        return _detail(session, request)
+    if request.status not in ("queued", "processing"):
+        raise HTTPException(409, "Generation already finished")
+    params = request.parameters_json
+    job = params.get("_job", {})
+    calls = 1 if params.get("sheet") else max(1, params.get("preview_count", 1))
+    started = job.get("index", 0) + int(bool(job.get("task") or job.get("sent")))
+    units = job.get("units", 1) * min(calls, started) // calls
+    request.status = "cancelled"
+    request.updated_at = datetime.now(UTC)
+    request.parameters_json = {**params, "credits": units}
+    save_state(
+        session,
+        request,
+        cancel_units=units,
+        settlement="partial" if units else "released",
+    )
+    return _detail(session, request)
+
+
 @router.post("/{request_id}/retry", response_model=GenerationDetail)
 async def retry_generation(
     session: SessionDep, membership: BrandMembership, request_id: uuid.UUID
@@ -660,7 +732,7 @@ async def retry_generation(
     )
     request.parameters_json = {
         **request.parameters_json,
-        "_job": {**job, "settlement": "reserved", "started": 0},
+        "_job": {**job, "settlement": "reserved", "started": 0, "progress": 0},
     }
     request.status = GenerationStatus.QUEUED.value
     request.error_message = None

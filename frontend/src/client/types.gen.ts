@@ -2148,6 +2148,10 @@ export type SignupRequest = {
  */
 export type SmartInput = {
     /**
+     * New Version
+     */
+    new_version?: boolean;
+    /**
      * Action
      */
     action: 'start' | 'more' | 'similar' | 'final';
@@ -4392,6 +4396,40 @@ export type generationsReadGenerationResponses = {
 };
 
 export type generationsReadGenerationResponse = generationsReadGenerationResponses[keyof generationsReadGenerationResponses];
+
+export type generationsCancelGenerationData = {
+    body?: never;
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/generations/{request_id}/cancel';
+};
+
+export type generationsCancelGenerationErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type generationsCancelGenerationError = generationsCancelGenerationErrors[keyof generationsCancelGenerationErrors];
+
+export type generationsCancelGenerationResponses = {
+    /**
+     * Successful Response
+     */
+    200: GenerationDetail;
+};
+
+export type generationsCancelGenerationResponse = generationsCancelGenerationResponses[keyof generationsCancelGenerationResponses];
 
 export type generationsRetryGenerationData = {
     body?: never;

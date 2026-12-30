@@ -308,6 +308,7 @@ export const fa: Record<string, string> = {
   completed: "تکمیل‌شده",
   failed: "ناموفق",
   pending: "در انتظار",
+  cancelled: "لغو شد",
   queued: "در صف",
   ready: "آماده",
   generating: "در حال تولید",

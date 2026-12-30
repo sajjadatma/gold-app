@@ -21,7 +21,7 @@ export function PreviewGrid({
   choose: (index: number) => void
 }) {
   return (
-    <div dir="ltr" className="grid grid-cols-3 gap-2 sm:gap-3" aria-busy={!url}>
+    <div dir="ltr" className="grid grid-cols-3 gap-1" aria-busy={!url}>
       {Array.from({ length: 9 }, (_, i) =>
         url ? (
           <button
@@ -31,17 +31,17 @@ export function PreviewGrid({
             aria-pressed={i === selected}
             onClick={() => choose(i)}
             style={cellStyle(url, i)}
-            className="relative aspect-square cursor-pointer rounded-xl bg-muted transition-shadow hover:ring-2 hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-4 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-background"
+            className="relative aspect-square cursor-pointer rounded-sm bg-muted transition-shadow hover:ring-2 hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-4 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset"
           >
             {selected === i && (
               <Check
                 aria-hidden
-                className="absolute right-2 top-2 size-6 rounded-full bg-primary p-1 text-primary-foreground"
+                className="absolute right-1 top-1 size-5 rounded-full bg-primary p-1 text-primary-foreground"
               />
             )}
           </button>
         ) : (
-          <Skeleton key={i} className="aspect-square rounded-xl" />
+          <Skeleton key={i} className="aspect-square rounded-sm" />
         ),
       )}
     </div>

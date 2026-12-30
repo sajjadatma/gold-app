@@ -164,6 +164,27 @@ function GenerationDetailPage() {
     onError: handleError.bind(showErrorToast),
   })
 
+  const cancel = useMutation({
+    mutationFn: async () =>
+      (
+        await GenerationsService.cancelGeneration({
+          path: { brand_id: brand?.id ?? "", request_id: id },
+        })
+      ).data,
+    onSuccess: async (result) => {
+      const queryKey = ["generation", result.brand_id, result.id]
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(queryKey, result)
+      for (const name of ["credits", "generations", "smart-history"])
+        void queryClient.invalidateQueries({
+          queryKey: [name, result.brand_id],
+        })
+    },
+    onError: () =>
+      void queryClient.invalidateQueries({
+        queryKey: ["generation", brand?.id, id],
+      }),
+  })
   const retry = useMutation({
     mutationFn: async () =>
       GenerationsService.retryGeneration({
@@ -237,6 +258,86 @@ function GenerationDetailPage() {
       </p>
     )
 
+  if (["queued", "processing", "cancelled"].includes(data.status)) {
+    const p = data.parameters_json
+    const parent = typeof p.batch_id === "string" ? p.batch_id : null
+    const stopped = data.status === "cancelled"
+    const title =
+      p.kind === "grid"
+        ? "در حال آماده‌سازی ۹ پیشنهاد برای محصول شما…"
+        : p.kind === "final"
+          ? "در حال ساخت عکس نهایی…"
+          : data.mode === "edit"
+            ? "در حال ویرایش عکس…"
+            : "در حال ساخت تصویر…"
+    return (
+      <section
+        dir="rtl"
+        className="mx-auto grid min-h-[60dvh] max-w-md content-center justify-items-center gap-4 py-6"
+      >
+        {stopped ? (
+          <>
+            <h1 className="text-xl font-semibold">تولید لغو شد</h1>
+            <p>
+              {Number(p.credits) > 0
+                ? formatNumber(Number(p.credits)) +
+                  " زر بابت بخش ارسال‌شده محاسبه شد."
+                : "اعتباری کم نشد."}
+            </p>
+          </>
+        ) : (
+          <>
+            <GeneratingNotice
+              label={title}
+              progress={Number(p.progress ?? 0)}
+              description={
+                data.status === "queued"
+                  ? "در صف تولید"
+                  : p.submitted
+                    ? "در حال پردازش تصویر"
+                    : "در حال آماده‌سازی عکس مرجع"
+              }
+            />
+            <p className="text-center text-sm leading-6 text-muted-foreground">
+              هزینهٔ درخواست‌هایی که به سرویس ارسال شده‌اند با لغو برنمی‌گردد.
+            </p>
+            <Button
+              variant="outline"
+              disabled={cancel.isPending}
+              onClick={() => cancel.mutate()}
+            >
+              {cancel.isPending ? "در حال لغو…" : "لغو تولید"}
+            </Button>
+            {cancel.isError && (
+              <p role="alert">لغو انجام نشد. دوباره تلاش کن.</p>
+            )}
+          </>
+        )}
+        {parent ? (
+          <Button variant="ghost" asChild>
+            <Link to="/studio/generations/$id" params={{ id: parent }}>
+              بازگشت به پیشنهادها
+            </Link>
+          </Button>
+        ) : (
+          <Button variant="ghost" asChild>
+            <Link
+              to="/studio"
+              search={{
+                product: data.product_id ?? undefined,
+                source:
+                  typeof p.source_image_id === "string"
+                    ? p.source_image_id
+                    : undefined,
+              }}
+            >
+              بازگشت به استودیو
+            </Link>
+          </Button>
+        )}
+      </section>
+    )
+  }
   if (data.parameters_json.smart_action)
     return (
       <SmartResult
@@ -303,24 +404,9 @@ function GenerationDetailPage() {
             <div className="h-[clamp(16rem,50dvh,36rem)] overflow-hidden rounded-xl bg-muted/50">
               {asset ? (
                 <GeneratedImage brandId={brand.id} assetId={asset.id} />
-              ) : data.status === "failed" ? (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  {t("No result")}
-                </div>
               ) : (
-                <div className="grid h-full place-items-center p-3 sm:p-5">
-                  <GeneratingNotice
-                    label={
-                      data.parameters_json.kind === "final"
-                        ? "در حال آماده‌سازی خروجی نهایی"
-                        : data.status === "queued"
-                          ? "در انتظار پردازش"
-                          : data.parameters_json.strategy === "lock"
-                            ? "در حال آماده‌سازی فضای تصویر"
-                            : t("Generating your image")
-                    }
-                    className="border-0 bg-transparent shadow-none"
-                  />
+                <div className="grid h-full place-items-center">
+                  {t("No result")}
                 </div>
               )}
             </div>
@@ -412,6 +498,7 @@ function GenerationDetailPage() {
                   {" "}
                   {sourceImageId ? (
                     <Compare
+                      ratio={(asset.width || 1) / (asset.height || 1)}
                       brandId={brand.id}
                       productId={data.product_id}
                       imageId={sourceImageId}
@@ -516,9 +603,7 @@ function GenerationDetailPage() {
             </details>
           </div>
         )}
-        {asset && data.status === "processing" && (
-          <GeneratingNotice variant="inline" label="در حال تولید تصاویر" />
-        )}
+
         {asset &&
           data.status === "completed" &&
           data.parameters_json.kind === "preview" &&

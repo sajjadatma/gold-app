@@ -107,7 +107,12 @@ export function SmartResult({
           client_request_id,
           quoted_units:
             action === "final" ? prices?.smart_final : prices?.smart_preview,
-          smart: { action, batch_id, cell },
+          smart: {
+            action,
+            batch_id,
+            cell,
+            new_version: final && action === "final",
+          },
         },
       })
       await navigate({
@@ -120,7 +125,7 @@ export function SmartResult({
   const busy = create.isPending || retrying || (prices?.kie_ready ?? 1) <= 0
   const amount = prices?.smart_final
   const cost = prices?.smart_preview
-  const waiting = status === "processing" || status === "queued"
+
   const back =
     typeof p.batch_id === "string" ? (
       <Button variant="outline" asChild>
@@ -129,7 +134,27 @@ export function SmartResult({
         </Link>
       </Button>
     ) : null
-  const again = (
+  const existing =
+    !final &&
+    selected !== null &&
+    history.data?.find(
+      (g) =>
+        g.parameters_json.batch_id === id &&
+        g.parameters_json.cell === selected &&
+        g.parameters_json.smart_action === "final" &&
+        (g.status === "processing" ||
+          g.status === "queued" ||
+          (g.status === "completed" && g.assets?.length)),
+    )
+  const again = existing ? (
+    <Button className="max-md:order-first" asChild>
+      <Link to="/studio/generations/$id" params={{ id: existing.id }}>
+        {existing.status === "completed"
+          ? "مشاهده عکس نهایی"
+          : "مشاهده روند ساخت"}
+      </Link>
+    </Button>
+  ) : (
     <Button
       className={final ? undefined : "max-md:order-first"}
       disabled={busy || !amount || (!final && selected === null)}
@@ -138,9 +163,7 @@ export function SmartResult({
       {final ? "ساخت نسخه دیگر" : "ساخت عکس نهایی"} · {zar(amount)}
     </Button>
   )
-  const message = final
-    ? "در حال ساخت عکس نهایی…"
-    : "در حال آماده‌سازی ۹ پیشنهاد برای محصول شما…"
+
   return (
     <section dir="rtl" className="mx-auto grid w-full max-w-5xl min-w-0 gap-5">
       <header className="flex items-center justify-between gap-3 border-b pb-3">
@@ -198,9 +221,7 @@ export function SmartResult({
             />
           )}
           <div className="grid min-w-0 gap-4">
-            {waiting ? (
-              <p role="status">{message}</p>
-            ) : final && asset ? (
+            {final && asset ? (
               <>
                 {url && (
                   <div className="flex items-center gap-3">
@@ -220,6 +241,7 @@ export function SmartResult({
                   productId={data.product_id}
                   imageId={String(p.source_image_id)}
                   assetId={asset.id}
+                  ratio={(asset.width || 1) / (asset.height || 1)}
                 />
                 <Button
                   disabled={!!p.saved || review.isPending}

@@ -22,6 +22,7 @@ class StudioChange(SQLModel):
 
 
 class SmartInput(SQLModel):
+    new_version: bool = False
     action: Literal["start", "more", "similar", "final"]
     style: (
         Literal["studio", "luxury", "minimal", "nature", "creative", "model"] | None

@@ -9,3 +9,15 @@ export const Default = {
     </Fixture>
   ),
 }
+export const Portrait = {
+  render: () => (
+    <Fixture>
+      <Compare
+        brandId="sample"
+        assetId="example"
+        imageId="example"
+        ratio={0.8}
+      />
+    </Fixture>
+  ),
+}

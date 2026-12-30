@@ -98,14 +98,19 @@ def submit(
     return task
 
 
-def poll(task: str) -> bytes | None:
+def poll(task: str) -> bytes | int | None:
     data = call("/api/v1/jobs/recordInfo", params={"taskId": task})
     if data.get("taskId", task) != task:
         raise KieError("unexpected task")
     if data["state"] == "fail":
         raise KieError("failed")
     if data["state"] != "success":
-        return None
+        value = data.get("progress")
+        return (
+            min(99, int(value))
+            if type(value) in (float, int) and 0 <= value <= 100
+            else None
+        )
     url = checked(json.loads(data["resultJson"])["resultUrls"][0])
     buf = bytearray()
     with httpx.stream(

@@ -1,4 +1,4 @@
-import { Clock3, Loader2 } from "lucide-react"
+import { Aperture, Clock3, Loader2 } from "lucide-react"
 import { useEffect, useState } from "react"
 
 import { useI18n } from "@/i18n"
@@ -21,6 +21,7 @@ function formatElapsed(
 
 type GeneratingNoticeProps = {
   /** Main status text (default: "Generating image"). */
+  progress?: number
   label?: string
   /** One line explaining the wait (default: timing + automatic result). */
   description?: string
@@ -37,6 +38,7 @@ type GeneratingNoticeProps = {
  * from screen readers so it is not re-announced every second.
  */
 export function GeneratingNotice({
+  progress = 0,
   label,
   description,
   variant = "panel",
@@ -74,6 +76,7 @@ export function GeneratingNotice({
           className="size-4 shrink-0 animate-spin text-[var(--gold)] motion-reduce:animate-none"
         />
         <span className="font-medium text-foreground">{title}</span>
+        <bdi>{formatNumber(progress)}٪</bdi>
         {description ? <span>{description}</span> : null}
         <span
           data-elapsed
@@ -92,25 +95,35 @@ export function GeneratingNotice({
       role="status"
       aria-live="polite"
       className={cn(
-        "mx-auto flex w-full max-w-sm flex-col items-center gap-3 rounded-2xl border border-border bg-card/90 p-5 text-center shadow-sm",
+        "mx-auto flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border bg-card p-5 text-center text-card-foreground",
         className,
       )}
     >
       <span
         aria-hidden="true"
-        className="grid size-11 place-items-center rounded-full bg-[var(--gold)]/15 text-[var(--gold)]"
+        className="grid size-14 place-items-center rounded-full bg-primary/10 text-primary"
       >
-        <Loader2 className="size-5 animate-spin motion-reduce:animate-none" />
+        <Aperture className="size-7 motion-safe:animate-[spin_8s_linear_infinite]" />
       </span>
       <div className="space-y-1">
         <p className="font-medium">{title}</p>
         <p className="text-sm text-muted-foreground">{explain}</p>
       </div>
+      <bdi className="text-3xl font-semibold tabular-nums text-primary">
+        {formatNumber(progress)}٪
+      </bdi>
       <div
-        aria-hidden="true"
-        className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+        role="progressbar"
+        aria-label={title}
+        aria-valuenow={progress}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-2 w-full overflow-hidden rounded-full bg-muted"
       >
-        <div className="generating-bar h-full w-2/5 rounded-full bg-[var(--gold)]" />
+        <div
+          style={{ transform: `scaleX(${progress / 100})` }}
+          className="h-full origin-right rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-500"
+        />
       </div>
       <p
         data-elapsed

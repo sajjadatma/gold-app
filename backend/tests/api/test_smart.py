@@ -94,6 +94,8 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone):
     assert len(calls) == 1 and len(calls[0]) == 1
     batch = first["id"]
     final = post({"action": "final", "batch_id": batch, "cell": 7}, 1)
+    duplicate = post({"action": "final", "batch_id": batch, "cell": 7}, 1)
+    assert duplicate["id"] == final["id"]
     assert len(calls) == 2 and calls[1][0] == calls[0][0]
     assert photo.decode(calls[1][1]).getchannel("R").getextrema() == (175, 175)
     assert client.post(
@@ -207,3 +209,61 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert submitted[-1][3:] == ("1:1", "1K")
     with Session(engine) as session:
         assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
+
+
+def test_cancel_and_progress(client, normal_user_token_headers, monkeypatch):
+    from app.core.config import settings
+    from app.providers import kie
+
+    async def enqueue(_):
+        pass
+
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    source = _standalone_image(client, h, b)
+    path = f"/api/v1/brands/{b}/generations"
+    monkeypatch.setattr("app.modules.generations.api.enqueue_generation", enqueue)
+    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
+    monkeypatch.setattr(settings, "TASKS_EAGER", False)
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
+    submissions = []
+    monkeypatch.setattr(kie, "submit", lambda *args: submissions.append(True) or "abc")
+    monkeypatch.setattr(
+        kie, "call", lambda *args, **kwargs: {"state": "generating", "progress": 63}
+    )
+    for sent in (False, True):
+        result = client.post(
+            path,
+            headers=h,
+            json={
+                "client_request_id": str(uuid.uuid4()),
+                "source_image_id": source,
+                "quoted_units": 10,
+                "smart": {"action": "start", "style": "studio"},
+            },
+        ).json()
+        rid = uuid.UUID(result["id"])
+        url = f"{path}/{rid}"
+        if sent:
+            with Session(engine) as session:
+                for _ in range(2):
+                    assert service.run_generation(session, rid).status == "processing"
+            assert (
+                client.get(url, headers=h).json()["parameters_json"]["progress"] == 63
+            )
+        assert (
+            client.post(
+                f"/api/v1/brands/{_brand(client, h)}/generations/{rid}/cancel",
+                headers=h,
+            ).status_code
+            == 404
+        )
+        for _ in range(2):
+            assert (
+                client.post(url + "/cancel", headers=h).json()["status"] == "cancelled"
+            )
+        with Session(engine) as session:
+            assert service.run_generation(session, rid).status == "cancelled"
+            assert service.credit_usage(session, uuid.UUID(b)) == (10 if sent else 0, 0)
+    assert len(submissions) == 1

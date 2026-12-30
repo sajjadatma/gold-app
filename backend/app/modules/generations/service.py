@@ -32,6 +32,8 @@ STARTING_UNITS = 100
 def settled_units(status: str, params: Mapping[str, Any]) -> int:
     job = params.get("_job", {})
     units = int(job.get("units", 1))
+    if status == "cancelled":
+        return int(job.get("cancel_units", 0))
     if status == "completed":
         return units
     if status == "failed":
@@ -472,6 +474,10 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 [round(n * size / max(image.size)) for n in image.size],
                 Image.Resampling.LANCZOS,
             )
+        if request.provider != "kie":
+            session.refresh(request, attribute_names=["status"], with_for_update=True)
+            if request.status == "cancelled":
+                return request
         for scene in photo.cells(image, count) if sheet else [image]:
             verified = None
             result = scene
@@ -510,6 +516,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         job["index"] = job.get("index", 0) + 1
         if job.get("task"):
             job.setdefault("tasks", []).append(job.pop("task"))
+        job.pop("progress", None)
         job["sent"] = False
         job["started"] = 0
         request.parameters_json = {**parameters, "prompt": prompt[:4000], "_job": job}
@@ -525,7 +532,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
     except Exception as exc:
         session.rollback()
         session.refresh(request)
-        if request.status == "completed":
+        if request.status in ("completed", "cancelled"):
             return request
         from app.providers.kie import KieError
 

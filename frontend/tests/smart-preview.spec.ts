@@ -101,8 +101,23 @@ for (const width of [375, 1440]) {
         path.split("/generations/")[1]?.match(/^(batch\d+)\/?(.*)$/) ?? []
       if (id) {
         const job = jobs[id]
+        if (action === "cancel") {
+          job.status = "cancelled"
+          job.parameters_json.credits = 0
+          pending = false
+          return json(job)
+        }
         if (pending && id === "batch0")
-          return json({ ...job, status: "processing", assets: [] })
+          return json({
+            ...job,
+            status: "processing",
+            parameters_json: {
+              ...job.parameters_json,
+              progress: 63,
+              submitted: true,
+            },
+            assets: [],
+          })
         if (action === "review") job.parameters_json.saved = true
         if (action === "retry") {
           job.status = "completed"
@@ -130,6 +145,22 @@ for (const width of [375, 1440]) {
     await page.screenshot({ path: info.outputPath("start.png") })
     await button("ساخت ۹ پیشنهاد · ۱۰ زر").click()
     await expect(page.getByText(/در حال آماده‌سازی ۹/)).toBeVisible()
+    await expect(page.getByRole("progressbar")).toHaveAttribute(
+      "aria-valuenow",
+      "63",
+    )
+    await expect(button("لغو تولید")).toBeVisible()
+    await page.waitForFunction(
+      () =>
+        !document
+          .getAnimations()
+          .some(
+            (a) =>
+              a.playState === "running" &&
+              a.effect?.getTiming().iterations === 1,
+          ),
+    )
+    await page.screenshot({ path: info.outputPath("waiting.png") })
     pending = false
     await page.reload()
     for (let i = 0; i < 9; i++) {
@@ -155,6 +186,27 @@ for (const width of [375, 1440]) {
       .click()
     await button("ساخت عکس نهایی · ۶ زر").click()
     await button("تلاش دوباره · ۶ زر").click()
+    await button("مقایسه با عکس اصلی").click()
+    const slider = page.getByRole("slider", { name: "مرز مقایسه" })
+    await slider.press("End")
+    const divider = page.getByRole("dialog").locator("span.absolute.inset-y-0")
+    await expect(divider).toBeVisible()
+    for (const key of ["Home", "End"]) {
+      await slider.press(key)
+      expect(
+        await divider.evaluate((el) => {
+          const frame = el.parentElement!.getBoundingClientRect()
+          const bar = el.getBoundingClientRect()
+          return (
+            frame.width > 100 &&
+            Math.abs(frame.width - frame.height) < 1 &&
+            bar.left >= frame.left - 0.5 &&
+            bar.right <= frame.right + 0.5
+          )
+        }),
+      ).toBeTruthy()
+    }
+    await page.keyboard.press("Escape")
     await button("ذخیره در کتابخانه").click()
     await expect(button("در کتابخانه ذخیره شد")).toBeDisabled()
     const download = page.waitForEvent("download")
@@ -162,6 +214,12 @@ for (const width of [375, 1440]) {
     expect((await download).suggestedFilename()).toContain("zarnegar")
     await page.getByText("بازگشت به پیشنهادها").click()
     await expect(button("پیشنهاد ۹")).toHaveAttribute("aria-pressed", "true")
+    await page.getByRole("link", { name: "مشاهده عکس نهایی" }).click()
+    await page.waitForURL("**/batch3")
+    pending = true
+    await page.goto("/studio/generations/batch0")
+    await button("لغو تولید").click()
+    await expect(page.getByText("تولید لغو شد")).toBeVisible()
     expect(calls).toEqual(["start", "similar", "more", "final"])
   })
 }

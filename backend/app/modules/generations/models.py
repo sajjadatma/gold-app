@@ -19,6 +19,7 @@ class GenerationMode(StrEnum):
 
 
 class GenerationStatus(StrEnum):
+    CANCELLED = "cancelled"
     QUEUED = "queued"
     PROCESSING = "processing"
     COMPLETED = "completed"

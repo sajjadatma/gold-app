@@ -34,10 +34,15 @@ def remote_step(
             request.aspect_ratio,
             job["resolution"],
         )
+        session.refresh(request, with_for_update=True)
         save_state(session, request, task=task)
         return None
     try:
-        return kie.poll(job["task"])
+        result = kie.poll(job["task"])
+        if isinstance(result, int):
+            save_state(session, request, progress=max(result, job.get("progress", 0)))
+            return None
+        return result
     except kie.Busy, httpx.TransportError:
         return None
     except kie.KieError as exc:
