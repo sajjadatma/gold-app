@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  Link,
+  useBlocker,
+  useNavigate,
+} from "@tanstack/react-router"
 import {
   Archive,
   ArrowLeft,
@@ -9,6 +14,7 @@ import {
   ZoomIn,
 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
+import { toast } from "sonner"
 import { z } from "zod"
 
 import {
@@ -78,7 +84,6 @@ function ProductDetailPage() {
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const { t } = useI18n()
   const [file, setFile] = useState<File | null>(null)
-  const [archiveOpen, setArchiveOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [zoomImageId, setZoomImageId] = useState<string | null>(null)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
@@ -104,10 +109,13 @@ function ProductDetailPage() {
   // triggered by image uploads or primary-image changes must never clobber
   // unsaved text edits.
   const lastPopulatedId = useRef<string | null>(null)
+  const savedForm = useRef<string | null>(null)
+  const submittedForm = useRef<string | null>(null)
+  const leavingAfterAction = useRef(false)
   useEffect(() => {
     if (!productLoaded || !data || lastPopulatedId.current === data.id) return
     lastPopulatedId.current = data.id
-    setForm({
+    const initialForm: ProductFormValues = {
       name: data.name,
       category: data.category as ProductCategory,
       sku: data.sku ?? "",
@@ -125,8 +133,24 @@ function ProductDetailPage() {
       price_currency: data.price_currency ?? "IRT",
       description: data.description ?? "",
       integrity_notes: data.integrity_notes ?? "",
-    })
+    }
+    savedForm.current = JSON.stringify(initialForm)
+    setForm(initialForm)
   }, [data, productLoaded])
+
+  const dirty =
+    savedForm.current !== null && savedForm.current !== JSON.stringify(form)
+  useBlocker({
+    enableBeforeUnload: () => dirty && !leavingAfterAction.current,
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname &&
+      dirty &&
+      !leavingAfterAction.current &&
+      !window.confirm(t("Leave without saving changes?")),
+  })
+
+  const confirmDiscard = () =>
+    !dirty || window.confirm(t("Leave without saving changes?"))
 
   const refresh = async () => {
     await queryClient.invalidateQueries({
@@ -138,9 +162,30 @@ function ProductDetailPage() {
     })
   }
 
+  const undoArchiveChange = async (expected: "active" | "archived") => {
+    try {
+      const path = { brand_id: brand?.id ?? "", product_id: id }
+      const current = (await ProductsService.readProduct({ path })).data
+      if (current.status !== expected) {
+        showErrorToast("وضعیت محصول تغییر کرده است؛ امکان واگرد وجود ندارد.")
+        return
+      }
+      if (expected === "archived")
+        await ProductsService.restoreProduct({ path })
+      else await ProductsService.archiveProduct({ path })
+      await refresh()
+      showSuccessToast("عملیات واگرد شد")
+    } catch (error) {
+      handleError.bind(showErrorToast)(
+        error instanceof Error ? error : new Error(String(error)),
+      )
+    }
+  }
+
   const save = useMutation({
-    mutationFn: async () =>
-      ProductsService.updateProduct({
+    mutationFn: async () => {
+      submittedForm.current = JSON.stringify(form)
+      return ProductsService.updateProduct({
         path: { brand_id: brand?.id ?? "", product_id: id },
         body: {
           name: form.name.trim(),
@@ -168,8 +213,10 @@ function ProductDetailPage() {
               ? form.price_currency
               : null,
         },
-      }),
+      })
+    },
     onSuccess: async () => {
+      savedForm.current = submittedForm.current
       await refresh()
       showSuccessToast(t("Product saved"))
     },
@@ -250,12 +297,23 @@ function ProductDetailPage() {
         path: { brand_id: brand?.id ?? "", product_id: id },
       }),
     onSuccess: async () => {
-      setArchiveOpen(false)
       await refresh()
-      showSuccessToast(t("Product archived"))
-      await navigate({ to: "/products/archive" })
+      toast.success(t("Product archived"), {
+        action: {
+          label: "واگرد",
+          onClick: () => void undoArchiveChange("archived"),
+        },
+        cancel: {
+          label: "مشاهده بایگانی",
+          onClick: () => void navigate({ to: "/products/archive" }),
+        },
+      })
+      await navigate({ to: "/products" })
     },
-    onError: handleError.bind(showErrorToast),
+    onError: (error) => {
+      leavingAfterAction.current = false
+      handleError.bind(showErrorToast)(error)
+    },
   })
 
   const restore = useMutation({
@@ -264,10 +322,24 @@ function ProductDetailPage() {
         path: { brand_id: brand?.id ?? "", product_id: id },
       }),
     onSuccess: async () => {
+      const fromTrash = data?.status === "deleted"
       await refresh()
-      showSuccessToast("محصول بازیابی شد")
+      if (fromTrash) showSuccessToast("محصول بازیابی شد")
+      else
+        toast.success("محصول بازیابی شد", {
+          action: {
+            label: "واگرد",
+            onClick: () => void undoArchiveChange("active"),
+          },
+        })
+      await navigate({
+        to: fromTrash ? "/products/trash" : "/products/archive",
+      })
     },
-    onError: handleError.bind(showErrorToast),
+    onError: (error) => {
+      leavingAfterAction.current = false
+      handleError.bind(showErrorToast)(error)
+    },
   })
 
   const deleteProduct = useMutation({
@@ -278,10 +350,18 @@ function ProductDetailPage() {
     onSuccess: async () => {
       setDeleteOpen(false)
       await refresh()
-      showSuccessToast("محصول به سطل زباله منتقل شد")
-      await navigate({ to: "/products/trash" })
+      toast.success("محصول به سطل زباله منتقل شد", {
+        action: {
+          label: "مشاهده سطل زباله",
+          onClick: () => void navigate({ to: "/products/trash" }),
+        },
+      })
+      await navigate({ to: "/products" })
     },
-    onError: handleError.bind(showErrorToast),
+    onError: (error) => {
+      leavingAfterAction.current = false
+      handleError.bind(showErrorToast)(error)
+    },
   })
 
   const removeBackground = useMutation({
@@ -329,7 +409,12 @@ function ProductDetailPage() {
           subtitle="این محصول تا ۳۰ روز پس از حذف قابل بازیابی است."
         />
         <LoadingButton
-          onClick={() => restore.mutate()}
+          onClick={() => {
+            if (confirmDiscard()) {
+              leavingAfterAction.current = true
+              restore.mutate()
+            }
+          }}
           loading={restore.isPending}
         >
           بازیابی محصول
@@ -391,19 +476,29 @@ function ProductDetailPage() {
               {data.status === "archived" ? (
                 <LoadingButton
                   variant="outline"
-                  onClick={() => restore.mutate()}
+                  onClick={() => {
+                    if (confirmDiscard()) {
+                      leavingAfterAction.current = true
+                      restore.mutate()
+                    }
+                  }}
                   loading={restore.isPending}
                 >
                   {t("Restore")}
                 </LoadingButton>
               ) : (
-                <Button
+                <LoadingButton
                   variant="outline"
-                  onClick={() => setArchiveOpen(true)}
-                  disabled={archive.isPending}
+                  onClick={() => {
+                    if (confirmDiscard()) {
+                      leavingAfterAction.current = true
+                      archive.mutate()
+                    }
+                  }}
+                  loading={archive.isPending}
                 >
                   <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
-                </Button>
+                </LoadingButton>
               )}
               <Button variant="outline" onClick={() => setDeleteOpen(true)}>
                 حذف محصول
@@ -613,50 +708,56 @@ function ProductDetailPage() {
                           </p>
                         ) : null}
                         {!image.retired ? (
-                          <div className="flex flex-wrap gap-1">
-                            <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground underline">
-                              {replace.isPending &&
-                              replace.variables?.imageId === image.id ? (
-                                <>
-                                  <Loader2
-                                    className="h-4 w-4 animate-spin"
-                                    aria-hidden="true"
-                                  />
-                                  {t("Uploading...")}
-                                </>
-                              ) : (
-                                t("Replace")
-                              )}
-                              <input
-                                className="sr-only"
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp"
-                                onChange={(event) => {
-                                  if (
-                                    replace.isPending &&
-                                    replace.variables?.imageId === image.id
-                                  ) {
+                          <div>
+                            <p className="text-xs text-muted-foreground">
+                              با جایگزینی، عکس جدید در محصول نمایش داده می‌شود و
+                              محتوای قبلی حفظ می‌شود.
+                            </p>
+                            <div className="flex flex-wrap gap-1">
+                              <label className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs text-muted-foreground underline">
+                                {replace.isPending &&
+                                replace.variables?.imageId === image.id ? (
+                                  <>
+                                    <Loader2
+                                      className="h-4 w-4 animate-spin"
+                                      aria-hidden="true"
+                                    />
+                                    {t("Uploading...")}
+                                  </>
+                                ) : (
+                                  t("Replace")
+                                )}
+                                <input
+                                  className="sr-only"
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp"
+                                  onChange={(event) => {
+                                    if (
+                                      replace.isPending &&
+                                      replace.variables?.imageId === image.id
+                                    ) {
+                                      event.target.value = ""
+                                      return
+                                    }
+                                    const next = event.target.files?.[0]
+                                    if (next) {
+                                      replace.mutate({
+                                        imageId: image.id,
+                                        file: next,
+                                      })
+                                    }
                                     event.target.value = ""
-                                    return
-                                  }
-                                  const next = event.target.files?.[0]
-                                  if (next) {
-                                    replace.mutate({
-                                      imageId: image.id,
-                                      file: next,
-                                    })
-                                  }
-                                  event.target.value = ""
-                                }}
-                              />
-                            </label>
-                            <button
-                              type="button"
-                              className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline"
-                              onClick={() => setConfirmRemoveId(image.id)}
-                            >
-                              {t("Remove")}
-                            </button>
+                                  }}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                className="min-h-11 rounded-lg px-2 text-xs text-muted-foreground underline"
+                                onClick={() => setConfirmRemoveId(image.id)}
+                              >
+                                {t("Remove")}
+                              </button>
+                            </div>
                           </div>
                         ) : null}
                       </div>
@@ -702,45 +803,14 @@ function ProductDetailPage() {
             <LoadingButton
               variant="destructive"
               loading={deleteProduct.isPending}
-              onClick={() => deleteProduct.mutate()}
+              onClick={() => {
+                if (confirmDiscard()) {
+                  leavingAfterAction.current = true
+                  deleteProduct.mutate()
+                }
+              }}
             >
               انتقال به سطل زباله
-            </LoadingButton>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={archiveOpen}
-        onOpenChange={(open) => {
-          if (!archive.isPending) setArchiveOpen(open)
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {t("Archive {name}?", { name: data.name })}
-            </DialogTitle>
-            <DialogDescription>
-              {t(
-                "The product, its photos and generated content stay available. It just leaves the active catalog.",
-              )}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              disabled={archive.isPending}
-              onClick={() => setArchiveOpen(false)}
-            >
-              {t("Cancel")}
-            </Button>
-            <LoadingButton
-              variant="destructive"
-              loading={archive.isPending}
-              onClick={() => archive.mutate()}
-            >
-              {t("Archive")}
             </LoadingButton>
           </DialogFooter>
         </DialogContent>

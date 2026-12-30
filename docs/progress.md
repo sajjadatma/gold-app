@@ -519,3 +519,7 @@ The product catalog now links to `/products/trash`; trash is no longer a catalog
 ### Dedicated product archive page
 
 The catalog now links to `/products/archive`, where archived products can be reviewed and restored. Archiving opens the archive page; archived product details link back to it. Existing archive filtering remains available. Verified frontend type checking, 10 Storybook component tests, and the archive/reload/restore journey at 375px on the isolated 5175 preview. Screen-reader and contrast testing were not performed.
+
+### Product action navigation and confirmations
+
+Normal product creation, deletion and archiving return to the product catalog; creating another and continuing to Studio retain their explicit destinations. Restoring returns to the archive or trash, while edits and image actions stay on the detail page. Deletion and photo removal retain confirmation, archiving is immediate, unsaved product edits warn before leaving, and archive/restore actions offer undo with a current-status check. Trash restoration does not offer undo because re-deletion would restart the original recovery deadline. Added guidance for photo replacement and links to archive/trash in success messages. Verified frontend type checking, six component stories, and isolated 5175 browser journeys for creation, create-another, archive undo, deletion, both restore destinations, edit saving and unsaved-change warnings. Screen-reader review was not performed.

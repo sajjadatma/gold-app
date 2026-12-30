@@ -49,3 +49,15 @@ export const Empty: Story = {
     ).toBeDisabled()
   },
 }
+
+export const Editing: Story = {
+  play: async ({ userEvent }) => {
+    const input = await screen.findByRole("textbox", {
+      name: /^(Name|نام)$/,
+    })
+    await userEvent.type(input, "انگشتر نمونه")
+    await expect(
+      screen.getByRole("button", { name: /Save product|ذخیره محصول/ }),
+    ).toBeEnabled()
+  },
+}
