@@ -621,3 +621,7 @@ Replaced native font selectors with the shared Select component, preserving font
 ### Dropdown review and Persian product statuses
 
 Visually reviewed product readiness filter and planner time menus. Translated product readiness statuses into Persian, verified both desktop and mobile preview, frontend build and 12 product stories.
+
+### Studio model selector empty state
+
+Prevented opening an empty model selector while models load or no ready model exists. Visually checked the empty state on 5175 and the product currency, fee and tax menus at desktop and mobile widths. Frontend build and 271 unit tests passed. The ready-model menu could not be checked with real data because this brand has no ready model.

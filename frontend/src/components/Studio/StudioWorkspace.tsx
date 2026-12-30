@@ -464,7 +464,11 @@ export function StudioWorkspace({
                 >
                   {t("Manage models")}
                 </Link>
-                <Select value={modelId} onValueChange={setModelId}>
+                <Select
+                  value={modelId}
+                  onValueChange={setModelId}
+                  disabled={modelsLoading || readyModels.length === 0}
+                >
                   <SelectTrigger id="model">
                     <SelectValue placeholder={t("Select a ready model")} />
                   </SelectTrigger>
