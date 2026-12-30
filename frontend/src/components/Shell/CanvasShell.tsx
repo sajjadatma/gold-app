@@ -14,6 +14,7 @@ import { HeaderDateTime } from "@/components/Shell/HeaderDateTime"
 import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
 import { useBrand } from "@/hooks/useBrand"
+import { useKieBalance } from "@/hooks/useKieBalance"
 import { useIsMobile } from "@/hooks/useMobile"
 import { useI18n } from "@/i18n"
 
@@ -29,6 +30,7 @@ export function CanvasShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const isMobile = useIsMobile()
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+  const kie = useKieBalance()
   const credits = useQuery({
     queryKey: ["credits", brand?.id, 0],
     enabled: Boolean(brand),
@@ -73,8 +75,9 @@ export function CanvasShell() {
             </div>
             {brand && (
               <HeaderCredit
-                value={credits.data?.available_units}
-                loading={credits.isLoading}
+                kie={kie.enabled}
+                value={kie.enabled ? kie.value : credits.data?.available_units}
+                loading={kie.enabled ? kie.loading : credits.isLoading}
               />
             )}
             {!isMobile && (

@@ -243,6 +243,7 @@ function GenerationDetailPage() {
     product?.images.find((image) => image.is_primary && !image.retired) ??
     product?.images[0]
   const sourceImageId = sourceId || productSource?.id || ""
+  const blocked = (prices?.kie_ready ?? 1) <= 0
   const attached = Boolean(asset?.product_id)
 
   return (
@@ -345,6 +346,7 @@ function GenerationDetailPage() {
                 <LoadingButton
                   variant="outline"
                   onClick={() => retry.mutate()}
+                  disabled={blocked}
                   loading={retry.isPending}
                 >
                   <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")} · حداکثر{" "}
@@ -525,7 +527,7 @@ function GenerationDetailPage() {
                         formatNumber(prices[r]),
                         t("Studio credits"),
                       ].join(" ")}
-                      disabled={final.isPending}
+                      disabled={blocked || final.isPending}
                       onClick={() => final.mutate(r)}
                     >
                       <bdi dir="ltr">{r}</bdi> · {formatNumber(prices[r])}{" "}
@@ -590,7 +592,9 @@ function GenerationDetailPage() {
                   aria-label={t("Refine")}
                   onClick={() => refine.mutate()}
                   loading={refine.isPending}
-                  disabled={!refineInstruction.trim() || !prices?.["1K"]}
+                  disabled={
+                    blocked || !refineInstruction.trim() || !prices?.["1K"]
+                  }
                 >
                   {refine.isPending
                     ? t("Refining...")

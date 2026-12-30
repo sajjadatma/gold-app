@@ -67,6 +67,7 @@ def test_kie_style_reference(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
     monkeypatch.setattr(settings, "TASKS_EAGER", False)
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
     calls = []
     monkeypatch.setattr(kie, "submit", lambda *args: calls.append(args) or "abc")
     results = iter([None, _png()])

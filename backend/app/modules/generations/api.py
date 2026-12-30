@@ -4,6 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from sqlmodel import Session, select
+from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import SessionDep
 from app.core.config import settings
@@ -31,6 +32,7 @@ from app.modules.generations.service import (
     credit_usage,
 )
 from app.modules.products.models import Product, ProductImage, ProductStatus
+from app.providers import kie
 from app.providers.ai import image_model_name
 from app.providers.storage import get_storage
 from app.workers.tasks import enqueue_generation
@@ -185,11 +187,25 @@ def update_studio_preferences(
     return studio_preferences(session, membership)
 
 
+def kie_status() -> int:
+    account = kie.balance()
+    return int(account["balance"] > 0) if account["available"] else -1
+
+
+async def check_kie_credit() -> None:
+    status = await run_in_threadpool(kie_status)
+    if status < 0:
+        raise HTTPException(503, "Image balance unavailable")
+    if not status:
+        raise HTTPException(402, "Image balance exhausted")
+
+
 @router.get("/pricing")
 def studio_pricing(_membership: BrandMembership) -> dict[str, int]:
     high = settings.IMAGE_PROVIDER == "kie" or settings.AI_PROVIDER == "fake"
     return {
         **{k: v for k, v in settings.STUDIO_PRICES.items() if high or k == "1K"},
+        **({"kie_ready": kie_status()} if settings.IMAGE_PROVIDER == "kie" else {}),
         "limit": min(10, settings.STUDIO_MAX_PREVIEWS),
         "sheet": int(settings.STUDIO_SHEETS and high),
         "portrait2": int(
@@ -353,6 +369,8 @@ async def create_generation(
         or not request_in.client_request_id
     ):
         raise HTTPException(503, "Image service unavailable")
+    if provider == "kie":
+        await check_kie_credit()
     parameters.update(
         _job=job,
         kind="final" if parent else "preview",
@@ -458,6 +476,8 @@ async def retry_generation(
     job = request.parameters_json.get("_job", {})
     if job.get("sent") and not job.get("task"):
         raise HTTPException(409, "Submission uncertain")
+    if request.provider == "kie" and not job.get("task"):
+        await check_kie_credit()
     ensure_credit_allowance(
         session,
         membership.brand_id,

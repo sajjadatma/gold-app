@@ -2,9 +2,11 @@
 
 import io
 import json
+import math
 import time
 import uuid
 from datetime import UTC, datetime
+from threading import Lock
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -31,7 +33,7 @@ def call(path: str, **kwargs: Any) -> Any:
             "POST" if "json" in kwargs or "files" in kwargs else "GET",
             base + path,
             headers={"Authorization": f"Bearer {settings.KIE_API_KEY}"},
-            timeout=25,
+            timeout=5 if path == "/api/v1/chat/credit" else 25,
             follow_redirects=False,
             **kwargs,
         )
@@ -126,17 +128,31 @@ def poll(task: str) -> bytes | None:
 _cache: dict[str, Any] = {}
 
 
+_balance_lock = Lock()
+
+
 def balance() -> dict[str, Any]:
+    with _balance_lock:
+        return _read_balance()
+
+
+def _read_balance() -> dict[str, Any]:
     if time.monotonic() >= _cache.get("until", 0):
         try:
-            value = float(call("/api/v1/chat/credit"))
+            raw = call("/api/v1/chat/credit")
+            if isinstance(raw, bool):
+                raise ValueError
+            value = float(raw)
+            if not math.isfinite(value):
+                raise ValueError
             _cache.update(
                 balance=value,
                 refreshed=datetime.now(UTC),
                 low=value < settings.KIE_LOW_BALANCE,
                 available=True,
             )
-        except KieError, TypeError, ValueError:
+        except KieError, TypeError, ValueError, OverflowError:
+            _cache.clear()
             _cache.update(available=False)
-        _cache["until"] = time.monotonic() + 120
+        _cache["until"] = time.monotonic() + (30 if _cache["available"] else 5)
     return {k: v for k, v in _cache.items() if k != "until"}

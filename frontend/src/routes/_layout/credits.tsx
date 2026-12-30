@@ -6,6 +6,7 @@ import { NoBrand } from "@/components/Common/NoBrand"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useBrand } from "@/hooks/useBrand"
+import { useKieBalance } from "@/hooks/useKieBalance"
 import { useI18n } from "@/i18n"
 
 export const Route = createFileRoute("/_layout/credits")({
@@ -18,8 +19,9 @@ function CreditsPage() {
 }
 
 function Credits({ brandId }: { brandId: string }) {
-  const { t, formatDate, formatNumber } = useI18n()
+  const { language, t, formatDate, formatNumber } = useI18n()
   const [offset, setOffset] = useState(0)
+  const kie = useKieBalance()
   const credits = useQuery({
     queryKey: ["credits", brandId, offset],
     queryFn: async () =>
@@ -42,6 +44,29 @@ function Credits({ brandId }: { brandId: string }) {
           {t("The cost depends on image count and resolution.")}
         </p>
       </div>
+      {kie.enabled && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+            <div>
+              <strong>
+                {language === "fa" ? "موجودی مشترک Kie" : "Shared Kie balance"}
+              </strong>
+              <p className="text-sm text-muted-foreground">
+                {language === "fa"
+                  ? "این موجودی از سهمیهٔ استودیوی برند جداست."
+                  : "Separate from this brand’s Studio allowance."}
+              </p>
+            </div>
+            <span role="status" className="text-xl font-semibold tabular-nums">
+              {kie.loading
+                ? "…"
+                : kie.value === undefined
+                  ? t("Balance unavailable")
+                  : formatNumber(kie.value)}
+            </span>
+          </CardContent>
+        </Card>
+      )}
       {credits.isPending ? <p role="status">{t("Loading...")}</p> : null}
       {credits.isError ? (
         <p role="alert">{t("Credits could not load.")}</p>

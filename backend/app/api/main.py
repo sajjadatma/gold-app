@@ -47,4 +47,4 @@ if settings.FASTAPI_ENV == "development":
 )
 def image_balance(response: Response) -> dict[str, Any]:
     response.headers["Cache-Control"] = "private, no-store"
-    return kie.balance()
+    return {**kie.balance(), "enabled": settings.IMAGE_PROVIDER == "kie"}

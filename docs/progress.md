@@ -589,3 +589,9 @@ Preview migration applied only to studio_v2_preview and a separate test database
 Studio and product uploads, replacements and generation no longer grade the original or require approval. Removed both assessment endpoints, the Gemini analysis integration, quality badges, source reports and generation feedback about originals. Existing database records remain intact. File decoding, file type, memory limits, duplicate detection, product compositing and generated-output checks remain active.
 
 Verified 59 backend tests, 268 frontend tests, four targeted Storybook checks and production build. Browser simulation at widths 360, 390 and 1440 confirmed direct generation without review calls. The isolated 5175 API and worker restarted with an empty queue. The Studio and health check passed and the removed quality endpoint returned 404. No paid request or database migration.
+
+### Kie account credits in Studio
+
+Superusers see the shared provider balance in the header and Credits page. Brand members receive only service readiness. The provider balance is cached for 30 seconds, with a five-second error cache. Zero or unavailable balance blocks new submissions without reserving brand units. A positive balance does not guarantee sufficient funds for a particular job. Per-brand quotas and resolution prices remain independent.
+
+Verified the account endpoint (zero), 37 backend tests on a separate database, 269 frontend tests, five HeaderCredit stories, frontend build and 5175 health and Studio responses. Mocked zero-balance browser checks passed at 360, 390 and 1440 pixels. No paid generation.

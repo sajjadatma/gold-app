@@ -72,6 +72,7 @@ def test_remote_recovery(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
     monkeypatch.setattr(settings, "TASKS_EAGER", False)
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
     calls = []
     monkeypatch.setattr(kie, "submit", lambda *args: calls.append(True) or "abc")
     results = iter([None, _png()])
@@ -240,3 +241,31 @@ def test_gpt_25_request_contract(monkeypatch, sources, expected):
     assert calls[0]["model"] == expected
     assert calls[0]["input"]["aspect_ratio"] == "3:4"
     assert ("input_urls" in calls[0]["input"]) is sources
+
+
+def test_kie_credit_gate(client, normal_user_token_headers, monkeypatch):
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    product = _product(client, h, b)
+    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
+    monkeypatch.setattr(settings, "TASKS_EAGER", False)
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(kie, "_cache", {})
+    values = iter([0, "nan"])
+    monkeypatch.setattr(kie, "call", lambda path: next(values))
+    path = f"/api/v1/brands/{b}/generations"
+    for ready, status in [(0, 402), (-1, 503)]:
+        kie._cache["until"] = 0
+        pricing = client.get(path + "/pricing", headers=h).json()
+        assert pricing["kie_ready"] == ready and "balance" not in pricing
+        assert ("balance" in kie.balance()) == (ready == 0)
+        response = client.post(
+            path,
+            headers=h,
+            json={
+                "product_id": product,
+                "aspect_ratio": "1:1",
+                "client_request_id": str(uuid.uuid4()),
+            },
+        )
+        assert response.status_code == status

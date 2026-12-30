@@ -178,6 +178,7 @@ export function StudioWorkspace({
   )
   const cost = useSheet ? prices?.["4K"] : (prices?.["1K"] ?? 0) * count
   const canGenerate =
+    (prices?.kie_ready ?? 1) > 0 &&
     !prefs.isPending &&
     !modelsLoading &&
     !kitLoading &&
@@ -535,6 +536,16 @@ export function StudioWorkspace({
             {!photoId && (
               <p className="text-sm text-muted-foreground">
                 برای شروع، عکس یا محصول را انتخاب کنید.
+              </p>
+            )}
+            {prices?.kie_ready === 0 && (
+              <p role="alert">
+                اعتبار سرویس تولید تصویر تمام شده است. با مدیر تماس بگیرید.
+              </p>
+            )}
+            {prices?.kie_ready === -1 && (
+              <p role="status">
+                دریافت موجودی سرویس ممکن نشد. دوباره بررسی می‌کنیم.
               </p>
             )}
             {priceError && <p role="alert">دریافت هزینه ممکن نشد.</p>}

@@ -370,7 +370,8 @@ function ProductDetailPage() {
 
   const { prefs } = useScenes(brand?.id)
   const usual = prefs.data?.default_scene
-  const units = useStudioPrices(brand?.id).data?.["1K"]
+  const { data: prices } = useStudioPrices(brand?.id)
+  const units = (prices?.kie_ready ?? 1) > 0 ? prices?.["1K"] : undefined
   const models = useQuery({
     queryKey: ["models", brand?.id],
     enabled: !!brand && usual === "model",
