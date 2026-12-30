@@ -11,6 +11,7 @@ from app.api.deps import SessionDep
 from app.core.config import settings
 from app.modules.brand_import.validation import ValidationError, validate_upload
 from app.modules.brands.deps import BrandMembership
+from app.modules.products.assessment import inspect_photo
 from app.modules.products.catalog import (
     _DEFAULT_PAGE_SIZE,
     _MAX_PAGE_SIZE,
@@ -696,27 +697,15 @@ def check_photo(
 ) -> PhotoCheck:
     """Check an immutable original without creating a job or reserving credits."""
     image = get_brand_image_or_404(session, membership.brand_id, image_id)
-    if image.retired_at is not None:
-        raise HTTPException(404, "Image not found")
-    findings = image.quality_findings_json or {}
-    width, height = image.width, image.height
-    if (
-        not width
-        or not height
-        or "isolated" not in findings
-        or "warnings" not in findings
-    ):
-        try:
-            result = analyze_product_image(get_storage().read(image.storage_key))
-        except (OSError, ValueError) as exc:
-            raise HTTPException(422, "Cannot check photo") from exc
-        width, height, findings = result.width, result.height, result.findings
-    return PhotoCheck(
-        width=width,
-        height=height,
-        warnings=findings["warnings"],
-        isolated=findings["isolated"],
-    )
+    return inspect_photo(session, image)
+
+
+@brand_images_router.post("/{image_id}/analysis")
+def analyze_photo(
+    session: SessionDep, membership: BrandMembership, image_id: uuid.UUID
+) -> PhotoCheck:
+    image = get_brand_image_or_404(session, membership.brand_id, image_id)
+    return inspect_photo(session, image, request_analysis=True)
 
 
 @brand_images_router.get("/{image_id}/download")

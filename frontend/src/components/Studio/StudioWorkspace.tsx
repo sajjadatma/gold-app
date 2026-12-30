@@ -159,12 +159,18 @@ export function StudioWorkspace({
     readyModels.find((m) => m.id === selectedModel)?.id ??
     readyModels[0]?.id ??
     ""
-  const recommended = suggestions(
-    selectedProduct?.category,
+  const assessment = check.props.report?.assessment
+  const baseScenes = suggestions(
+    selectedProduct?.category ?? assessment?.category,
     kit?.visual_style,
     prefs.data?.default_scene,
     !!modelId,
   )
+  const recommended = [
+    ...new Set([baseScenes[0], ...(assessment?.styles ?? []), ...baseScenes]),
+  ]
+    .filter((s) => s !== "model" || !!modelId)
+    .slice(0, 6)
   const scene = chosen ?? recommended[0]
   const mode = modeFor(scene)
   const recent = [
@@ -456,7 +462,7 @@ export function StudioWorkspace({
               recommended={recommended}
               recent={recent}
               preferences={prefs.data}
-              category={selectedProduct?.category}
+              category={selectedProduct?.category ?? assessment?.category}
               change={(v) => {
                 setChosen(scene)
                 save.mutate(v)

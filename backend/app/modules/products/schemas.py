@@ -4,9 +4,10 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any, Literal
 
-from pydantic import Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlmodel import SQLModel
 
+from app.modules.generations.styles import Scene
 from app.modules.products.models import ProductCategory
 from app.modules.products.normalization import (
     clean_optional_text,
@@ -190,7 +191,26 @@ class ProductUpdate(SQLModel):
         return parse_weight_grams(value)
 
 
+class JewelryAssessment(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    category: Literal[
+        "ring", "necklace", "bracelet", "earrings", "set", "pendant", "other", "unknown"
+    ]
+    focus: int = Field(ge=0, le=100)
+    lighting: int = Field(ge=0, le=100)
+    framing: int = Field(ge=0, le=100)
+    detail: int = Field(ge=0, le=100)
+    advice: str = Field(min_length=1, max_length=250, pattern=r"[آ-ی]")
+    styles: list[Scene] = Field(min_length=1, max_length=3)
+
+
 class PhotoCheck(SQLModel):
+    readiness: int
+    analysis_status: Literal[
+        "available", "disabled", "processing", "completed", "uncertain"
+    ]
+    assessment: JewelryAssessment | None = None
+    score: int | None = None
     width: int
     height: int
     warnings: list[str]

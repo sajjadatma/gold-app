@@ -394,7 +394,9 @@ function ProductDetailPage() {
     null
   const check = usePhotoCheck(
     brand?.id,
-    usual && data?.status === "active" ? primaryImageId : null,
+    (usual || search.tab === "photos") && data?.status === "active"
+      ? primaryImageId
+      : null,
   )
   const quickId = useRef(crypto.randomUUID())
   const quick = useMutation({
@@ -614,10 +616,13 @@ function ProductDetailPage() {
         />
       </div>
 
-      {usual &&
+      {(usual || activeTab === "photos") &&
         hasActiveImage &&
         data.status === "active" &&
-        (check.warning || check.props.failed) && (
+        (activeTab === "photos" ||
+          check.warning ||
+          check.props.failed ||
+          check.props.busy) && (
           <PhotoNotice
             {...check.props}
             change={() =>

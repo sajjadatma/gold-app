@@ -100,3 +100,17 @@ class ProductImage(SQLModel, table=True):
     # hiding the image from active selection.
     retired_at: datetime | None = None
     created_at: datetime = Field(default_factory=utcnow)
+
+
+class PhotoAnalysis(SQLModel, table=True):
+    brand_id: uuid.UUID = Field(
+        primary_key=True, foreign_key="brand.id", ondelete="CASCADE"
+    )
+    digest: str = Field(primary_key=True, max_length=64)
+    model: str = Field(max_length=64)
+    state: str = Field(max_length=16)
+    result: dict[str, Any] | None = Field(default=None, sa_column=Column(JSON))
+    started: datetime = Field(
+        default_factory=utcnow,
+        sa_column=Column(DateTime(timezone=True), nullable=False),
+    )
