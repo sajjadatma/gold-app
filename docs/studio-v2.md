@@ -9,11 +9,12 @@ Use uv sync --all-packages --group dev. Default demo settings use AI_PROVIDER=fa
 Official references:
 - https://kie.ai/nano-banana-3
 - https://kie.ai/gpt-image-2
+- https://kie.ai/gpt-image-2-5
 - https://docs.kie.ai/file-upload-api/upload-file-stream
 - https://docs.kie.ai/market/common/get-task-detail
 - https://docs.kie.ai/common-api/get-account-credits
 
-Set KIE_MODEL to nano-banana-3 or gpt-image-2. Confirm live formats, prices, CDN domains and reference deletion before paid use. Provider prices are optional JSON rates keyed by model:resolution in KIE_PRICES. Missing rates, unavailable usage, token charges and failed costs remain unknown. Duration is not a price. Deterministic final renders use zero provider credits. STUDIO_PRICES is an independent provisional customer schedule per output, or per sheet. Version changes with STUDIO_PRICE_VERSION. A brand row lock serializes reservation. A partial batch retains charges only for completed concepts. A retry resumes the missing portion. GET /api/v1/admin/image-balance requires a superuser. Refresh is cached per process for 120 seconds.
+Set KIE_MODEL to gpt-image-2-5-sunburst (default), gpt-image-2-5-flare, nano-banana-3 or gpt-image-2. GPT Image 2.5 renders 4:5 as 3:4, followed by a centered crop. Confirm live formats, prices, CDN domains and reference deletion before paid use. Provider prices are optional JSON rates keyed by model:resolution in KIE_PRICES. Missing rates, unavailable usage, token charges and failed costs remain unknown. Duration is not a price. Deterministic final renders use zero provider credits. STUDIO_PRICES is an independent provisional customer schedule per output, or per sheet. Version changes with STUDIO_PRICE_VERSION. A brand row lock serializes reservation. A partial batch retains charges only for completed concepts. A retry resumes the missing portion. GET /api/v1/admin/image-balance requires a superuser. Refresh is cached per process for 120 seconds.
 
 The worker defers status reads via arq. It persists intent before POST, then the task ID. A crash before the ID is durable requires reconciliation in the provider console. Never resubmit an ambiguous operation. Timeouts can be retried by polling a known ID. The worker recovery cron picks up stranded processing requests by job ID. Review the Redis retry/expiry settings against KIE_TIMEOUT_SECONDS. No paid fallback.
 

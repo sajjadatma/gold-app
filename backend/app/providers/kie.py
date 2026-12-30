@@ -71,12 +71,17 @@ def upload(raw: bytes) -> str:
     return checked(data["downloadUrl"])
 
 
+def provider_ratio(model: str, ratio: str) -> str:
+    # GPT Image 2.5 has no 4:5 format. Crop its 3:4 result locally.
+    return "3:4" if model.startswith("gpt-image-2-5-") and ratio == "4:5" else ratio
+
+
 def submit(
     model: str, prompt: str, sources: list[bytes], ratio: str, resolution: str
 ) -> str:
     params: dict[str, Any] = {
         "prompt": prompt,
-        "aspect_ratio": ratio,
+        "aspect_ratio": provider_ratio(model, ratio),
         "resolution": resolution,
     }
     if sources:

@@ -214,3 +214,29 @@ def test_partial_reservation_retries_only_missing_image(
     assert len(retried["assets"]) == 2 and len(calls) == 3
     with Session(engine) as session:
         assert credit_usage(session, uuid.UUID(b)) == (2, 0)
+
+
+@pytest.mark.parametrize(
+    "sources,expected",
+    [
+        (False, "gpt-image-2-5-sunburst-text-to-image"),
+        (True, "gpt-image-2-5-sunburst-image-to-image"),
+    ],
+)
+def test_gpt_25_request_contract(monkeypatch, sources, expected):
+    monkeypatch.setattr(kie, "upload", lambda _: "https://tempfile.redpandaai.co/file")
+    calls = []
+    monkeypatch.setattr(
+        kie,
+        "call",
+        lambda path, **kwargs: calls.append(kwargs["json"]) or {"taskId": "task"},
+    )
+    model = "gpt-image-2-5-sunburst" + (
+        "-image-to-image" if sources else "-text-to-image"
+    )
+    assert (
+        kie.submit(model, "scene", [_png()] if sources else [], "4:5", "1K") == "task"
+    )
+    assert calls[0]["model"] == expected
+    assert calls[0]["input"]["aspect_ratio"] == "3:4"
+    assert ("input_urls" in calls[0]["input"]) is sources

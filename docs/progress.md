@@ -553,3 +553,7 @@ Based on origin/dev 78bc3a9. Reused GenerationRequest, GeneratedAsset, the arq w
 Verified on isolated PostgreSQL through f2a7b3c9d011. Backend 319 tests passed. Frontend 260 Vitest/Storybook tests passed, including 3 new preview stories. Chromium 8 checks passed including setup, Brand Kit, standalone, product association and second-preview selection. TypeScript and Vite passed with a bundle-size warning. The local 1024px synthetic ring harness took 60.4 ms in one run without DINOv3. This is not a real-jewelry benchmark.
 
 The preview runs fake providers on 5175 with a dedicated local database and socket. Kie calls were mocked, no real balance or paid request. Official model weights and GPU paths, live arq recovery, provider pricing and real jewelry calibration remain unverified. Content Sheet is disabled by default. No production changes.
+
+### GPT Image 2.5 on the feature preview
+
+Kie defaults to GPT Image 2.5 Sunburst. Text and reference-image requests use the documented model names. The unsupported 4:5 aspect ratio is rendered as 3:4 and center-cropped to 4:5. Other providers and previously recorded requests retain their model identifiers. The preview API and its isolated worker use the same configured model. The provider contract and existing generation tests passed (32 tests). No paid GPT Image 2.5 request was submitted during this change, so the live model response remains unverified.

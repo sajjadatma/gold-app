@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from PIL import Image
+from PIL import Image, ImageOps
 from sqlmodel import Session, select
 
 from app.core.config import settings
@@ -396,7 +396,11 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         request.parameters_json = {**parameters, "_job": job}
         if image is None:
             if request.provider == "kie":
-                if request.model == "gpt-image-2":
+                if request.model in (
+                    "gpt-image-2",
+                    "gpt-image-2-5-sunburst",
+                    "gpt-image-2-5-flare",
+                ):
                     request.model += "-image-to-image" if sources else "-text-to-image"
                 raw = remote_step(session, request, prompt, sources)
                 if raw is None:
@@ -408,13 +412,30 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             if request.provider == "kie" and max(image.size) < int(resolution[0]) * 900:
                 raise ValueError("Unexpected output resolution")
             if request.provider == "kie":
-                a, b = map(int, request.aspect_ratio.split(":"))
+                from app.providers.kie import provider_ratio
+
+                a, b = map(
+                    int,
+                    provider_ratio(request.model or "", request.aspect_ratio).split(
+                        ":"
+                    ),
+                )
                 if abs(image.width / image.height * b / a - 1) > 0.08 or image.convert(
                     "L"
                 ).getextrema() in ((0, 0), (255, 255)):
                     raise ValueError("Unexpected output")
             if min(image.size) < 128:
                 raise ValueError("small result")
+            if (
+                request.provider == "kie"
+                and (request.model or "").startswith("gpt-image-2-5-")
+                and request.aspect_ratio == "4:5"
+            ):
+                image = ImageOps.fit(
+                    image,
+                    (image.width, round(image.width * 5 / 4)),
+                    method=Image.Resampling.LANCZOS,
+                )
         if resolution != "1K" and (locked or request.provider == "fake"):
             size = int(resolution[0]) * 1024
             image = image.resize(
