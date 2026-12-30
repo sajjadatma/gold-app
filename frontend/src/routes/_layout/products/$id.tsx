@@ -253,6 +253,7 @@ function ProductDetailPage() {
       setArchiveOpen(false)
       await refresh()
       showSuccessToast(t("Product archived"))
+      await navigate({ to: "/products/archive" })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -348,9 +349,11 @@ function ProductDetailPage() {
   return (
     <div className="space-y-6">
       <Button variant="ghost" size="sm" asChild className="-ms-2 min-h-11">
-        <Link to="/products">
+        <Link
+          to={data.status === "archived" ? "/products/archive" : "/products"}
+        >
           <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" />{" "}
-          {t("All products")}
+          {data.status === "archived" ? "بازگشت به بایگانی" : t("All products")}
         </Link>
       </Button>
 

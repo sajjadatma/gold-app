@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { Gem, Plus, Trash2 } from "lucide-react"
+import { Archive, Gem, Plus, Trash2 } from "lucide-react"
 import { z } from "zod"
 import { ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
@@ -150,7 +150,12 @@ function ProductsPage() {
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/products/archive">
+                <Archive aria-hidden="true" className="h-4 w-4" /> بایگانی
+              </Link>
+            </Button>
             <Button variant="outline" asChild>
               <Link to="/products/trash">
                 <Trash2 aria-hidden="true" className="h-4 w-4" /> سطل زباله

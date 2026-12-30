@@ -515,3 +515,7 @@ Verified product API tests on isolated PostgreSQL, frontend type checking, the c
 ### Dedicated product trash page
 
 The product catalog now links to `/products/trash`; trash is no longer a catalog status filter. Deletion opens the dedicated page, and a deleted product links back to it. The page includes loading, empty, populated, error and paginated states using the existing catalog and shell components. Verified the navigation and restore journey on 5175, direct reload and responsive layouts (375px, 812px landscape, 1440px; light/dark and reduced motion), frontend type checking and six Storybook component tests. Contrast measurements and screen-reader testing were not performed.
+
+### Dedicated product archive page
+
+The catalog now links to `/products/archive`, where archived products can be reviewed and restored. Archiving opens the archive page; archived product details link back to it. Existing archive filtering remains available. Verified frontend type checking, 10 Storybook component tests, and the archive/reload/restore journey at 375px on the isolated 5175 preview. Screen-reader and contrast testing were not performed.

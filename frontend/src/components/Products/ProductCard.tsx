@@ -166,7 +166,7 @@ export function ProductCard({
             variant={config.variant === "default" ? "default" : "secondary"}
           >
             <Link {...actionTarget}>
-              {deleted ? "مشاهده و بازیابی" : config.action}
+              {deleted || archived ? "مشاهده و بازیابی" : config.action}
             </Link>
           </Button>
         </div>
