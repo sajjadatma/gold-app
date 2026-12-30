@@ -5078,6 +5078,40 @@ export type productsRestoreProductResponses = {
 
 export type productsRestoreProductResponse = productsRestoreProductResponses[keyof productsRestoreProductResponses];
 
+export type productsPermanentlyDeleteProductData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}/permanent';
+};
+
+export type productsPermanentlyDeleteProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsPermanentlyDeleteProductError = productsPermanentlyDeleteProductErrors[keyof productsPermanentlyDeleteProductErrors];
+
+export type productsPermanentlyDeleteProductResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type productsPermanentlyDeleteProductResponse = productsPermanentlyDeleteProductResponses[keyof productsPermanentlyDeleteProductResponses];
+
 export type productsUploadProductImageData = {
     body: Body_Products_upload_product_image;
     path: {

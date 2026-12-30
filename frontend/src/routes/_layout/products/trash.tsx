@@ -1,17 +1,28 @@
-import { useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { ArrowLeft, Trash2 } from "lucide-react"
 import { useState } from "react"
-import { ProductsService } from "@/client"
+import { type ProductCatalogItem, ProductsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
-import { ProductCard } from "@/components/Products/ProductCard"
+import { TrashProductCard } from "@/components/Products/TrashProductCard"
 import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { LoadingButton } from "@/components/ui/loading-button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
+import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { handleError } from "@/utils"
 
 const PAGE_SIZE = 24
 
@@ -26,6 +37,54 @@ export function ProductTrashPage() {
   const { brand } = useBrand()
   const { t, formatNumber } = useI18n()
   const [page, setPage] = useState(1)
+  const [selected, setSelected] = useState<ProductCatalogItem | null>(null)
+  const queryClient = useQueryClient()
+  const { showErrorToast, showSuccessToast } = useCustomToast()
+  const refresh = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: ["product-catalog", brand?.id],
+    })
+    await queryClient.invalidateQueries({ queryKey: ["products", brand?.id] })
+  }
+  const restore = useMutation({
+    mutationFn: (id: string) =>
+      ProductsService.restoreProduct({
+        path: { brand_id: brand?.id ?? "", product_id: id },
+      }),
+    onSuccess: async (_result, id) => {
+      await queryClient.invalidateQueries({
+        queryKey: ["product", brand?.id, id],
+      })
+      await refresh()
+      showSuccessToast("محصول بازیابی شد")
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+  const remove = useMutation({
+    mutationFn: (id: string) =>
+      ProductsService.permanentlyDeleteProduct({
+        path: { brand_id: brand?.id ?? "", product_id: id },
+      }),
+    onSuccess: async (_result, id) => {
+      setSelected(null)
+      queryClient.removeQueries({ queryKey: ["product", brand?.id, id] })
+      await Promise.all(
+        [
+          "drafts",
+          "draft",
+          "library",
+          "planner",
+          "product-history",
+          "product-attached-assets",
+        ].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key, brand?.id] }),
+        ),
+      )
+      await refresh()
+      showSuccessToast("محصول برای همیشه حذف شد")
+    },
+    onError: handleError.bind(showErrorToast),
+  })
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["product-catalog", brand?.id, "trash", page],
     queryFn: async () =>
@@ -81,9 +140,17 @@ export function ProductTrashPage() {
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {formatNumber(data.count)} محصول در سطل زباله
           </p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 @[1760px]:grid-cols-4">
             {data.data.map((item) => (
-              <ProductCard key={item.id} brandId={brand.id} item={item} />
+              <TrashProductCard
+                key={item.id}
+                brandId={brand.id}
+                item={item}
+                onRestore={() => restore.mutate(item.id)}
+                onDelete={() => setSelected(item)}
+                pending={restore.isPending || remove.isPending}
+                restoring={restore.isPending && restore.variables === item.id}
+              />
             ))}
           </div>
           {totalPages > 1 && (
@@ -117,6 +184,39 @@ export function ProductTrashPage() {
           )}
         </>
       )}
+      <Dialog
+        open={selected !== null}
+        onOpenChange={(open) => {
+          if (!open && !remove.isPending) setSelected(null)
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>حذف دائمی «{selected?.name}»؟</DialogTitle>
+            <DialogDescription>
+              این محصول و پیش‌نویس‌های محتوا و سابقهٔ انتشار وابسته به آن برای
+              همیشه حذف می‌شوند و قابل بازیابی نیستند. عکس‌ها و تصاویر تولیدشده در
+              کتابخانه باقی می‌مانند.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={remove.isPending}
+              onClick={() => setSelected(null)}
+            >
+              انصراف
+            </Button>
+            <LoadingButton
+              variant="destructive"
+              loading={remove.isPending}
+              onClick={() => selected && remove.mutate(selected.id)}
+            >
+              حذف دائمی محصول
+            </LoadingButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

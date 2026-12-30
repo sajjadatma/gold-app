@@ -397,6 +397,25 @@ def delete_product(
     return _product_public(session, product)
 
 
+@router.delete("/{product_id}/permanent", status_code=204)
+def permanently_delete_product(
+    session: SessionDep, membership: BrandMembership, product_id: uuid.UUID
+) -> Response:
+    """Permanently delete a trashed product; brand-owned media remain in the library."""
+    product = session.exec(
+        select(Product)
+        .where(Product.id == product_id, Product.brand_id == membership.brand_id)
+        .with_for_update()
+    ).first()
+    if not product:
+        raise HTTPException(404, "Product not found")
+    if product.status != ProductStatus.DELETED.value:
+        raise HTTPException(409, "Move the product to trash first")
+    session.delete(product)
+    session.commit()
+    return Response(status_code=204)
+
+
 @router.post("/{product_id}/images", response_model=ProductPublic)
 async def upload_product_image(
     session: SessionDep,

@@ -83,7 +83,11 @@ export const Empty: Story = {
 
 export const WithDeletedProduct: Story = {
   args: { populated: true },
-  play: async () => {
+  play: async ({ userEvent }) => {
     await waitFor(() => expect(screen.getByText("انگشتر نمونه")).toBeVisible())
+    await userEvent.click(screen.getByRole("button", { name: "حذف دائمی" }))
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeVisible())
+    await expect(screen.getByText(/قابل بازیابی نیستند/)).toBeVisible()
+    await userEvent.click(screen.getByRole("button", { name: "انصراف" }))
   },
 }

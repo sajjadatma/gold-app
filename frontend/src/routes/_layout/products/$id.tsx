@@ -23,6 +23,7 @@ import {
   ProductsService,
 } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { QueryError } from "@/components/Common/QueryError"
 import { ProductCreativeHistory } from "@/components/Products/ProductCreativeHistory"
 import { ProductDetailTabsList } from "@/components/Products/ProductDetailTabsList"
 import {
@@ -93,7 +94,7 @@ function ProductDetailPage() {
   })
   const [nameError, setNameError] = useState<string | undefined>(undefined)
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["product", brand?.id, id],
     queryFn: async () =>
       (
@@ -393,6 +394,7 @@ function ProductDetailPage() {
   if (!brand) return <NoBrand />
   if (isLoading)
     return <p className="text-sm text-muted-foreground">{t("Loading...")}</p>
+  if (isError) return <QueryError onRetry={() => refetch()} />
   if (!data)
     return (
       <p className="text-sm text-muted-foreground">{t("Product not found.")}</p>
@@ -408,6 +410,41 @@ function ProductDetailPage() {
           title={data.name}
           subtitle="این محصول تا ۳۰ روز پس از حذف قابل بازیابی است."
         />
+        <Card>
+          <CardContent className="flex flex-wrap items-start gap-5 pt-6">
+            {data.images.find(
+              (image) => image.is_primary && !image.retired,
+            ) && (
+              <div className="size-28 overflow-hidden rounded-xl border bg-muted">
+                <ProductImage
+                  brandId={brand.id}
+                  productId={id}
+                  imageId={
+                    data.images.find(
+                      (image) => image.is_primary && !image.retired,
+                    )!.id
+                  }
+                  alt={data.name}
+                />
+              </div>
+            )}
+            <div className="space-y-2 text-sm">
+              <p>
+                {t("Category")}: {t(data.category)}
+              </p>
+              {data.sku && (
+                <p>
+                  شناسه محصول: <span dir="ltr">{data.sku}</span>
+                </p>
+              )}
+              {data.description && (
+                <p className="whitespace-pre-wrap text-muted-foreground">
+                  {data.description}
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
         <LoadingButton
           onClick={() => {
             if (confirmDiscard()) {
