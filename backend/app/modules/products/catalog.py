@@ -6,6 +6,7 @@ creative histories; per-product aggregates are fetched in bounded queries.
 """
 
 import uuid
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
@@ -28,7 +29,7 @@ from app.modules.products.models import Product, ProductImage, ProductStatus
 _DIGIT_TRANSLATE_SQL = ("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 _SORTS = ("newest", "oldest", "name_asc", "name_desc", "price_asc", "price_desc")
-_STATUSES = ("active", "archived", "all")
+_STATUSES = ("active", "archived", "all", "deleted")
 _DEFAULT_PAGE_SIZE = 24
 _DEFAULT_PAGE_SIZE = 24
 _MAX_PAGE_SIZE = 60
@@ -66,7 +67,12 @@ def fold_text(value: str) -> str:
 
 def _search_condition(raw_query: str) -> ColumnElement[bool]:
     # Escape LIKE wildcards so merchant text is matched literally.
-    needle = fold_text(raw_query).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    needle = (
+        fold_text(raw_query)
+        .replace("\\", "\\\\")
+        .replace("%", "\\%")
+        .replace("_", "\\_")
+    )
     pattern = f"%{needle}%"
     return or_(
         _fold(Product.name).ilike(pattern),
@@ -76,7 +82,9 @@ def _search_condition(raw_query: str) -> ColumnElement[bool]:
 
 def _has_image_condition() -> ColumnElement[bool]:
     return exists(
-        select(1).select_from(ProductImage).where(
+        select(1)
+        .select_from(ProductImage)
+        .where(
             ProductImage.product_id == Product.id,
             ProductImage.retired_at.is_(None),  # type: ignore[attr-defined]
         )
@@ -85,7 +93,9 @@ def _has_image_condition() -> ColumnElement[bool]:
 
 def _processing_condition() -> ColumnElement[bool]:
     return exists(
-        select(1).select_from(GenerationRequest).where(
+        select(1)
+        .select_from(GenerationRequest)
+        .where(
             GenerationRequest.product_id == Product.id,
             GenerationRequest.status.in_(
                 [
@@ -107,15 +117,16 @@ def _review_condition() -> ColumnElement[bool]:
         )
         .where(
             GenerationRequest.product_id == Product.id,
-            GeneratedAsset.integrity_status
-            == IntegrityStatus.NEEDS_REVIEW.value,
+            GeneratedAsset.integrity_status == IntegrityStatus.NEEDS_REVIEW.value,
         )
     )
 
 
 def _approved_condition() -> ColumnElement[bool]:
     return exists(
-        select(1).select_from(ContentDraft).where(
+        select(1)
+        .select_from(ContentDraft)
+        .where(
             ContentDraft.product_id == Product.id,
             ContentDraft.status == DraftStatus.APPROVED.value,
         )
@@ -186,13 +197,24 @@ def _order_by(sort: str) -> list[Any]:
         return [_fold(Product.name).desc()]
     if sort == "price_asc":
         # Group by currency (no conversion), sort numerically inside each group.
-        return [Product.price_currency.asc().nulls_last(), _price_numeric().asc().nulls_last()]
+        return [
+            Product.price_currency.asc().nulls_last(),
+            _price_numeric().asc().nulls_last(),
+        ]
     if sort == "price_desc":
-        return [Product.price_currency.asc().nulls_last(), _price_numeric().desc().nulls_last()]
+        return [
+            Product.price_currency.asc().nulls_last(),
+            _price_numeric().desc().nulls_last(),
+        ]
     return [Product.created_at.desc()]
 
 
 def status_filter(value: str) -> ColumnElement[bool]:
+    if value == "deleted":
+        return and_(
+            Product.status == ProductStatus.DELETED.value,
+            Product.deleted_at > datetime.now(UTC) - timedelta(days=30),
+        )
     if value == "archived":
         return Product.status == ProductStatus.ARCHIVED.value
     if value == "all":
@@ -230,9 +252,10 @@ def list_catalog(
     if readiness:
         conditions.append(readiness_filter(readiness))
 
-    count = int(session.scalar(
-        select(func.count()).select_from(Product).where(*conditions)
-    ) or 0)
+    count = int(
+        session.scalar(select(func.count()).select_from(Product).where(*conditions))
+        or 0
+    )
 
     rows = session.exec(
         select(Product, readiness_case().label("readiness"))
@@ -252,7 +275,9 @@ def list_catalog(
             .where(GeneratedAsset.product_id.in_(product_ids))  # type: ignore[attr-defined]
             .group_by(GeneratedAsset.product_id)
         ).all()
-        generated_stats = {product_id: int(count) for product_id, count in generated_rows}
+        generated_stats = {
+            product_id: int(count) for product_id, count in generated_rows
+        }
         # Postgres has no max(uuid); aggregate the primary id as text.
         primary_id = func.max(
             case(
@@ -271,7 +296,10 @@ def list_catalog(
             .group_by(ProductImage.product_id)
         ).all()
         for product_id, image_count, primary in stats:
-            image_stats[product_id] = (image_count, uuid.UUID(primary) if primary else None)
+            image_stats[product_id] = (
+                image_count,
+                uuid.UUID(primary) if primary else None,
+            )
         wanted = [
             primary for _count, primary in image_stats.values() if primary is not None
         ]
@@ -297,6 +325,7 @@ def list_catalog(
                 "price_currency": product.price_currency,
                 "weight_grams": _catalog_weight(product.weight_grams),
                 "status": product.status,
+                "deleted_at": product.deleted_at,
                 "readiness": readiness_value,
                 "image_count": image_count,
                 "generated_count": generated_stats.get(product.id, 0),

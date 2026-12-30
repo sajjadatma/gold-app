@@ -58,3 +58,12 @@ export const ToggleFilters: Story = {
     ).toBeNull()
   },
 }
+
+export const Trash: Story = {
+  args: {
+    values: { q: "", status: "deleted", sort: "newest" },
+    onChange: fn(),
+    onClear: fn(),
+    resultCount: 1,
+  },
+}

@@ -1,5 +1,5 @@
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Annotated
 
@@ -54,9 +54,7 @@ router = APIRouter(prefix="/brands/{brand_id}/products", tags=["Products"])
 
 # Brand-owned source images, standalone or product-bound. Quick Studio
 # uploads originals here without any product registration.
-brand_images_router = APIRouter(
-    prefix="/brands/{brand_id}/images", tags=["Images"]
-)
+brand_images_router = APIRouter(prefix="/brands/{brand_id}/images", tags=["Images"])
 
 
 def _image_public(image: ProductImage) -> ProductImagePublic:
@@ -77,9 +75,7 @@ def _product_public(session: SessionDep, product: Product) -> ProductPublic:
     images = session.exec(
         select(ProductImage).where(ProductImage.product_id == product.id)
     ).all()
-    images = sorted(
-        images, key=lambda image: (image.sort_order, image.created_at)
-    )
+    images = sorted(images, key=lambda image: (image.sort_order, image.created_at))
     return ProductPublic(
         id=product.id,
         brand_id=product.brand_id,
@@ -101,6 +97,7 @@ def _product_public(session: SessionDep, product: Product) -> ProductPublic:
         metal_purity=product.metal_purity,
         size=product.size,
         status=product.status,
+        deleted_at=product.deleted_at,
         images=[_image_public(image) for image in images],
         created_at=product.created_at,
         updated_at=product.updated_at,
@@ -122,6 +119,11 @@ def get_product_or_404(
     return product
 
 
+def require_available_product(product: Product) -> None:
+    if product.status == ProductStatus.DELETED.value:
+        raise HTTPException(409, "Restore the product first")
+
+
 @router.get("", response_model=ProductsPublic)
 def read_products(
     session: SessionDep,
@@ -132,6 +134,8 @@ def read_products(
     statement = select(Product).where(Product.brand_id == membership.brand_id)
     if category:
         statement = statement.where(Product.category == category.value)
+    if include_archived:
+        statement = statement.where(Product.status != ProductStatus.DELETED.value)
     if not include_archived:
         statement = statement.where(Product.status == ProductStatus.ACTIVE.value)
     products = session.exec(statement).all()
@@ -157,7 +161,9 @@ def read_product_catalog(
         raise HTTPException(status_code=422, detail="Unknown status filter")
     if sort not in _SORTS:
         raise HTTPException(status_code=422, detail="Unknown sort option")
-    if readiness is not None and readiness not in [item.value for item in CatalogReadiness]:
+    if readiness is not None and readiness not in [
+        item.value for item in CatalogReadiness
+    ]:
         raise HTTPException(status_code=422, detail="Unknown readiness filter")
     items, count, current_page, effective_page_size = list_catalog(
         session,
@@ -181,7 +187,10 @@ def read_product_catalog(
 def _validate_financial_values(fee_type, fee_amount, tax_type, tax_amount):
     for kind, amount in ((fee_type, fee_amount), (tax_type, tax_amount)):
         if (kind is None) != (amount is None):
-            raise HTTPException(status_code=422, detail="Financial type and amount must be provided together")
+            raise HTTPException(
+                status_code=422,
+                detail="Financial type and amount must be provided together",
+            )
     if tax_type == "percentage" and tax_amount is not None and tax_amount > 100:
         raise HTTPException(status_code=422, detail="Tax percentage cannot exceed 100")
 
@@ -193,7 +202,12 @@ def create_product(
     membership: BrandMembership,
     product_in: ProductCreate,
 ) -> ProductPublic:
-    _validate_financial_values(product_in.manufacturing_fee_type, product_in.manufacturing_fee_amount, product_in.tax_type, product_in.tax_amount)
+    _validate_financial_values(
+        product_in.manufacturing_fee_type,
+        product_in.manufacturing_fee_amount,
+        product_in.tax_type,
+        product_in.tax_amount,
+    )
     payload = product_in.model_dump(mode="json", exclude={"creation_request_id"})
     creation_request_id = product_in.creation_request_id
     digest = None
@@ -210,9 +224,7 @@ def create_product(
                 )
             return _product_public(session, existing)
 
-    auto_sku = generate_sku(
-        session, membership.brand_id, product_in.sku
-    )
+    auto_sku = generate_sku(session, membership.brand_id, product_in.sku)
     product = Product(
         brand_id=membership.brand_id,
         name=product_in.name,
@@ -284,6 +296,7 @@ def update_product(
     product_in: ProductUpdate,
 ) -> ProductPublic:
     product = get_product_or_404(session, membership.brand_id, product_id)
+    require_available_product(product)
     updates = product_in.model_dump(exclude_unset=True)
     if "name" in updates and updates["name"] is None:
         # PATCH cannot clear the required product name.
@@ -296,7 +309,9 @@ def update_product(
     )
     for field_name, value in updates.items():
         if field_name == "category" and value is not None:
-            setattr(product, field_name, value.value if hasattr(value, "value") else value)
+            setattr(
+                product, field_name, value.value if hasattr(value, "value") else value
+            )
         elif field_name == "weight_grams" and value is not None:
             product.weight_grams = Decimal(str(value))
         else:
@@ -322,6 +337,7 @@ def archive_product(
     session: SessionDep, membership: BrandMembership, product_id: uuid.UUID
 ) -> ProductPublic:
     product = get_product_or_404(session, membership.brand_id, product_id)
+    require_available_product(product)
     product.status = ProductStatus.ARCHIVED.value
     product.updated_at = datetime.now(UTC)
     session.add(product)
@@ -334,12 +350,50 @@ def archive_product(
 def restore_product(
     session: SessionDep, membership: BrandMembership, product_id: uuid.UUID
 ) -> ProductPublic:
-    product = get_product_or_404(session, membership.brand_id, product_id)
-    product.status = ProductStatus.ACTIVE.value
+    product = session.exec(
+        select(Product)
+        .where(Product.id == product_id, Product.brand_id == membership.brand_id)
+        .with_for_update()
+    ).first()
+    if not product:
+        raise HTTPException(404, "Product not found")
+    if product.status == ProductStatus.DELETED.value:
+        deleted_at = product.deleted_at
+        if not deleted_at or deleted_at.astimezone(UTC) <= datetime.now(
+            UTC
+        ) - timedelta(days=30):
+            raise HTTPException(410, "Recovery period has expired")
+        product.status = product.deleted_previous_status or ProductStatus.ACTIVE.value
+        product.deleted_at = None
+        product.deleted_previous_status = None
+    else:
+        product.status = ProductStatus.ACTIVE.value
     product.updated_at = datetime.now(UTC)
     session.add(product)
     session.commit()
     session.refresh(product)
+    return _product_public(session, product)
+
+
+@router.delete("/{product_id}", response_model=ProductPublic)
+def delete_product(
+    session: SessionDep, membership: BrandMembership, product_id: uuid.UUID
+) -> ProductPublic:
+    product = session.exec(
+        select(Product)
+        .where(Product.id == product_id, Product.brand_id == membership.brand_id)
+        .with_for_update()
+    ).first()
+    if not product:
+        raise HTTPException(404, "Product not found")
+    if product.status != ProductStatus.DELETED.value:
+        product.deleted_previous_status = product.status
+        product.status = ProductStatus.DELETED.value
+        product.deleted_at = datetime.now(UTC)
+        product.updated_at = product.deleted_at
+        session.add(product)
+        session.commit()
+        session.refresh(product)
     return _product_public(session, product)
 
 
@@ -351,6 +405,7 @@ async def upload_product_image(
     file: UploadFile = File(...),
 ) -> ProductPublic:
     product = get_product_or_404(session, membership.brand_id, product_id)
+    require_available_product(product)
     data = await file.read(settings.MAX_IMAGE_BYTES + 1)
     if len(data) > settings.MAX_IMAGE_BYTES:
         raise HTTPException(status_code=413, detail="Image exceeds the size limit")
@@ -413,6 +468,7 @@ def set_primary_image(
     image_id: uuid.UUID,
 ) -> ProductPublic:
     product = get_product_or_404(session, membership.brand_id, product_id)
+    require_available_product(product)
     images = session.exec(
         select(ProductImage).where(ProductImage.product_id == product_id)
     ).all()
@@ -448,6 +504,7 @@ def retire_product_image(
 ) -> ProductPublic:
     """Soft-remove a source photo; historical references stay resolvable."""
     product = get_product_or_404(session, membership.brand_id, product_id)
+    require_available_product(product)
     image = session.get(ProductImage, image_id)
     if not image or image.product_id != product.id:
         raise HTTPException(status_code=404, detail="Image not found")
@@ -469,6 +526,7 @@ async def replace_product_image(
 ) -> ProductPublic:
     """Replace a source photo with a new upload, keeping the old record."""
     product = get_product_or_404(session, membership.brand_id, product_id)
+    require_available_product(product)
     old_image = session.get(ProductImage, image_id)
     if not old_image or old_image.product_id != product.id:
         raise HTTPException(status_code=404, detail="Image not found")
@@ -583,7 +641,10 @@ async def upload_brand_image(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     content_hash = image_content_hash(validated.data)
-    if find_standalone_duplicate(session, membership.brand_id, content_hash) is not None:
+    if (
+        find_standalone_duplicate(session, membership.brand_id, content_hash)
+        is not None
+    ):
         raise HTTPException(
             status_code=409, detail="This image already exists in your library"
         )
@@ -657,6 +718,7 @@ def reorder_product_images(
 ) -> ProductPublic:
     """Set the display order of the product's images by explicit id sequence."""
     product = get_product_or_404(session, membership.brand_id, product_id)
+    require_available_product(product)
     images = session.exec(
         select(ProductImage).where(ProductImage.product_id == product_id)
     ).all()

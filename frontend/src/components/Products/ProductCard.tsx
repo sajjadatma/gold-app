@@ -42,6 +42,7 @@ export function ProductCard({
 }) {
   const { t, formatNumber } = useI18n()
   const archived = item.status === "archived"
+  const deleted = item.status === "deleted"
   const config = readinessConfig(item.readiness as CatalogReadiness, (key) =>
     t(key),
   )
@@ -52,7 +53,7 @@ export function ProductCard({
         ? undefined
         : ("content" as const)
   const actionTarget =
-    item.readiness === "ready" && !archived
+    item.readiness === "ready" && !archived && !deleted
       ? { to: "/studio", search: { product: item.id } }
       : {
           to: "/products/$id",
@@ -83,7 +84,7 @@ export function ProductCard({
           </div>
         )}
       </Link>
-      {!archived && item.primary_image ? (
+      {!archived && !deleted && item.primary_image ? (
         <Button
           asChild
           size="icon"
@@ -149,7 +150,9 @@ export function ProductCard({
           )}
         </p>
         <div className="mt-auto flex flex-col gap-2 pt-1">
-          {archived ? (
+          {deleted ? (
+            <Badge variant="secondary">سطل زباله</Badge>
+          ) : archived ? (
             <Badge variant="secondary">{t("Archived")}</Badge>
           ) : (
             <ProductReadinessBadge
@@ -162,7 +165,9 @@ export function ProductCard({
             size="sm"
             variant={config.variant === "default" ? "default" : "secondary"}
           >
-            <Link {...actionTarget}>{config.action}</Link>
+            <Link {...actionTarget}>
+              {deleted ? "مشاهده و بازیابی" : config.action}
+            </Link>
           </Button>
         </div>
       </div>
@@ -214,7 +219,9 @@ export function ProductListRow({
           >
             {item.name}
           </Link>
-          {item.status === "archived" ? (
+          {item.status === "deleted" ? (
+            <Badge variant="secondary">سطل زباله</Badge>
+          ) : item.status === "archived" ? (
             <Badge variant="secondary">{t("Archived")}</Badge>
           ) : null}
         </div>
@@ -263,17 +270,19 @@ export function ProductListRow({
         {formatDate(item.updated_at, { dateStyle: "short" })}
       </p>
       <div className="flex shrink-0 items-center gap-1">
-        <Button
-          asChild
-          size="icon"
-          variant="ghost"
-          aria-label={t("Open in Studio")}
-        >
-          <Link to="/studio" search={{ product: item.id }}>
-            <Camera className="h-4 w-4" />
-            <span className="sr-only">{t("Open in Studio")}</span>
-          </Link>
-        </Button>
+        {item.status === "active" && (
+          <Button
+            asChild
+            size="icon"
+            variant="ghost"
+            aria-label={t("Open in Studio")}
+          >
+            <Link to="/studio" search={{ product: item.id }}>
+              <Camera className="h-4 w-4" />
+              <span className="sr-only">{t("Open in Studio")}</span>
+            </Link>
+          </Button>
+        )}
         <Button asChild size="sm" variant="outline">
           <Link to="/products/$id" params={{ id: item.id }}>
             {t("View")}

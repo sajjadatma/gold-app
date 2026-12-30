@@ -23,7 +23,10 @@ export const PAGE_SIZE = 24
 const searchSchema = z.object({
   q: z.string().max(120).optional().catch(undefined),
   category: z.enum(CATALOG_CATEGORIES).optional().catch(undefined),
-  status: z.enum(["active", "archived", "all"]).optional().catch(undefined),
+  status: z
+    .enum(["active", "archived", "all", "deleted"])
+    .optional()
+    .catch(undefined),
   readiness: z
     .enum([
       "missing_image",
@@ -150,14 +153,29 @@ function ProductsPage() {
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
-          <Button asChild>
-            <Link to="/products/new">
-              <Plus className="h-4 w-4" /> {t("Add product")}
-            </Link>
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() =>
+                updateFilters({
+                  status: filters.status === "deleted" ? "active" : "deleted",
+                })
+              }
+            >
+              {filters.status === "deleted" ? "محصولات" : "سطل زباله"}
+            </Button>
+            <Button asChild>
+              <Link to="/products/new">
+                <Plus className="h-4 w-4" /> {t("Add product")}
+              </Link>
+            </Button>
+          </div>
         }
       />
 
+      {filters.status === "deleted" && (
+        <p role="status">محصولات حذف‌شده تا ۳۰ روز قابل بازیابی هستند.</p>
+      )}
       <ProductFilters
         values={filters}
         onChange={updateFilters}
@@ -177,7 +195,11 @@ function ProductsPage() {
         hasFilters ? (
           <EmptyState
             icon={Gem}
-            title={t("No products match your filters")}
+            title={
+              filters.status === "deleted"
+                ? "سطل زباله خالی است"
+                : t("No products match your filters")
+            }
             hint={t("Try a different search or clear the filters.")}
             action={
               <Button variant="secondary" onClick={clearFilters}>

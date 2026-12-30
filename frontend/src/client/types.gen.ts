@@ -1677,6 +1677,10 @@ export type ProductCatalogItem = {
      */
     status: string;
     /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
+    /**
      * Readiness
      */
     readiness: string;
@@ -1907,6 +1911,10 @@ export type ProductPublic = {
      * Status
      */
     status: string;
+    /**
+     * Deleted At
+     */
+    deleted_at?: string | null;
     /**
      * Images
      */
@@ -4899,6 +4907,40 @@ export type productsReadProductCatalogResponses = {
 };
 
 export type productsReadProductCatalogResponse = productsReadProductCatalogResponses[keyof productsReadProductCatalogResponses];
+
+export type productsDeleteProductData = {
+    body?: never;
+    path: {
+        /**
+         * Product Id
+         */
+        product_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/products/{product_id}';
+};
+
+export type productsDeleteProductErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type productsDeleteProductError = productsDeleteProductErrors[keyof productsDeleteProductErrors];
+
+export type productsDeleteProductResponses = {
+    /**
+     * Successful Response
+     */
+    200: ProductPublic;
+};
+
+export type productsDeleteProductResponse = productsDeleteProductResponses[keyof productsDeleteProductResponses];
 
 export type productsReadProductData = {
     body?: never;

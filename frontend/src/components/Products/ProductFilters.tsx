@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils"
 
 export type CatalogSort =
   "newest" | "oldest" | "name_asc" | "name_desc" | "price_asc" | "price_desc"
-export type CatalogStatus = "active" | "archived" | "all"
+export type CatalogStatus = "active" | "archived" | "all" | "deleted"
 export type CatalogReadinessFilter =
   "missing_image" | "ready" | "processing" | "review_required" | "approved"
 export const CATALOG_CATEGORIES = [
@@ -222,6 +222,7 @@ export function ProductFilters({
                 <SelectContent>
                   <SelectItem value="active">{t("active")}</SelectItem>
                   <SelectItem value="archived">{t("archived")}</SelectItem>
+                  <SelectItem value="deleted">سطل زباله</SelectItem>
                   <SelectItem value="all">{t("All")}</SelectItem>
                 </SelectContent>
               </Select>

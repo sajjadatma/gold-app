@@ -505,3 +505,9 @@ Every async action now acknowledges the press: text buttons use the shared Loadi
 - Studio accepts a standalone photo. A personal workspace supplies tenant ownership and credit accounting when the user starts without a brand. The visual style is resolved once per request from the Studio override, selected kit or Minimal default. Graphic fields are excluded from the kit photography prompt.
 - Verified on isolated PostgreSQL with the fake provider. Backend 305 passed, frontend unit 85 passed, Storybook 156 passed. Two Chromium journeys passed against the built app and FastAPI TestClient via Playwright interception. The local adapter submitted the PNG fixture for the multipart step. Production build, frontend type checks, Ruff and scoped mypy passed. No provider calls are needed for preview.
 - [Desktop post](screenshots/brand-kit/kit-1440.png), [mobile form](screenshots/brand-kit/kit-390.png), [mobile story](screenshots/brand-kit/kit-story.png). Browser coverage includes light/dark, RTL, saved edits, style inheritance, and a standalone generation.
+
+### Product archive and recoverable deletion
+
+Products can be archived, moved to a trash view, and restored to their previous active or archived state for 30 days. Deleted products are excluded from the regular catalog and cannot be edited until restored. After the recovery window they are hidden from the trash and restoration is rejected; automatic physical deletion is not implemented. The deadline uses timezone-aware timestamps and access remains brand-scoped.
+
+Verified product API tests on isolated PostgreSQL, frontend type checking, the changed component stories, and a browser journey on the separate 5175 preview. The preview uses its own database, file storage and session cookies; dev is unchanged.

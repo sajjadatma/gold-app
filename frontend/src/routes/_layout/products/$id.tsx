@@ -79,6 +79,7 @@ function ProductDetailPage() {
   const { t } = useI18n()
   const [file, setFile] = useState<File | null>(null)
   const [archiveOpen, setArchiveOpen] = useState(false)
+  const [deleteOpen, setDeleteOpen] = useState(false)
   const [zoomImageId, setZoomImageId] = useState<string | null>(null)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
   const [form, setForm] = useState<ProductFormValues>({
@@ -263,7 +264,21 @@ function ProductDetailPage() {
       }),
     onSuccess: async () => {
       await refresh()
-      showSuccessToast(t("Products restored to the active catalog."))
+      showSuccessToast("محصول بازیابی شد")
+    },
+    onError: handleError.bind(showErrorToast),
+  })
+
+  const deleteProduct = useMutation({
+    mutationFn: async () =>
+      ProductsService.deleteProduct({
+        path: { brand_id: brand?.id ?? "", product_id: id },
+      }),
+    onSuccess: async () => {
+      setDeleteOpen(false)
+      await refresh()
+      showSuccessToast("محصول به سطل زباله منتقل شد")
+      await navigate({ to: "/products", search: { status: "deleted" } })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -301,6 +316,28 @@ function ProductDetailPage() {
     return (
       <p className="text-sm text-muted-foreground">{t("Product not found.")}</p>
     )
+
+  if (data.status === "deleted") {
+    return (
+      <div className="space-y-6">
+        <Button variant="ghost" size="sm" asChild>
+          <Link to="/products" search={{ status: "deleted" }}>
+            بازگشت به سطل زباله
+          </Link>
+        </Button>
+        <PageHeader
+          title={data.name}
+          subtitle="این محصول تا ۳۰ روز پس از حذف قابل بازیابی است."
+        />
+        <LoadingButton
+          onClick={() => restore.mutate()}
+          loading={restore.isPending}
+        >
+          بازیابی محصول
+        </LoadingButton>
+      </div>
+    )
+  }
 
   const activeImages = data.images.filter((image) => !image.retired)
   const hasActiveImage = activeImages.length > 0
@@ -367,6 +404,9 @@ function ProductDetailPage() {
                   <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
                 </Button>
               )}
+              <Button variant="outline" onClick={() => setDeleteOpen(true)}>
+                حذف محصول
+              </Button>
             </>
           }
         />
@@ -641,6 +681,33 @@ function ProductDetailPage() {
           </div>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>حذف محصول</DialogTitle>
+            <DialogDescription>
+              این محصول به سطل زباله منتقل می‌شود و تا ۳۰ روز قابل بازیابی است.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteOpen(false)}
+              disabled={deleteProduct.isPending}
+            >
+              انصراف
+            </Button>
+            <LoadingButton
+              variant="destructive"
+              loading={deleteProduct.isPending}
+              onClick={() => deleteProduct.mutate()}
+            >
+              انتقال به سطل زباله
+            </LoadingButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={archiveOpen}
