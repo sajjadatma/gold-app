@@ -1,7 +1,7 @@
 import uuid
 from typing import Any
 
-from arq import create_pool
+from arq import create_pool, cron
 from arq.connections import RedisSettings
 from sqlmodel import Session
 
@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.db import engine
 from app.modules.generations.service import run_generation
 from app.modules.publishing.service import run_publish
+from app.workers.maintenance import purge_expired_products_task
 
 
 async def run_generation_task(ctx: dict[str, Any], request_id: str) -> None:
@@ -45,4 +46,5 @@ async def enqueue_publish(job_id: uuid.UUID) -> None:
 
 class WorkerSettings:
     functions = [run_generation_task, publish_task]
+    cron_jobs = [cron(purge_expired_products_task, minute=0, run_at_startup=True)]
     redis_settings = RedisSettings.from_dsn(settings.REDIS_URL)
