@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
 import { useExportBranding } from "@/hooks/useExportBranding"
+import { useStudioPrices } from "@/hooks/useStudioPrices"
 import { pageTitle, useI18n } from "@/i18n"
 import {
   type ContentExportFormat,
@@ -56,7 +57,7 @@ function GenerationDetailPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { showErrorToast, showSuccessToast } = useCustomToast()
-  const { t, formatDate, digits } = useI18n()
+  const { t, formatDate, digits, formatNumber } = useI18n()
   const [refineInstruction, setRefineInstruction] = useState("")
   const [attachOpen, setAttachOpen] = useState(false)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
@@ -97,7 +98,31 @@ function GenerationDetailPage() {
     if (data?.status === "completed")
       void queryClient.invalidateQueries({ queryKey: ["credits", brand?.id] })
   }, [data?.status, brand?.id, queryClient])
-  const asset = data?.assets[0]
+  const [selected, setSelected] = useState("")
+  const asset = data?.assets.find((a) => a.id === selected) ?? data?.assets[0]
+  const { data: prices } = useStudioPrices(brand?.id)
+  const finalKey = useRef(crypto.randomUUID())
+  const final = useMutation({
+    mutationFn: async (resolution: "2K" | "4K") => {
+      if (!brand || !asset || !prices) throw new Error(t("No image to refine"))
+      return (
+        await GenerationsService.createGeneration({
+          path: { brand_id: brand.id },
+          body: {
+            resolution,
+            concept_id: asset.id,
+            quoted_units: prices[resolution],
+            client_request_id: finalKey.current,
+          },
+        })
+      ).data
+    },
+    onSuccess: (generation) => {
+      finalKey.current = crypto.randomUUID()
+      navigate({ to: "/studio/generations/$id", params: { id: generation.id } })
+    },
+    onError: handleError.bind(showErrorToast),
+  })
   const drafts = useQuery({
     queryKey: ["drafts", brand?.id],
     queryFn: async () =>
@@ -362,6 +387,80 @@ function GenerationDetailPage() {
         </div>
       </div>
 
+      {asset && data.status === "processing" && (
+        <GeneratingNotice variant="inline" label="در حال تولید تصاویر" />
+      )}
+      {data.assets.length > 1 && (
+        <fieldset
+          aria-label="انتخاب تصویر"
+          className="grid grid-cols-3 gap-3 sm:grid-cols-5"
+        >
+          {data.assets.map((a, i) => (
+            <button
+              key={a.id}
+              type="button"
+              aria-pressed={a.id === asset?.id}
+              disabled={final.isPending}
+              onClick={() => setSelected(a.id)}
+              className="aspect-square overflow-hidden rounded-xl border-2 border-transparent aria-pressed:border-primary"
+            >
+              <GeneratedImage
+                brandId={brand.id}
+                assetId={a.id}
+                alt={t("Preview") + " " + formatNumber(i + 1)}
+              />
+            </button>
+          ))}
+        </fieldset>
+      )}
+      {Array.isArray(data.parameters_json.feedback) && (
+        <p className="text-sm text-muted-foreground">
+          {data.parameters_json.feedback.join(" ")}
+        </p>
+      )}
+      {asset && (
+        <p role="status">
+          {asset.integrity_status === "passed"
+            ? "بررسی تصویر انجام شد."
+            : asset.integrity_status === "failed"
+              ? "جزئیات محصول تأیید نشد."
+              : (asset.integrity_findings_json.verification_available
+                  ? "احتمال تغییر در جزئیات محصول وجود دارد. "
+                  : "امکان بررسی خودکار این تصویر وجود نداشت. ") +
+                "لطفاً جزئیات محصول را با تصویر اصلی مقایسه کنید."}
+        </p>
+      )}
+      {asset &&
+        data.status === "completed" &&
+        data.parameters_json.kind === "preview" &&
+        prices &&
+        asset.integrity_status !== "failed" && (
+          <div className="flex flex-wrap gap-2">
+            {(["2K", "4K"] as const)
+              .filter(
+                (r) =>
+                  prices[r] &&
+                  (r !== "2K" ||
+                    data.aspect_ratio !== "4:5" ||
+                    prices.portrait2),
+              )
+              .map((r) => (
+                <Button
+                  key={r}
+                  disabled={final.isPending}
+                  onClick={() => final.mutate(r)}
+                >
+                  {t("Final image")} {r} · {formatNumber(prices[r])} اعتبار
+                </Button>
+              ))}
+            {final.isPending && (
+              <GeneratingNotice
+                variant="inline"
+                label="در حال آماده‌سازی خروجی نهایی"
+              />
+            )}
+          </div>
+        )}
       {data.error_message ? (
         <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
           {data.error_message}
@@ -467,7 +566,15 @@ function GenerationDetailPage() {
               ) : (
                 <div className="grid h-full place-items-center p-3 sm:p-5">
                   <GeneratingNotice
-                    label={t("Generating your image")}
+                    label={
+                      data.parameters_json.kind === "final"
+                        ? "در حال آماده‌سازی خروجی نهایی"
+                        : data.status === "queued"
+                          ? "در انتظار پردازش"
+                          : data.parameters_json.strategy === "lock"
+                            ? "در حال آماده‌سازی فضای تصویر"
+                            : t("Generating your image")
+                    }
                     className="border-0 bg-transparent shadow-none"
                   />
                 </div>
@@ -490,7 +597,8 @@ function GenerationDetailPage() {
                     {t(asset.integrity_status)}
                   </Badge>
                 </div>
-                {typeof asset.integrity_findings_json.summary === "string" ? (
+                {!asset.integrity_findings_json.verification_version &&
+                typeof asset.integrity_findings_json.summary === "string" ? (
                   <p className="text-muted-foreground">
                     {t(asset.integrity_findings_json.summary)}
                   </p>
@@ -539,15 +647,6 @@ function GenerationDetailPage() {
           {t("Request details")}
         </summary>
         <dl className="mt-3 grid gap-2 text-muted-foreground sm:grid-cols-2">
-          <div>
-            {t("Provider")}: {data.provider}
-          </div>
-          <div>
-            {t("Model")}: {data.model ?? "—"}
-          </div>
-          <div>
-            {t("Prompt version")}: {data.prompt_version}
-          </div>
           <div>
             {t("Status")}: {t(data.status)}
           </div>

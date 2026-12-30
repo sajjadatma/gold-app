@@ -5,7 +5,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.api.deps import SessionDep
 from app.core.config import settings
@@ -14,7 +14,7 @@ from app.modules.brands.deps import BrandMembership
 from app.modules.content.api import get_draft_or_404
 from app.modules.content.models import ContentDraft
 from app.modules.generations.models import GenerationRequest, GenerationStatus
-from app.modules.generations.service import STARTING_UNITS, credit_usage
+from app.modules.generations.service import STARTING_UNITS, credit_usage, settled_units
 from app.modules.products.models import Product
 from app.modules.zarnegar.models import (
     CreditActivity,
@@ -84,9 +84,7 @@ def suggest_planner_entries(
         )
         try:
             payload = json.loads(generate_text("You plan social calendars.", prompt))
-            suggestions = [
-                PlannerSuggestion.model_validate(item) for item in payload
-            ]
+            suggestions = [PlannerSuggestion.model_validate(item) for item in payload]
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(
                 502, "AI suggestions returned an invalid response. Nothing was saved."
@@ -184,10 +182,22 @@ def read_credits(
     response.headers["Cache-Control"] = "private, no-store"
     used, in_flight = credit_usage(session, membership.brand_id)
     rows = session.exec(
-        select(GenerationRequest.id, GenerationRequest.updated_at)
+        select(
+            GenerationRequest.id,
+            GenerationRequest.updated_at,
+            GenerationRequest.parameters_json,
+            GenerationRequest.status,
+        )
         .where(
             GenerationRequest.brand_id == membership.brand_id,
-            GenerationRequest.status == GenerationStatus.COMPLETED.value,
+            (GenerationRequest.status == GenerationStatus.COMPLETED.value)
+            | (
+                (GenerationRequest.status == "failed")
+                & (
+                    col(GenerationRequest.parameters_json)["_job"]["index"].as_integer()
+                    > 0
+                )
+            ),
         )
         .order_by(GenerationRequest.updated_at.desc(), GenerationRequest.id.desc())
         .offset(offset)
@@ -201,8 +211,8 @@ def read_credits(
             CreditActivity(
                 generation_id=generation_id,
                 recorded_at=recorded_at.replace(tzinfo=UTC).isoformat(),
-                units=-1,
+                units=-settled_units(status, params),
             )
-            for generation_id, recorded_at in rows
+            for generation_id, recorded_at, params, status in rows
         ],
     )

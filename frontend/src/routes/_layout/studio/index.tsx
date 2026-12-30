@@ -11,7 +11,6 @@ import {
   User,
 } from "lucide-react"
 import { useRef, useState } from "react"
-
 import {
   BrandModelsService,
   BrandsService,
@@ -22,6 +21,7 @@ import {
 import { styles } from "@/components/Brand/styles"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
+import { PreviewCount } from "@/components/Generations/PreviewCount"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
@@ -50,6 +50,7 @@ import {
 import { Textarea } from "@/components/ui/textarea"
 import { useBrand } from "@/hooks/useBrand"
 import useCustomToast from "@/hooks/useCustomToast"
+import { useStudioPrices } from "@/hooks/useStudioPrices"
 import { pageTitle, useI18n } from "@/i18n"
 import { handleError } from "@/utils"
 
@@ -199,8 +200,17 @@ function StudioPage() {
   const photoId = selectedProduct
     ? (productPhoto?.id ?? null)
     : standalonePhoto || null
+  const [count, setCount] = useState(1)
+  const [sheet, setSheet] = useState(false)
+  const { data: prices, isError: priceError } = useStudioPrices(brand?.id)
+  const useSheet = Boolean(
+    prices?.sheet && mode === "studio" && [4, 6, 10].includes(count) && sheet,
+  )
+  const cost = useSheet ? prices?.["4K"] : (prices?.["1K"] ?? 0) * count
   const canGenerate =
-    Boolean(photoId) && (mode !== "on_model" || Boolean(modelId))
+    Boolean(cost) &&
+    Boolean(photoId) &&
+    (mode !== "on_model" || Boolean(modelId))
 
   const clientRequestIdRef = useRef(crypto.randomUUID())
   const create = useMutation({
@@ -219,6 +229,9 @@ function StudioPage() {
           path: { brand_id: brand.id },
           body: {
             product_id: selectedProduct?.id ?? null,
+            preview_count: count,
+            quoted_units: cost,
+            sheet: useSheet,
             mode,
             aspect_ratio: aspectRatio,
             brand_model_id: mode === "on_model" ? modelId || null : null,
@@ -508,17 +521,46 @@ function StudioPage() {
                   )}
                 </p>
               )}
-              <div className="action-dock flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">
-                  {t("One credit per successful image")}
-                </span>
+              {mode === "studio" && (
+                <p className="text-xs leading-6 text-muted-foreground">
+                  برای ثابت ماندن جزئیات، عکس با پس‌زمینهٔ شفاف و حاشیهٔ خالی
+                  انتخاب کنید. اگر مرز محصول مشخص نباشد، تصویر به‌صورت خلاقانه
+                  بازسازی می‌شود.
+                </p>
+              )}
+              {prices && (
+                <PreviewCount
+                  count={count}
+                  limit={prices.limit}
+                  units={cost ?? 0}
+                  onChange={(value) => {
+                    setCount(value)
+                    setSheet(false)
+                  }}
+                  disabled={create.isPending}
+                />
+              )}
+              {prices?.sheet === 1 &&
+                mode === "studio" &&
+                [4, 6, 10].includes(count) && (
+                  <label className="flex gap-2">
+                    <input
+                      type="checkbox"
+                      checked={sheet}
+                      onChange={(e) => setSheet(e.target.checked)}
+                    />
+                    برگهٔ آزمایشی برای تصویر با پس‌زمینهٔ شفاف
+                  </label>
+                )}
+              {priceError && <p role="alert">دریافت هزینه ممکن نشد.</p>}
+              <div className="action-dock flex flex-wrap items-center justify-end gap-2">
                 <LoadingButton
                   onClick={() => create.mutate()}
                   loading={create.isPending}
                   disabled={!canGenerate}
                 >
                   <Camera className="me-2 h-4 w-4" />
-                  {t("Generate image")}
+                  {count === 1 ? t("Generate image") : t("Generate previews")}
                 </LoadingButton>
               </div>
             </CardContent>

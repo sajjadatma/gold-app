@@ -545,3 +545,11 @@ The brand identity page now uses the shared page header and aligns with the app 
 ### Content library refresh
 
 The content library uses a compact section switcher, a clearer filter panel and more touch-friendly image actions. The all-images filter now reflects the actual combined filter state, and filtered empty results offer a reset while genuinely empty libraries retain the Studio action. Draft cards and status messaging use the shared visual language. Verified TypeScript, production build, six component stories including a mobile layout and the local 5175 HTTP response. Authenticated in-app visual review remains pending sign-in; screen-reader and contrast measurements were not performed.
+
+### Studio image generation v2 — local feature preview
+
+Based on origin/dev 78bc3a9. Reused GenerationRequest, GeneratedAsset, the arq worker, brand snapshot, owner approval and Studio flows. Added a separate optional Kie adapter, admin credit lookup, resumable task polling, versioned customer costs, multiple concepts and final selection, alpha-based preservation, OpenCV checks and optional local DINOv3 verification. No new migration. See [setup and limitations](studio-v2.md).
+
+Verified on isolated PostgreSQL through f2a7b3c9d011. Backend 319 tests passed. Frontend 260 Vitest/Storybook tests passed, including 3 new preview stories. Chromium 8 checks passed including setup, Brand Kit, standalone, product association and second-preview selection. TypeScript and Vite passed with a bundle-size warning. The local 1024px synthetic ring harness took 60.4 ms in one run without DINOv3. This is not a real-jewelry benchmark.
+
+The preview runs fake providers on 5175 with a dedicated local database and socket. Kie calls were mocked, no real balance or paid request. Official model weights and GPU paths, live arq recovery, provider pricing and real jewelry calibration remain unverified. Content Sheet is disabled by default. No production changes.

@@ -4,7 +4,11 @@ from datetime import UTC, datetime
 from sqlmodel import Session, select
 
 from app.modules.content.models import ContentDraft, DraftStatus
-from app.modules.generations.models import GeneratedAsset, IntegrityStatus
+from app.modules.generations.models import (
+    GeneratedAsset,
+    GenerationRequest,
+    IntegrityStatus,
+)
 from app.modules.publishing.models import (
     ConnectionStatus,
     PublishJob,
@@ -51,6 +55,7 @@ def run_publish(session: Session, job_id: uuid.UUID) -> PublishJob:
     session.commit()
 
     try:
+        can_publish(session, draft, job.brand_id)
         image_bytes = get_storage().read(asset.storage_key)
         image_url = get_storage().presigned_url(asset.storage_key, 900)
         result = publish_image(
@@ -88,6 +93,11 @@ def can_publish(session: Session, draft: ContentDraft, brand_id: uuid.UUID) -> N
     asset = session.get(GeneratedAsset, draft.generated_asset_id)
     if not asset:
         raise PublishError("Generated asset is missing")
+    origin = session.get(GenerationRequest, asset.generation_request_id)
+    if not origin or origin.brand_id != brand_id or draft.brand_id != brand_id:
+        raise PublishError("Wrong brand")
+    if asset.integrity_status == "needs_review" and not draft.approved_by:
+        raise PublishError("Owner review required")
     if asset.integrity_status in {
         IntegrityStatus.FAILED.value,
         IntegrityStatus.PENDING.value,

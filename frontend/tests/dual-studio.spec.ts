@@ -68,6 +68,10 @@ test("zero-product journey: upload, generate, export, register product", async (
   await expect(page.getByText("Source photo")).toBeVisible()
   await page.locator("#product-name").fill("Quick Studio Ring")
   await page.getByRole("button", { name: "Save product", exact: true }).click()
+  await page.waitForURL(/\/products\/?$/)
+  await page
+    .getByRole("link", { name: "Quick Studio Ring", exact: true })
+    .click()
   await page.waitForURL(/\/products\/[0-9a-f-]{36}/)
 
   // The product page shows the attached assets: one source photo and the
@@ -91,6 +95,10 @@ test("standalone result attaches to an existing product without credits", async 
   await page.goto("/products/new")
   await page.locator("#product-name").fill("Attach Target Ring")
   await page.getByRole("button", { name: "Save product", exact: true }).click()
+  await page.waitForURL(/\/products\/?$/)
+  await page
+    .getByRole("link", { name: "Attach Target Ring", exact: true })
+    .click()
   await page.waitForURL(/\/products\/[0-9a-f-]{36}/)
 
   // Upload a standalone photo in Studio and generate.
@@ -149,6 +157,8 @@ test("product picker lists registered products and switches workflows", async ({
   await page.goto("/products/new")
   await page.locator("#product-name").fill("Picker Necklace")
   await page.getByRole("button", { name: "Save product", exact: true }).click()
+  await page.waitForURL(/\/products\/?$/)
+  await page.getByRole("link", { name: "Picker Necklace", exact: true }).click()
   await page.waitForURL(/\/products\//)
 
   // Studio without products shows the upload dropzone; the picker is the
@@ -175,4 +185,27 @@ test("team members fit on a narrow screen", async ({ page }) => {
       ),
     )
     .toBe(true)
+})
+
+test("choose the second proposal and render a final without registering a product", async ({
+  page,
+}) => {
+  await pinEnglish(page)
+  await createBrand(page, `E2E Preview ${Date.now()}`)
+  await page.goto("/studio")
+  await page
+    .locator('input[type="file"][accept*="image/png"]')
+    .first()
+    .setInputFiles(STANDALONE_PHOTO)
+  await expect(page.getByText("Standalone photo")).toBeVisible()
+  await page.getByRole("combobox", { name: "Preview count" }).selectOption("2")
+  await expect(page.getByText(/Estimated cost · 2/)).toBeVisible()
+  await page.getByRole("button", { name: "Generate previews" }).click()
+  const second = page.getByRole("button", { name: "Preview 2" })
+  await second.click()
+  await expect(second).toHaveAttribute("aria-pressed", "true")
+  const old = page.url()
+  await page.getByRole("button", { name: /Final image 2K/ }).click()
+  await expect(page).not.toHaveURL(old)
+  await expect(page.getByRole("button", { name: "Download" })).toBeVisible()
 })

@@ -23,6 +23,7 @@ dependencies = [
     "pypdf>=6.21.1",
     "defusedxml>=0.7.1",
     "arq>=0.28.0",
+    "opencv-python-headless>=5.1.0.95",
 ]
 
 [dependency-groups]

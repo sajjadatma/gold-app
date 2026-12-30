@@ -1,11 +1,10 @@
-import io
+import time
 import uuid
 from datetime import UTC, datetime
 from typing import Any
 
 from PIL import Image
-from sqlalchemy import func
-from sqlmodel import Session, col, select
+from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.modules.brand_import.models import BrandProfile
@@ -15,10 +14,9 @@ from app.modules.generations.models import (
     GenerationMode,
     GenerationRequest,
     GenerationStatus,
-    IntegrityStatus,
 )
 from app.modules.products.models import Product, ProductImage, ProductStatus
-from app.providers.ai import AIProviderError, generate_image, image_model_name
+from app.providers.ai import AIProviderError, generate_image
 from app.providers.storage import build_storage_key, get_storage
 
 
@@ -26,32 +24,31 @@ class GenerationError(Exception):
     pass
 
 
-# Each brand starts with a fixed allowance; one credit is consumed per
-# completed generation image.
+# Legacy requests retain their original one-unit price.
 STARTING_UNITS = 100
 
 
+def settled_units(status: str, params: dict[str, Any]) -> int:
+    job = params.get("_job", {})
+    units = job.get("units", 1)
+    if status == "completed":
+        return units
+    if status == "failed":
+        return job.get("index", 0) * units // max(1, params.get("preview_count", 1))
+    return 0
+
+
 def credit_usage(session: Session, brand_id: uuid.UUID) -> tuple[int, int]:
-    """Return (completed, in_flight) generation counts for a brand."""
-    used = session.exec(
-        select(func.count())
-        .select_from(GenerationRequest)
-        .where(
-            GenerationRequest.brand_id == brand_id,
-            GenerationRequest.status == GenerationStatus.COMPLETED.value,
+    used = reserved = 0
+    for status, p in session.exec(
+        select(GenerationRequest.status, GenerationRequest.parameters_json).where(
+            GenerationRequest.brand_id == brand_id
         )
-    ).one()
-    in_flight = session.exec(
-        select(func.count())
-        .select_from(GenerationRequest)
-        .where(
-            GenerationRequest.brand_id == brand_id,
-            col(GenerationRequest.status).in_(
-                [GenerationStatus.QUEUED.value, GenerationStatus.PROCESSING.value]
-            ),
-        )
-    ).one()
-    return used, in_flight
+    ):
+        used += settled_units(status, p)
+        if status in ("queued", "processing"):
+            reserved += p.get("_job", {}).get("units", 1)
+    return used, reserved
 
 
 # Fixed product-lock prompt appended last to every image prompt so scene
@@ -180,9 +177,6 @@ def _edit_source_bytes(
     raise GenerationError("Edit source not found")
 
 
-# Manual fidelity review is a product decision (MVP1): automatic AI
-# verification is not used, so every freshly generated asset starts out
-# flagged for human comparison before Owner approval.
 MANUAL_REVIEW_FINDINGS: dict[str, Any] = {
     "summary": (
         "Manual fidelity review required. Compare the generated image with "
@@ -195,9 +189,27 @@ MANUAL_REVIEW_FINDINGS: dict[str, Any] = {
 
 
 def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest:
-    request = session.get(GenerationRequest, request_id)
+    request = session.get(
+        GenerationRequest, request_id, with_for_update=True, populate_existing=True
+    )
+    if request and request.status not in ("queued", "processing"):
+        return request
+    if (
+        request
+        and request.status == "processing"
+        and request.provider != "kie"
+        and not request.parameters_json.get("_job", {}).get("index")
+    ):
+        return request
     if not request:
         raise GenerationError("Generation request not found")
+    ongoing = request.parameters_json.get("_job", {})
+    if (
+        ongoing.get("sent")
+        and not ongoing.get("task")
+        and time.time() - ongoing.get("started", 0) < settings.KIE_TIMEOUT_SECONDS
+    ):
+        return request
     # Product and profile context are both optional for standalone
     # generations; whatever was pinned at submission stays authoritative.
     product = session.get(Product, request.product_id) if request.product_id else None
@@ -206,8 +218,13 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         if request.brand_profile_id
         else None
     )
-    if request.product_id and not product:
-        raise GenerationError("Generation inputs are missing")
+    if (request.product_id and not product) or (
+        request.brand_profile_id and not profile
+    ):
+        request.status = "failed"
+        request.error_message = "Generation inputs are missing"
+        session.commit()
+        raise GenerationError(request.error_message)
     if product and product.status != ProductStatus.ACTIVE.value:
         # Archived between queueing and execution: fail instead of silently
         # generating for a product the merchant removed from the catalog.
@@ -217,8 +234,6 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         session.add(request)
         session.commit()
         raise GenerationError(request.error_message)
-    if request.brand_profile_id and not profile:
-        raise GenerationError("Generation inputs are missing")
     model = (
         session.get(BrandModel, request.brand_model_id)
         if request.brand_model_id
@@ -229,10 +244,15 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
     request.error_message = None
     request.updated_at = datetime.now(UTC)
     session.add(request)
-    session.commit()
+    if request.provider != "kie" and not ongoing.get("index"):
+        session.commit()
+    else:
+        session.flush()
 
     try:
-        parameters = request.parameters_json or {}
+        from copy import deepcopy
+
+        parameters = deepcopy(request.parameters_json or {})
         if request.mode == GenerationMode.EDIT.value:
             source_bytes = _edit_source_bytes(
                 session,
@@ -281,49 +301,214 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 model,
                 direction,
             )
-        image_bytes = generate_image(prompt, sources, request.aspect_ratio)
-        with Image.open(io.BytesIO(image_bytes)) as image:
-            width, height = image.size
-        key = build_storage_key(
-            request.brand_id, f"generations/{request.id}", "result.png"
+        from app.modules.products.quality import analyze_product_image
+
+        from . import fidelity, photo
+        from .remote import remote_step, save_state
+
+        source = photo.decode(source_bytes)
+        alpha = photo.mask(source)
+        job = parameters.get("_job", {})
+        if (
+            request.provider == "kie"
+            and settings.IMAGE_PROVIDER != "kie"
+            or request.provider != "kie"
+            and request.provider != settings.AI_PROVIDER
+        ):
+            raise ValueError("provider changed")
+        job.setdefault("index", 0)
+        if not job.get("started"):
+            job.update(started=time.time())
+        notes = str(
+            parameters.get("edit_instruction") or parameters.get("style_notes", "")
+        ).lower()
+        suitable = request.mode == "studio" and not any(
+            x in notes for x in ("angle", "lifestyle", "زاویه", "روی دست", "مدل انسانی")
         )
-        get_storage().save(key, image_bytes, "image/png")
-        asset = GeneratedAsset(
-            generation_request_id=request.id,
-            # Current association mirrors the request context at completion;
-            # later organization happens through explicit attach/detach.
-            product_id=request.product_id,
-            storage_key=key,
-            content_type="image/png",
-            width=width,
-            height=height,
-            integrity_status=IntegrityStatus.PENDING.value,
+        if request.mode == "edit":
+            suitable = (
+                any(x in notes for x in ("background", "پس‌زمینه", "پس زمینه"))
+                and "transparent" not in notes
+            )
+        locked = parameters.get("strategy") == "lock" or (
+            not parameters.get("strategy") and suitable and alpha is not None
         )
-        session.add(asset)
-        session.flush()
-        _apply_integrity(asset)
-        request.status = GenerationStatus.COMPLETED.value
-        request.provider = settings.AI_PROVIDER
-        request.model = image_model_name()
-        request.parameters_json = {**parameters, "prompt": prompt[:4000]}
+        if locked and alpha is None:
+            raise ValueError("Missing mask")
+        parameters["strategy"] = "lock" if locked else "creative"
+        if not job.get("input"):
+            job["input"] = analyze_product_image(source_bytes).findings["feedback"]
+            parameters["feedback"] = job["input"]
+            if suitable and not locked:
+                parameters["feedback"].append(
+                    "مرز محصول قابل تشخیص نبود. خروجی خلاقانه را با اصل مقایسه کنید."
+                )
+            if alpha is not None and not parameters.get("concept_id"):
+                job["mask"] = photo.store_mask(request.brand_id, source_bytes, alpha)
+        if locked:
+            prompt = f"Empty seamless tabletop backdrop, soft overhead light, flat surface for the existing viewpoint, clear center. Style: {parameters.get('visual_style', '')}. {notes}. No objects, jewelry, text or shadows."
+            sources = []
+        elif request.mode in ("campaign", "on_model", "edit") or not suitable:
+            prompt = prompt.replace(
+                PRODUCT_LOCK_PROMPT,
+                "Preserve jewelry design, stones, metal color and engraving while adapting pose and perspective.",
+            )
+        kit = profile.profile_json.get("kit", {}) if profile else {}
+        prompt += f" Scene palette: {kit.get('primary', '')} {kit.get('secondary', '')} {kit.get('background', '')}. No text, price or logos."
+        count = parameters.get("preview_count", 1)
+        sheet = parameters.get("sheet")
+        if sheet:
+            if not locked:
+                raise ValueError("Sheet requires isolated product")
+            prompt += f" Exactly {count // 2} columns, 2 rows, equal distinct scenes, 4px pure white dividers."
+        elif count > 1:
+            prompt += (
+                f" Concept {job['index'] + 1} of {count}, vary backdrop and light."
+            )
+        resolution = job.get("resolution", "1K")
+        image = None
+        if parameters.get("concept_id"):
+            concept = session.get(GeneratedAsset, uuid.UUID(parameters["concept_id"]))
+            parent = (
+                session.get(GenerationRequest, concept.generation_request_id)
+                if concept
+                else None
+            )
+            if not concept or not parent or parent.brand_id != request.brand_id:
+                raise ValueError("Invalid concept")
+            if locked:
+                assert alpha is not None
+                expected = parent.parameters_json["_job"]["mask"]
+                if get_storage().read(expected) != photo.png(alpha):
+                    raise ValueError("Source mask changed")
+                job["mask"] = expected
+                image = photo.decode(
+                    get_storage().read(
+                        parent.parameters_json["_job"]["backgrounds"][str(concept.id)]
+                    )
+                )
+                job.update(estimated=0, actual=0)
+            else:
+                sources.append(get_storage().read(concept.storage_key))
+                prompt += (
+                    " Follow last reference composition and first reference product."
+                )
+        request.parameters_json = {**parameters, "_job": job}
+        if image is None:
+            if request.provider == "kie":
+                if request.model == "gpt-image-2":
+                    request.model += "-image-to-image" if sources else "-text-to-image"
+                raw = remote_step(session, request, prompt, sources)
+                if raw is None:
+                    session.commit()
+                    return request
+            else:
+                raw = generate_image(prompt, sources, request.aspect_ratio)
+            image = photo.decode(raw)
+            if request.provider == "kie" and max(image.size) < int(resolution[0]) * 900:
+                raise ValueError("Unexpected output resolution")
+            if request.provider == "kie":
+                a, b = map(int, request.aspect_ratio.split(":"))
+                if abs(image.width / image.height * b / a - 1) > 0.08 or image.convert(
+                    "L"
+                ).getextrema() in ((0, 0), (255, 255)):
+                    raise ValueError("Unexpected output")
+            if min(image.size) < 128:
+                raise ValueError("small result")
+        if resolution != "1K" and (locked or request.provider == "fake"):
+            size = int(resolution[0]) * 1024
+            image = image.resize(
+                tuple(round(n * size / max(image.size)) for n in image.size),
+                Image.Resampling.LANCZOS,
+            )
+        for scene in photo.cells(image, count) if sheet else [image]:
+            verified = None
+            result = scene
+            if locked:
+                result, verified = photo.preserve(source, scene)
+            output = photo.png(result)
+            if len(output) > settings.MAX_IMAGE_BYTES:
+                raise ValueError("Result exceeds storage limit")
+            quality = analyze_product_image(output)
+            report = (
+                {"status": "passed" if verified else "failed", "available": True}
+                if locked
+                else fidelity.compare(source_bytes, result)
+            )
+            asset = GeneratedAsset(
+                generation_request_id=request.id,
+                product_id=request.product_id,
+                storage_key=build_storage_key(
+                    request.brand_id, "generations", "result.png"
+                ),
+                content_type="image/png",
+                width=result.width,
+                height=result.height,
+            )
+            _apply_integrity(
+                asset, parameters["strategy"], report, quality.findings["warnings"]
+            )
+            if locked and not parameters.get("concept_id"):
+                key = build_storage_key(request.brand_id, "backgrounds", "scene.png")
+                get_storage().save(key, photo.png(scene), "image/png")
+                job.setdefault("backgrounds", {})[str(asset.id)] = key
+            get_storage().save(asset.storage_key, output, "image/png")
+            session.add(asset)
+        job["index"] = job.get("index", 0) + 1
+        if job.get("task"):
+            job.setdefault("tasks", []).append(job.pop("task"))
+        job["sent"] = False
+        job["started"] = 0
+        request.parameters_json = {**parameters, "prompt": prompt[:4000], "_job": job}
+        if not sheet and job["index"] < count:
+            session.commit()
+            if settings.TASKS_EAGER:
+                return run_generation(session, request_id)
+            return request
+        request.status = "completed"
         request.updated_at = datetime.now(UTC)
-        session.add(request)
-        session.commit()
-        session.refresh(request)
+        save_state(session, request, settlement="settled")
         return request
-    except Exception as exc:  # noqa: BLE001
-        request.status = GenerationStatus.FAILED.value
-        if isinstance(exc, AIProviderError):
-            request.error_message = str(exc)
-        else:
-            request.error_message = "Image generation failed. Please retry."
+    except Exception as exc:
+        session.rollback()
+        session.refresh(request)
+        if request.status == "completed":
+            return request
+        request.status = "failed"
+        request.error_message = (
+            str(exc)
+            if isinstance(exc, AIProviderError)
+            else "Image generation failed. Please retry."
+        )
         request.updated_at = datetime.now(UTC)
-        session.add(request)
-        session.commit()
-        raise GenerationError(request.error_message) from exc
+        from .remote import save_state
+
+        save_state(
+            session,
+            request,
+            settlement="partial"
+            if request.parameters_json.get("_job", {}).get("index")
+            else "released",
+            failed_cost=None,
+        )
+        raise GenerationError(request.error_message) from None
 
 
-def _apply_integrity(asset: GeneratedAsset) -> None:
-    """Flag the asset for manual comparison; no automatic AI verification."""
-    asset.integrity_status = IntegrityStatus.NEEDS_REVIEW.value
-    asset.integrity_findings_json = MANUAL_REVIEW_FINDINGS
+def _apply_integrity(
+    asset: GeneratedAsset, strategy: str, report: dict[str, Any], warnings: list[str]
+) -> None:
+    status = report["status"]
+    if warnings and status == "passed":
+        status = "needs_review"
+    asset.integrity_status = status
+    asset.integrity_findings_json = {
+        **(MANUAL_REVIEW_FINDINGS if status == "needs_review" else {}),
+        "verification_version": "v1",
+        "strategy": strategy,
+        "verification_available": report["available"],
+        "quality": {
+            "status": "needs_review" if warnings else "passed",
+            "findings": warnings,
+        },
+        "fidelity": report,
+    }

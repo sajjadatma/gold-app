@@ -4,6 +4,8 @@ from collections.abc import Generator
 # Tests always use the fake AI providers, regardless of the developer's
 # local .env (which may point AI_PROVIDER at mflux/openai).
 os.environ["AI_PROVIDER"] = "fake"
+os.environ["IMAGE_PROVIDER"] = "default"
+os.environ["DINO_DIRECTORY"] = ""
 
 # Keep the in-process login throttle from tripping across the suite; the
 # limiter's own behavior is covered by a dedicated test with a patched

@@ -1,0 +1,216 @@
+import uuid
+
+import numpy as np
+import pytest
+from PIL import Image, ImageDraw
+from sqlmodel import Session
+
+from app.core.config import settings
+from app.core.db import engine
+from app.modules.generations import fidelity, photo
+from app.modules.generations.service import credit_usage, run_generation
+from app.modules.products.quality import analyze_product_image
+from app.providers import kie
+from tests.api.test_generations import _brand, _png, _product
+
+
+def test_ring():
+    im = Image.new("RGBA", (400, 400))
+    ImageDraw.Draw(im).ellipse((40, 40, 360, 360), outline="gold", width=3)
+    out, ok = photo.preserve(im, Image.new("RGB", im.size, "white"))
+    assert ok and out.getpixel((200, 200))[:3] == (255, 255, 255)
+    assert photo.mask(out) is None
+    assert analyze_product_image(photo.png(im)).findings["visibility"] < 0.1
+    assert not fidelity.compare(photo.png(im), out)["available"]
+    _, flags = fidelity.correspondence(
+        np.eye(2), np.array([[1, 0]]), np.arange(2), np.arange(1)
+    )
+    assert flags[0]["patches"] == [1]
+
+
+def test_select(client, normal_user_token_headers):
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    p = _product(client, h, b)
+    path = f"/api/v1/brands/{b}/generations"
+    payload = {
+        "product_id": p,
+        "preview_count": 2,
+        "quoted_units": 2,
+        "client_request_id": str(uuid.uuid4()),
+    }
+    data = client.post(path, headers=h, json=payload).json()
+    assert len(data["assets"]) == 2 and "_job" not in data["parameters_json"]
+    assert client.post(path, headers=h, json=payload).json()["id"] == data["id"]
+    payload = {
+        "concept_id": data["assets"][1]["id"],
+        "resolution": "2K",
+        "quoted_units": 2,
+    }
+    assert (
+        client.post(
+            f"/api/v1/brands/{_brand(client, h)}/generations", headers=h, json=payload
+        ).status_code
+        == 404
+    )
+    result = client.post(path, headers=h, json=payload)
+    assert result.status_code == 200, result.text
+    assert result.json()["assets"][0]["height"] == 2048
+    with Session(engine) as session:
+        assert credit_usage(session, uuid.UUID(b)) == (4, 0)
+
+
+def test_remote_recovery(client, normal_user_token_headers, monkeypatch):
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    p = _product(client, h, b)
+
+    async def queued(_):
+        pass
+
+    monkeypatch.setattr("app.modules.generations.api.enqueue_generation", queued)
+    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
+    monkeypatch.setattr(settings, "TASKS_EAGER", False)
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    calls = []
+    monkeypatch.setattr(kie, "submit", lambda *args: calls.append(True) or "abc")
+    results = iter([None, _png()])
+    monkeypatch.setattr(kie, "poll", lambda task: next(results))
+    path = f"/api/v1/brands/{b}/generations"
+    data = client.post(
+        path,
+        headers=h,
+        json={
+            "product_id": p,
+            "aspect_ratio": "1:1",
+            "client_request_id": str(uuid.uuid4()),
+        },
+    ).json()
+    for status in ("processing", "processing", "completed", "completed"):
+        with Session(engine) as session:
+            req = run_generation(session, uuid.UUID(data["id"]))
+            assert req.status == status
+            if status == "processing":
+                assert req.parameters_json["_job"]["task"] == "abc"
+    assert len(calls) == 1
+
+
+def test_balance(
+    client, normal_user_token_headers, superuser_token_headers, monkeypatch
+):
+    monkeypatch.setattr(kie, "_cache", {})
+    monkeypatch.setattr(settings, "KIE_API_KEY", None)
+    assert not kie.balance()["available"]
+    monkeypatch.setattr(kie, "_cache", {})
+    monkeypatch.setattr(kie, "call", lambda path: 10)
+    path = "/api/v1/admin/image-balance"
+    assert client.get(path, headers=normal_user_token_headers).status_code in (400, 403)
+    assert client.get(path, headers=superuser_token_headers).json()["low"]
+    with pytest.raises(kie.KieError):
+        kie.checked("https://localhost/x")
+
+
+def test_adapter(monkeypatch):
+    monkeypatch.setattr(kie, "upload", lambda _: "https://tempfile.redpandaai.co/file")
+    calls = []
+    monkeypatch.setattr(
+        kie, "call", lambda path, **kw: calls.append((path, kw)) or {"taskId": "abc"}
+    )
+    assert kie.submit("nano-banana-3", "scene", [_png()], "4:5", "1K") == "abc"
+    assert calls[0][1]["json"]["input"]["image_input"]
+    with pytest.raises(ValueError):
+        photo.cells(Image.new("RGB", (1024, 1024)), 4)
+
+
+def test_lock_final_reuses_scene(client, normal_user_token_headers, monkeypatch):
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    root = f"/api/v1/brands/{b}"
+    im = Image.new("RGBA", (900, 900))
+    ImageDraw.Draw(im).ellipse((100, 100, 800, 800), outline="gold", width=24)
+    upload = client.post(
+        root + "/images",
+        headers=h,
+        files={"file": ("ring.png", photo.png(im), "image/png")},
+    )
+    assert upload.status_code == 200
+    path = root + "/generations"
+    preview = client.post(
+        path, headers=h, json={"source_image_id": upload.json()["id"]}
+    ).json()
+    assert preview["parameters_json"]["strategy"] == "lock"
+
+    def unexpected(*_args):
+        pytest.fail("No second provider call allowed")
+
+    monkeypatch.setattr("app.modules.generations.service.generate_image", unexpected)
+    final = client.post(
+        path,
+        headers=h,
+        json={
+            "concept_id": preview["assets"][0]["id"],
+            "resolution": "2K",
+            "quoted_units": 2,
+        },
+    ).json()
+    assert (
+        final["assets"][0]["integrity_findings_json"]["fidelity"]["status"] == "passed"
+    )
+
+
+def test_sheet_validation():
+    image = Image.new("RGB", (1024, 1024), "white")
+    for x in [0, 512]:
+        for y in [0, 512]:
+            ImageDraw.Draw(image).ellipse(
+                (x + 50, y + 50, x + 450, y + 450), fill="gold"
+            )
+    assert len(photo.cells(image, 4)) == 4
+
+
+def test_timeout_does_not_resubmit(monkeypatch):
+    from app.modules.generations.models import GenerationRequest
+    from app.modules.generations.remote import remote_step
+
+    request = GenerationRequest(
+        brand_id=uuid.uuid4(),
+        parameters_json={"_job": {"started": 1, "task": "existing"}},
+    )
+    monkeypatch.setattr(kie, "submit", lambda *args: pytest.fail("duplicate"))
+    with pytest.raises(kie.KieError, match="timeout"):
+        remote_step(None, request, "", [])
+
+
+def test_partial_reservation_retries_only_missing_image(
+    client, normal_user_token_headers, monkeypatch
+):
+    from app.modules.generations import service
+
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    root = f"/api/v1/brands/{b}"
+    product = _product(client, h, b)
+    original = service.generate_image
+    calls = []
+
+    def partial(*args):
+        calls.append(1)
+        if len(calls) == 2:
+            raise RuntimeError("test failure")
+        return original(*args)
+
+    monkeypatch.setattr(service, "generate_image", partial)
+    data = client.post(
+        root + "/generations",
+        headers=h,
+        json={"product_id": product, "preview_count": 2, "quoted_units": 2},
+    ).json()
+    assert data["status"] == "failed" and len(data["assets"]) == 1
+    with Session(engine) as session:
+        assert credit_usage(session, uuid.UUID(b)) == (1, 0)
+    retried = client.post(
+        root + "/generations/" + data["id"] + "/retry", headers=h
+    ).json()
+    assert len(retried["assets"]) == 2 and len(calls) == 3
+    with Session(engine) as session:
+        assert credit_usage(session, uuid.UUID(b)) == (2, 0)

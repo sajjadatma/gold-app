@@ -1,4 +1,11 @@
 export const fa: Record<string, string> = {
+  "The cost depends on image count and resolution.":
+    "هزینه به تعداد تصاویر و وضوح خروجی بستگی دارد.",
+  "Estimated credits are reserved until processing finishes. Unused credits are released.":
+    "هزینهٔ برآوردی تا پایان پردازش رزرو می‌شود و اعتبار مصرف‌نشده آزاد خواهد شد.",
+  "Preview count": "تعداد تصاویر پیشنهادی",
+  "Estimated cost": "هزینهٔ برآوردی",
+  "Final image": "خروجی نهایی",
   "Access your products and create content for your brand.":
     "به محصولات خود دسترسی داشته باشید و برای برندتان محتوا بسازید.",
   "Photo by": "عکس از",

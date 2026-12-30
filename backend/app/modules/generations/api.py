@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from sqlmodel import Session, select
 
 from app.api.deps import SessionDep
+from app.core.config import settings
 from app.modules.brand_models.models import BrandModel, BrandModelStatus
 from app.modules.brands.deps import BrandMembership
 from app.modules.brands.kit import active_profile, read_kit
@@ -16,6 +17,8 @@ from app.modules.generations.models import (
     GenerationRequest,
     GenerationStatus,
 )
+from app.modules.generations.pricing import price
+from app.modules.generations.remote import save_state
 from app.modules.generations.schemas import (
     GeneratedAssetPublic,
     GenerationCreate,
@@ -28,13 +31,16 @@ from app.modules.generations.service import (
     credit_usage,
 )
 from app.modules.products.models import Product, ProductImage, ProductStatus
+from app.providers.ai import image_model_name
 from app.providers.storage import get_storage
 from app.workers.tasks import enqueue_generation
 
 router = APIRouter(prefix="/brands/{brand_id}/generations", tags=["Generations"])
 
 
-def ensure_credit_allowance(session: Session, brand_id: uuid.UUID) -> None:
+def ensure_credit_allowance(
+    session: Session, brand_id: uuid.UUID, units: int = 1
+) -> None:
     """Serialize on the brand row, then reject when the allowance is exhausted.
 
     The row lock makes simultaneous creates take turns: the second one sees
@@ -42,7 +48,7 @@ def ensure_credit_allowance(session: Session, brand_id: uuid.UUID) -> None:
     """
     session.exec(select(Brand).where(Brand.id == brand_id).with_for_update()).one()
     used, in_flight = credit_usage(session, brand_id)
-    if used + in_flight >= STARTING_UNITS:
+    if used + in_flight + units > STARTING_UNITS:
         raise HTTPException(
             status_code=400,
             detail="You have used all of your studio credits.",
@@ -62,8 +68,7 @@ async def _enqueue_or_fail(session: Session, request: GenerationRequest) -> None
             request.status = GenerationStatus.FAILED.value
             request.error_message = "Generation could not be queued. Please retry."
             request.updated_at = datetime.now(UTC)
-            session.add(request)
-            session.commit()
+            save_state(session, request, settlement="released")
 
 
 def _owned_edit_source(
@@ -112,7 +117,9 @@ def _request_public(
         provider=request.provider,
         model=request.model,
         prompt_version=request.prompt_version,
-        parameters_json=request.parameters_json,
+        parameters_json={
+            k: v for k, v in request.parameters_json.items() if not k.startswith("_")
+        },
         error_message=request.error_message,
         created_at=request.created_at,
         updated_at=request.updated_at,
@@ -138,6 +145,19 @@ def get_request_or_404(
     return request
 
 
+@router.get("/pricing")
+def studio_pricing(_membership: BrandMembership) -> dict[str, int]:
+    high = settings.IMAGE_PROVIDER == "kie" or settings.AI_PROVIDER == "fake"
+    return {
+        **{k: v for k, v in settings.STUDIO_PRICES.items() if high or k == "1K"},
+        "limit": min(10, settings.STUDIO_MAX_PREVIEWS),
+        "sheet": int(settings.STUDIO_SHEETS and high),
+        "portrait2": int(
+            settings.IMAGE_PROVIDER != "kie" or settings.KIE_MODEL != "gpt-image-2"
+        ),
+    }
+
+
 @router.post("", response_model=GenerationDetail)
 async def create_generation(
     *, session: SessionDep, membership: BrandMembership, request_in: GenerationCreate
@@ -145,6 +165,9 @@ async def create_generation(
     # Duplicate-submission protection: the same client identity always
     # resolves to the original request, so a lost response or a double
     # click never starts a second job or spends a second credit.
+    session.exec(
+        select(Brand).where(Brand.id == membership.brand_id).with_for_update()
+    ).one()
     if request_in.client_request_id:
         existing = session.exec(
             select(GenerationRequest).where(
@@ -155,6 +178,40 @@ async def create_generation(
         if existing:
             return _detail(session, existing)
 
+    parent = None
+    if request_in.concept_id:
+        concept = session.get(GeneratedAsset, request_in.concept_id)
+        if not concept:
+            raise HTTPException(404, "Concept not found")
+        parent = get_request_or_404(
+            session, membership.brand_id, concept.generation_request_id
+        )
+        if (
+            parent.status != "completed"
+            or concept.integrity_status not in ("needs_review", "passed")
+            or request_in.preview_count != 1
+            or request_in.sheet
+            or request_in.resolution == "1K"
+            or parent.parameters_json.get("kind") != "preview"
+        ):
+            raise HTTPException(422, "Invalid selection")
+        request_in = GenerationCreate.model_validate(
+            {
+                **{k: v for k, v in parent.parameters_json.items() if v != ""},
+                "product_id": parent.product_id,
+                "brand_model_id": parent.brand_model_id,
+                "mode": parent.mode,
+                "aspect_ratio": parent.aspect_ratio,
+                "resolution": request_in.resolution,
+                "concept_id": concept.id,
+                "client_request_id": request_in.client_request_id,
+                "preview_count": 1,
+                "sheet": False,
+                "quoted_units": request_in.quoted_units,
+            }
+        )
+    elif request_in.resolution != "1K":
+        raise HTTPException(422, "Select a preview first")
     profile = active_profile(session, membership.brand_id)
     visual_style = request_in.visual_style or read_kit(profile).visual_style
 
@@ -226,10 +283,53 @@ async def create_generation(
             "style_notes": request_in.style_notes[:500],
         }
 
+    if product and request_in.mode != "edit" and not parameters.get("source_image_id"):
+        parameters["source_image_id"] = str(
+            next((x for x in active if x.is_primary), active[0]).id
+        )
+    provider = "kie" if settings.IMAGE_PROVIDER == "kie" else settings.AI_PROVIDER
+    model_name = settings.KIE_MODEL if provider == "kie" else image_model_name()
+    resolution = "4K" if request_in.sheet else request_in.resolution
+    if (
+        model_name == "gpt-image-2"
+        and resolution == "2K"
+        and request_in.aspect_ratio == "4:5"
+    ):
+        raise HTTPException(422, "Unsupported format")
+    job = price(
+        resolution, request_in.preview_count, request_in.sheet, provider, model_name
+    )
+    if request_in.quoted_units != job["units"] and (
+        request_in.quoted_units is not None or job["units"] != 1
+    ):
+        raise HTTPException(409, "Refresh price")
+    if provider == "kie" and (
+        not settings.KIE_API_KEY
+        or settings.TASKS_EAGER
+        or not request_in.client_request_id
+    ):
+        raise HTTPException(503, "Image service unavailable")
+    parameters.update(
+        _job=job,
+        kind="final" if parent else "preview",
+        concept_id=str(request_in.concept_id) if parent else None,
+        preview_count=request_in.preview_count,
+        sheet=request_in.sheet,
+        resolution=resolution,
+        credits=job["units"],
+    )
+    if parent:
+        parameters["strategy"] = parent.parameters_json.get("strategy")
     request = GenerationRequest(
+        provider=provider,
+        model=model_name,
         brand_id=membership.brand_id,
         product_id=product.id if product else None,
-        brand_profile_id=profile.id if profile else None,
+        brand_profile_id=parent.brand_profile_id
+        if parent
+        else profile.id
+        if profile
+        else None,
         brand_model_id=model.id if model else None,
         mode=request_in.mode,
         aspect_ratio=request_in.aspect_ratio,
@@ -237,7 +337,7 @@ async def create_generation(
         parameters_json=parameters,
         client_request_id=request_in.client_request_id,
     )
-    ensure_credit_allowance(session, membership.brand_id)
+    ensure_credit_allowance(session, membership.brand_id, job["units"])
     session.add(request)
     session.commit()
     session.refresh(request)
@@ -289,6 +389,10 @@ async def retry_generation(
     session: SessionDep, membership: BrandMembership, request_id: uuid.UUID
 ) -> GenerationDetail:
     request = get_request_or_404(session, membership.brand_id, request_id)
+    session.exec(
+        select(Brand).where(Brand.id == membership.brand_id).with_for_update()
+    ).one()
+    session.refresh(request, with_for_update=True)
     if request.status != GenerationStatus.FAILED.value:
         raise HTTPException(status_code=400, detail="Only failed generations can retry")
     if request.product_id:
@@ -302,7 +406,20 @@ async def retry_generation(
                 status_code=400,
                 detail="Product must be active to generate. Restore it first.",
             )
-    ensure_credit_allowance(session, membership.brand_id)
+    job = request.parameters_json.get("_job", {})
+    if job.get("sent") and not job.get("task"):
+        raise HTTPException(409, "Submission uncertain")
+    ensure_credit_allowance(
+        session,
+        membership.brand_id,
+        job.get("units", 1)
+        * (request.parameters_json.get("preview_count", 1) - job.get("index", 0))
+        // request.parameters_json.get("preview_count", 1),
+    )
+    request.parameters_json = {
+        **request.parameters_json,
+        "_job": {**job, "settlement": "reserved", "started": 0},
+    }
     request.status = GenerationStatus.QUEUED.value
     request.error_message = None
     request.updated_at = datetime.now(UTC)

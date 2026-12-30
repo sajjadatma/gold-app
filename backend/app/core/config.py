@@ -43,9 +43,7 @@ class Settings(BaseSettings):
 
     # Storage
     STORAGE_BACKEND: Literal["local", "s3"] = "local"
-    STORAGE_LOCAL_DIR: str = str(
-        Path(__file__).resolve().parents[2] / "storage"
-    )
+    STORAGE_LOCAL_DIR: str = str(Path(__file__).resolve().parents[2] / "storage")
     S3_ENDPOINT_URL: str | None = None
     S3_BUCKET: str | None = None
     S3_ACCESS_KEY_ID: str | None = None
@@ -53,6 +51,21 @@ class Settings(BaseSettings):
     S3_REGION: str = "us-east-1"
 
     # AI providers. Fake by default; missing credentials never block work.
+    IMAGE_PROVIDER: Literal["default", "kie"] = "default"
+    KIE_API_KEY: str | None = None
+    KIE_MODEL: Literal["nano-banana-3", "gpt-image-2"] = "nano-banana-3"
+    KIE_OUTPUT_HOSTS: list[str] = ["tempfile.redpandaai.co", "tempfile.aiquickdraw.com"]
+    KIE_LOW_BALANCE: int = 20
+    KIE_TIMEOUT_SECONDS: int = 900
+    KIE_PRICES: dict[str, float] = {}
+    STUDIO_PRICES: dict[str, int] = {"1K": 1, "2K": 2, "4K": 4}
+    STUDIO_PRICE_VERSION: str = "v1"
+    STUDIO_SHEETS: bool = False
+    STUDIO_MAX_PREVIEWS: int = 10
+    DINO_DIRECTORY: str | None = None
+    BLUR_THRESHOLD: float = 25
+    CLIP_THRESHOLD: float = 0.18
+    MIN_PHOTO_EDGE: int = 800
     AI_PROVIDER: Literal["fake", "openai", "ollama", "mflux"] = "fake"
     AI_API_BASE: str = "https://api.openai.com/v1"
     AI_API_KEY: str | None = None

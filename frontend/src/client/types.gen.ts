@@ -969,6 +969,26 @@ export type GeneratedAssetPublic = {
  */
 export type GenerationCreate = {
     /**
+     * Preview Count
+     */
+    preview_count?: number;
+    /**
+     * Sheet
+     */
+    sheet?: boolean;
+    /**
+     * Concept Id
+     */
+    concept_id?: string | null;
+    /**
+     * Resolution
+     */
+    resolution?: '1K' | '2K' | '4K';
+    /**
+     * Quoted Units
+     */
+    quoted_units?: number | null;
+    /**
      * Visual Style
      */
     visual_style?: 'luxury' | 'minimal' | 'classic' | 'modern' | 'natural' | 'dramatic' | null;
@@ -4115,6 +4135,40 @@ export type brandModelsDownloadReferenceResponses = {
     200: unknown;
 };
 
+export type generationsStudioPricingData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/generations/pricing';
+};
+
+export type generationsStudioPricingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type generationsStudioPricingError = generationsStudioPricingErrors[keyof generationsStudioPricingErrors];
+
+export type generationsStudioPricingResponses = {
+    /**
+     * Response Generations-Studio Pricing
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: number;
+    };
+};
+
+export type generationsStudioPricingResponse = generationsStudioPricingResponses[keyof generationsStudioPricingResponses];
+
 export type generationsReadGenerationsData = {
     body?: never;
     path: {
@@ -5791,3 +5845,23 @@ export type privateCreateUserResponses = {
 };
 
 export type privateCreateUserResponse = privateCreateUserResponses[keyof privateCreateUserResponses];
+
+export type adminImageBalanceData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/image-balance';
+};
+
+export type adminImageBalanceResponses = {
+    /**
+     * Response Admin-Image Balance
+     *
+     * Successful Response
+     */
+    200: {
+        [key: string]: unknown;
+    };
+};
+
+export type adminImageBalanceResponse = adminImageBalanceResponses[keyof adminImageBalanceResponses];

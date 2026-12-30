@@ -1,0 +1,137 @@
+"""Server-only Kie Market API. Never retry a createTask POST."""
+
+import io
+import json
+import time
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
+from PIL import Image
+
+from app.core.config import settings
+
+
+class KieError(Exception):
+    pass
+
+
+class Busy(KieError):
+    pass
+
+
+def call(path: str, **kwargs: Any) -> Any:
+    if not settings.KIE_API_KEY:
+        raise KieError("credentials")
+    base = "https://kieai.redpandaai.co" if "files" in kwargs else "https://api.kie.ai"
+    try:
+        response = httpx.request(
+            "POST" if "json" in kwargs or "files" in kwargs else "GET",
+            base + path,
+            headers={"Authorization": f"Bearer {settings.KIE_API_KEY}"},
+            timeout=25,
+            follow_redirects=False,
+            **kwargs,
+        )
+        if response.status_code == 429:
+            raise Busy()
+        body = response.json()
+        if body.get("code") == 429:
+            raise Busy()
+        if not response.is_success or body.get("code") != 200:
+            raise KieError("rejected")
+        return body["data"]
+    except httpx.HTTPError, ValueError, KeyError, AttributeError:
+        raise KieError("unavailable") from None
+
+
+def checked(url: str) -> str:
+    u = urlsplit(url)
+    if u.scheme != "https" or u.netloc not in settings.KIE_OUTPUT_HOSTS or "\\" in url:
+        raise KieError("unsafe result")
+    return url
+
+
+def upload(raw: bytes) -> str:
+    with Image.open(io.BytesIO(raw)) as image:
+        if image.width * image.height > settings.MAX_IMAGE_PIXELS:
+            raise KieError("size")
+        out = io.BytesIO()
+        image.convert("RGBA").save(out, "PNG")
+    if out.tell() > settings.MAX_IMAGE_BYTES:
+        raise KieError("size")
+    name = f"{uuid.uuid4().hex}.png"
+    data = call(
+        "/api/file-stream-upload",
+        files={"file": (name, out.getvalue(), "image/png")},
+        data={"uploadPath": "studio", "fileName": name},
+    )
+    return checked(data["downloadUrl"])
+
+
+def submit(
+    model: str, prompt: str, sources: list[bytes], ratio: str, resolution: str
+) -> str:
+    params: dict[str, Any] = {
+        "prompt": prompt,
+        "aspect_ratio": ratio,
+        "resolution": resolution,
+    }
+    if sources:
+        params["image_input" if model == "nano-banana-3" else "input_urls"] = [
+            upload(x) for x in sources
+        ]
+    task = call("/api/v1/jobs/createTask", json={"model": model, "input": params})[
+        "taskId"
+    ]
+    if not isinstance(task, str) or not task:
+        raise KieError("task")
+    return task
+
+
+def poll(task: str) -> bytes | None:
+    data = call("/api/v1/jobs/recordInfo", params={"taskId": task})
+    if data.get("taskId", task) != task or data["state"] == "fail":
+        raise KieError("failed")
+    if data["state"] != "success":
+        return None
+    url = checked(json.loads(data["resultJson"])["resultUrls"][0])
+    buf = bytearray()
+    with httpx.stream(
+        "GET",
+        url,
+        follow_redirects=False,
+        timeout=25,
+        headers={"Accept-Encoding": "identity"},
+    ) as response:
+        if (
+            response.status_code != 200
+            or response.headers.get("content-encoding", "identity") != "identity"
+        ):
+            raise KieError("download")
+        for chunk in response.iter_bytes(65536):
+            buf.extend(chunk)
+            if len(buf) > settings.MAX_IMAGE_BYTES:
+                raise KieError("size")
+    return bytes(buf)
+
+
+_cache: dict[str, Any] = {}
+
+
+def balance() -> dict[str, Any]:
+    if time.monotonic() >= _cache.get("until", 0):
+        try:
+            value = float(call("/api/v1/chat/credit"))
+            _cache.update(
+                balance=value,
+                refreshed=datetime.now(UTC),
+                low=value < settings.KIE_LOW_BALANCE,
+                available=True,
+            )
+        except KieError, TypeError, ValueError:
+            _cache.update(available=False)
+        _cache["until"] = time.monotonic() + 120
+    return {k: v for k, v in _cache.items() if k != "until"}

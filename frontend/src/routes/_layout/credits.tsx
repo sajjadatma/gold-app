@@ -39,9 +39,7 @@ function Credits({ brandId }: { brandId: string }) {
           {t("Studio credits")}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {t(
-            "Pilot balance. Each successful image generation counts as one unit.",
-          )}
+          {t("The cost depends on image count and resolution.")}
         </p>
       </div>
       {credits.isPending ? <p role="status">{t("Loading...")}</p> : null}
@@ -82,7 +80,9 @@ function Credits({ brandId }: { brandId: string }) {
             ))}
           </div>
           <p className="text-sm text-muted-foreground">
-            {t("Queued images reserve one credit; failed images release it.")}
+            {t(
+              "Estimated credits are reserved until processing finishes. Unused credits are released.",
+            )}
           </p>
           <Card>
             <CardHeader>
@@ -120,7 +120,7 @@ function Credits({ brandId }: { brandId: string }) {
                   </li>
                 ))}
               </ul>
-              {data.used_units > 20 ? (
+              {offset > 0 || data.activity.length === 20 ? (
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
@@ -131,9 +131,7 @@ function Credits({ brandId }: { brandId: string }) {
                   </Button>
                   <Button
                     variant="outline"
-                    disabled={
-                      offset + 20 >= data.used_units || credits.isFetching
-                    }
+                    disabled={data.activity.length < 20 || credits.isFetching}
                     onClick={() => setOffset(offset + 20)}
                   >
                     {t("Next")}

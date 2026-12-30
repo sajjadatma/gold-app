@@ -1,5 +1,8 @@
-from fastapi import APIRouter
+from typing import Any
 
+from fastapi import APIRouter, Depends, Response
+
+from app.api.deps import get_current_active_superuser
 from app.api.routes import items, login, private, users, utils
 from app.core.config import settings
 from app.modules.brand_import.api import router as brand_assets_router
@@ -13,6 +16,7 @@ from app.modules.products.api import brand_images_router
 from app.modules.products.api import router as products_router
 from app.modules.publishing.api import router as publishing_router
 from app.modules.zarnegar.api import router as zarnegar_router
+from app.providers import kie
 
 api_router = APIRouter()
 api_router.include_router(login.router)
@@ -34,3 +38,13 @@ api_router.include_router(zarnegar_router)
 
 if settings.FASTAPI_ENV == "development":
     api_router.include_router(private.router)
+
+
+@api_router.get(
+    "/admin/image-balance",
+    tags=["Admin"],
+    dependencies=[Depends(get_current_active_superuser)],
+)
+def image_balance(response: Response) -> dict[str, Any]:
+    response.headers["Cache-Control"] = "private, no-store"
+    return kie.balance()
