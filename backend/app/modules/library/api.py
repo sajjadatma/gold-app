@@ -30,9 +30,7 @@ from app.modules.products.service import active_images
 router = APIRouter(prefix="/brands/{brand_id}/library", tags=["Library"])
 
 # Association management is product-scoped: it changes what a product owns.
-association_router = APIRouter(
-    prefix="/brands/{brand_id}/products", tags=["Library"]
-)
+association_router = APIRouter(prefix="/brands/{brand_id}/products", tags=["Library"])
 
 
 def _original_public(image: ProductImage) -> LibraryAssetPublic:
@@ -86,7 +84,12 @@ def _brand_rows(
         .where(GenerationRequest.brand_id == brand_id)
     ).all()
     originals = {image.id: image for image in images if image.retired_at is None}
-    generated = {asset.id: (asset, request) for asset, request in asset_rows}
+    generated = {
+        asset.id: (asset, request)
+        for asset, request in asset_rows
+        if not request.parameters_json.get("smart_action")
+        or request.parameters_json.get("saved")
+    }
     return originals, generated
 
 
@@ -129,9 +132,7 @@ def _resolve_active_product(
     return product
 
 
-def _ensure_primary(
-    session: Session, product_id: uuid.UUID
-) -> None:
+def _ensure_primary(session: Session, product_id: uuid.UUID) -> None:
     """Guarantee a primary image for a product that has active images."""
     remaining = active_images(session, product_id)
     if remaining and not any(image.is_primary for image in remaining):

@@ -45,7 +45,7 @@ export const fa: Record<string, string> = {
   Luxury: "لوکس",
   "Advanced settings": "تنظیمات پیشرفته",
   "One credit per successful image": "هزینهٔ هر تصویر موفق ۱ اعتبار",
-  "Compare details": "مقایسه جزئیات",
+  "Compare details": "مقایسه با عکس اصلی",
   "Zoom level": "بزرگ‌نمایی",
   "Comparison divider": "مرز مقایسه",
   "Close comparison": "بستن مقایسه",

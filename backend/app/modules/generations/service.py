@@ -1,5 +1,6 @@
 import time
 import uuid
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -28,13 +29,17 @@ class GenerationError(Exception):
 STARTING_UNITS = 100
 
 
-def settled_units(status: str, params: dict[str, Any]) -> int:
+def settled_units(status: str, params: Mapping[str, Any]) -> int:
     job = params.get("_job", {})
-    units = job.get("units", 1)
+    units = int(job.get("units", 1))
     if status == "completed":
         return units
     if status == "failed":
-        return job.get("index", 0) * units // max(1, params.get("preview_count", 1))
+        return (
+            int(job.get("index", 0))
+            * units
+            // max(1, int(params.get("preview_count", 1)))
+        )
     return 0
 
 
@@ -307,7 +312,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         from .remote import remote_step, save_state
 
         source = photo.decode(source_bytes)
-        alpha = photo.mask(source)
+        alpha = None if parameters.get("smart_action") else photo.mask(source)
         job = parameters.get("_job", {})
         if (
             request.provider == "kie"
@@ -409,6 +414,13 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 prompt += (
                     " Follow last reference composition and first reference product."
                 )
+        if parameters.get("smart_action"):
+            from . import smart
+
+            prompt = smart.prompt(parameters)
+            sources = [source_bytes]
+            if parameters["cell"] is not None and not job.get("task"):
+                sources.append(smart.reference(session, request))
         request.parameters_json = {**parameters, "_job": job}
         if image is None:
             if request.provider == "kie":
@@ -425,6 +437,8 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             else:
                 raw = generate_image(prompt, sources, request.aspect_ratio)
             image = photo.decode(raw)
+            if parameters.get("smart_action") and image.width != image.height:
+                raise ValueError("Non-square result")
             if request.provider == "kie" and max(image.size) < int(resolution[0]) * 900:
                 raise ValueError("Unexpected output resolution")
             if request.provider == "kie":
@@ -455,7 +469,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         if resolution != "1K" and (locked or request.provider == "fake"):
             size = int(resolution[0]) * 1024
             image = image.resize(
-                tuple(round(n * size / max(image.size)) for n in image.size),
+                [round(n * size / max(image.size)) for n in image.size],
                 Image.Resampling.LANCZOS,
             )
         for scene in photo.cells(image, count) if sheet else [image]:
@@ -470,6 +484,8 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             report = (
                 {"status": "passed" if verified else "failed", "available": True}
                 if locked
+                else {"available": False, "status": "needs_review"}
+                if parameters.get("kind") == "grid"
                 else fidelity.compare(source_bytes, result)
             )
             asset = GeneratedAsset(
@@ -511,6 +527,23 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         session.refresh(request)
         if request.status == "completed":
             return request
+        from app.providers.kie import KieError
+
+        # Only an explicit provider failure may release a task for paid resubmission.
+        # Download/transport failures keep the task ID for free re-polling.
+        if (
+            request.parameters_json.get("smart_action")
+            and isinstance(exc, KieError)
+            and str(exc) == "failed"
+        ):
+            failed = dict(request.parameters_json["_job"])
+            if failed.get("task"):
+                failed["failed_tasks"] = [
+                    *failed.get("failed_tasks", []),
+                    failed.pop("task"),
+                ]
+                failed["sent"] = False
+                request.parameters_json = {**request.parameters_json, "_job": failed}
         request.status = "failed"
         request.error_message = (
             str(exc)

@@ -625,3 +625,10 @@ Visually reviewed product readiness filter and planner time menus. Translated pr
 ### Studio model selector empty state
 
 Prevented opening an empty model selector while models load or no ready model exists. Visually checked the empty state on 5175 and the product currency, fee and tax menus at desktop and mobile widths. Frontend build and 271 unit tests passed. The ready-model menu could not be checked with real data because this brand has no ready model.
+
+## Smart preview generation — feature/studio-smart-preview-generation
+
+- DS01, DS02, DS04, DS07, DS09, UX01. Shared controls, RTL labels, physical LTR grid coordinates, single-file 3×3 previews and explicit prices. Mobile places the final action above the enlarged crop. The classic workflow remains under advanced settings.
+- Reused the worker, product uploads, brand membership, pricing, private storage and generation history. No schema migration. Regenerated the API client. See studio-v2.md for environment, API and the pending manual Kie validation matrix.
+- Isolated PostgreSQL with fake providers, 342 backend tests passed. Type checks for the four generation modules passed. Frontend build and 277 frontend tests passed including six targeted Storybook cases. Mocked Chromium on 5175 passed at 375 (upload) and 1440 (selected product photo), checking all nine positions, refresh, more, similar, navigation, final retry, save and download.
+- Network-bound pages are covered in Playwright because Storybook has no MSW integration. Physical devices, complete light/dark contrast matrix, VoiceOver and live provider quality, pricing reconciliation and grid precision remain unverified.

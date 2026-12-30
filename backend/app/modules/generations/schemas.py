@@ -1,7 +1,8 @@
 import uuid
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
+from pydantic import Field
 from sqlmodel import SQLModel
 
 from app.modules.brands.schemas import VisualStyle
@@ -20,7 +21,20 @@ class StudioChange(SQLModel):
     action: Literal["favorite", "unfavorite", "default", "clear"]
 
 
+class SmartInput(SQLModel):
+    action: Literal["start", "more", "similar", "final"]
+    style: (
+        Literal["studio", "luxury", "minimal", "nature", "creative", "model"] | None
+    ) = None
+    category: (
+        Literal["ring", "bracelet", "bangle", "necklace", "earrings", "pendant"] | None
+    ) = None
+    batch_id: uuid.UUID | None = None
+    cell: Annotated[int, Field(strict=True, ge=0, le=8)] | None = None
+
+
 class GenerationCreate(SQLModel):
+    smart: SmartInput | None = None
     scene: Scene | None = None
     preview_count: int = 1
     sheet: bool = False

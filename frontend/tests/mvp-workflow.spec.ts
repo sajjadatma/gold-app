@@ -83,6 +83,8 @@ test("complete MVP workflow with fake providers", async ({ page }) => {
     .click()
   await expect(page.getByRole("dialog")).toBeHidden()
   await expect(page.getByText("E2E Signet Ring")).toBeVisible()
+  await page.getByText("تنظیمات پیشرفته").click()
+  await page.getByRole("button", { name: "استودیوی کلاسیک" }).click()
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
   await page.getByText("محصول و محتوای مرتبط").click()

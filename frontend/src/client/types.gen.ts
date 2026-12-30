@@ -968,6 +968,7 @@ export type GeneratedAssetPublic = {
  * GenerationCreate
  */
 export type GenerationCreate = {
+    smart?: SmartInput | null;
     /**
      * Scene
      */
@@ -2140,6 +2141,32 @@ export type SignupRequest = {
      * Full Name
      */
     full_name?: string | null;
+};
+
+/**
+ * SmartInput
+ */
+export type SmartInput = {
+    /**
+     * Action
+     */
+    action: 'start' | 'more' | 'similar' | 'final';
+    /**
+     * Style
+     */
+    style?: 'studio' | 'luxury' | 'minimal' | 'nature' | 'creative' | 'model' | null;
+    /**
+     * Category
+     */
+    category?: 'ring' | 'bracelet' | 'bangle' | 'necklace' | 'earrings' | 'pendant' | null;
+    /**
+     * Batch Id
+     */
+    batch_id?: string | null;
+    /**
+     * Cell
+     */
+    cell?: number | null;
 };
 
 /**
@@ -4273,6 +4300,10 @@ export type generationsReadGenerationsData = {
          */
         unassigned?: boolean;
         /**
+         * Smart Session
+         */
+        smart_session?: string | null;
+        /**
          * Limit
          */
         limit?: number;
@@ -4395,6 +4426,45 @@ export type generationsRetryGenerationResponses = {
 };
 
 export type generationsRetryGenerationResponse = generationsRetryGenerationResponses[keyof generationsRetryGenerationResponses];
+
+export type generationsReviewSmartData = {
+    body?: never;
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query: {
+        /**
+         * Action
+         */
+        action: 'save' | 'report';
+    };
+    url: '/api/v1/brands/{brand_id}/generations/{request_id}/review';
+};
+
+export type generationsReviewSmartErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type generationsReviewSmartError = generationsReviewSmartErrors[keyof generationsReviewSmartErrors];
+
+export type generationsReviewSmartResponses = {
+    /**
+     * Successful Response
+     */
+    200: GenerationDetail;
+};
+
+export type generationsReviewSmartResponse = generationsReviewSmartResponses[keyof generationsReviewSmartResponses];
 
 export type generationsDeleteGeneratedAssetData = {
     body?: never;

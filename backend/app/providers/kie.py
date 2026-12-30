@@ -11,7 +11,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.core.config import settings
 
@@ -61,7 +61,7 @@ def upload(raw: bytes) -> str:
         if image.width * image.height > settings.MAX_IMAGE_PIXELS:
             raise KieError("size")
         out = io.BytesIO()
-        image.convert("RGBA").save(out, "PNG")
+        ImageOps.exif_transpose(image).convert("RGBA").save(out, "PNG")
     if out.tell() > settings.MAX_IMAGE_BYTES:
         raise KieError("size")
     name = f"{uuid.uuid4().hex}.png"
@@ -100,7 +100,9 @@ def submit(
 
 def poll(task: str) -> bytes | None:
     data = call("/api/v1/jobs/recordInfo", params={"taskId": task})
-    if data.get("taskId", task) != task or data["state"] == "fail":
+    if data.get("taskId", task) != task:
+        raise KieError("unexpected task")
+    if data["state"] == "fail":
         raise KieError("failed")
     if data["state"] != "success":
         return None

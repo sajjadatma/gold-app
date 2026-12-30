@@ -1,0 +1,167 @@
+import { expect, test } from "@playwright/test"
+
+for (const width of [375, 1440]) {
+  test("smart preview " + width, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 900 })
+    const jobs: Record<string, any> = {}
+    const calls: string[] = []
+    let pending = true
+    const sheet =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900">' +
+      Array.from(
+        { length: 9 },
+        (_, i) =>
+          '<g transform="translate(' +
+          (i % 3) * 300 +
+          " " +
+          Math.floor(i / 3) * 300 +
+          ')"><rect width="300" height="300" fill="hsl(' +
+          i * 40 +
+          ',35%,60%)"/><text x="140" y="160" font-size="60">' +
+          i +
+          "</text></g>",
+      ).join("") +
+      "</svg>"
+    await page.route("**/api/v1/**", async (route) => {
+      const req = route.request()
+      const url = new URL(req.url())
+      const path = url.pathname
+      const json = (data: unknown) => route.fulfill({ json: data })
+      if (path.endsWith("/users/me"))
+        return json({
+          id: "u",
+          email: "user@example.com",
+          language: "fa",
+          digits: "persian",
+          calendar: "jalali",
+          is_active: true,
+        })
+      if (path.endsWith("/brands"))
+        return json({
+          data: [{ id: "brand", slug: "test", name: "زرگر", role: "owner" }],
+          count: 1,
+        })
+      if (path.endsWith("/images") && req.method() === "POST")
+        return json({ id: "source" })
+      if (path.endsWith("/products"))
+        return json({
+          data: [
+            {
+              id: "ring",
+              name: "انگشتر",
+              status: "active",
+              category: "ring",
+              images: [{ id: "one", is_primary: true }, { id: "source" }],
+            },
+          ],
+          count: 1,
+        })
+      if (path.endsWith("/pricing"))
+        return json({ smart_preview: 10, smart_final: 6, "1K": 6 })
+      if (path.endsWith("/styles")) return json({ favorites: [] })
+      if (path.endsWith("/download") || path.includes("/images/"))
+        return route.fulfill({ contentType: "image/svg+xml", body: sheet })
+      if (path.endsWith("/generations") && req.method() === "POST") {
+        const { smart, quoted_units } = req.postDataJSON()
+        expect(quoted_units).toBe(smart.action === "final" ? 6 : 10)
+        if (smart.action === "start") {
+          expect(req.postDataJSON().source_image_id).toBe("source")
+          expect(req.postDataJSON().product_id).toBe(
+            width === 375 ? undefined : "ring",
+          )
+        }
+        if (["similar", "final"].includes(smart.action))
+          expect(smart.cell).toBe(8)
+        const id = "batch" + calls.length
+        const final = smart.action === "final"
+        calls.push(smart.action)
+        jobs[id] = {
+          id,
+          brand_id: "brand",
+          status: final ? "failed" : "completed",
+          mode: "studio",
+          aspect_ratio: "1:1",
+          created_at: new Date().toISOString(),
+          parameters_json: {
+            ...smart,
+            smart_action: smart.action,
+            smart_style: "luxury",
+            session_id: "session",
+            source_image_id: "source",
+            credits: quoted_units,
+            kind: final ? "final" : "grid",
+          },
+          assets: final ? [] : [{ id: "sheet" + id }],
+        }
+        return json(jobs[id])
+      }
+      if (path.endsWith("/generations"))
+        return json({ data: Object.values(jobs).reverse() })
+      const [, id, action] =
+        path.split("/generations/")[1]?.match(/^(batch\d+)\/?(.*)$/) ?? []
+      if (id) {
+        const job = jobs[id]
+        if (pending && id === "batch0")
+          return json({ ...job, status: "processing", assets: [] })
+        if (action === "review") job.parameters_json.saved = true
+        if (action === "retry") {
+          job.status = "completed"
+          job.assets = [{ id: "final" }]
+        }
+        return json(job)
+      }
+      return json({ data: [], count: 0 })
+    })
+    if (width === 375) {
+      await page.goto("/studio")
+      await page
+        .locator("input[type=file]")
+        .first()
+        .setInputFiles("tests/fixtures/brand-hero.png")
+      await page.waitForURL("**/studio?source=source")
+    } else {
+      await page.goto("/studio?product=ring")
+      await page.getByRole("button", { name: "عکس ۲", exact: true }).click()
+      await page.waitForURL(/source=source/)
+    }
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true })
+    await button("لوکس").click()
+    await page.screenshot({ path: info.outputPath("start.png") })
+    await button("ساخت ۹ پیشنهاد · ۱۰ زر").click()
+    await expect(page.getByText(/در حال آماده‌سازی ۹/)).toBeVisible()
+    pending = false
+    await page.reload()
+    for (let i = 0; i < 9; i++) {
+      const cell = button("پیشنهاد " + (i + 1).toLocaleString("fa-IR"))
+      await cell.click()
+      await expect(cell).toHaveAttribute("aria-pressed", "true")
+      await expect(cell).toHaveCSS(
+        "background-position",
+        (i % 3) * 50 + "% " + Math.floor(i / 3) * 50 + "%",
+      )
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+    await page.screenshot({ path: info.outputPath("grid.png"), fullPage: true })
+    await button("مشابه این بساز · ۱۰ زر").click()
+    await page.waitForURL("**/batch1")
+    await button("پیشنهادهای بیشتر · ۱۰ زر").click()
+    await page.waitForURL("**/batch2")
+    await page
+      .getByRole("navigation", { name: "دسته‌های پیشنهاد" })
+      .getByText("۱", { exact: true })
+      .click()
+    await button("ساخت عکس نهایی · ۶ زر").click()
+    await button("تلاش دوباره · ۶ زر").click()
+    await button("ذخیره در کتابخانه").click()
+    await expect(button("در کتابخانه ذخیره شد")).toBeDisabled()
+    const download = page.waitForEvent("download")
+    await button("دانلود عکس").click()
+    expect((await download).suggestedFilename()).toContain("zarnegar")
+    await page.getByText("بازگشت به پیشنهادها").click()
+    await expect(button("پیشنهاد ۹")).toHaveAttribute("aria-pressed", "true")
+    expect(calls).toEqual(["start", "similar", "more", "final"])
+  })
+}

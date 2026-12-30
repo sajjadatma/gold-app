@@ -1,6 +1,6 @@
 import uuid
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
 from sqlmodel import Session, select
@@ -37,6 +37,7 @@ from app.providers.ai import image_model_name
 from app.providers.storage import get_storage
 from app.workers.tasks import enqueue_generation
 
+from . import smart
 from .schemas import StudioChange, StudioPreferences
 from .styles import SCENES, VERSION
 
@@ -107,13 +108,17 @@ def _asset_public(asset: GeneratedAsset) -> GeneratedAssetPublic:
 def retry_zar(request: GenerationRequest) -> int | None:
     params = request.parameters_json
     job = params.get("_job", {})
+    if job.get("sent") and not job.get("task"):
+        return None
     if job.get("units") == 0:
         return 0
     calls = 1 if params.get("sheet") else params.get("preview_count", 1)
     rate = tariffs("kie", request.model or "").get(job.get("resolution", "1K"))
     if not rate or rate * calls != job.get("units"):
         return None
-    return rate * max(0, calls - job.get("index", 0) - int(bool(job.get("task"))))
+    return rate * max(
+        0, int(calls) - int(job.get("index", 0)) - int(bool(job.get("task")))
+    )
 
 
 def _request_public(
@@ -173,10 +178,12 @@ def studio_preferences(
 ) -> StudioPreferences:
     brand = session.get(Brand, membership.brand_id)
     assert brand
-    return StudioPreferences(
-        favorites=membership.studio_favorites or [],
-        default_scene=brand.studio_default,
-        owner=membership.role == "owner",
+    return StudioPreferences.model_validate(
+        {
+            "favorites": membership.studio_favorites or [],
+            "default_scene": brand.studio_default,
+            "owner": membership.role == "owner",
+        }
     )
 
 
@@ -226,6 +233,14 @@ def studio_pricing(_membership: BrandMembership) -> dict[str, int]:
             if settings.IMAGE_PROVIDER == "kie"
             else {}
         ),
+        "smart_preview": tariffs(settings.IMAGE_PROVIDER, smart.model(False)).get(
+            "2K", 0
+        )
+        if high
+        else 0,
+        "smart_final": tariffs(settings.IMAGE_PROVIDER, smart.model(True)).get("1K", 0)
+        if high
+        else 0,
         "limit": min(10, settings.STUDIO_MAX_PREVIEWS),
         "sheet": int(settings.STUDIO_SHEETS and high),
         "portrait2": int(
@@ -252,8 +267,54 @@ async def create_generation(
             )
         ).first()
         if existing:
+            if existing.parameters_json.get("_owner", str(membership.user_id)) != str(
+                membership.user_id
+            ):
+                raise HTTPException(404, "Request not found")
             return _detail(session, existing)
 
+    plan = request_in.smart
+    batch = None
+    final = bool(plan and plan.action == "final")
+    if plan:
+        if not request_in.client_request_id or request_in.quoted_units is None:
+            raise HTTPException(422, "Missing quote or request identity")
+        if (plan.action in ("similar", "final")) != (plan.cell is not None):
+            raise HTTPException(422, "Invalid cell")
+        if plan.action != "start":
+            if not plan.batch_id:
+                raise HTTPException(422, "Missing batch")
+            batch = smart.owned(
+                session, membership.brand_id, str(membership.user_id), plan.batch_id
+            )
+            params = batch.parameters_json
+            if (
+                batch.status != "completed"
+                or params.get("kind") != "grid"
+                or not session.exec(
+                    select(GeneratedAsset).where(
+                        GeneratedAsset.generation_request_id == batch.id
+                    )
+                ).first()
+            ):
+                raise HTTPException(422, "Invalid batch")
+            request_in.product_id = batch.product_id
+            request_in.source_image_id = uuid.UUID(params["source_image_id"])
+            request_in.style_notes = params["style_notes"]
+            plan.style = params["smart_style"]
+            plan.category = params["category"]
+        elif not plan.style or plan.batch_id:
+            raise HTTPException(422, "Invalid style")
+        request_in = GenerationCreate(
+            smart=plan,
+            product_id=request_in.product_id,
+            source_image_id=request_in.source_image_id,
+            style_notes=request_in.style_notes,
+            aspect_ratio="1:1",
+            resolution="1K" if final else "2K",
+            client_request_id=request_in.client_request_id,
+            quoted_units=request_in.quoted_units,
+        )
     parent = None
     if request_in.concept_id:
         concept = session.get(GeneratedAsset, request_in.concept_id)
@@ -286,7 +347,7 @@ async def create_generation(
                 "quoted_units": request_in.quoted_units,
             }
         )
-    elif request_in.resolution != "1K":
+    elif not plan and request_in.resolution != "1K":
         raise HTTPException(422, "Select a preview first")
     if request_in.scene and SCENES[request_in.scene].mode != request_in.mode:
         raise HTTPException(422, "Incompatible scene and photography mode")
@@ -369,6 +430,66 @@ async def create_generation(
         )
     provider = "kie" if settings.IMAGE_PROVIDER == "kie" else settings.AI_PROVIDER
     model_name = settings.KIE_MODEL if provider == "kie" else image_model_name()
+    if plan:
+        assert request_in.client_request_id
+        if provider not in ("fake", "kie"):
+            raise HTTPException(422, "Unsupported provider")
+        if provider == "kie":
+            model_name = smart.model(final)
+        category = (
+            product.category
+            if not batch and product and product.category in smart.PLACEMENT
+            else plan.category
+        )
+        if plan.style == "model" and not category:
+            raise HTTPException(422, "Select jewelry category")
+        direction = (
+            batch.parameters_json["_direction"]
+            if batch
+            else {
+                "brand": smart.visual_profile(
+                    read_kit(profile), profile.profile_json if profile else {}
+                ),
+                "product": f"{category or 'jewelry'} "
+                + (
+                    " ".join(
+                        filter(
+                            None,
+                            [
+                                product.metal_type,
+                                product.metal_color,
+                                product.stone_type,
+                                product.metal_purity,
+                                (product.integrity_notes or "")[:180],
+                            ],
+                        )
+                    )
+                    if product
+                    else ""
+                ),
+            }
+        )
+        parameters.update(
+            _owner=str(membership.user_id),
+            _direction=direction,
+            smart_style=plan.style,
+            smart_action=plan.action,
+            category=category,
+            cell=plan.cell,
+            batch_id=str(batch.id) if batch else None,
+            session_id=batch.parameters_json["session_id"]
+            if batch
+            else str(request_in.client_request_id),
+            variation=(
+                batch.parameters_json["variation"]
+                + 1
+                + request_in.client_request_id.int % 8
+            )
+            % 9
+            if batch
+            else 0,
+            strategy="creative",
+        )
     resolution = "4K" if request_in.sheet else request_in.resolution
     if (
         model_name == "gpt-image-2"
@@ -404,7 +525,7 @@ async def create_generation(
         await check_kie_credit(job["units"])
     parameters.update(
         _job=job,
-        kind="final" if parent else "preview",
+        kind="final" if parent or final else "grid" if plan else "preview",
         concept_id=str(request_in.concept_id) if parent else None,
         preview_count=request_in.preview_count,
         sheet=request_in.sheet,
@@ -414,7 +535,9 @@ async def create_generation(
     if parent:
         parameters["strategy"] = parent.parameters_json.get("strategy")
     request = GenerationRequest(
-        prompt_version=parent.prompt_version
+        prompt_version=smart.VERSION
+        if plan
+        else parent.prompt_version
         if parent
         else VERSION
         if request_in.scene
@@ -423,7 +546,9 @@ async def create_generation(
         model=model_name,
         brand_id=membership.brand_id,
         product_id=product.id if product else None,
-        brand_profile_id=parent.brand_profile_id
+        brand_profile_id=batch.brand_profile_id
+        if batch
+        else parent.brand_profile_id
         if parent
         else profile.id
         if profile
@@ -454,11 +579,19 @@ def read_generations(
     membership: BrandMembership,
     product_id: uuid.UUID | None = None,
     unassigned: bool = False,
+    smart_session: uuid.UUID | None = None,
     limit: Annotated[int, Query(ge=1, le=50)] = 50,
 ) -> GenerationsPublic:
     statement = select(GenerationRequest).where(
         GenerationRequest.brand_id == membership.brand_id
     )
+    if smart_session:
+        statement = statement.where(
+            GenerationRequest.parameters_json["session_id"].as_string()
+            == str(smart_session),
+            GenerationRequest.parameters_json["_owner"].as_string()
+            == str(membership.user_id),
+        )
     if product_id is not None:
         # Product-scoped creative history (bounded to avoid loading the
         # whole brand history on the product page).
@@ -468,7 +601,8 @@ def read_generations(
         statement = statement.where(GenerationRequest.product_id.is_(None))  # type: ignore[union-attr]
     requests = session.exec(statement).all()
     requests = sorted(requests, key=lambda request: request.created_at, reverse=True)
-    requests = requests[:limit]
+    if not smart_session:
+        requests = requests[:limit]
     data = [_request_public(session, request) for request in requests]
     return GenerationsPublic(data=data, count=len(data))
 
@@ -491,6 +625,10 @@ async def retry_generation(
         select(Brand).where(Brand.id == membership.brand_id).with_for_update()
     ).one()
     session.refresh(request, with_for_update=True)
+    if request.parameters_json.get("_owner", str(membership.user_id)) != str(
+        membership.user_id
+    ):
+        raise HTTPException(404, "Request not found")
     if request.status != GenerationStatus.FAILED.value:
         raise HTTPException(status_code=400, detail="Only failed generations can retry")
     if request.product_id:
@@ -535,6 +673,29 @@ async def retry_generation(
     if not refreshed:
         raise HTTPException(status_code=500, detail="Generation request lost")
     return _detail(session, refreshed)
+
+
+@router.post("/{request_id}/review")
+def review_smart(
+    session: SessionDep,
+    membership: BrandMembership,
+    request_id: uuid.UUID,
+    action: Literal["save", "report"],
+) -> GenerationDetail:
+    request = smart.owned(
+        session, membership.brand_id, str(membership.user_id), request_id
+    )
+    if request.status != "completed" or request.parameters_json["kind"] != (
+        "final" if action == "save" else "grid"
+    ):
+        raise HTTPException(422, "Invalid action")
+    request.parameters_json = {
+        **request.parameters_json,
+        "saved" if action == "save" else "reported": True,
+    }
+    session.add(request)
+    session.commit()
+    return _detail(session, request)
 
 
 @router.delete("/assets/{asset_id}", status_code=204)

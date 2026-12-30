@@ -8,6 +8,7 @@ import { Compare } from "@/components/Generations/Compare"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
+import { SmartResult } from "@/components/Studio/SmartResult"
 import { StudioWorkspace } from "@/components/Studio/StudioWorkspace"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -236,6 +237,15 @@ function GenerationDetailPage() {
       </p>
     )
 
+  if (data.parameters_json.smart_action)
+    return (
+      <SmartResult
+        key={id}
+        data={data}
+        retry={() => retry.mutate()}
+        retrying={retry.isPending}
+      />
+    )
   const sourceId =
     typeof data.parameters_json.source_image_id === "string"
       ? data.parameters_json.source_image_id

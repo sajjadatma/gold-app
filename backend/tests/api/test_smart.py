@@ -1,0 +1,209 @@
+import uuid
+
+import pytest
+from PIL import Image
+from sqlmodel import Session
+
+from app.core.db import engine
+from app.modules.brands.schemas import BrandKit
+from app.modules.generations import photo, service, smart
+from tests.api.test_generations import _product
+from tests.api.test_standalone_generations import _brand, _standalone_image
+
+
+def fixture(size):
+    image = Image.new("RGB", (size, size))
+    for i in range(9):
+        y, x = divmod(i, 3)
+        image.paste(
+            (25 * i, 100, 20), tuple(round(n * size / 3) for n in (x, y, x + 1, y + 1))
+        )
+    return photo.png(image)
+
+
+@pytest.mark.parametrize("size", [2048, 1024, 1254, 1001])
+def test_crop(size):
+    raw = fixture(size)
+    for i in range(9):
+        im = photo.decode(smart.crop(raw, i))
+        assert im.getchannel("R").getextrema() == (25 * i, 25 * i)
+        assert all(abs(n - size / 3) < 1 for n in im.size)
+        assert photo.decode(smart.crop(raw, i, 2)).size == tuple(n - 4 for n in im.size)
+    for i, inset in [(-1, 0), (9, 0), (0, -1), (0, size)]:
+        with pytest.raises(ValueError):
+            smart.crop(raw, i, inset)
+
+
+def test_styles():
+    assert smart.visual_profile(BrandKit(), {}) != smart.visual_profile(
+        BrandKit(primary="#FFFFFF"), {}
+    )
+    for style, scenes in smart.SCENES.items():
+        assert len(set(scenes.split("|"))) == 9
+        text = smart.prompt(
+            {
+                "smart_style": style,
+                "smart_action": "start",
+                "category": "ring",
+                "_direction": {"brand": "emerald", "product": "gold"},
+                "style_notes": "",
+                "variation": 1,
+            }
+        )
+        assert all(scene in text for scene in scenes.split("|"))
+        assert "emerald" in text and "gold" in text
+
+
+@pytest.mark.parametrize("standalone", [True, False])
+def test_flow(client, normal_user_token_headers, monkeypatch, standalone):
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    path = f"/api/v1/brands/{b}/generations"
+    source = (
+        {"source_image_id": _standalone_image(client, h, b)}
+        if standalone
+        else {"product_id": _product(client, h, b)}
+    )
+    calls = []
+    sheet = fixture(2048)
+
+    def generate(prompt, sources, aspect):
+        calls.append(sources)
+        assert aspect == "1:1"
+        return sheet if "contact sheet" in prompt else fixture(1024)
+
+    monkeypatch.setattr(service, "generate_image", generate)
+
+    def post(smart_input, units=2, **kwargs):
+        payload = dict(
+            client_request_id=str(uuid.uuid4()),
+            smart=smart_input,
+            quoted_units=units,
+            **kwargs,
+        )
+        response = client.post(path, json=payload, headers=h)
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert data["status"] == "completed", data
+        assert len(data["assets"]) == 1
+        assert data["assets"][0]["product_id"] == source.get("product_id")
+        assert client.post(path, json=payload, headers=h).json()["id"] == data["id"]
+        return data
+
+    first = post({"action": "start", "style": "luxury"}, **source)
+    assert len(calls) == 1 and len(calls[0]) == 1
+    batch = first["id"]
+    final = post({"action": "final", "batch_id": batch, "cell": 7}, 1)
+    assert len(calls) == 2 and calls[1][0] == calls[0][0]
+    assert photo.decode(calls[1][1]).getchannel("R").getextrema() == (175, 175)
+    assert client.post(
+        path + "/" + final["id"] + "/review?action=save", headers=h
+    ).json()["parameters_json"]["saved"]
+    post({"action": "more", "batch_id": batch})
+    post({"action": "similar", "batch_id": batch, "cell": 3})
+    assert list(map(len, calls)) == [1, 2, 1, 2]
+    assert (
+        client.get(
+            path + "?smart_session=" + first["parameters_json"]["session_id"], headers=h
+        ).json()["count"]
+        == 4
+    )
+    other = _brand(client, h)
+    assert (
+        client.post(
+            f"/api/v1/brands/{other}/generations",
+            headers=h,
+            json={
+                "smart": {"action": "final", "batch_id": batch, "cell": 1},
+                "quoted_units": 1,
+                "client_request_id": str(uuid.uuid4()),
+            },
+        ).status_code
+        == 404
+    )
+    with Session(engine) as session:
+        service.run_generation(session, uuid.UUID(batch))
+        assert service.credit_usage(session, uuid.UUID(b)) == (7, 0)
+    assert len(calls) == 4
+
+
+def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
+    from app.core.config import settings
+    from app.providers import kie
+
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    source = _standalone_image(client, h, b)
+    path = f"/api/v1/brands/{b}/generations"
+
+    async def enqueue(_):
+        pass
+
+    monkeypatch.setattr("app.modules.generations.api.enqueue_generation", enqueue)
+    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
+    monkeypatch.setattr(settings, "KIE_PREVIEW_MODEL", "gpt-image-2-5-flare")
+    monkeypatch.setattr(settings, "KIE_FINAL_MODEL", "gpt-image-2-5-sunburst")
+    monkeypatch.setattr(settings, "TASKS_EAGER", False)
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
+    submitted = []
+    monkeypatch.setattr(
+        kie, "submit", lambda *args: submitted.append(args) or str(len(submitted))
+    )
+    results = iter(
+        [kie.KieError("download"), fixture(2048), kie.KieError("failed"), fixture(1024)]
+    )
+
+    def poll(_):
+        result = next(results)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    monkeypatch.setattr(kie, "poll", poll)
+
+    def create(plan, cost):
+        payload = {
+            "smart": plan,
+            "client_request_id": str(uuid.uuid4()),
+            "source_image_id": source,
+            "quoted_units": cost,
+        }
+        response = client.post(path, headers=h, json=payload)
+        assert response.status_code == 200, response.text
+        return response.json()["id"]
+
+    def run(job):
+        with Session(engine) as session:
+            return service.run_generation(session, uuid.UUID(job)).status
+
+    def retry(job, expected):
+        url = path + "/" + job
+        assert (
+            client.get(url, headers=h).json()["parameters_json"]["retry_zar"]
+            == expected
+        )
+        assert client.post(url + "/retry", headers=h).status_code == 200
+
+    batch = create({"action": "start", "style": "studio"}, 10)
+    assert run(batch) == "processing"
+    with pytest.raises(service.GenerationError):
+        run(batch)
+    retry(batch, 0)
+    assert run(batch) == "completed"
+    assert len(submitted) == 1
+    assert submitted[0][0] == "gpt-image-2-5-flare-image-to-image"
+    assert submitted[0][3:] == ("1:1", "2K")
+    final = create({"action": "final", "batch_id": batch, "cell": 4}, 6)
+    assert run(final) == "processing"
+    with pytest.raises(service.GenerationError):
+        run(final)
+    retry(final, 6)
+    assert run(final) == "processing"
+    assert run(final) == run(final) == "completed"
+    assert len(submitted) == 3
+    assert submitted[-1][0] == "gpt-image-2-5-sunburst-image-to-image"
+    assert len(submitted[-1][2]) == 2
+    assert submitted[-1][3:] == ("1:1", "1K")
+    with Session(engine) as session:
+        assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)

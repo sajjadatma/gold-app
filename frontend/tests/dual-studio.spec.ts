@@ -55,6 +55,8 @@ test("zero-product journey: upload, generate, export, register product", async (
   })
 
   // Creative settings are shared; generate without any product metadata.
+  await page.getByText("تنظیمات پیشرفته").click()
+  await page.getByRole("button", { name: "استودیوی کلاسیک" }).click()
   await page.getByRole("button", { name: "فروشگاهی", exact: true }).click()
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
@@ -118,6 +120,8 @@ test("standalone result attaches to an existing product without credits", async 
   await expect(page.getByText("Standalone photo")).toBeVisible({
     timeout: 20000,
   })
+  await page.getByText("تنظیمات پیشرفته").click()
+  await page.getByRole("button", { name: "استودیوی کلاسیک" }).click()
   await page.getByRole("button", { name: "Generate image" }).click()
   await page.waitForURL(/\/studio\/generations\//)
   await expect(page.getByRole("button", { name: "Download" })).toBeVisible({
@@ -207,8 +211,11 @@ test("choose the second proposal and render a final without registering a produc
     .first()
     .setInputFiles(STANDALONE_PHOTO)
   await expect(page.getByText("Standalone photo")).toBeVisible()
+  await page.getByText("تنظیمات پیشرفته").click()
+  await page.getByRole("button", { name: "استودیوی کلاسیک" }).click()
   await page.getByText("Advanced settings").click()
-  await page.getByRole("combobox", { name: "Preview count" }).selectOption("2")
+  await page.getByRole("combobox", { name: "Preview count" }).click()
+  await page.getByRole("option", { name: "2", exact: true }).click()
   await expect(page.getByText(/Estimated cost · 2/)).toBeVisible()
   await page.getByRole("button", { name: "Generate previews" }).click()
   const second = page.getByRole("button", { name: "Preview 2" })

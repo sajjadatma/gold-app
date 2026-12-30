@@ -1,0 +1,29 @@
+import { expect, fn } from "storybook/test"
+import preview from "../../../.storybook/preview"
+import { SmartPicker } from "./SmartPicker"
+
+const meta = preview.meta({ component: SmartPicker })
+const args = {
+  ready: true,
+  disabled: false,
+  preview: 10,
+  final: 6,
+  submit: fn(),
+  classic: fn(),
+}
+export const Empty = meta.story({ args: { ...args, ready: false } })
+export const Unavailable = meta.story({ args: { ...args, disabled: true } })
+export const Ready = meta.story({
+  args,
+  play: async ({ canvas, userEvent, args }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "روی مدل" }))
+    await expect(canvas.getByRole("combobox")).toBeVisible()
+    await expect(canvas.getByRole("button", { name: /ساخت ۹/ })).toBeDisabled()
+    await userEvent.click(canvas.getByRole("button", { name: "لوکس" }))
+    await userEvent.click(canvas.getByRole("button", { name: /ساخت ۹/ }))
+    await expect(args.submit).toHaveBeenCalledWith(
+      { action: "start", style: "luxury", category: null },
+      "",
+    )
+  },
+})

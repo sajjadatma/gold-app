@@ -56,6 +56,25 @@ class Settings(BaseSettings):
     KIE_MODEL: Literal[
         "nano-banana-3", "gpt-image-2", "gpt-image-2-5-sunburst", "gpt-image-2-5-flare"
     ] = "gpt-image-2-5-sunburst"
+    KIE_PREVIEW_MODEL: (
+        Literal[
+            "nano-banana-3",
+            "gpt-image-2",
+            "gpt-image-2-5-sunburst",
+            "gpt-image-2-5-flare",
+        ]
+        | None
+    ) = None
+    KIE_FINAL_MODEL: (
+        Literal[
+            "nano-banana-3",
+            "gpt-image-2",
+            "gpt-image-2-5-sunburst",
+            "gpt-image-2-5-flare",
+        ]
+        | None
+    ) = None
+    STUDIO_GRID_INSET: int = 0
     KIE_OUTPUT_HOSTS: list[str] = ["tempfile.redpandaai.co", "tempfile.aiquickdraw.com"]
     KIE_LOW_BALANCE: int = 20
     KIE_TIMEOUT_SECONDS: int = 900
