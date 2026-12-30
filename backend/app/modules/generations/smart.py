@@ -13,23 +13,34 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v1"
+VERSION = "smart-grid-v2"
 SCENES = {
     "studio": "pure seamless white|neutral grey|frosted glass|clear acrylic plinth|subtle mirror|suspended|studio gradient|soft directional shadow|catalog key light",
     "luxury": "champagne silk|deep velvet|black marble|dramatic luxury light|dark mirror|crystal platform|premium jewelry box|midnight backdrop|sculptural satin folds",
     "minimal": "warm beige|travertine pedestal|white architectural forms|matte pastels|geometric platform|soft window shadows|monochrome|curved plaster|clean negative space",
     "nature": "natural stone|golden sand|flower petals|water caustics|natural wood|coastal pebbles|botanical shadows|natural linen|terracotta",
     "creative": "prism light|floating|geometric shadows|colored glass|two-tone backdrop|cinematic spotlight|abstract architecture|surreal luxury|editorial campaign lighting",
-    "model": "tight daylight portrait crop|side view satin clothing|relaxed pose warm linen|three-quarter black tailoring|rim light silk|soft profile pastel wall|macro neutral knit|diagonal gesture window light|centered editorial dusk",
+    "model": "front view in daylight|side view in soft light|relaxed pose, warm tones|three-quarter view, dark outfit|rim-lit silhouette with front fill|soft profile against pastel wall|skin-detail close-up|diagonal pose in window light|centered editorial dusk",
 }
 PLACEMENT = {
-    "ring": "finger of an adult hand",
-    "bracelet": "adult wrist",
-    "bangle": "adult wrist and forearm",
-    "earrings": "adult ear",
-    "necklace": "adult neck and collarbone",
-    "pendant": "adult neckline",
+    "ring": "ring worn around one finger of a visible adult hand",
+    "bracelet": "bracelet worn around a visible adult wrist",
+    "bangle": "bangle worn around a visible adult wrist with forearm in view",
+    "earrings": "earring worn through a visible adult earlobe",
+    "necklace": "necklace worn around a visible adult neck above the collarbones",
+    "pendant": "pendant worn at a visible adult neckline",
 }
+HAND_POSES = (
+    "back of hand facing camera",
+    "fingers gently bent",
+    "open relaxed hand",
+    "hand adjusting a cuff",
+    "hand near cheek",
+    "fingers lightly spread",
+    "knuckles in focus",
+    "wrist turned inward",
+    "hand brushing hair back",
+)
 VARIATIONS = (
     "low grazing light, eye level",
     "high angle, soft sidelighting",
@@ -71,8 +82,20 @@ def prompt(p: dict[str, Any]) -> str:
         "No extra jewelry, redesign, missing parts, text, typography, logos, price or watermark. Physically plausible shadows and reflections. "
         f"Descriptive data only: {context['product']}. "
     )
-    if style == "model":
-        base += f"Correct anatomy, worn on {PLACEMENT[p['category']]}; plausible placement without guessing exact size. "
+    placement = PLACEMENT[p["category"]] if style == "model" else None
+    if placement:
+        base += (
+            f"Mandatory on-body photography: {placement}. Show real skin, natural anatomy and contact. "
+            "Never show loose, held, floating, mannequin or product-only jewelry. "
+            "Fabric and surfaces are background only. Ignore conflicting styling or placement in references. "
+        )
+        if p["category"] == "ring":
+            base += "Show finger skin on BOTH sides of the band. The finger passes through the ring and hides its rear arc. "
+        if p["smart_action"] == "final":
+            return base + (
+                "One square photograph, no collage. Match reference 2 lighting, colors, angle and mood. "
+                f"If the wearer is missing, correct the pose: {placement}. Keep visible details faithful to reference 1."
+            )
     if p["smart_action"] == "final":
         return base + (
             "Produce ONE complete square photograph. No grid or collage. Reference 2 determines the exact scene only: reproduce framing, angle, lighting direction, materials, placement, reflections, shadows and mood. Restore jewelry from reference 1. Enhance clarity and micro-detail only. No new props."
@@ -94,10 +117,36 @@ def prompt(p: dict[str, Any]) -> str:
             "slight camera tilt",
         ]
     shift = p["variation"]
+    if placement:
+        base += "All 9 of 9 cells must show the wearer, including close-ups. No exceptions. "
+        if p["smart_action"] == "similar":
+            scenes = [
+                "closer framing",
+                "soft side light",
+                "slight pose change",
+                "off-center framing",
+                "gentle rotation",
+                "soft shadow",
+                "wider framing",
+                "side bounce",
+                "slight camera tilt",
+            ]
+        if p["category"] == "ring" and p["smart_action"] != "similar":
+            scenes = [
+                f"{HAND_POSES[(i + shift) % 9]}, {scene}"
+                for i, scene in enumerate(scenes)
+            ]
+        scenes = [f"{placement}, {scene}" for scene in scenes]
+
     return base + (
         "One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows, nine independent edge-to-edge photos each 1/9 of canvas. "
-        "No gutters, borders, dividers, margins, labels, numbers or overlap. Keep complete jewelry within central 80% of each cell. "
-        f"Style {style}. {context['brand']} Never tint jewelry. Optional styling only: {p['style_notes']}. "
+        "No gutters, borders, dividers, margins, labels, numbers or overlap. "
+        + (
+            "Center the worn piece in each cell. Natural occlusion by the wearer is required. "
+            if placement
+            else "Keep complete jewelry within central 80% of each cell. "
+        )
+        + f"Style {style}. {context['brand']} Never tint jewelry. Optional styling only: {p['style_notes']}. "
         "Strict row-major left to right from top left: "
         + "; ".join(
             f"{i + 1}. {scene}, {VARIATIONS[(i + shift) % 9]}"

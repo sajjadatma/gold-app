@@ -360,3 +360,30 @@ def test_kie_cancel_window(monkeypatch):
         "run_generation_task", str(rid), _job_id=f"studio:{rid}", _defer_by=5
     )
     pool.aclose.assert_awaited_once()
+
+
+@pytest.mark.parametrize("category", smart.PLACEMENT)
+@pytest.mark.parametrize("action", ["start", "more", "similar", "final"])
+def test_model_placement_per_scene(category, action):
+    prompt = smart.prompt(
+        {
+            "smart_style": "model",
+            "category": category,
+            "smart_action": action,
+            "_direction": {"product": category, "brand": "warm classic"},
+            "style_notes": "satin and stone",
+            "variation": 3,
+        }
+    )
+    placement = smart.PLACEMENT[category]
+    assert "product-only" in prompt
+    assert "Keep complete jewelry" not in prompt
+    if category == "ring":
+        assert "finger passes through the ring" in prompt
+    if action == "final":
+        assert "If the wearer is missing" in prompt
+        assert placement in prompt and "contact sheet" not in prompt
+    else:
+        for i in range(1, 10):
+            assert f"{i}. {placement}," in prompt
+        assert "All 9 of 9" in prompt

@@ -644,3 +644,8 @@ Prevented opening an empty model selector while models load or no ready model ex
 - Kie generation jobs wait five seconds in ARQ before first execution. Uploads release the database lock. The worker checks ownership of the active attempt under lock immediately before the paid createTask call. Cancelling during upload prevents that call and releases reserved units.
 - Polling and downloads release the lock too. Late results cannot overwrite cancellation. After dispatch, cancellation is local only and the submitted charge remains. No documented remote cancel operation found in https://docs.kie.ai/llms.txt or https://docs.kie.ai/market/common/get-task-detail.
 - Isolated PostgreSQL, mocked provider. 346 backend tests passed, then 13 focused tests passed including the additional queue delay test. Four modules passed mypy. Mocked 375 and 1440 Chromium flows passed on 5175. No paid request.
+
+## On-model contact sheets
+
+- smart-grid-v2 repeats the category-specific wearing position in each of nine directions and allows anatomical occlusion. Rings use nine hand poses. Similar and final requests prioritize a visible wearer even when a selected reference is product-only.
+- Added prompt regression checks for six categories across start, more, similar and final actions. No additional provider calls, image analysis, migration or automatic regeneration. Real image compliance remains unverified.
