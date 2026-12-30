@@ -12,7 +12,7 @@ const meta = preview.meta({
       </Fixture>
     ),
   ],
-  args: { count: 1, limit: 10, units: 6, onChange: fn() },
+  args: { count: 1, limit: 10, onChange: fn() },
 })
 export const Single = meta.story({
   play: async ({ canvas, userEvent, args }) => {
@@ -21,21 +21,11 @@ export const Single = meta.story({
   },
 })
 export const Multiple = meta.story({
-  args: { count: 5, units: 30 },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(/1K.*[۶6] زر/)).toBeVisible()
-  },
+  args: { count: 5 },
 })
 export const Pending = meta.story({
   args: { disabled: true },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("combobox")).toBeDisabled()
-  },
-})
-
-export const Sheet = meta.story({
-  args: { count: 4, units: 16, sheet: true },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText(/4K.*(۱۶|16) زر/)).toBeVisible()
   },
 })

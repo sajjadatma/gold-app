@@ -605,3 +605,7 @@ Verified 41 backend tests on a separate database, 270 frontend tests, 9 Storyboo
 ### Native select spacing
 
 Adjusted native select arrow positioning and text spacing for RTL and LTR. Verified frontend build and four PreviewCount stories.
+
+### Dropdown layout
+
+Removed duplicated Studio cost and improved preview count spacing. Fixed shared select viewport height and constrained menu width to the screen. Frontend build and Storybook dropdown tests passed, including an RTL selection case.

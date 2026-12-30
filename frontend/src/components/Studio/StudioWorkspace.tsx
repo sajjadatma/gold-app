@@ -505,8 +505,6 @@ export function StudioWorkspace({
                 <PreviewCount
                   count={count}
                   limit={prices.limit}
-                  units={cost ?? 0}
-                  sheet={useSheet}
                   onChange={(value) => {
                     setCount(value)
                     setSheet(false)

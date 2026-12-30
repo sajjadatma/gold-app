@@ -105,3 +105,25 @@ export const FormFieldWidth: Story = {
     )
   },
 }
+
+export const MobileRtlOptions: Story = {
+  render: () => (
+    <div dir="rtl" style={{width: 260}}>
+      <Select dir="rtl" defaultValue="one">
+        <SelectTrigger aria-label="دسته‌بندی"><SelectValue /></SelectTrigger>
+        <SelectContent>
+          <SelectItem value="one">انگشتر</SelectItem>
+          <SelectItem value="two">گردنبند</SelectItem>
+          <SelectItem value="three">گوشواره</SelectItem>
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+  play: async ({canvas, canvasElement}) => {
+    await canvas.getByRole("combobox").click()
+    const body = within(canvasElement.ownerDocument.body)
+    await expect(body.getByRole("option", {name:"گردنبند"})).toBeVisible()
+    await body.getByRole("option", {name:"گوشواره"}).click()
+    await expect(canvas.getByRole("combobox")).toHaveTextContent("گوشواره")
+  },
+}
