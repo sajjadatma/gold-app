@@ -12,7 +12,7 @@ export function HeaderCredit({
   kie?: boolean
 }) {
   const { t, formatNumber } = useI18n()
-  const label = kie ? "Kie" : t("Available credits")
+  const label = kie ? "زر" : t("Available credits")
   const amount = loading ? "…" : value === undefined ? "—" : formatNumber(value)
   const description = loading
     ? t("Loading...")
@@ -27,6 +27,7 @@ export function HeaderCredit({
       className="apple-press flex h-11 shrink-0 items-center gap-2 rounded-[14px] border border-border/70 bg-card/65 px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
     >
       <MaterialSymbol name="token" size={18} className="text-primary" />
+      <span className="font-semibold tabular-nums">{amount}</span>
       <span
         className={
           kie
@@ -36,7 +37,6 @@ export function HeaderCredit({
       >
         {label}
       </span>
-      <span className="font-semibold tabular-nums">{amount}</span>
     </Link>
   )
 }

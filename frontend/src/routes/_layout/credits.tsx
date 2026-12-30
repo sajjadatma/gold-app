@@ -49,7 +49,9 @@ function Credits({ brandId }: { brandId: string }) {
           <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
             <div>
               <strong>
-                {language === "fa" ? "موجودی مشترک Kie" : "Shared Kie balance"}
+                {language === "fa"
+                  ? "موجودی مشترک تولید تصویر"
+                  : "Shared image balance"}
               </strong>
               <p className="text-sm text-muted-foreground">
                 {language === "fa"
@@ -62,7 +64,7 @@ function Credits({ brandId }: { brandId: string }) {
                 ? "…"
                 : kie.value === undefined
                   ? t("Balance unavailable")
-                  : formatNumber(kie.value)}
+                  : formatNumber(kie.value) + " زر"}
             </span>
           </CardContent>
         </Card>
@@ -95,7 +97,7 @@ function Credits({ brandId }: { brandId: string }) {
                 </CardHeader>
                 <CardContent>
                   <p className="text-[30px] leading-none font-extrabold tracking-[-0.03em]">
-                    {formatNumber(value)}
+                    {formatNumber(value)} زر
                   </p>
                   <p className="mt-2 text-xs text-muted-foreground">
                     {t(caption)}
@@ -141,7 +143,7 @@ function Credits({ brandId }: { brandId: string }) {
                         })}
                       </p>
                     </div>
-                    <bdi>{formatNumber(row.units)}</bdi>
+                    <bdi>{formatNumber(row.units)} زر</bdi>
                   </li>
                 ))}
               </ul>

@@ -18,7 +18,7 @@ from app.modules.generations.models import (
     GenerationRequest,
     GenerationStatus,
 )
-from app.modules.generations.pricing import price
+from app.modules.generations.pricing import price, tariffs
 from app.modules.generations.remote import save_state
 from app.modules.generations.schemas import (
     GeneratedAssetPublic,
@@ -104,12 +104,31 @@ def _asset_public(asset: GeneratedAsset) -> GeneratedAssetPublic:
     )
 
 
+def retry_zar(request: GenerationRequest) -> int | None:
+    params = request.parameters_json
+    job = params.get("_job", {})
+    if job.get("units") == 0:
+        return 0
+    calls = 1 if params.get("sheet") else params.get("preview_count", 1)
+    rate = tariffs("kie", request.model or "").get(job.get("resolution", "1K"))
+    if not rate or rate * calls != job.get("units"):
+        return None
+    return rate * max(0, calls - job.get("index", 0) - int(bool(job.get("task"))))
+
+
 def _request_public(
     session: SessionDep, request: GenerationRequest
 ) -> GenerationPublic:
     assets = session.exec(
         select(GeneratedAsset).where(GeneratedAsset.generation_request_id == request.id)
     ).all()
+    public_params = {
+        k: v
+        for k, v in request.parameters_json.items()
+        if not k.startswith("_") and k != "feedback"
+    }
+    if request.status == "failed" and request.provider == "kie":
+        public_params["retry_zar"] = retry_zar(request)
     return GenerationPublic(
         id=request.id,
         brand_id=request.brand_id,
@@ -122,11 +141,7 @@ def _request_public(
         provider=request.provider,
         model=request.model,
         prompt_version=request.prompt_version,
-        parameters_json={
-            k: v
-            for k, v in request.parameters_json.items()
-            if not k.startswith("_") and k != "feedback"
-        },
+        parameters_json=public_params,
         error_message=request.error_message,
         created_at=request.created_at,
         updated_at=request.updated_at,
@@ -187,25 +202,30 @@ def update_studio_preferences(
     return studio_preferences(session, membership)
 
 
-def kie_status() -> int:
+def kie_status(required: int) -> int:
     account = kie.balance()
-    return int(account["balance"] > 0) if account["available"] else -1
+    return int(account["balance"] >= required) if account["available"] else -1
 
 
-async def check_kie_credit() -> None:
-    status = await run_in_threadpool(kie_status)
+async def check_kie_credit(required: int) -> None:
+    status = await run_in_threadpool(kie_status, required)
     if status < 0:
         raise HTTPException(503, "Image balance unavailable")
     if not status:
-        raise HTTPException(402, "Image balance exhausted")
+        raise HTTPException(402, "Insufficient image balance")
 
 
 @router.get("/pricing")
 def studio_pricing(_membership: BrandMembership) -> dict[str, int]:
     high = settings.IMAGE_PROVIDER == "kie" or settings.AI_PROVIDER == "fake"
+    rates = tariffs(settings.IMAGE_PROVIDER, settings.KIE_MODEL)
     return {
-        **{k: v for k, v in settings.STUDIO_PRICES.items() if high or k == "1K"},
-        **({"kie_ready": kie_status()} if settings.IMAGE_PROVIDER == "kie" else {}),
+        **{k: v for k, v in rates.items() if high or k == "1K"},
+        **(
+            {"kie_ready": kie_status(rates.get("1K", 1))}
+            if settings.IMAGE_PROVIDER == "kie"
+            else {}
+        ),
         "limit": min(10, settings.STUDIO_MAX_PREVIEWS),
         "sheet": int(settings.STUDIO_SHEETS and high),
         "portrait2": int(
@@ -359,18 +379,29 @@ async def create_generation(
     job = price(
         resolution, request_in.preview_count, request_in.sheet, provider, model_name
     )
+    if (
+        provider == "kie"
+        and parent
+        and parent.parameters_json.get("strategy") == "lock"
+    ):
+        # The worker reuses the stored background without submitting a task.
+        job.update(units=0, estimated=0)
     if request_in.quoted_units != job["units"] and (
         request_in.quoted_units is not None or job["units"] != 1
     ):
         raise HTTPException(409, "Refresh price")
-    if provider == "kie" and (
-        not settings.KIE_API_KEY
-        or settings.TASKS_EAGER
-        or not request_in.client_request_id
+    if (
+        provider == "kie"
+        and job["units"]
+        and (
+            not settings.KIE_API_KEY
+            or settings.TASKS_EAGER
+            or not request_in.client_request_id
+        )
     ):
         raise HTTPException(503, "Image service unavailable")
-    if provider == "kie":
-        await check_kie_credit()
+    if provider == "kie" and job["units"]:
+        await check_kie_credit(job["units"])
     parameters.update(
         _job=job,
         kind="final" if parent else "preview",
@@ -476,8 +507,12 @@ async def retry_generation(
     job = request.parameters_json.get("_job", {})
     if job.get("sent") and not job.get("task"):
         raise HTTPException(409, "Submission uncertain")
-    if request.provider == "kie" and not job.get("task"):
-        await check_kie_credit()
+    if request.provider == "kie":
+        remaining = retry_zar(request)
+        if remaining is None:
+            raise HTTPException(409, "Price changed. Create a new generation.")
+        if remaining > 0:
+            await check_kie_credit(remaining)
     ensure_credit_allowance(
         session,
         membership.brand_id,

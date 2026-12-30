@@ -83,6 +83,7 @@ def test_remote_recovery(client, normal_user_token_headers, monkeypatch):
         headers=h,
         json={
             "product_id": p,
+            "quoted_units": 6,
             "aspect_ratio": "1:1",
             "client_request_id": str(uuid.uuid4()),
         },
@@ -251,10 +252,10 @@ def test_kie_credit_gate(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "TASKS_EAGER", False)
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "_cache", {})
-    values = iter([0, "nan"])
+    values = iter([0, 5, "nan"])
     monkeypatch.setattr(kie, "call", lambda path: next(values))
     path = f"/api/v1/brands/{b}/generations"
-    for ready, status in [(0, 402), (-1, 503)]:
+    for ready, status in [(0, 402), (0, 402), (-1, 503)]:
         kie._cache["until"] = 0
         pricing = client.get(path + "/pricing", headers=h).json()
         assert pricing["kie_ready"] == ready and "balance" not in pricing
@@ -264,8 +265,30 @@ def test_kie_credit_gate(client, normal_user_token_headers, monkeypatch):
             headers=h,
             json={
                 "product_id": product,
+                "quoted_units": 6,
                 "aspect_ratio": "1:1",
                 "client_request_id": str(uuid.uuid4()),
             },
         )
         assert response.status_code == status
+
+
+@pytest.mark.parametrize(
+    "model,rates",
+    [
+        ("gpt-image-2", [6, 10, 16]),
+        ("gpt-image-2-5-sunburst", [6, 10, 16]),
+        ("gpt-image-2-5-flare", [6, 10, 16]),
+        ("nano-banana-3", [4, 6, 9]),
+    ],
+)
+def test_zar_quotes(model, rates, monkeypatch):
+    from app.modules.generations.pricing import price
+
+    monkeypatch.setattr(settings, "KIE_PRICES", {})
+    monkeypatch.setattr(settings, "STUDIO_SHEETS", True)
+    for size, rate in zip(("1K", "2K", "4K"), rates, strict=True):
+        quote = price(size, 3, False, "kie", model)
+        assert quote["units"] == quote["estimated"] == rate * 3
+    assert price("4K", 4, True, "kie", model)["units"] == rates[2]
+    assert price("1K", 1, False, "kie", model + "-image-to-image")["units"] == rates[0]

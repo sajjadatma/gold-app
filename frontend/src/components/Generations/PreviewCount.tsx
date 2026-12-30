@@ -4,12 +4,14 @@ export function PreviewCount({
   count,
   limit,
   units,
+  sheet = false,
   onChange,
   disabled = false,
 }: {
   count: number
   limit: number
   units: number
+  sheet?: boolean
   onChange: (value: number) => void
   disabled?: boolean
 }) {
@@ -32,7 +34,8 @@ export function PreviewCount({
         </select>
       </label>
       <span aria-live="polite" className="text-sm text-muted-foreground">
-        {t("Estimated cost")} · {formatNumber(units)} {t("Studio credits")}
+        {sheet ? "یک شیت 4K" : "هر تصویر 1K"} ·{" "}
+        {formatNumber(sheet ? units : units / count)} زر
       </span>
     </div>
   )

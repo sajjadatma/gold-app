@@ -39,7 +39,7 @@ export const KieEmpty: Story = {
   args: { kie: true, value: 0 },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("link")).toHaveAccessibleName(
-      /Kie [0۰]/,
+      /زر [0۰]/,
     )
   },
 }

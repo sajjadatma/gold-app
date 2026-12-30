@@ -595,3 +595,9 @@ Verified 59 backend tests, 268 frontend tests, four targeted Storybook checks an
 Superusers see the shared provider balance in the header and Credits page. Brand members receive only service readiness. The provider balance is cached for 30 seconds, with a five-second error cache. Zero or unavailable balance blocks new submissions without reserving brand units. A positive balance does not guarantee sufficient funds for a particular job. Per-brand quotas and resolution prices remain independent.
 
 Verified the account endpoint (zero), 37 backend tests on a separate database, 269 frontend tests, five HeaderCredit stories, frontend build and 5175 health and Studio responses. Mocked zero-balance browser checks passed at 360, 390 and 1440 pixels. No paid generation.
+
+### Zar quotes before image generation
+
+Added model-specific provider rates, server validation of quoted totals and balance checks against the required amount. Studio shows per-image and total Zar before submission. Quick generation, background removal, retries, refinement, shared sheets and final rendering reflect their task costs. Shared balances remain restricted to administrators. No migration or repricing of historical data.
+
+Verified 41 backend tests on a separate database, 270 frontend tests, 9 Storybook checks, production build and 5175 health and Studio. Browser simulation at 360, 390 and 1440 pixels verified 6 to 18 Zar for three images and a disabled submission at zero balance. No paid task.

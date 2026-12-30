@@ -371,7 +371,8 @@ function ProductDetailPage() {
   const { prefs } = useScenes(brand?.id)
   const usual = prefs.data?.default_scene
   const { data: prices } = useStudioPrices(brand?.id)
-  const units = (prices?.kie_ready ?? 1) > 0 ? prices?.["1K"] : undefined
+  const units = prices?.["1K"]
+  const blocked = !units || (prices?.kie_ready ?? 1) <= 0
   const models = useQuery({
     queryKey: ["models", brand?.id],
     enabled: !!brand && usual === "model",
@@ -431,6 +432,8 @@ function ProductDetailPage() {
             mode: "edit",
             aspect_ratio: "1:1",
             source_asset_id: imageId,
+            quoted_units: units,
+            client_request_id: crypto.randomUUID(),
             edit_instruction:
               "Remove the background completely and return the jewelry on a transparent background.",
           },
@@ -546,12 +549,12 @@ function ProductDetailPage() {
                 (usual !== "model" || quickModel) &&
                 !!units && (
                   <Button
-                    disabled={quick.isPending}
+                    disabled={blocked || quick.isPending}
                     onClick={() => quick.mutate()}
                     variant="outline"
                   >
                     تولید پست با {sceneName(usual, data.category)}{" "}
-                    {quickModel?.name} · {units.toLocaleString("fa-IR")} اعتبار
+                    {quickModel?.name} · {units.toLocaleString("fa-IR")} زر
                   </Button>
                 )}
               {data.status === "active" &&
@@ -762,11 +765,17 @@ function ProductDetailPage() {
                               variant="ghost"
                               className="min-h-11"
                               onClick={() => removeBackground.mutate(image.id)}
+                              disabled={blocked}
                               loading={removeBackground.isPending}
                             >
                               {removeBackground.isPending
                                 ? t("Removing background...")
-                                : t("Remove background")}
+                                : t("Remove background") +
+                                  (units
+                                    ? " · " +
+                                      units.toLocaleString("fa-IR") +
+                                      " زر"
+                                    : "")}
                             </LoadingButton>
                             {!image.retired && !image.is_primary ? (
                               <LoadingButton

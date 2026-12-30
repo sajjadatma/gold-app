@@ -506,6 +506,7 @@ export function StudioWorkspace({
                   count={count}
                   limit={prices.limit}
                   units={cost ?? 0}
+                  sheet={useSheet}
                   onChange={(value) => {
                     setCount(value)
                     setSheet(false)
@@ -538,9 +539,24 @@ export function StudioWorkspace({
                 برای شروع، عکس یا محصول را انتخاب کنید.
               </p>
             )}
+            {cost && prices ? (
+              <p
+                role="status"
+                className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground"
+              >
+                <span>
+                  {useSheet
+                    ? "یک شیت 4K"
+                    : "هر تصویر 1K · " + formatNumber(prices["1K"]) + " زر"}
+                </span>
+                <strong className="text-foreground">
+                  مجموع {formatNumber(cost)} زر
+                </strong>
+              </p>
+            ) : null}
             {prices?.kie_ready === 0 && (
               <p role="alert">
-                اعتبار سرویس تولید تصویر تمام شده است. با مدیر تماس بگیرید.
+                موجودی زر برای تولید تصویر کافی نیست. با مدیر تماس بگیرید.
               </p>
             )}
             {prices?.kie_ready === -1 && (
@@ -568,7 +584,7 @@ export function StudioWorkspace({
                   ? t("Generate image")
                   : formatNumber(count) + " تصویر"}
                 <span id="generation-price">
-                  {cost ? " · " + formatNumber(cost) + " اعتبار" : ""}
+                  {cost ? " · " + formatNumber(cost) + " زر" : ""}
                 </span>
               </LoadingButton>
             </div>

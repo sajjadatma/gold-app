@@ -94,6 +94,8 @@ function GenerationDetailPage() {
   const [selected, setSelected] = useState("")
   const asset = data?.assets.find((a) => a.id === selected) ?? data?.assets[0]
   const { data: prices } = useStudioPrices(brand?.id)
+  const localFinal =
+    prices?.kie_ready !== undefined && data?.parameters_json.strategy === "lock"
   const finalKey = useRef(crypto.randomUUID())
   const final = useMutation({
     mutationFn: async (resolution: "2K" | "4K") => {
@@ -104,7 +106,7 @@ function GenerationDetailPage() {
           body: {
             resolution,
             concept_id: asset.id,
-            quoted_units: prices[resolution],
+            quoted_units: localFinal ? 0 : prices[resolution],
             client_request_id: finalKey.current,
           },
         })
@@ -243,6 +245,9 @@ function GenerationDetailPage() {
     product?.images.find((image) => image.is_primary && !image.retired) ??
     product?.images[0]
   const sourceImageId = sourceId || productSource?.id || ""
+  const retryCost = Number(
+    data.parameters_json.retry_zar ?? data.parameters_json.credits ?? 1,
+  )
   const blocked = (prices?.kie_ready ?? 1) <= 0
   const attached = Boolean(asset?.product_id)
 
@@ -343,16 +348,22 @@ function GenerationDetailPage() {
             )}
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2 [&>button]:grow">
               {data.status === "failed" ? (
-                <LoadingButton
-                  variant="outline"
-                  onClick={() => retry.mutate()}
-                  disabled={blocked}
-                  loading={retry.isPending}
-                >
-                  <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")} · حداکثر{" "}
-                  {formatNumber(Number(data.parameters_json.credits ?? 1))}{" "}
-                  اعتبار
-                </LoadingButton>
+                data.parameters_json.retry_zar === null ? (
+                  <p>
+                    تعرفه تغییر کرده است. برای دیدن قیمت جدید، درخواست تازه‌ای
+                    بسازید.
+                  </p>
+                ) : (
+                  <LoadingButton
+                    variant="outline"
+                    onClick={() => retry.mutate()}
+                    disabled={blocked && retryCost > 0}
+                    loading={retry.isPending}
+                  >
+                    <RefreshCw className="me-2 h-4 w-4" /> {t("Retry")} · حداکثر{" "}
+                    {formatNumber(retryCost)} زر
+                  </LoadingButton>
+                )
               ) : null}
               {asset && data.status === "completed" ? (
                 <>
@@ -524,14 +535,14 @@ function GenerationDetailPage() {
                       aria-label={[
                         t("Final image"),
                         r,
-                        formatNumber(prices[r]),
-                        t("Studio credits"),
+                        formatNumber(localFinal ? 0 : prices[r]),
+                        "زر",
                       ].join(" ")}
-                      disabled={blocked || final.isPending}
+                      disabled={(!localFinal && blocked) || final.isPending}
                       onClick={() => final.mutate(r)}
                     >
-                      <bdi dir="ltr">{r}</bdi> · {formatNumber(prices[r])}{" "}
-                      اعتبار
+                      <bdi dir="ltr">{r}</bdi> ·{" "}
+                      {formatNumber(localFinal ? 0 : prices[r])} زر
                     </Button>
                   ))}
               </div>{" "}
@@ -601,7 +612,7 @@ function GenerationDetailPage() {
                     : t("Refine") +
                       " · " +
                       formatNumber(prices?.["1K"] ?? 0) +
-                      " اعتبار"}
+                      " زر"}
                 </LoadingButton>
               </div>
               {refine.isPending ? (
