@@ -1,6 +1,7 @@
 import { Check, RotateCcw, Upload, X } from "lucide-react"
 import { useRef, useState } from "react"
 import type { BrandKit, KitInput } from "@/client"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import "./brandKit.css"
@@ -134,21 +135,16 @@ export function BrandKitForm({
     }
   }
   return (
-    <div dir="rtl" lang="fa" className="kit mx-auto max-w-6xl">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          هویت برند
-        </h1>
-        <a
-          href="#kit-preview"
-          className="inline-flex min-h-11 shrink-0 items-center rounded-full border bg-card px-4 text-sm lg:hidden"
-        >
-          پیش‌نمایش زنده
-        </a>
-      </div>
-      <p className="mb-6 mt-2 text-sm leading-6 text-muted-foreground">
-        ظاهر برندتان را یک‌بار تنظیم کنید تا در تمام محتواهایتان هماهنگ باشد.
-      </p>
+    <div dir="rtl" lang="fa" className="kit w-full space-y-6">
+      <PageHeader
+        title="هویت برند"
+        subtitle="ظاهر برندتان را یک‌بار تنظیم کنید تا در تمام محتواهایتان هماهنگ باشد."
+        actions={
+          <Button variant="outline" asChild className="min-h-11 lg:hidden">
+            <a href="#kit-preview">پیش‌نمایش زنده</a>
+          </Button>
+        }
+      />
       <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(290px,1fr)]">
         <form
           className="min-w-0 rounded-3xl border bg-card p-4 sm:p-6"

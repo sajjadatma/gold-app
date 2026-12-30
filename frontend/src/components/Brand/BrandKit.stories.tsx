@@ -1,4 +1,4 @@
-import { expect, fn } from "storybook/test"
+import { expect, fn, waitFor } from "storybook/test"
 import preview from "../../../.storybook/preview"
 import { BrandKitForm } from "./BrandKit"
 
@@ -30,6 +30,16 @@ export const Existing = meta.story({
     initialName: "زرنگار",
     existing: true,
     initial: { visual_style: "luxury", persian_font: "Vazirmatn" },
+  },
+})
+export const Mobile = meta.story({
+  globals: { viewport: { value: "mobile1" } },
+  args: { initialName: "زرنگار", existing: true },
+  play: async ({ canvas }) => {
+    await waitFor(() => expect(canvas.getByRole("heading", { name: "هویت برند" })).toBeVisible())
+    await expect(
+      canvas.getByRole("link", { name: "پیش‌نمایش زنده" }),
+    ).toHaveAttribute("href", "#kit-preview")
   },
 })
 export const Viewer = meta.story({

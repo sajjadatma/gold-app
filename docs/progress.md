@@ -537,3 +537,7 @@ The background worker permanently removes products whose 30-day trash recovery w
 ### Sidebar navigation grouping
 
 Home is ungrouped, products and Studio share a group, models sit alongside brand identity and brand assets, and account settings remain accessible in the user menu on desktop and mobile. The content library and brand asset labels are clarified, and the Studio model selector links to model management. Verified TypeScript and four sidebar Storybook tests, plus the running 5175 service. Full browser and screen-reader review were not performed.
+
+### Sidebar responsive review and brand identity consistency
+
+The brand identity page now uses the shared page header and aligns with the app content grid. Added stories for the mobile drawer and brand form. TypeScript and 12 component stories passed; authenticated browser verification of 5175 is pending sign-in.

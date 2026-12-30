@@ -15,19 +15,28 @@ import { GlassSidebar } from "./GlassSidebar"
 
 function InteractiveSidebar({
   initialCollapsed,
+  inDrawer = false,
 }: {
   initialCollapsed: boolean
+  inDrawer?: boolean
 }) {
   const [compact, setCompact] = useState(initialCollapsed)
   return (
     <GlassSidebar
       collapsed={compact}
+      inDrawer={inDrawer}
       onToggleCollapse={() => setCompact(!compact)}
     />
   )
 }
 
-function SidebarStory({ collapsed = false }: { collapsed?: boolean }) {
+function SidebarStory({
+  collapsed = false,
+  inDrawer = false,
+}: {
+  collapsed?: boolean
+  inDrawer?: boolean
+}) {
   const query = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   })
@@ -37,7 +46,9 @@ function SidebarStory({ collapsed = false }: { collapsed?: boolean }) {
   const index = createRoute({
     getParentRoute: () => root,
     path: "/",
-    component: () => <InteractiveSidebar initialCollapsed={collapsed} />,
+    component: () => (
+      <InteractiveSidebar initialCollapsed={collapsed} inDrawer={inDrawer} />
+    ),
   })
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: ["/"] }),
@@ -59,6 +70,17 @@ export default meta
 type Story = StoryObj<typeof meta>
 export const Expanded: Story = { args: { collapsed: false } }
 export const Collapsed: Story = { args: { collapsed: true } }
+export const MobileDrawer: Story = {
+  args: { inDrawer: true },
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("link", { name: /Brand models|مدل‌های برند/ }),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("link", { name: /Brand Profile|هویت برند/ }),
+    ).toBeVisible()
+  },
+}
 
 export const Toggle: Story = {
   parameters: { layout: "fullscreen" },
