@@ -4,6 +4,7 @@ import type { BrandKit, KitInput } from "@/client"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import "./brandKit.css"
 
 import { styles } from "./styles"
@@ -316,33 +317,20 @@ export function BrandKitForm({
               <h2>فونت‌ها</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {(["persian_font", "english_font"] as const).map((key) => (
-                  <label className="grid min-w-0 gap-2" key={key}>
-                    {key === "persian_font" ? "فونت فارسی" : "فونت انگلیسی"}
-                    <select
-                      className="h-11 w-full rounded-xl border bg-background px-3"
-                      style={{ fontFamily: kit[key] }}
-                      value={kit[key]}
-                      onChange={(event) =>
-                        update({ [key]: event.target.value })
-                      }
-                    >
-                      {Object.entries(fonts[key]).map(([family, label]) => (
-                        <option
-                          key={family}
-                          style={{ fontFamily: family }}
-                          value={family}
-                        >
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                    <span
-                      style={{ fontFamily: kit[key] }}
-                      className="text-base"
-                    >
+                  <div className="grid min-w-0 gap-2" key={key}>
+                    <label htmlFor={`font-${key}`}>{key === "persian_font" ? "فونت فارسی" : "فونت انگلیسی"}</label>
+                    <Select value={kit[key]} onValueChange={(value) => update({ [key]: value })} disabled={readOnly}>
+                      <SelectTrigger id={`font-${key}`} style={{ fontFamily: kit[key] }}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {Object.entries(fonts[key]).map(([family, label]) => (
+                          <SelectItem key={family} value={family}><span style={{ fontFamily: family }}>{label}</span></SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <span style={{ fontFamily: kit[key] }} className="text-base">
                       {key === "persian_font" ? "درخشش طلا" : "Fine Jewelry"}
                     </span>
-                  </label>
+                  </div>
                 ))}
               </div>
             </section>

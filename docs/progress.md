@@ -613,3 +613,7 @@ Removed duplicated Studio cost and improved preview count spacing. Fixed shared 
 ### Preview count select
 
 Replaced the browser-native preview count picker with the shared Select component, improved spacing in advanced settings, and verified the build and interactive stories.
+
+### Brand font selection
+
+Replaced native font selectors with the shared Select component, preserving font previews and read-only behavior. Build and eight BrandKit stories passed.

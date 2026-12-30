@@ -72,3 +72,15 @@ export const SaveFailure = meta.story({
     await expect(await canvas.findByRole("alert")).toBeVisible()
   },
 })
+
+export const FontSelection = meta.story({
+  args: { initialName: "زرنگار", existing: true },
+  play: async ({canvas, canvasElement, userEvent}) => {
+    canvas.getByRole("combobox", {name: "فونت فارسی"}).scrollIntoView()
+    await userEvent.click(canvas.getByRole("combobox", {name: "فونت فارسی"}))
+    const option = Array.from(canvasElement.ownerDocument.body.querySelectorAll('[role="option"]')).find((item) => item.textContent === "وزیرمتن") as HTMLElement
+    await waitFor(() => expect(option).toBeVisible())
+    await userEvent.click(option)
+    await waitFor(() => expect(canvas.getByRole("combobox", {name: "فونت فارسی"})).toHaveTextContent("وزیرمتن"))
+  },
+})
