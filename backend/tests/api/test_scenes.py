@@ -84,7 +84,7 @@ def test_kie_style_reference(client, normal_user_token_headers, monkeypatch):
         headers=h,
         json={
             "product_id": p,
-            "quoted_units": 6,
+            "quoted_units": 4,
             "scene": "silk",
             "aspect_ratio": "1:1",
             "client_request_id": str(uuid.uuid4()),

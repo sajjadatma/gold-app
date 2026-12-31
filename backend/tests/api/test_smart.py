@@ -132,7 +132,8 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone):
     assert len(calls) == 4
 
 
-def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
+@pytest.mark.parametrize("nano", [True, False])
+def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch, nano):
     from app.core.config import settings
     from app.providers import kie
 
@@ -146,8 +147,10 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
 
     monkeypatch.setattr("app.modules.generations.api.enqueue_generation", enqueue)
     monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
-    monkeypatch.setattr(settings, "KIE_PREVIEW_MODEL", "gpt-image-2-5-flare")
-    monkeypatch.setattr(settings, "KIE_FINAL_MODEL", "gpt-image-2-5-sunburst")
+    if not nano:
+        monkeypatch.setattr(settings, "KIE_PREVIEW_MODEL", "gpt-image-2-5-flare")
+        monkeypatch.setattr(settings, "KIE_FINAL_MODEL", "gpt-image-2-5-sunburst")
+    preview_cost, final_cost = (6, 4) if nano else (10, 6)
     monkeypatch.setattr(settings, "TASKS_EAGER", False)
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
@@ -194,28 +197,40 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
         )
         assert client.post(url + "/retry", headers=h).status_code == 200
 
-    batch = create({"action": "start", "style": "studio"}, 10)
+    prices = client.get(path + "/pricing", headers=h).json()
+    assert (prices["smart_preview"], prices["smart_final"]) == (
+        preview_cost,
+        final_cost,
+    )
+    batch = create({"action": "start", "style": "studio"}, preview_cost)
     assert run(batch) == "processing"
     with pytest.raises(service.GenerationError):
         run(batch)
     retry(batch, 0)
     assert run(batch) == "completed"
     assert len(submitted) == 1
-    assert submitted[0][0] == "gpt-image-2-5-flare-image-to-image"
+    assert submitted[0][0] == (
+        "nano-banana-3" if nano else "gpt-image-2-5-flare-image-to-image"
+    )
     assert submitted[0][3:] == ("1:1", "2K")
-    final = create({"action": "final", "batch_id": batch, "cell": 4}, 6)
+    final = create({"action": "final", "batch_id": batch, "cell": 4}, final_cost)
     assert run(final) == "processing"
     with pytest.raises(service.GenerationError):
         run(final)
-    retry(final, 6)
+    retry(final, final_cost)
     assert run(final) == "processing"
     assert run(final) == run(final) == "completed"
     assert len(submitted) == 3
-    assert submitted[-1][0] == "gpt-image-2-5-sunburst-image-to-image"
+    assert submitted[-1][0] == (
+        "nano-banana-3" if nano else "gpt-image-2-5-sunburst-image-to-image"
+    )
     assert len(submitted[-1][2]) == 2
     assert submitted[-1][3:] == ("1:1", "1K")
     with Session(engine) as session:
-        assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
+        assert service.credit_usage(session, uuid.UUID(b)) == (
+            preview_cost + final_cost,
+            0,
+        )
 
 
 @pytest.mark.parametrize("sent", [False, True])
@@ -254,7 +269,7 @@ def test_removed_cancel_and_progress(
         json={
             "client_request_id": str(uuid.uuid4()),
             "source_image_id": source,
-            "quoted_units": 10,
+            "quoted_units": 6,
             "smart": {"action": "start", "style": "studio"},
         },
     ).json()
@@ -284,7 +299,7 @@ def test_removed_cancel_and_progress(
         if not sent:
             assert service.run_generation(session, rid).status == "processing"
         assert service.run_generation(session, rid).status == "completed"
-        assert service.credit_usage(session, uuid.UUID(b)) == (10, 0)
+        assert service.credit_usage(session, uuid.UUID(b)) == (6, 0)
 
     assert len(submissions) == 1
 
@@ -314,7 +329,7 @@ def test_cancel_during_provider_io(
         json={
             "client_request_id": str(uuid.uuid4()),
             "source_image_id": source,
-            "quoted_units": 10,
+            "quoted_units": 6,
             "smart": {"action": "start", "style": "studio"},
         },
     ).json()
@@ -350,7 +365,7 @@ def test_cancel_during_provider_io(
         assert service.run_generation(session, rid).status == "completed"
         assert service.run_generation(session, rid).status == "completed"
         assert len(calls) == 1
-        assert service.credit_usage(session, uuid.UUID(brand)) == (10, 0)
+        assert service.credit_usage(session, uuid.UUID(brand)) == (6, 0)
     assert len(client.get(f"{path}/{rid}", headers=h).json()["assets"]) == len(calls)
 
 
@@ -552,7 +567,14 @@ def test_multiple_originals(
         assert current["parameters_json"]["additional_image_ids"] == ids[2:]
 
 
-def test_kie_multiple_views_in_one_task(monkeypatch):
+@pytest.mark.parametrize(
+    "model,field",
+    [
+        ("nano-banana-3", "image_input"),
+        ("gpt-image-2-5-sunburst-image-to-image", "input_urls"),
+    ],
+)
+def test_kie_multiple_views_in_one_task(monkeypatch, model, field):
     from app.providers import kie
 
     uploaded = []
@@ -565,12 +587,12 @@ def test_kie_multiple_views_in_one_task(monkeypatch):
 
     def submit(endpoint, **kwargs):
         assert endpoint == "/api/v1/jobs/createTask"
-        tasks.append(kwargs["json"]["input"]["input_urls"])
+        tasks.append(kwargs["json"]["input"][field])
         return {"taskId": "mock"}
 
     monkeypatch.setattr(kie, "upload", upload)
     monkeypatch.setattr(kie, "call", submit)
     refs = [b"front", b"side", b"rear", b"detail", b"oblique", b"scene"]
-    kie.submit("gpt-image-2-5-sunburst-image-to-image", "test", refs, "1:1", "1K")
+    kie.submit(model, "test", refs, "1:1", "1K")
     assert uploaded == refs
     assert tasks == [[f"https://example.invalid/{n}.png" for n in range(1, 7)]]

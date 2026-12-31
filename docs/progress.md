@@ -675,3 +675,8 @@ Prevented opening an empty model selector while models load or no ready model ex
 - smart-grid-v5 pins the ordered IDs in the request JSON and checks brand, product, retirement and duplicates before pricing. More, similar, final and creative edits use the original views. The selected scene follows all originals. Background-only compositing keeps the existing source pixels. No migration. Regenerated the frontend API client.
 - Kie GPT Image 2.5 documents up to 16 input URLs and per-output pricing at https://kie.ai/gpt-image-2-5?model=gpt-image-2-5-sunburst-image-to-image. Tested a six-input request with mocked uploads and submission. No paid production call or live latency/fidelity measurement.
 - Passed 393 isolated backend tests, 289 frontend tests, 10 Storybook cases, the frontend build, Ruff, scoped typing of the four changed backend modules and the mocked 375/1440 px Studio flows on 5175. Wider mypy dependency checks report unrelated typing and missing ML imports. Feature API and worker running, health true.
+
+## Nano Banana 3 for Studio
+
+- Switched the Kie default and the isolated 5175 preview to nano-banana-3. New smart batches still use one 2K grid (6 Zar) and a separate 1K regeneration (4 Zar per new final). No change to crop, selection, deduplication or stored job models.
+- Checked https://kie.ai/nano-banana-3 and verified ordered image_input references, pricing, credit gates and retry behavior with mocked submissions. All 396 isolated backend tests and scoped Ruff checks passed. The feature UI, API and worker are running and the 5175 health endpoint passed. No paid image was generated.

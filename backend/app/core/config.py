@@ -55,7 +55,7 @@ class Settings(BaseSettings):
     KIE_API_KEY: str | None = None
     KIE_MODEL: Literal[
         "nano-banana-3", "gpt-image-2", "gpt-image-2-5-sunburst", "gpt-image-2-5-flare"
-    ] = "gpt-image-2-5-sunburst"
+    ] = "nano-banana-3"
     KIE_PREVIEW_MODEL: (
         Literal[
             "nano-banana-3",
