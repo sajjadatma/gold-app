@@ -142,9 +142,6 @@ def _request_public(
         public_params["attempt_at"] = job.get(
             "retried_at", request.created_at.isoformat()
         )
-        public_params["submitted"] = bool(
-            job.get("sent") or job.get("task") or job.get("index")
-        )
         public_params["stage"] = (
             "queued"
             if request.status == "queued"
@@ -675,29 +672,6 @@ def read_generation(
     return _detail(
         session, get_request_or_404(session, membership.brand_id, request_id)
     )
-
-
-@router.post("/{request_id}/cancel")
-def cancel_generation(
-    session: SessionDep, membership: BrandMembership, request_id: uuid.UUID
-) -> GenerationDetail:
-    request = smart.owned(
-        session, membership.brand_id, str(membership.user_id), request_id
-    )
-    session.refresh(request, with_for_update=True)
-    if request.status == "cancelled":
-        return _detail(session, request)
-    if request.status not in ("queued", "processing"):
-        raise HTTPException(409, "Generation already finished")
-    params = request.parameters_json
-    job = params.get("_job", {})
-    if job.get("sent") or job.get("task") or job.get("index"):
-        raise HTTPException(409, "Generation already submitted")
-    request.status = "cancelled"
-    request.updated_at = datetime.now(UTC)
-    request.parameters_json = {**params, "credits": 0}
-    save_state(session, request, cancel_units=0, settlement="released")
-    return _detail(session, request)
 
 
 @router.post("/{request_id}/retry", response_model=GenerationDetail)

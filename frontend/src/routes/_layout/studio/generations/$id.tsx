@@ -173,27 +173,6 @@ function GenerationDetailPage() {
     onError: handleError.bind(showErrorToast),
   })
 
-  const cancel = useMutation({
-    mutationFn: async () =>
-      (
-        await GenerationsService.cancelGeneration({
-          path: { brand_id: brand?.id ?? "", request_id: id },
-        })
-      ).data,
-    onSuccess: async (result) => {
-      const queryKey = ["generation", result.brand_id, result.id]
-      await queryClient.cancelQueries({ queryKey })
-      queryClient.setQueryData(queryKey, result)
-      for (const name of ["credits", "generations", "smart-history"])
-        void queryClient.invalidateQueries({
-          queryKey: [name, result.brand_id],
-        })
-    },
-    onError: () =>
-      void queryClient.invalidateQueries({
-        queryKey: ["generation", brand?.id, id],
-      }),
-  })
   const retry = useMutation({
     mutationFn: async () =>
       GenerationsService.retryGeneration({
@@ -304,11 +283,6 @@ function GenerationDetailPage() {
                   ? p.attempt_at
                   : data.created_at
               }
-              queued={
-                data.status === "queued" &&
-                data.provider === "kie" &&
-                !p.submitted
-              }
               progress={typeof p.progress === "number" ? p.progress : undefined}
               description={
                 data.status === "queued"
@@ -317,7 +291,7 @@ function GenerationDetailPage() {
                     ? "در حال آماده‌سازی نتیجه"
                     : p.stage === "submitting"
                       ? "در حال ارسال درخواست"
-                      : p.stage === "generating" || (!p.stage && p.submitted)
+                      : p.stage === "generating"
                         ? "در حال پردازش تصویر"
                         : "در حال آماده‌سازی عکس مرجع"
               }
@@ -326,18 +300,6 @@ function GenerationDetailPage() {
               می‌توانی از این صفحه خارج شوی. وقتی نتیجه آماده شد، همین‌جا در
               برنامه خبرت می‌کنیم.
             </p>
-            {!p.submitted && (
-              <Button
-                variant="outline"
-                disabled={cancel.isPending}
-                onClick={() => cancel.mutate()}
-              >
-                {cancel.isPending ? "در حال لغو…" : "لغو تولید"}
-              </Button>
-            )}
-            {cancel.isError && !p.submitted && (
-              <p role="alert">لغو انجام نشد. دوباره تلاش کن.</p>
-            )}
           </>
         )}
         {parent ? (

@@ -103,12 +103,6 @@ for (const width of [375, 1440]) {
         path.split("/generations/")[1]?.match(/^(batch\d+)\/?(.*)$/) ?? []
       if (id) {
         const job = jobs[id]
-        if (action === "cancel") {
-          job.status = "cancelled"
-          job.parameters_json.credits = 0
-          pending = false
-          return json(job)
-        }
         if (pending && id === "batch0")
           return json({
             ...job,
@@ -117,7 +111,7 @@ for (const width of [375, 1440]) {
             parameters_json: {
               ...job.parameters_json,
               progress: queued ? 0 : measured ? 63 : undefined,
-              submitted: !queued,
+              stage: queued ? "queued" : "generating",
               attempt_at: job.created_at,
             },
             assets: [],
@@ -239,13 +233,13 @@ for (const width of [375, 1440]) {
     queued = true
     jobs.batch0.created_at = new Date().toISOString()
     await page.goto("/studio/generations/batch0")
-    await expect(page.getByText(/تا شروع تولید/)).toBeVisible()
+    await expect(page.getByText("در صف تولید")).toBeVisible()
+    await expect(page.getByText(/تا شروع تولید/)).toHaveCount(0)
     await expect(page.getByRole("progressbar")).not.toHaveAttribute(
       "aria-valuenow",
     )
     await page.screenshot({ path: info.outputPath("queued.png") })
-    await button("لغو تولید").click()
-    await expect(page.getByText("تولید لغو شد")).toBeVisible()
+    await expect(button("لغو تولید")).toHaveCount(0)
     expect(calls).toEqual(["start", "similar", "more", "final"])
   })
 }

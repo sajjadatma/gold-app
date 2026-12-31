@@ -53,8 +53,6 @@ async def enqueue_generation(request_id: uuid.UUID) -> None:
         "run_generation_task",
         str(request_id),
         _job_id=f"studio:{request_id}",
-        # Give the client time to show Cancel before any paid submission.
-        _defer_by=5 if settings.IMAGE_PROVIDER == "kie" else None,
     )
     await redis.aclose()
 

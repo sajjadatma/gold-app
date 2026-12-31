@@ -660,3 +660,10 @@ Prevented opening an empty model selector while models load or no ready model ex
 - The waiting view shows the current attempt's elapsed time and queue, preparation, submission, rendering or result preparation stage. Unknown progress uses a moving gold segment with a reduced-motion fallback. Only measured positive percentages appear during upload and generation.
 - The existing five-second Kie delay now has a countdown. Cancellation releases the reservation before dispatch. The server rejects late cancellation under lock so a paid result stays available. A brand-scoped header link and in-app notification follow requests when navigating away within the same app session.
 - Verified the feature service and API on 5175, production frontend build, 389 isolated backend tests, 285 frontend tests, 11 Storybook cases and mocked Studio flows at 375 and 1440 px. No live paid generation. No schema change.
+
+## Studio source fidelity and immediate submission (UX01, UX02)
+
+- Removed the cancellation endpoint, button, countdown and five-second queue delay. Regenerated the API client. Historical cancelled records remain readable.
+- smart-grid-v4 prioritizes the original source across all nine views, further suggestions, similar variations and final renders. Category-specific checks cover the piece's shape, construction and details. The selected thumbnail supplies scene direction only.
+- Verified source order and prompts with fake providers, immediate enqueue and absence of cancellation. Backend 390 passed, frontend 285 passed, 11 Storybook cases passed, frontend build and feature health on 5175 succeeded. No paid rendering or live visual comparison.
+- Mocked browser flows passed at 375 and 1440 px, including the queue and active generation.

@@ -70,6 +70,9 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone):
     def generate(prompt, sources, aspect):
         calls.append(sources)
         assert aspect == "1:1"
+        assert smart.SOURCE_PRIORITY in prompt
+        assert sources[0] == calls[0][0]
+        assert ("Never copy its jewelry" in prompt) == (len(sources) == 2)
         return sheet if "contact sheet" in prompt else fixture(1024)
 
     monkeypatch.setattr(service, "generate_image", generate)
@@ -215,7 +218,10 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
         assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
 
 
-def test_cancel_and_progress(client, normal_user_token_headers, monkeypatch):
+@pytest.mark.parametrize("sent", [False, True])
+def test_removed_cancel_and_progress(
+    client, normal_user_token_headers, monkeypatch, sent
+):
     from app.core.config import settings
     from app.providers import kie
 
@@ -242,48 +248,44 @@ def test_cancel_and_progress(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(
         kie, "call", lambda *args, **kwargs: {"state": "generating", "progress": 63}
     )
-    for sent in (False, True):
-        result = client.post(
-            path,
-            headers=h,
-            json={
-                "client_request_id": str(uuid.uuid4()),
-                "source_image_id": source,
-                "quoted_units": 10,
-                "smart": {"action": "start", "style": "studio"},
-            },
-        ).json()
-        rid = uuid.UUID(result["id"])
-        url = f"{path}/{rid}"
-        assert "progress" not in result["parameters_json"]
-        assert result["parameters_json"]["stage"] == "queued"
-        if sent:
-            with Session(engine) as session:
-                for _ in range(2):
-                    assert service.run_generation(session, rid).status == "processing"
-            assert (
-                client.get(url, headers=h).json()["parameters_json"]["progress"] == 63
-            )
-        assert (
-            client.post(
-                f"/api/v1/brands/{_brand(client, h)}/generations/{rid}/cancel",
-                headers=h,
-            ).status_code
-            == 404
-        )
-        for _ in range(2):
-            response = client.post(url + "/cancel", headers=h)
-            if sent:
-                assert response.status_code == 409
-            else:
-                assert response.json()["status"] == "cancelled"
-        if sent:
-            monkeypatch.setattr(kie, "poll", lambda _: fixture(2048))
+    result = client.post(
+        path,
+        headers=h,
+        json={
+            "client_request_id": str(uuid.uuid4()),
+            "source_image_id": source,
+            "quoted_units": 10,
+            "smart": {"action": "start", "style": "studio"},
+        },
+    ).json()
+    rid = uuid.UUID(result["id"])
+    url = f"{path}/{rid}"
+    assert "progress" not in result["parameters_json"]
+    assert result["parameters_json"]["stage"] == "queued"
+    if sent:
         with Session(engine) as session:
-            assert service.run_generation(session, rid).status == (
-                "completed" if sent else "cancelled"
-            )
-            assert service.credit_usage(session, uuid.UUID(b)) == (10 if sent else 0, 0)
+            for _ in range(2):
+                assert service.run_generation(session, rid).status == "processing"
+        assert client.get(url, headers=h).json()["parameters_json"]["progress"] == 63
+    assert (
+        client.post(
+            f"/api/v1/brands/{_brand(client, h)}/generations/{rid}/cancel",
+            headers=h,
+        ).status_code
+        == 404
+    )
+    for _ in range(2):
+        assert client.post(url + "/cancel", headers=h).status_code == 404
+    assert client.get(url, headers=h).json()["status"] == (
+        "processing" if sent else "queued"
+    )
+    monkeypatch.setattr(kie, "poll", lambda _: fixture(2048))
+    with Session(engine) as session:
+        if not sent:
+            assert service.run_generation(session, rid).status == "processing"
+        assert service.run_generation(session, rid).status == "completed"
+        assert service.credit_usage(session, uuid.UUID(b)) == (10, 0)
+
     assert len(submissions) == 1
 
 
@@ -321,10 +323,7 @@ def test_cancel_during_provider_io(
 
     def cancel():
         response = client.post(f"{path}/{rid}/cancel", headers=h)
-        if phase == "upload":
-            assert response.json()["status"] == "cancelled"
-        else:
-            assert response.status_code == 409
+        assert response.status_code == 404
 
     def upload(_):
         if phase == "upload":
@@ -339,24 +338,23 @@ def test_cancel_during_provider_io(
         return {"taskId": "mock"}
 
     def poll(_):
-        cancel()
+        if phase == "poll":
+            cancel()
         return fixture(2048)
 
     monkeypatch.setattr(kie, "upload", upload)
     monkeypatch.setattr(kie, "call", dispatch)
     monkeypatch.setattr(kie, "poll", poll)
     with Session(engine) as session:
-        expected = "cancelled" if phase == "upload" else "completed"
-        if phase != "upload":
-            assert service.run_generation(session, rid).status == "processing"
-        assert service.run_generation(session, rid).status == expected
-        assert service.run_generation(session, rid).status == expected
-        assert len(calls) == (0 if phase == "upload" else 1)
-        assert service.credit_usage(session, uuid.UUID(brand)) == (10 * len(calls), 0)
+        assert service.run_generation(session, rid).status == "processing"
+        assert service.run_generation(session, rid).status == "completed"
+        assert service.run_generation(session, rid).status == "completed"
+        assert len(calls) == 1
+        assert service.credit_usage(session, uuid.UUID(brand)) == (10, 0)
     assert len(client.get(f"{path}/{rid}", headers=h).json()["assets"]) == len(calls)
 
 
-def test_kie_cancel_window(monkeypatch):
+def test_kie_enqueue_immediately(monkeypatch):
     import asyncio
     from unittest.mock import AsyncMock
 
@@ -369,7 +367,7 @@ def test_kie_cancel_window(monkeypatch):
     rid = uuid.uuid4()
     asyncio.run(tasks.enqueue_generation(rid))
     pool.enqueue_job.assert_awaited_once_with(
-        "run_generation_task", str(rid), _job_id=f"studio:{rid}", _defer_by=5
+        "run_generation_task", str(rid), _job_id=f"studio:{rid}"
     )
     pool.aclose.assert_awaited_once()
 
@@ -388,6 +386,8 @@ def test_model_placement_per_scene(category, action):
         }
     )
     placement = smart.PLACEMENT[category]
+    assert smart.IDENTITY_DETAILS[category] in prompt
+    assert smart.SOURCE_PRIORITY in prompt
     assert "product-only" in prompt
     assert "Keep complete jewelry" not in prompt
     if category == "ring":
@@ -413,6 +413,11 @@ def test_diverse_shoots(style, action):
         "variation": 0,
     }
     first = smart.prompt(params)
+    assert "All 9 cells must depict the same exact piece from reference 1" in first
+    assert first.index(smart.SOURCE_PRIORITY) > first.index("Optional notes")
+    final = smart.prompt({**params, "smart_action": "final"})
+    assert final.endswith(smart.SOURCE_PRIORITY)
+    assert "Never copy its jewelry" in final
     shots = first.split("from top left: ")[1].split("; ")
     assert len(shots) == 9
     target = "wardrobe" if style == "model" else "backdrop accents"

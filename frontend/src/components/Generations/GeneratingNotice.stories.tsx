@@ -42,7 +42,10 @@ export const WaitingForProvider = {
 export const Queued = {
   render: () => (
     <Fixture>
-      <GeneratingNotice queued description="در صف تولید" />
+      <GeneratingNotice
+        label="در حال ساخت عکس نهایی…"
+        description="در صف تولید"
+      />
     </Fixture>
   ),
 }

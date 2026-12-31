@@ -21,7 +21,6 @@ function formatElapsed(
 
 type GeneratingNoticeProps = {
   startedAt?: string
-  queued?: boolean
   progress?: number
   label?: string
   /** One line explaining the wait (default: timing + automatic result). */
@@ -41,7 +40,6 @@ type GeneratingNoticeProps = {
 export function GeneratingNotice({
   progress: reported,
   startedAt,
-  queued,
   label,
   description,
   variant = "panel",
@@ -112,11 +110,7 @@ export function GeneratingNotice({
       </span>
       <div className="space-y-1">
         <p className="font-medium">{title}</p>
-        <p className="text-sm text-muted-foreground">
-          {queued && seconds < 5
-            ? `تا شروع تولید ${formatNumber(5 - seconds)} ثانیه مانده`
-            : explain}
-        </p>
+        <p className="text-sm text-muted-foreground">{explain}</p>
       </div>
       {progress && (
         <bdi className="text-3xl font-semibold tabular-nums text-primary">
