@@ -1148,6 +1148,7 @@ export const fa: Record<string, string> = {
   "Create jewelry images and prepare posts and stories for your brand.":
     "برای برندتان تصویر جواهرات بسازید و پست و استوری آماده کنید.",
   "Content calendar": "تقویم محتوا",
+  "Full calendar": "تقویم کامل",
   "Studio credits": "اعتبار استودیو",
   "Plan ideas and content in Tehran time. Publish manually.":
     "ایده‌ها و محتوا را به وقت تهران برنامه‌ریزی کنید. انتشار دستی است.",

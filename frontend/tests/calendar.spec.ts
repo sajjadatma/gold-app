@@ -5,6 +5,7 @@ for (const [width, language] of [
   [375, "fa"],
   [1440, "en"],
   [1280, "fa"],
+  [2512, "fa"],
   [320, "en"],
 ] as const) {
   test(`daily workspace ${language} ${width}`, async ({ page }, info) => {
@@ -114,8 +115,17 @@ for (const [width, language] of [
         })
       }
       if (path.endsWith("/generations/grid")) return json(grid)
-      if (path.endsWith("/generations") && request.method() === "GET")
-        return json({ data: [grid], count: 1 })
+      if (path.endsWith("/generations") && request.method() === "GET") {
+        if (url.searchParams.has("smart_session"))
+          return json({ data: [grid], count: 1 })
+        const photos = ["campaign", "details", "surfaces"].map((id) => ({
+          ...grid,
+          id,
+          parameters_json: { kind: "final" },
+          assets: [{ id }],
+        }))
+        return json({ data: [grid, ...photos], count: 4 })
+      }
       if (path.endsWith("/planner")) {
         if (failWeek)
           return route.fulfill({ status: 503, json: { detail: "unavailable" } })
@@ -134,9 +144,11 @@ for (const [width, language] of [
       }
       if (path.endsWith("/download"))
         return route.fulfill({
-          path: path.includes("generations")
-            ? "public/studio/details.webp"
-            : "public/studio/campaign.webp",
+          path: path.match(/assets\/(campaign|details|surfaces)\/download$/)
+            ? `public/studio/${path.split("/").at(-2)}.webp`
+            : path.includes("generations")
+              ? "public/studio/details.webp"
+              : "public/studio/campaign.webp",
         })
       if (path.endsWith("/generations") && request.method() === "POST") paid++
       if (path.endsWith("/styles")) return json({ favorites: [] })
@@ -164,6 +176,21 @@ for (const [width, language] of [
     ).toBeVisible()
     await expect(page.locator("article img")).toHaveCount(2)
     await page.evaluate(() => document.fonts.ready)
+    const hero = page.locator("[data-dashboard-hero]")
+    const recent = page.locator("[data-dashboard-recent]")
+    await expect(hero.getByRole("heading", { level: 1 })).toBeVisible()
+    await expect(hero.locator('a[href="/studio"]')).toBeVisible()
+    await expect(hero.locator('a[href="/products/new"]')).toBeVisible()
+    await expect(
+      recent.locator('a[href^="/studio/generations/"] img'),
+    ).toHaveCount(3)
+    await expect(recent.locator('a[href$="/grid"]')).toHaveCount(0)
+    await expect(recent.locator('a[href*="tab=content"]')).toHaveCount(2)
+    const week = await page
+      .locator("section:has(button[aria-current=date])")
+      .boundingBox()
+    expect(week!.width).toBeLessThan(1000)
+    expect((await hero.boundingBox())!.y).toBeLessThan(week!.y)
     const brand = page.locator("header [data-slot=select-trigger]")
     await expect(brand).toBeVisible()
     expect((await brand.boundingBox())!.width).toBeGreaterThan(90)

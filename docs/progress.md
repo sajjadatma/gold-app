@@ -1,3 +1,9 @@
+## Returning-brand dashboard — feat/hig-workspace
+
+- Confirmed the selected feature checkout was already served on 5175. The signed-in home with existing products had kept the old layout. Replaced the small side panel with a wide photo header and direct creation actions, placed the onboarding checklist first for new brands, and bounded the calendar beside recent work.
+- Show up to three completed image requests for the current brand even without content drafts. Exclude suggestion sheets, link to each image request and its library, and route draft status links to the content tab. Reused existing data and private image downloads. No generation, provider charge, API or database change.
+- Verified the open signed-in Chrome dashboard and 56 isolated dashboard combinations in Chromium and WebKit, including 2512px. Added dashboard stories and expanded the calendar regression test. Frontend and Storybook builds, 338 Vitest checks and 184 changed Storybook checks passed. Bundler size warnings remain. See [review](design/audit.fa.md) and [design guide](design/hig.fa.md). Pending user approval for integration.
+
 ## HIG workspace — feat/hig-workspace
 
 - Based on dev at 68eba80. Unified public and signed-in layouts, responsive navigation, titles, action hierarchy, error and empty states, keyboard controls, dialogs and motion. Updated product, studio, library, brand, calendar, credits, team and account views with shared components. No API or database changes.
