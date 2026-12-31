@@ -4,8 +4,10 @@ import { tehranToday } from "../src/lib/tehranDate"
 for (const [width, language] of [
   [375, "fa"],
   [1440, "en"],
+  [1280, "fa"],
+  [320, "en"],
 ] as const) {
-  test(`daily workspace ${language}`, async ({ page }, info) => {
+  test(`daily workspace ${language} ${width}`, async ({ page }, info) => {
     const fa = language === "fa"
     await page.setViewportSize({ width, height: 940 })
     await page.addInitScript(
@@ -155,10 +157,24 @@ for (const [width, language] of [
         })
       return json({ data: [], count: 0 })
     })
+    await page.route("https://images.unsplash.com/**", (route) => route.abort())
     await page.goto("/")
     await expect(
       page.getByRole("article").filter({ hasText: entries[0].title }),
     ).toBeVisible()
+    await expect(page.locator("article img")).toHaveCount(2)
+    await page.evaluate(() => document.fonts.ready)
+    const brand = page.locator("header [data-slot=select-trigger]")
+    await expect(brand).toBeVisible()
+    expect((await brand.boundingBox())!.width).toBeGreaterThan(90)
+    await page.screenshot({
+      animations: "disabled",
+      path: info.outputPath("home.png"),
+      fullPage: true,
+    })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
     await page.goto("/planner")
     await expect(page.locator("html")).toHaveAttribute(
       "dir",
@@ -171,10 +187,29 @@ for (const [width, language] of [
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width)
-    await page.screenshot({ path: info.outputPath("day.png") })
+    const card = page.getByRole("article").first()
+    const image = await card.locator("img").boundingBox()
+    const action = await card.getByRole("button").last().boundingBox()
+    expect(action!.y < image!.y + image!.height).toBe(width >= 1280)
+    await page.screenshot({
+      animations: "disabled",
+      path: info.outputPath("day.png"),
+    })
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true })
     await button(fa ? "اعلان‌ها" : "Notifications").click()
+    const menu = page.getByRole("menu")
+    await expect(menu).toBeVisible()
+    await expect
+      .poll(async () => {
+        const box = await menu.boundingBox()
+        return box && box.x >= 10 && box.x + box.width <= width - 10
+      })
+      .toBe(true)
+    await page.screenshot({
+      animations: "disabled",
+      path: info.outputPath("inbox.png"),
+    })
     await page.getByText(fa ? "خواندن همه" : "Mark all as read").click()
     await expect.poll(() => read).toBeTruthy()
     await page.keyboard.press("Escape")

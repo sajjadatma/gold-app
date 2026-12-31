@@ -2,8 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useLocation } from "@tanstack/react-router"
 import {
   CalendarDays,
+  CalendarPlus,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Clock3,
   Ellipsis,
   Lightbulb,
   Plus,
@@ -75,17 +78,29 @@ export function Week({
   return (
     <section
       aria-label={t("Content calendar")}
-      className="apple-card rounded-3xl bg-card p-2 sm:p-4"
+      className="apple-card rounded-[22px] bg-card px-1.5 pb-2 pt-1 @sm:px-3 @sm:pb-3 @sm:pt-2"
     >
-      <div className="mb-2 flex items-center gap-1">
+      <div className="mb-1 flex items-center gap-0 @sm:gap-1">
         <Dialog open={open} onOpenChange={set}>
           <DialogTrigger asChild>
-            <Button variant="ghost" className="px-2 font-bold">
-              <CalendarDays />
-              {formatDate(`${day}T12:00:00Z`, {
-                month: "long",
-                year: "numeric",
-              })}
+            <Button
+              variant="ghost"
+              className="min-w-0 gap-1 px-1 font-bold @sm:gap-2 @sm:px-2 @sm:text-base"
+            >
+              <CalendarDays className="hidden @sm:block text-primary" />
+              <span className="hidden @xs:block">
+                {formatDate(`${day}T12:00:00Z`, {
+                  month: "long",
+                  year: "numeric",
+                })}
+              </span>
+              <span className="@xs:hidden">
+                {formatDate(`${day}T12:00:00Z`, {
+                  month: "short",
+                  year: "numeric",
+                })}
+              </span>
+              <ChevronDown className="size-4 text-muted-foreground" />
             </Button>
           </DialogTrigger>
           <DialogContent>
@@ -105,7 +120,7 @@ export function Week({
         </Dialog>
         <Button
           variant="outline"
-          className="ms-auto px-3"
+          className="ms-auto px-2 @sm:me-2 @sm:px-4"
           onClick={() => select(today)}
         >
           {t("Today")}
@@ -127,7 +142,7 @@ export function Week({
           <ChevronRight className="rtl:rotate-180" />
         </Button>
       </div>
-      <div className="grid grid-cols-7 gap-0.5 sm:gap-2">
+      <div className="grid grid-cols-7 gap-0.5 border-t pt-2 @sm:gap-1">
         {Array.from({ length: 7 }, (_, i) => {
           const date = add(start, i),
             iso = `${date}T12:00:00Z`,
@@ -144,31 +159,36 @@ export function Week({
               aria-current={date === today ? "date" : undefined}
               aria-pressed={day === date}
               onClick={() => select(date)}
-              className="grid cursor-pointer justify-items-center gap-1 rounded-xl py-2 text-muted-foreground transition-colors hover:bg-secondary aria-[current=date]:ring-1 aria-[current=date]:ring-inset aria-[current=date]:ring-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:rounded-2xl"
+              className="grid min-w-0 cursor-pointer justify-items-center gap-1 rounded-xl py-2 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-[background-color,color,transform] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-95 hover:bg-muted aria-[current=date]:ring-1 aria-[current=date]:ring-inset aria-[current=date]:ring-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground @sm:rounded-2xl"
             >
-              <span className="hidden text-xs sm:block">
+              <span className="hidden text-sm @lg:block">
                 {formatDate(iso, { weekday: "long" })}
               </span>
-              <span className="text-xs sm:hidden">
+              <span className="text-xs @lg:hidden">
                 {formatDate(iso, { weekday: "narrow" })}
               </span>
-              <strong className="text-lg">
+              <strong className="text-lg leading-6 tabular-nums">
                 {formatDate(iso, { day: "numeric" })}
               </strong>
               <span
                 className="flex h-3 items-center gap-0.5 text-[10px]"
                 aria-hidden
               >
-                {list.slice(0, 3).map((e) => (
-                  <span
-                    key={e.id}
-                    className={
-                      "size-1.5 rounded-full !bg-current " +
-                      (day === date ? "" : states[state(e)])
-                    }
-                  />
-                ))}
-                {list.length > 3 && `+${formatNumber(list.length - 3)}`}
+                {list.length <= 3 &&
+                  list.map((e) => (
+                    <span
+                      key={e.id}
+                      className={
+                        "size-1.5 rounded-full !bg-current " +
+                        (day === date ? "" : states[state(e)])
+                      }
+                    />
+                  ))}
+                {list.length > 3 && (
+                  <b className="text-xs tabular-nums">
+                    {formatNumber(list.length)}
+                  </b>
+                )}
               </span>
             </button>
           )
@@ -281,20 +301,25 @@ export function Calendar({ brandId }: { brandId: string }) {
     return (
       <article
         key={e.id}
-        className="apple-card grid min-w-0 grid-cols-[6rem_1fr] items-center gap-3 rounded-3xl bg-card p-3 sm:grid-cols-[7rem_1fr]"
+        className="apple-card relative grid min-w-0 grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-[22px] bg-card p-3 @[320px]:grid-cols-[5.5rem_minmax(0,1fr)] @[430px]:grid-cols-[6rem_minmax(0,1fr)_auto] @[430px]:gap-4 @[430px]:p-4 @[430px]:pe-14"
       >
         <div className="grid aspect-square place-items-center overflow-hidden rounded-2xl bg-muted text-muted-foreground">
           {e.thumbnail_id ? (
             <GeneratedImage brandId={brandId} assetId={e.thumbnail_id} />
           ) : e.original_id ? (
-            <ProductImage brandId={brandId} imageId={e.original_id} />
+            <ProductImage
+              brandId={brandId}
+              imageId={e.original_id}
+              className="size-full object-contain"
+            />
           ) : (
             <Lightbulb />
           )}
         </div>
         <div className="min-w-0">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-muted-foreground">
+          <div className="-me-2 -mt-2 flex items-center justify-between @[430px]:m-0 @[430px]:mb-1">
+            <span className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+              <Clock3 className="size-3.5" aria-hidden />
               {e.day !== day &&
                 `${formatDate(`${e.day}T12:00Z`, {
                   day: "numeric",
@@ -310,6 +335,7 @@ export function Calendar({ brandId }: { brandId: string }) {
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="@[430px]:absolute @[430px]:end-2 @[430px]:top-1/2 @[430px]:-translate-y-1/2"
                   aria-label={t("Plan actions")}
                 >
                   <Ellipsis />
@@ -319,6 +345,7 @@ export function Calendar({ brandId }: { brandId: string }) {
                 {options.map((op) => (
                   <DropdownMenuItem
                     key={op}
+                    variant={op === "Delete" ? "destructive" : "default"}
                     className="min-h-11"
                     disabled={change.isPending}
                     onSelect={() =>
@@ -333,8 +360,10 @@ export function Calendar({ brandId }: { brandId: string }) {
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-          <h3 className="line-clamp-2 break-words font-bold">{e.title}</h3>
-          <div className="my-2 flex flex-wrap items-center gap-1 text-xs">
+          <h3 className="line-clamp-2 font-bold [overflow-wrap:anywhere]">
+            {e.title}
+          </h3>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
             <span className={`rounded-full px-2 py-1 ${states[status]}`}>
               {t(status)}
             </span>
@@ -343,25 +372,25 @@ export function Calendar({ brandId }: { brandId: string }) {
             )}
             {note && !e.published_at && <span>{t(note)}</span>}
           </div>
-          <Button
-            className="w-full"
-            disabled={resume.isPending}
-            variant={e.published_at ? "outline" : "secondary"}
-            onClick={() => resume.mutate(e)}
-          >
-            {t(action(e, brand?.role === "owner"))}
-          </Button>
         </div>
+        <Button
+          className="col-span-2 w-full @[430px]:col-span-1 @[430px]:w-auto @[430px]:min-w-24"
+          disabled={resume.isPending}
+          variant={e.published_at ? "outline" : "secondary"}
+          onClick={() => resume.mutate(e)}
+        >
+          {t(action(e, brand?.role === "owner"))}
+        </Button>
       </article>
     )
   }
-  const grid = "grid gap-3 @[680px]:grid-cols-2 @[1060px]:grid-cols-3"
+  const grid = "grid gap-3 @[880px]:grid-cols-2"
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="@container min-w-0 space-y-4">
       <Week day={day} select={setDay} entries={week.data ?? []} />
       {day === today && !!backlog.data?.count && (
         <details className="rounded-2xl border px-4">
-          <summary className="cursor-pointer py-3 text-sm font-semibold">
+          <summary className="cursor-pointer py-3 text-sm font-semibold marker:text-primary">
             {t("{count} unfinished from previous days", {
               count: formatNumber(backlog.data.count),
             })}
@@ -381,7 +410,7 @@ export function Calendar({ brandId }: { brandId: string }) {
       )}
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h2 className="text-lg font-bold">
+          <h2 className="text-xl font-bold">
             {t(day === today ? "Today's plan" : "Daily plan")}
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -406,7 +435,11 @@ export function Calendar({ brandId }: { brandId: string }) {
       ) : list.length ? (
         <div className={grid}>{list.map(card)}</div>
       ) : (
-        <div className="rounded-2xl border border-dashed p-6 text-center">
+        <div className="grid place-items-center gap-1 rounded-[22px] border border-dashed px-4 py-8 text-center">
+          <CalendarPlus
+            className="mb-2 size-6 text-muted-foreground"
+            aria-hidden
+          />
           <strong>{t("Nothing planned for this day yet.")}</strong>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("Start with a product, photo or idea.")}

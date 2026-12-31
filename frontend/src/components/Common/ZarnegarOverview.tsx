@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
+import { ChevronRight, Download, FileCheck2 } from "lucide-react"
 import { ContentService } from "@/client"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useI18n } from "@/i18n"
 import { isApprovedForDownload } from "@/lib/contentExport"
 
@@ -31,41 +30,36 @@ export function ZarnegarOverview({
   return (
     <>
       {!hideMetrics && (
-        <div className="grid min-w-0 grid-cols-2 gap-4 [&_[data-slot=card]]:gap-4 [&_[data-slot=card]]:py-5">
-          <Card className="min-w-0">
-            <CardHeader>
-              <CardTitle>{t("Pending review")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-[30px] leading-none font-extrabold tracking-[-0.03em]">
-                {drafts.data ? formatNumber(pending.length) : "—"}
-              </p>
-              {pending[0] ? (
-                <Button variant="outline" size="sm" asChild>
-                  <Link to="/content/$id" params={{ id: pending[0].id }}>
-                    {t("Continue working")}
-                  </Link>
-                </Button>
-              ) : (
-                <Link to="/content" className="text-sm underline">
-                  {t("Library")}
-                </Link>
-              )}
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("Ready to download")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-[30px] leading-none font-extrabold tracking-[-0.03em]">
-                {readyCount === undefined ? "—" : formatNumber(readyCount)}
-              </p>
-              <Button size="sm" variant="outline" asChild>
-                <Link to="/content">{t("Content")}</Link>
-              </Button>
-            </CardContent>
-          </Card>
+        <div className="apple-card divide-y rounded-[22px] bg-card px-4">
+          {[
+            {
+              label: "Pending review",
+              count: pending.length,
+              icon: FileCheck2,
+              draft: pending[0],
+            },
+            {
+              label: "Ready to download",
+              count: readyCount,
+              icon: Download,
+              draft: undefined,
+            },
+          ].map(({ label, count, icon: Icon, draft }) => (
+            <Link
+              key={label}
+              className="group flex min-h-16 items-center gap-3 text-sm font-semibold hover:text-primary focus-visible:outline-ring"
+              {...(draft
+                ? { to: "/content/$id" as const, params: { id: draft.id } }
+                : { to: "/content" as const })}
+            >
+              <Icon className="size-5 text-muted-foreground" />
+              {t(label)}
+              <strong className="ms-auto text-lg tabular-nums">
+                {drafts.data && count !== undefined ? formatNumber(count) : "—"}
+              </strong>
+              <ChevronRight className="size-4 text-muted-foreground rtl:rotate-180" />
+            </Link>
+          ))}
         </div>
       )}
       <div className="col-span-full min-w-0 space-y-4">
@@ -84,10 +78,10 @@ export function ZarnegarOverview({
                 assetId={unfinished[0].generated_asset_id}
               />
             </div>
-            <span className="truncate">
+            <span className="min-w-0 truncate">
               {unfinished[0].caption || t("Content draft")}
             </span>
-            <strong className="ms-auto shrink-0 text-sm text-primary">
+            <strong className="ms-auto max-w-[42%] text-sm text-primary">
               {t("Continue working")}
             </strong>
           </Link>
@@ -95,9 +89,7 @@ export function ZarnegarOverview({
         {!hideMetrics && (
           <>
             <div className="flex items-center justify-between">
-              <h2 className="text-2xl font-extrabold tracking-[-0.02em]">
-                {t("Recent creations")}
-              </h2>
+              <h2 className="text-xl font-bold">{t("Recent creations")}</h2>
               <Link
                 to="/content"
                 className="text-sm font-semibold text-primary hover:underline"
@@ -119,11 +111,13 @@ export function ZarnegarOverview({
                       assetId={d.generated_asset_id}
                     />
                   </div>
-                  <p className="truncate">{d.caption || t("Content draft")}</p>
+                  <p className="min-w-0 truncate">
+                    {d.caption || t("Content draft")}
+                  </p>
                   <p className="text-sm text-muted-foreground">{t(d.status)}</p>
                 </Link>
               ))}
-              {!recent.length && !drafts.isPending && (
+              {!recent.length && drafts.isSuccess && (
                 <Link
                   className="col-span-full rounded-2xl border border-dashed p-5 text-center text-muted-foreground"
                   to="/studio"

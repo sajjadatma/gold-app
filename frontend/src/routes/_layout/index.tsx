@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { CheckCircle2, ImagePlus, Sparkles } from "lucide-react"
+import { CheckCircle2, ChevronRight, ImagePlus, Sparkles } from "lucide-react"
 import { useState } from "react"
 import {
   BrandImportService,
@@ -72,13 +72,13 @@ function Dashboard() {
   const steps = [
     {
       key: "profile",
-      title: "هویت برند",
+      title: t("Brand Profile"),
       description: t(
         "Add your logo, colors and photography style so images match your brand.",
       ),
       done: profile.data?.status === "active",
       to: "/brand/profile",
-      action: "تنظیم هویت برند",
+      action: t("Set up brand profile"),
     },
     {
       key: "product",
@@ -109,11 +109,18 @@ function Dashboard() {
         title={t("Hi, {name}", {
           name: user?.full_name || user?.email?.split("@")[0] || "",
         })}
-        subtitle={
-          brand ? t("Working in {name}.", { name: brand.name }) : undefined
+        actions={
+          brand && (
+            <Button asChild variant="ghost" className="hidden sm:inline-flex">
+              <Link to="/planner">
+                {t("Content calendar")}
+                <ChevronRight className="rtl:rotate-180" />
+              </Link>
+            </Button>
+          )
         }
       />
-      {brand && <Calendar key={brand.id} brandId={brand.id} />}
+
       {isLoading ? (
         <p role="status">{t("Loading...")}</p>
       ) : brand ? (
@@ -121,9 +128,12 @@ function Dashboard() {
           className={
             freshBrand
               ? "space-y-6"
-              : "grid min-w-0 gap-6 @[1120px]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]"
+              : "grid min-w-0 items-start gap-6 @[900px]:grid-rows-[max-content_1fr] @[900px]:grid-cols-[minmax(0,1fr)_21rem] @[1120px]:grid-cols-[minmax(0,1fr)_24rem]"
           }
         >
+          <div className="min-w-0 @[900px]:row-span-2">
+            <Calendar key={brand.id} brandId={brand.id} />
+          </div>
           {freshBrand ? (
             <section
               data-first-run
@@ -212,60 +222,55 @@ function Dashboard() {
           ) : (
             <section
               data-dashboard-hero
-              className="apple-card grid min-w-0 overflow-hidden rounded-[26px] bg-card text-card-foreground sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]"
+              className="apple-card min-w-0 overflow-hidden rounded-[22px] bg-card text-card-foreground"
             >
-              <div className="flex min-w-0 flex-col items-start justify-center gap-4 p-6 sm:p-8 lg:p-10">
-                <span className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1.5 text-sm font-semibold text-secondary-foreground">
-                  <Sparkles className="size-4" aria-hidden="true" />
-                  {t("Studio")}
-                </span>
-                <h2 className="max-w-[20ch] text-[1.75rem] leading-[1.3] font-bold tracking-[-0.02em] text-foreground sm:text-[2rem]">
-                  {t("Create new content")}
-                </h2>
-                <p className="max-w-[42ch] text-sm leading-relaxed text-muted-foreground sm:text-base">
-                  {t("From a product photo to a studio-ready image.")}
-                </p>
-                <div className="mt-2 flex w-full flex-wrap gap-3">
+              <div className="relative [&_[data-dashboard-photo]]:min-h-0 [&_[data-dashboard-photo]]:aspect-[2.35]">
+                <DashboardPhoto
+                  onUnavailable={() => setPhotoUnavailable(true)}
+                />
+                {!freshBrand && !photoUnavailable && (
+                  <p className="absolute bottom-2 end-2 rounded-lg bg-black/70 px-2 py-1 text-xs text-white">
+                    {t("Photo by")}{" "}
+                    <a
+                      className="underline underline-offset-2"
+                      href="https://unsplash.com/@prahantstudio?utm_source=zarnegar&utm_medium=referral"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      PRAHANT STUDIO
+                    </a>{" "}
+                    {t("on")}{" "}
+                    <a
+                      className="underline underline-offset-2"
+                      href="https://unsplash.com/?utm_source=zarnegar&utm_medium=referral"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Unsplash
+                    </a>
+                  </p>
+                )}
+              </div>
+              <div className="space-y-3 p-4">
+                <h2 className="text-xl font-bold">{t("Create new content")}</h2>
+                <div className="grid gap-2">
                   <Button asChild>
-                    <Link to="/products/new">
-                      <ImagePlus />
-                      {t("Upload a product photo")}
-                    </Link>
-                  </Button>
-                  <Button asChild variant="outline">
                     <Link to="/studio">
                       <Sparkles />
                       {t("Generate image")}
                     </Link>
                   </Button>
+                  <Button asChild variant="outline">
+                    <Link to="/products/new">
+                      <ImagePlus />
+                      {t("Upload a product photo")}
+                    </Link>
+                  </Button>
                 </div>
               </div>
-              <DashboardPhoto onUnavailable={() => setPhotoUnavailable(true)} />
             </section>
           )}
           <ZarnegarOverview brandId={brand.id} hideMetrics={freshBrand} />
-          {!freshBrand && !photoUnavailable && (
-            <p className="col-span-full text-xs leading-relaxed text-muted-foreground">
-              {t("Photo by")}{" "}
-              <a
-                className="underline underline-offset-2"
-                href="https://unsplash.com/@prahantstudio?utm_source=zarnegar&utm_medium=referral"
-                target="_blank"
-                rel="noreferrer"
-              >
-                PRAHANT STUDIO
-              </a>{" "}
-              {t("on")}{" "}
-              <a
-                className="underline underline-offset-2"
-                href="https://unsplash.com/?utm_source=zarnegar&utm_medium=referral"
-                target="_blank"
-                rel="noreferrer"
-              >
-                Unsplash
-              </a>
-            </p>
-          )}
         </div>
       ) : (
         <NoBrand />

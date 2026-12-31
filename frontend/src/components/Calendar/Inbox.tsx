@@ -1,6 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "@tanstack/react-router"
-import { Bell, CalendarDays, Check, FileText, Image } from "lucide-react"
+import {
+  ArrowRight,
+  Bell,
+  BellOff,
+  CalendarDays,
+  Check,
+  CheckCheck,
+  FileText,
+  Image,
+} from "lucide-react"
 import { useState } from "react"
 import { type InboxChange, type Notice, ZarnegarService } from "@/client"
 import { Button } from "@/components/ui/button"
@@ -151,34 +160,45 @@ export function Inbox() {
         <Button
           size="icon"
           variant="ghost"
-          className="relative shrink-0"
+          className="relative shrink-0 data-[state=open]:bg-secondary"
           aria-label={t("Notifications")}
         >
           <Bell />
           {!!unread.length && (
-            <span className="absolute end-0 top-0 min-w-5 rounded-full bg-primary px-1 text-xs leading-5 text-primary-foreground">
+            <span className="absolute end-0.5 top-0.5 min-w-4 rounded-full bg-primary px-1 text-[11px] font-bold leading-4 text-primary-foreground">
               {formatNumber(unread.length)}
             </span>
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-96 p-2">
-        <div className="flex items-center justify-between px-2">
+      <DropdownMenuContent
+        align="end"
+        collisionPadding={12}
+        sideOffset={8}
+        className="w-[min(25rem,calc(100vw-1.5rem))] max-w-none rounded-[22px] p-0 motion-reduce:animate-none"
+      >
+        <div className="sticky top-0 z-10 flex min-h-14 items-center justify-between gap-1 border-b bg-popover ps-4 pe-2">
           <strong>{t("Notifications")}</strong>
           {!!unread.length && (
             <DropdownMenuItem
+              className="min-h-11 cursor-pointer px-2 text-xs font-semibold text-primary"
               disabled={save.isPending}
               onSelect={(e) => {
                 e.preventDefault()
                 save.mutate({ read: unread })
               }}
             >
+              <CheckCheck className="text-primary" />
               {t("Mark all as read")}
             </DropdownMenuItem>
           )}
         </div>
         {!items.length && (
-          <p className="p-4 text-sm text-muted-foreground">
+          <p
+            className="grid justify-items-center gap-3 px-4 py-8 text-sm text-muted-foreground"
+            role="status"
+          >
+            {query.isSuccess && <BellOff aria-hidden />}
             {t(
               query.isPending
                 ? "Loading..."
@@ -188,51 +208,78 @@ export function Inbox() {
             )}
           </p>
         )}
-        {items.map((n) => {
-          const [title, cta] = labels[n.kind]
-          const Icon = n.generation_id
-            ? Image
-            : n.draft_id
-              ? FileText
-              : CalendarDays
-          return (
-            <div
-              key={n.key}
-              className={
-                "mt-1 flex items-center rounded-xl " +
-                (n.read ? "" : "bg-primary/10")
-              }
-            >
-              <DropdownMenuItem
-                className="min-w-0 flex-1 gap-3 py-3"
-                onSelect={() => void visit(n)}
+        <div className="divide-y">
+          {items.map((n) => {
+            const [title, cta] = labels[n.kind]
+            const Icon = n.generation_id
+              ? Image
+              : n.draft_id
+                ? FileText
+                : CalendarDays
+            return (
+              <div
+                key={n.key}
+                className={
+                  "flex items-center gap-1 py-1 ps-1 pe-2 " +
+                  (n.read ? "" : "bg-primary/5")
+                }
               >
-                <Icon />
-                <span className="grid min-w-0 gap-1">
-                  <strong>{t(title)}</strong>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {n.title && `${n.title} · `}
-                    {when(n)}
-                  </span>
-                  <span className="text-xs font-semibold">{t(cta)}</span>
-                </span>
-              </DropdownMenuItem>
-              {!n.read && (
                 <DropdownMenuItem
-                  disabled={save.isPending}
-                  aria-label={t("Mark as read")}
-                  className="size-11 justify-center"
-                  onSelect={(e) => {
-                    e.preventDefault()
-                    save.mutate({ read: [n.key] })
-                  }}
+                  className="min-w-0 flex-1 cursor-pointer items-start gap-3 px-3 py-3 focus:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                  onSelect={() => void visit(n)}
                 >
-                  <Check />
+                  <span
+                    className={`relative grid size-9 shrink-0 place-items-center rounded-full ${n.read ? "bg-muted text-muted-foreground" : "bg-secondary text-secondary-foreground"}`}
+                  >
+                    <Icon aria-hidden className="size-4" />
+                    {!n.read && (
+                      <span
+                        aria-hidden
+                        className="absolute end-0 top-0 size-2.5 rounded-full bg-primary ring-2 ring-popover"
+                      />
+                    )}
+                  </span>
+                  <span className="grid min-w-0 flex-1 gap-1">
+                    <span className={n.read ? "font-medium" : "font-bold"}>
+                      {t(title)}
+                    </span>
+                    {n.title && (
+                      <span className="line-clamp-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                        {n.title}
+                      </span>
+                    )}
+                    <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                      <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                        {t(cta)}
+                        <ArrowRight
+                          className="size-3 rtl:rotate-180"
+                          aria-hidden
+                        />
+                      </span>
+                      <time dateTime={n.at} className="text-muted-foreground">
+                        {when(n)}
+                      </time>
+                    </span>
+                  </span>
                 </DropdownMenuItem>
-              )}
-            </div>
-          )
-        })}
+                {!n.read && (
+                  <DropdownMenuItem
+                    disabled={save.isPending}
+                    aria-label={t("Mark as read")}
+                    title={t("Mark as read")}
+                    className="size-11 shrink-0 cursor-pointer justify-center rounded-full focus-visible:ring-2 focus-visible:ring-ring"
+                    onSelect={(e) => {
+                      e.preventDefault()
+                      save.mutate({ read: [n.key] })
+                    }}
+                  >
+                    <Check />
+                  </DropdownMenuItem>
+                )}
+              </div>
+            )
+          })}
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   )

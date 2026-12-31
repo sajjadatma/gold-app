@@ -4,6 +4,7 @@ import { useState } from "react"
 import { type PlannerSuggestion, ZarnegarService } from "@/client"
 import { Calendar } from "@/components/Calendar/Calendar"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -72,26 +73,23 @@ function Planner({ brandId }: { brandId: string }) {
   })
   return (
     <div className="space-y-5">
-      <header>
-        <h1 className="font-heading text-2xl font-semibold">
-          {t("Content calendar")}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Plan ideas and content in Tehran time. Publish manually.")}
-        </p>
-      </header>
+      <PageHeader
+        title={t("Content calendar")}
+        subtitle={t("Plan ideas and content in Tehran time. Publish manually.")}
+      />
       <Calendar brandId={brandId} />
-      <Card className="border-dashed">
-        <CardHeader className="pb-2">
+      <Card className="gap-2 border-dashed bg-transparent py-4 shadow-none">
+        <CardHeader className="px-4">
           <CardTitle className="text-base">{t("AI content ideas")}</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-3 px-4">
           {suggest.isPending ? (
             <p role="status">{t("Thinking...")}</p>
           ) : suggestions.length === 0 ? (
             <div className="flex flex-wrap items-center gap-2">
               <LoadingButton
                 size="sm"
+                className="h-auto min-h-11 whitespace-normal"
                 variant="outline"
                 onClick={() => suggest.mutate()}
                 loading={suggest.isPending}
