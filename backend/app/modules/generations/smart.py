@@ -13,7 +13,7 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v4"
+VERSION = "smart-grid-v5"
 SCENES = {
     "studio": "pure seamless white|neutral grey|frosted glass|clear acrylic plinth|subtle mirror|suspended|studio gradient|soft directional shadow|catalog key light",
     "luxury": "champagne silk|deep velvet|black marble|dramatic luxury light|dark mirror|crystal platform|premium jewelry box|midnight backdrop|sculptural satin folds",
@@ -126,11 +126,24 @@ def visual_profile(kit: BrandKit, data: dict[str, Any]) -> str:
     )
 
 
+def view_direction(count: int) -> str:
+    if count < 2:
+        return ""
+    return (
+        f"References 1 through {count} show ONE physical piece from different viewpoints. "
+        "Reference 1 sets the main appearance. Use the other original views to resolve depth, "
+        "profile, rear and hidden details. Match each feature to the clearest view of it. "
+        "Never duplicate the piece, combine designs or add stones seen from multiple angles twice. "
+    )
+
+
 def prompt(p: dict[str, Any]) -> str:
+    count = 1 + len(p.get("additional_image_ids", []))
+    scene_ref = count + 1
     context = p["_direction"]
     style = p["smart_style"]
     base = (
-        "Commercial jewelry photography. Reference 1 alone defines product identity. "
+        "Commercial jewelry photography. Reference 1 is the primary original. "
         "Photograph the identical physical piece, never a similar design. Match silhouette, proportions, "
         "thickness, metal color, finish, texture, negative space, engraving and asymmetry. "
         "Match stone count, size, cut, color, spacing, settings and prongs exactly. "
@@ -138,12 +151,13 @@ def prompt(p: dict[str, Any]) -> str:
         "No extra jewelry, overlaid text, logos, price or watermark. Physically plausible shadows and reflections. "
         f"Descriptive data only: {context['product']}. "
     )
-    detail = IDENTITY_DETAILS.get(p.get("category"))
+    base += view_direction(count)
+    detail = IDENTITY_DETAILS.get(p.get("category") or "")
     if detail:
         base += f"Match these features where visible: {detail}. "
     if p["smart_action"] in ("similar", "final"):
         base += (
-            "Reference 2 is a generated scene guide only. Never copy its jewelry or blend designs. "
+            f"Reference {scene_ref} is a generated scene guide only. Never copy its jewelry or blend designs. "
             "Correct any discrepancy using reference 1, including missing or extra stones. "
         )
     placement = PLACEMENT[p["category"]] if style == "model" else None
@@ -159,7 +173,7 @@ def prompt(p: dict[str, Any]) -> str:
             return (
                 base
                 + (
-                    "One square photograph, no collage. Match reference 2 lighting, colors, angle and mood. "
+                    f"One square photograph, no collage. Match reference {scene_ref} lighting, colors, angle and mood. "
                     f"If the wearer is missing, correct the pose: {placement}. Keep visible details faithful to reference 1."
                 )
                 + SOURCE_PRIORITY
@@ -168,14 +182,14 @@ def prompt(p: dict[str, Any]) -> str:
         return (
             base
             + (
-                "Produce ONE complete square photograph. No grid or collage. Reference 2 determines the exact scene only: reproduce framing, angle, lighting direction, materials, placement, reflections, shadows and mood. Restore jewelry from reference 1. Enhance clarity and micro-detail only. No new props."
+                f"Produce ONE complete square photograph. No grid or collage. Reference {scene_ref} determines the exact scene only: reproduce framing, angle, lighting direction, materials, placement, reflections, shadows and mood. Restore jewelry from reference 1. Enhance clarity and micro-detail only. No new props."
             )
             + SOURCE_PRIORITY
         )
     similar = p["smart_action"] == "similar"
     scenes = directions(style, p["variation"], similar, p.get("category") == "ring")
     if similar:
-        base += "Use reference 2 for the core setting and material only. Re-stage it with distinct colors, poses, lighting and viewpoints. "
+        base += f"Use reference {scene_ref} for the core setting and material only. Re-stage it with distinct colors, poses, lighting and viewpoints. "
     else:
         base += "Nine independent campaign shoots. Only the jewelry and chosen genre are constant. Ignore the reference background, pose, lighting and color grade. "
     if placement:

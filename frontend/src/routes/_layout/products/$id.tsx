@@ -33,6 +33,7 @@ import {
 } from "@/components/Products/ProductForm"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
+import { PhotoGuide } from "@/components/Studio/PhotoGuide"
 import { modeFor, sceneName } from "@/components/Studio/scenes"
 import { useScenes } from "@/components/Studio/useScenes"
 import { Badge } from "@/components/ui/badge"
@@ -672,6 +673,10 @@ function ProductDetailPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+              <PhotoGuide
+                category={data.category}
+                count={activeImages.length}
+              />
               <div className="grid gap-2">
                 <Label htmlFor="source-image">{t("Add image")}</Label>
                 <div className="flex flex-wrap items-center gap-2">

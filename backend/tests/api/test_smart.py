@@ -443,3 +443,134 @@ def test_diverse_shoots(style, action):
             .split("; ")
         )
         assert all(old != new for old, new in zip(shots, next_shots, strict=True))
+
+
+@pytest.mark.parametrize("product_mode", [True, False])
+def test_multiple_originals(
+    client, normal_user_token_headers, monkeypatch, product_mode
+):
+    from tests.api.test_generations import _png
+
+    h = normal_user_token_headers
+    brand = _brand(client, h)
+    root = f"/api/v1/brands/{brand}"
+    product = _product(client, h, brand) if product_mode else None
+    path = root + (f"/products/{product}" if product else "") + "/images"
+    ids = []
+    if product:
+        ids.append(
+            client.get(root + f"/products/{product}", headers=h).json()["images"][0][
+                "id"
+            ]
+        )
+    for i in range(len(ids), 5):
+        uploaded = client.post(
+            path,
+            headers=h,
+            files={"file": ("view.png", _png((35 + i, 100, 150)), "image/png")},
+        )
+        assert uploaded.status_code == 200, uploaded.text
+        ids.append(
+            uploaded.json()["images"][-1]["id"] if product else uploaded.json()["id"]
+        )
+    calls = []
+
+    def render(prompt, sources, _aspect):
+        calls.append((prompt, sources))
+        return fixture(2048 if "contact sheet" in prompt else 1024)
+
+    monkeypatch.setattr(service, "generate_image", render)
+
+    def post(body, expected=200):
+        result = client.post(
+            root + "/generations",
+            headers=h,
+            json={**body, "client_request_id": str(uuid.uuid4())},
+        )
+        assert result.status_code == expected, result.text
+        if expected == 200:
+            assert result.json()["status"] == "completed", result.text
+        return result.json()
+
+    start = {
+        "product_id": product,
+        "source_image_id": ids[0],
+        "smart": {"action": "start", "style": "studio"},
+        "quoted_units": 2,
+    }
+    other = _standalone_image(client, h, _brand(client, h))
+    for invalid, code in (
+        ([other], 404),
+        ([ids[0]], 422),
+        ([ids[1], ids[1]], 422),
+        (ids, 422),
+    ):
+        post({**start, "additional_image_ids": invalid}, code)
+    if product:
+        post(
+            {**start, "additional_image_ids": [_standalone_image(client, h, brand)]},
+            404,
+        )
+    assert not calls
+    first = post(start if product else {**start, "additional_image_ids": ids[1:]})
+    assert first["parameters_json"]["additional_image_ids"] == ids[1:]
+    assert len(calls[0][1]) == 5
+    for action in ("more", "similar", "final"):
+        result = post(
+            {
+                "smart": {
+                    "action": action,
+                    "batch_id": first["id"],
+                    "cell": None if action == "more" else 1,
+                },
+                "quoted_units": 1 if action == "final" else 2,
+            }
+        )
+        prompt, images = calls[-1]
+        assert images[:5] == calls[0][1]
+        assert "References 1 through 5" in prompt
+        assert len(images) == (5 if action == "more" else 6)
+        if action != "more":
+            assert "Reference 6 is a generated scene guide" in prompt
+            assert "reference 2" not in prompt.lower()
+    post(
+        {
+            "mode": "edit",
+            "source_asset_id": result["assets"][0]["id"],
+            "edit_instruction": "warmer light",
+        }
+    )
+    assert calls[-1][1][:5] == calls[0][1] and len(calls[-1][1]) == 6
+    post({**start, "additional_image_ids": []})
+    assert len(calls[-1][1]) == 1
+
+    if product:
+        response = client.delete(f"{path}/{ids[1]}", headers=h)
+        assert response.status_code == 200
+        post({**start, "additional_image_ids": [ids[1]]}, 404)
+        current = post(start)
+        assert current["parameters_json"]["additional_image_ids"] == ids[2:]
+
+
+def test_kie_multiple_views_in_one_task(monkeypatch):
+    from app.providers import kie
+
+    uploaded = []
+
+    def upload(raw):
+        uploaded.append(raw)
+        return f"https://example.invalid/{len(uploaded)}.png"
+
+    tasks = []
+
+    def submit(endpoint, **kwargs):
+        assert endpoint == "/api/v1/jobs/createTask"
+        tasks.append(kwargs["json"]["input"]["input_urls"])
+        return {"taskId": "mock"}
+
+    monkeypatch.setattr(kie, "upload", upload)
+    monkeypatch.setattr(kie, "call", submit)
+    refs = [b"front", b"side", b"rear", b"detail", b"oblique", b"scene"]
+    kie.submit("gpt-image-2-5-sunburst-image-to-image", "test", refs, "1:1", "1K")
+    assert uploaded == refs
+    assert tasks == [[f"https://example.invalid/{n}.png" for n in range(1, 7)]]

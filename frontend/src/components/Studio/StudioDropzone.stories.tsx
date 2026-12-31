@@ -62,3 +62,19 @@ export const WaitingForUpload: Story = {
     }
   },
 }
+
+export const ReferenceLimit: Story = {
+  args: InitialState.args,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const input =
+      canvasElement.querySelector<HTMLInputElement>("input[type=file]")!
+    await userEvent.upload(
+      input,
+      Array.from(
+        { length: 6 },
+        (_, i) => new File(["image"], i + ".png", { type: "image/png" }),
+      ),
+    )
+    await expect(canvas.getByRole("alert")).toHaveTextContent("حداکثر ۵ عکس")
+  },
+}

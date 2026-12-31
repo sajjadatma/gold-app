@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 from starlette.concurrency import run_in_threadpool
 
 from app.api.deps import SessionDep
@@ -75,6 +75,29 @@ async def _enqueue_or_fail(session: Session, request: GenerationRequest) -> None
             request.error_message = "Generation could not be queued. Please retry."
             request.updated_at = datetime.now(UTC)
             save_state(session, request, settlement="released")
+
+
+def product_views(session: Session, primary: ProductImage) -> list[str]:
+    if not primary.product_id:
+        return []
+    return [
+        str(image.id)
+        for image in session.exec(
+            select(ProductImage)
+            .where(
+                ProductImage.brand_id == primary.brand_id,
+                ProductImage.product_id == primary.product_id,
+                ProductImage.id != primary.id,
+                col(ProductImage.retired_at).is_(None),
+            )
+            .order_by(
+                col(ProductImage.sort_order),
+                col(ProductImage.created_at),
+                col(ProductImage.id),
+            )
+            .limit(4)
+        ).all()
+    ]
 
 
 def _owned_edit_source(
@@ -367,6 +390,9 @@ async def create_generation(
             smart=plan,
             product_id=request_in.product_id,
             source_image_id=request_in.source_image_id,
+            additional_image_ids=batch.parameters_json.get("additional_image_ids", [])
+            if batch
+            else request_in.additional_image_ids,
             style_notes=request_in.style_notes,
             aspect_ratio="1:1",
             resolution="1K" if final else "2K",
@@ -486,6 +512,49 @@ async def create_generation(
         parameters["source_image_id"] = str(
             next((x for x in active if x.is_primary), active[0]).id
         )
+    if request_in.mode == "edit":
+        asset = session.get(GeneratedAsset, request_in.source_asset_id)
+        if asset:
+            original = get_request_or_404(
+                session, membership.brand_id, asset.generation_request_id
+            )
+            origin = original.parameters_json
+            refs = origin.get("original_image_ids") or (
+                [origin["source_image_id"], *origin.get("additional_image_ids", [])]
+                if origin.get("source_image_id")
+                else []
+            )
+            if refs:
+                parameters["original_image_ids"] = refs
+        else:
+            primary = session.get(ProductImage, request_in.source_asset_id)
+            if primary and primary.product_id:
+                parameters["original_image_ids"] = [
+                    str(primary.id),
+                    *product_views(session, primary),
+                ]
+    else:
+        primary = session.get(ProductImage, uuid.UUID(parameters["source_image_id"]))
+        if not primary or primary.brand_id != membership.brand_id:
+            raise HTTPException(404, "Source image not found")
+        extra = request_in.additional_image_ids
+        if extra is None:
+            parameters["additional_image_ids"] = (
+                product_views(session, primary) if product else []
+            )
+        else:
+            if len(set(extra)) != len(extra) or primary.id in extra:
+                raise HTTPException(422, "Duplicate reference image")
+            for image_id in extra:
+                view = session.get(ProductImage, image_id)
+                if (
+                    not view
+                    or view.brand_id != membership.brand_id
+                    or view.retired_at
+                    or view.product_id != primary.product_id
+                ):
+                    raise HTTPException(404, "Reference image not found")
+            parameters["additional_image_ids"] = [str(i) for i in extra]
     provider = "kie" if settings.IMAGE_PROVIDER == "kie" else settings.AI_PROVIDER
     model_name = settings.KIE_MODEL if provider == "kie" else image_model_name()
     if plan:

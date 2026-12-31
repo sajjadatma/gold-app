@@ -8,6 +8,7 @@ for (const width of [375, 1440]) {
     let pending = true
     let queued = false
     let measured = false
+    let uploads = 0
     const sheet =
       '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900">' +
       Array.from(
@@ -44,7 +45,7 @@ for (const width of [375, 1440]) {
           count: 1,
         })
       if (path.endsWith("/images") && req.method() === "POST")
-        return json({ id: "source" })
+        return json({ id: ["source", "first-view", "side"][uploads++] })
       if (path.endsWith("/products"))
         return json({
           data: [
@@ -67,6 +68,9 @@ for (const width of [375, 1440]) {
         const { smart, quoted_units } = req.postDataJSON()
         expect(quoted_units).toBe(smart.action === "final" ? 6 : 10)
         if (smart.action === "start") {
+          expect(req.postDataJSON().additional_image_ids).toEqual(
+            width === 375 ? ["side"] : ["one"],
+          )
           expect(req.postDataJSON().source_image_id).toBe("source")
           expect(req.postDataJSON().product_id).toBe(
             width === 375 ? undefined : "ring",
@@ -130,7 +134,10 @@ for (const width of [375, 1440]) {
       await page
         .locator("input[type=file]")
         .first()
-        .setInputFiles("tests/fixtures/brand-hero.png")
+        .setInputFiles([
+          "tests/fixtures/brand-hero.png",
+          "tests/fixtures/brand-logo.png",
+        ])
       await page.waitForURL("**/studio?source=source")
     } else {
       await page.goto("/studio?product=ring")
@@ -139,6 +146,40 @@ for (const width of [375, 1440]) {
     }
     const button = (name: string) =>
       page.getByRole("button", { name, exact: true })
+    if (width === 375) {
+      await expect(button("نمای کمکی ۱")).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      )
+      await button("عکس ۲").click()
+      await page.waitForURL(/source=first-view/)
+      await button("عکس ۲").click()
+      await page.waitForURL(/source=source/)
+      await button("نمای کمکی ۱").click()
+      await expect(page.getByText("۱ از ۵ عکس")).toBeVisible()
+      await page
+        .getByLabel("افزودن نمای کمکی")
+        .setInputFiles("tests/fixtures/brand-logo.png")
+    }
+    const view = button("نمای کمکی ۱")
+    await expect(view).toHaveAttribute("aria-pressed", "true")
+    if (width === 1440) {
+      await view.click()
+      await expect(view).toHaveAttribute("aria-pressed", "false")
+      await view.click()
+    }
+    await page.getByText("راهنمای زاویه‌ها").click()
+    await expect(page.getByText("سه‌رخ ۴۵°")).toBeVisible()
+    await expect(page.getByText("۲ از ۵ عکس")).toBeVisible()
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }))
+    await page.screenshot({
+      path: info.outputPath("angles.png"),
+      fullPage: true,
+    })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+    await page.getByText("راهنمای زاویه‌ها").click()
     await button("لوکس").click()
     await page.screenshot({ path: info.outputPath("start.png") })
     await button("ساخت ۹ پیشنهاد · ۱۰ زر").click()

@@ -50,6 +50,8 @@ class GenerationCreate(SQLModel):
     aspect_ratio: Literal["1:1", "4:5", "9:16", "16:9"] = "4:5"
     brand_model_id: uuid.UUID | None = None
     source_image_id: uuid.UUID | None = None
+    # Omit to use active product photos automatically. [] selects only the primary.
+    additional_image_ids: Annotated[list[uuid.UUID], Field(max_length=4)] | None = None
     # Edit mode: the brand-owned image to restyle (a product image, a
     # standalone image, or a previously generated asset) and the instruction.
     source_asset_id: uuid.UUID | None = None

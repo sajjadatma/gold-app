@@ -22,6 +22,7 @@ import {
   PhotoQueueList,
   usePhotoUploadQueue,
 } from "@/components/Products/usePhotoUploadQueue"
+import { PhotoGuide } from "@/components/Studio/PhotoGuide"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -41,6 +42,7 @@ import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/products/new")({
   validateSearch: z.object({
+    from_views: z.array(z.string().uuid()).max(4).optional().catch(undefined),
     from_image: z.string().uuid().optional().catch(undefined),
     from_asset: z.string().uuid().optional().catch(undefined),
   }),
@@ -210,7 +212,9 @@ function NewProductPage() {
           await LibraryService.attachAssetsToProduct({
             path: { brand_id: brand.id, product_id: product.id },
             body: {
-              original_image_ids: fromImage ? [fromImage] : [],
+              original_image_ids: fromImage
+                ? [fromImage, ...(search.from_views ?? [])]
+                : [],
               generated_asset_ids: fromAsset ? [fromAsset] : [],
             },
           })
@@ -439,6 +443,13 @@ function NewProductPage() {
                 />
               </label>
             </div>
+            <PhotoGuide
+              category={form.category}
+              count={
+                queue.items.length +
+                (fromImage ? 1 + (search.from_views?.length ?? 0) : 0)
+              }
+            />
             {(fromImage || fromAsset) && (
               <div className="grid gap-2 col-span-full">
                 <p className="text-xs text-muted-foreground">
@@ -460,6 +471,20 @@ function NewProductPage() {
                       <Badge variant="secondary">{t("Source photo")}</Badge>
                     </div>
                   ) : null}
+                  {fromImage &&
+                    search.from_views?.map((id, index) => (
+                      <div
+                        key={id}
+                        className="size-16 overflow-hidden rounded-lg border"
+                      >
+                        <ProductImage
+                          brandId={brand?.id ?? ""}
+                          imageId={id}
+                          alt={"نمای کمکی " + (index + 1)}
+                          className="size-full object-contain"
+                        />
+                      </div>
+                    ))}
                   {fromAsset ? (
                     <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-2">
                       <span className="size-14 overflow-hidden rounded-lg border border-border bg-muted">

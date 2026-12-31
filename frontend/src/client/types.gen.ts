@@ -1018,6 +1018,10 @@ export type GenerationCreate = {
      */
     source_image_id?: string | null;
     /**
+     * Additional Image Ids
+     */
+    additional_image_ids?: Array<string> | null;
+    /**
      * Source Asset Id
      */
     source_asset_id?: string | null;

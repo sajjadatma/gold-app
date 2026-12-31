@@ -667,3 +667,11 @@ Prevented opening an empty model selector while models load or no ready model ex
 - smart-grid-v4 prioritizes the original source across all nine views, further suggestions, similar variations and final renders. Category-specific checks cover the piece's shape, construction and details. The selected thumbnail supplies scene direction only.
 - Verified source order and prompts with fake providers, immediate enqueue and absence of cancellation. Backend 390 passed, frontend 285 passed, 11 Storybook cases passed, frontend build and feature health on 5175 succeeded. No paid rendering or live visual comparison.
 - Mocked browser flows passed at 375 and 1440 px, including the queue and active generation.
+
+## Multiple product reference photos (DS01, DS02, DS04, UX01, UX02)
+
+- Studio accepts one to five original photos for a single item. The first is the primary and the others can be toggled or promoted. Existing products default to the active primary plus up to four more active originals. New product registration and attachment can reuse the selected standalone originals. Product galleries can still store more than five images.
+- The illustrated guide recommends three views and offers category tips. Its indicator counts photos, without trying to classify their angles or quality. No input analysis or new billing step.
+- smart-grid-v5 pins the ordered IDs in the request JSON and checks brand, product, retirement and duplicates before pricing. More, similar, final and creative edits use the original views. The selected scene follows all originals. Background-only compositing keeps the existing source pixels. No migration. Regenerated the frontend API client.
+- Kie GPT Image 2.5 documents up to 16 input URLs and per-output pricing at https://kie.ai/gpt-image-2-5?model=gpt-image-2-5-sunburst-image-to-image. Tested a six-input request with mocked uploads and submission. No paid production call or live latency/fidelity measurement.
+- Passed 393 isolated backend tests, 289 frontend tests, 10 Storybook cases, the frontend build, Ruff, scoped typing of the four changed backend modules and the mocked 375/1440 px Studio flows on 5175. Wider mypy dependency checks report unrelated typing and missing ML imports. Feature API and worker running, health true.

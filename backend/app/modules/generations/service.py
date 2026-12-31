@@ -377,7 +377,9 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     sources.append(texture)
                     prompt += " Use the last image only as a surface texture and lighting reference."
                     if not locked:
-                        prompt += " Only the first image defines the actual jewelry."
+                        prompt += (
+                            " Only original product photos define the actual jewelry."
+                        )
         else:
             prompt += f" Scene palette: {kit.get('primary', '')} {kit.get('secondary', '')} {kit.get('background', '')}. No text, price or logos."
         count = parameters.get("preview_count", 1)
@@ -416,11 +418,35 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 prompt += (
                     " Follow last reference composition and first reference product."
                 )
-        if parameters.get("smart_action"):
-            from . import smart
+        from . import smart
 
+        # Build the ordered input list only for submission, never for status polls.
+        views = parameters.get("additional_image_ids", [])
+        if not locked and not job.get("task"):
+            if request.mode == "edit" and parameters.get("original_image_ids"):
+                originals = parameters["original_image_ids"]
+                refs = [
+                    _source_bytes(session, request.brand_id, uuid.UUID(i))
+                    for i in originals
+                ]
+                sources = (
+                    refs
+                    if str(originals[0]) == parameters["source_asset_id"]
+                    else [*refs, source_bytes]
+                )
+                prompt += " " + smart.view_direction(len(refs))
+                if len(sources) > len(refs):
+                    prompt += f"Edit reference {len(sources)} for scene and composition only. References 1 through {len(refs)} alone define the jewelry."
+            elif views:
+                sources[1:1] = [
+                    _source_bytes(session, request.brand_id, uuid.UUID(i))
+                    for i in views
+                ]
+                prompt += " " + smart.view_direction(1 + len(views))
+
+        if parameters.get("smart_action"):
             prompt = smart.prompt(parameters)
-            sources = [source_bytes]
+            sources = sources[: 1 + len(views)]
             if parameters["cell"] is not None and not job.get("task"):
                 sources.append(smart.reference(session, request))
         request.parameters_json = {**parameters, "_job": job}

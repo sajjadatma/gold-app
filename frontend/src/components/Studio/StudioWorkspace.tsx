@@ -1,12 +1,13 @@
-import { useMutation, useQuery } from "@tanstack/react-query"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { Camera, ImagePlus, Package, Trash2 } from "lucide-react"
+import { Camera, Check, ImagePlus, Package, Plus, Trash2 } from "lucide-react"
 import { useRef, useState } from "react"
 import {
   BrandModelsService,
   BrandsService,
   type GenerationCreate,
   GenerationsService,
+  ImagesService,
   ProductsService,
 } from "@/client"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
@@ -37,6 +38,7 @@ import useCustomToast from "@/hooks/useCustomToast"
 import { useStudioPrices } from "@/hooks/useStudioPrices"
 import { useI18n } from "@/i18n"
 import { handleError } from "@/utils"
+import { PhotoGuide } from "./PhotoGuide"
 import { ScenePicker } from "./ScenePicker"
 import { SmartPicker } from "./SmartPicker"
 import { isScene, modeFor, type Scene, suggestions } from "./scenes"
@@ -150,6 +152,67 @@ export function StudioWorkspace({
   const photoId = selectedProduct
     ? (productPhoto?.id ?? null)
     : standalonePhoto || null
+  const cache = useQueryClient()
+  const viewKey = ["studio-views", brand?.id, selectedProduct?.id, photoId]
+  const { data: choice } = useQuery<string[]>({
+    queryKey: viewKey,
+    enabled: false,
+  })
+  const available = activeProductImages
+    .map((image) => image.id)
+    .filter((id) => id !== photoId)
+  const views = selectedProduct
+    ? (choice ?? available.slice(0, 4)).filter((id) => available.includes(id))
+    : (choice ?? [])
+  const [pickView, setPickView] = useState(false)
+
+  const selectViews = (ids: string[]) => {
+    cache.setQueryData(viewKey, ids)
+    clientRequestIdRef.current = crypto.randomUUID()
+  }
+  const addViews = useMutation({
+    mutationFn: async (files: File[]) => {
+      if (!brand || !photoId || files.length > 4 - views.length)
+        throw new Error("limit")
+      const known = new Set(activeProductImages.map((image) => image.id))
+      const selected = [...views]
+      for (const file of files) {
+        let id: string | undefined
+        if (selectedProduct) {
+          const product = (
+            await ProductsService.uploadProductImage({
+              path: { brand_id: brand.id, product_id: selectedProduct.id },
+              body: { file },
+            })
+          ).data
+          id = [...product.images]
+            .reverse()
+            .find((image) => !known.has(image.id) && !image.retired)?.id
+          if (id) known.add(id)
+          cache.setQueryData(["product", brand.id, product.id], product)
+          await cache.invalidateQueries({ queryKey: ["products", brand.id] })
+        } else {
+          id = (
+            await ImagesService.uploadBrandImage({
+              path: { brand_id: brand.id },
+              body: { file },
+            })
+          ).data.id
+          void cache.invalidateQueries({
+            queryKey: ["library-standalone", brand.id],
+          })
+        }
+        if (!id || id === photoId || selected.includes(id))
+          throw new Error("duplicate")
+        selected.push(id)
+        selectViews([...selected])
+      }
+    },
+    onError: () =>
+      showErrorToast(
+        "افزودن عکس انجام نشد. تعداد و تکراری نبودن عکس‌ها را بررسی کن.",
+      ),
+  })
   const readyModels = (models?.data ?? []).filter((m) => m.status === "ready")
   const modelId =
     readyModels.find((m) => m.id === selectedModel)?.id ??
@@ -198,7 +261,7 @@ export function StudioWorkspace({
       if (!photoId)
         throw new Error(t("Select a source image before generating"))
       const pending = input
-        ? JSON.stringify(["smart-start", brand.id, photoId, input])
+        ? JSON.stringify(["smart-start", brand.id, photoId, views, input])
         : null
       const identity = pending
         ? (sessionStorage.getItem(pending) ?? crypto.randomUUID())
@@ -213,6 +276,7 @@ export function StudioWorkspace({
                 style_notes: input.notes,
                 product_id: selectedProduct?.id,
                 source_image_id: photoId,
+                additional_image_ids: views,
                 quoted_units: prices?.smart_preview,
                 client_request_id: identity,
               }
@@ -225,6 +289,7 @@ export function StudioWorkspace({
                 aspect_ratio: aspectRatio,
                 brand_model_id: mode === "on_model" ? modelId || null : null,
                 source_image_id: photoId,
+                additional_image_ids: views,
                 scene,
                 style_notes: notes,
                 client_request_id: identity,
@@ -282,7 +347,10 @@ export function StudioWorkspace({
           }
         >
           {children ?? (
-            <>
+            <fieldset
+              className="min-w-0 space-y-3"
+              disabled={addViews.isPending || create.isPending}
+            >
               {/* Source: dropzone → standalone preview → selected product */}
               {selectedProduct ? (
                 <SelectedProductCard
@@ -325,40 +393,177 @@ export function StudioWorkspace({
               ) : (
                 <StudioDropzone
                   brandId={brand.id}
-                  onUploaded={pickStandalone}
+                  onUploaded={(source, extras) => {
+                    cache.setQueryData(
+                      ["studio-views", brand.id, undefined, source],
+                      extras,
+                    )
+                    void cache.invalidateQueries({
+                      queryKey: ["library-standalone", brand.id],
+                    })
+                    pickStandalone(source)
+                  }}
                   onPickProduct={() => setPickerOpen(true)}
                   onPickLibrary={() => setLibraryOpen(true)}
                 />
               )}
 
-              {selectedProduct && activeProductImages.length > 1 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {activeProductImages.map((img, i) => (
-                    <button
-                      key={img.id}
-                      type="button"
-                      aria-label={"عکس " + formatNumber(i + 1)}
-                      aria-pressed={img.id === photoId}
-                      className="size-16 overflow-hidden rounded-xl border aria-pressed:border-primary"
-                      onClick={() => {
-                        void navigate({
-                          to: "/studio",
-                          search: {
-                            product: selectedProduct.id,
-                            source: img.id,
-                          },
-                        })
-                      }}
-                    >
-                      <ProductImage
-                        brandId={brand.id}
-                        productId={selectedProduct.id}
-                        imageId={img.id}
-                        className="size-full object-contain"
-                      />
-                    </button>
-                  ))}
-                </div>
+              {photoId && (
+                <section
+                  dir="rtl"
+                  className="grid min-w-0 gap-3 rounded-2xl border bg-card p-3 sm:p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-semibold">عکس‌های مرجع</h2>
+                    <span className="text-xs text-muted-foreground">
+                      نماهای کمکی اختیاری‌اند
+                    </span>
+                  </div>
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    {selectedProduct
+                      ? "برای تغییر عکس اصلی روی عکس بزن. نماهای کمکی را با تیک انتخاب کن."
+                      : "از همین محصول عکس‌های بیشتری اضافه کن. برای تغییر نمای اصلی روی عکس بزن."}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {(selectedProduct
+                      ? activeProductImages.map((image) => image.id)
+                      : [photoId, ...views]
+                    ).map((id, index) => {
+                      const main = id === photoId
+                      const selected = views.includes(id)
+                      const label =
+                        "نمای کمکی " +
+                        formatNumber(
+                          available.indexOf(id) >= 0
+                            ? available.indexOf(id) + 1
+                            : index,
+                        )
+                      const thumb = (
+                        <ProductImage
+                          key={id}
+                          brandId={brand.id}
+                          productId={selectedProduct?.id}
+                          imageId={id}
+                          className="size-full object-contain"
+                          alt=""
+                        />
+                      )
+                      const toggle = () =>
+                        selectViews(
+                          selected
+                            ? views.filter((view) => view !== id)
+                            : [...views, id],
+                        )
+                      return (
+                        <div key={id} className="w-[4.5rem]">
+                          <button
+                            type="button"
+                            aria-label={"عکس " + formatNumber(index + 1)}
+                            aria-pressed={main}
+                            className="block size-[4.5rem] cursor-pointer overflow-hidden rounded-xl border-2 border-transparent bg-muted aria-pressed:border-primary focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={() => {
+                              if (main) return
+                              const extras = [
+                                photoId,
+                                ...views.filter((v) => v !== id),
+                              ].slice(0, 4)
+                              cache.setQueryData(
+                                [
+                                  "studio-views",
+                                  brand.id,
+                                  selectedProduct?.id,
+                                  id,
+                                ],
+                                extras,
+                              )
+                              void navigate({
+                                to: "/studio",
+                                search: {
+                                  product: selectedProduct?.id,
+                                  source: id,
+                                },
+                              })
+                            }}
+                          >
+                            {thumb}
+                          </button>
+                          {main ? (
+                            <span className="flex h-11 items-center justify-center text-xs font-bold text-primary">
+                              اصلی
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              aria-label={label}
+                              aria-pressed={selected}
+                              disabled={!selected && views.length === 4}
+                              onClick={toggle}
+                              className="flex h-11 w-full cursor-pointer items-center justify-center gap-1 rounded-lg text-xs disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              <span
+                                className={
+                                  selected
+                                    ? "rounded bg-primary text-primary-foreground"
+                                    : "rounded border border-muted-foreground"
+                                }
+                              >
+                                <Check
+                                  className={
+                                    selected ? "size-4" : "invisible size-3.5"
+                                  }
+                                />
+                              </span>
+                              کمکی
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+                    {views.length < 4 && (
+                      <label className="relative flex min-h-16 self-start cursor-pointer items-center justify-center gap-1 rounded-xl border border-dashed px-3 text-sm hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
+                        <Plus className="size-4" />
+                        {addViews.isPending ? "در حال افزودن…" : "افزودن نما"}
+                        <input
+                          className="sr-only"
+                          type="file"
+                          aria-label="افزودن نمای کمکی"
+                          multiple
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => {
+                            const files = Array.from(e.target.files ?? [])
+                            e.target.value = ""
+                            if (files.length > 4 - views.length)
+                              showErrorToast(
+                                "حداکثر " +
+                                  formatNumber(4 - views.length) +
+                                  " عکس دیگر انتخاب کن.",
+                              )
+                            else if (files.length) addViews.mutate(files)
+                          }}
+                        />
+                      </label>
+                    )}
+                    {!selectedProduct && views.length < 4 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setPickView(true)}
+                      >
+                        از کتابخانه
+                      </Button>
+                    )}
+                  </div>
+                  {views.length === 4 && (
+                    <p className="text-xs text-muted-foreground">
+                      ۵ عکس انتخاب شده. برای جایگزینی، یکی از نماهای کمکی را
+                      بردار.
+                    </p>
+                  )}
+                  <PhotoGuide
+                    category={selectedProduct?.category}
+                    count={1 + views.length}
+                  />
+                </section>
               )}
               {photoId ? (
                 <div className="grid min-h-64 place-items-center rounded-2xl border bg-muted/40 p-4">
@@ -392,7 +597,10 @@ export function StudioWorkspace({
                   <Button asChild variant="ghost" size="sm">
                     <Link
                       to="/products/new"
-                      search={{ from_image: standalonePhoto }}
+                      search={{
+                        from_image: standalonePhoto,
+                        from_views: views.length ? views : undefined,
+                      }}
                     >
                       <ImagePlus className="h-4 w-4" />{" "}
                       {t("Register as product")}
@@ -424,7 +632,7 @@ export function StudioWorkspace({
                   </Link>
                 </p>
               ) : null}
-            </>
+            </fieldset>
           )}
         </section>
         <Card
@@ -434,7 +642,7 @@ export function StudioWorkspace({
         >
           <CardContent
             className="grid min-w-0 grid-cols-1 gap-3"
-            inert={create.isPending || undefined}
+            inert={create.isPending || addViews.isPending || undefined}
             aria-busy={create.isPending}
           >
             {!classic ? (
@@ -736,11 +944,20 @@ export function StudioWorkspace({
           pickStandalone(imageId)
         }}
       />
+      <LibraryImagePickerDialog
+        open={pickView}
+        onOpenChange={setPickView}
+        onPick={(id) => {
+          if (id === photoId || views.includes(id))
+            showErrorToast("این عکس قبلاً انتخاب شده است.")
+          else if (views.length < 4) selectViews([...views, id])
+        }}
+      />
       <AttachToProductDialog
         open={attachOpen}
         onOpenChange={setAttachOpen}
         payload={{
-          originalImageIds: standalonePhoto ? [standalonePhoto] : [],
+          originalImageIds: standalonePhoto ? [standalonePhoto, ...views] : [],
           generatedAssetIds: [],
         }}
       />
