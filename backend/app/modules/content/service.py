@@ -1,4 +1,5 @@
 import uuid
+from datetime import UTC, datetime
 
 from sqlmodel import Session
 
@@ -27,26 +28,20 @@ def generate_caption_for_draft(
         raise CaptionGenerationError(
             "Caption was edited manually. Regenerate only with explicit confirmation."
         )
-    asset = session.get(GeneratedAsset, draft.generated_asset_id)
-    if not asset:
-        raise CaptionGenerationError("Generated asset not found")
-    request = session.get(GenerationRequest, asset.generation_request_id)
-    if not request:
-        raise CaptionGenerationError("Generation request not found")
-    product = session.get(Product, draft.product_id)
-    profile = session.get(BrandProfile, request.brand_profile_id)
-    if not product or not profile:
-        raise CaptionGenerationError("Caption inputs are missing")
+    _, request, product, profile, _ = draft_detail_fields(session, draft)
+    identity = profile.profile_json if profile else {}
     brand = session.get(Brand, request.brand_id)
-    brand_name = str(profile.profile_json.get("identity", {}).get("brand_name", ""))
+    if not brand:
+        raise CaptionGenerationError("Brand is missing")
+    brand_name = str(identity.get("identity", {}).get("brand_name", brand.name))
     try:
         payload = generate_caption(
             brand_name,
-            profile.profile_json,
-            product.name,
-            product.category,
-            product.metal_color,
-            product.stone_type,
+            identity,
+            product.name if product else brand.name,
+            product.category if product else "other",
+            product.metal_color if product else None,
+            product.stone_type if product else None,
             kind=kind,
             existing=draft.caption if instruction else None,
             instruction=instruction,
@@ -69,6 +64,7 @@ def generate_caption_for_draft(
         draft.status = DraftStatus.NEEDS_APPROVAL.value
         draft.approved_by = None
         draft.approved_at = None
+    draft.updated_at = datetime.now(UTC)
     session.add(draft)
     session.commit()
     session.refresh(draft)
@@ -77,22 +73,27 @@ def generate_caption_for_draft(
 
 def draft_detail_fields(
     session: Session, draft: ContentDraft
-) -> tuple[GeneratedAsset, GenerationRequest, Product, BrandProfile, BrandModel | None]:
-    asset = session.get(GeneratedAsset, draft.generated_asset_id)
-    if not asset:
-        raise CaptionGenerationError("Generated asset not found")
-    request = session.get(GenerationRequest, asset.generation_request_id)
-    if not request:
-        raise CaptionGenerationError("Generation request not found")
-    product = session.get(Product, draft.product_id)
-    profile = session.get(BrandProfile, request.brand_profile_id)
+) -> tuple[
+    GeneratedAsset,
+    GenerationRequest,
+    Product | None,
+    BrandProfile | None,
+    BrandModel | None,
+]:
+    asset, request = asset_belongs_to_brand(
+        session, draft.generated_asset_id, draft.brand_id
+    )
+    product = session.get(Product, draft.product_id) if draft.product_id else None
+    profile = (
+        session.get(BrandProfile, request.brand_profile_id)
+        if request.brand_profile_id
+        else None
+    )
     model = (
         session.get(BrandModel, request.brand_model_id)
         if request.brand_model_id
         else None
     )
-    if not product or not profile:
-        raise CaptionGenerationError("Draft references are missing")
     return asset, request, product, profile, model
 
 

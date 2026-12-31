@@ -2,7 +2,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException
-from sqlmodel import select
+from sqlmodel import col, select
 
 from app.api.deps import CurrentUser, SessionDep
 from app.modules.brands.deps import BrandMembership, BrandOwner
@@ -22,6 +22,7 @@ from app.modules.content.service import (
     generate_caption_for_draft,
 )
 from app.modules.generations.models import GeneratedAsset, IntegrityStatus
+from app.modules.zarnegar.calendar import locked_entry, usable_result
 
 router = APIRouter(prefix="/brands/{brand_id}/drafts", tags=["Content"])
 
@@ -53,9 +54,9 @@ def _detail(session: SessionDep, draft: ContentDraft) -> ContentDraftDetail:
         generation_request_id=request.id,
         integrity_status=asset.integrity_status,
         integrity_findings_json=asset.integrity_findings_json,
-        product_name=product.name,
-        product_category=product.category,
-        brand_profile_version=profile.version,
+        product_name=product.name if product else "",
+        product_category=product.category if product else "other",
+        brand_profile_version=profile.version if profile else None,
         model_name=model.name if model else None,
     )
 
@@ -83,6 +84,21 @@ def create_draft(
         )
     except CaptionGenerationError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if not usable_result(request, membership.user_id):
+        raise HTTPException(404, "Image not found")
+    entry = (
+        locked_entry(
+            session, membership.brand_id, draft_in.planner_id, draft_in.planner_version
+        )
+        if draft_in.planner_id
+        else None
+    )
+    if entry and (
+        entry.published_at
+        or entry.draft_id
+        or (entry.generation_id != request.id and entry.asset_id != asset.id)
+    ):
+        raise HTTPException(409, "Check calendar entry")
     # Serialize starts for the same asset while keeping existing drafts intact.
     session.exec(
         select(GeneratedAsset).where(GeneratedAsset.id == asset.id).with_for_update()
@@ -93,11 +109,9 @@ def create_draft(
             ContentDraft.brand_id == membership.brand_id,
             ContentDraft.generated_asset_id == asset.id,
         )
-        .order_by(ContentDraft.created_at, ContentDraft.id)
+        .order_by(col(ContentDraft.created_at), col(ContentDraft.id))
     ).first()
-    if existing:
-        return _detail(session, existing)
-    draft = ContentDraft(
+    draft = existing or ContentDraft(
         brand_id=membership.brand_id,
         product_id=request.product_id,
         generated_asset_id=asset.id,
@@ -105,6 +119,10 @@ def create_draft(
         status=DraftStatus.DRAFT.value,
     )
     session.add(draft)
+    if entry:
+        session.flush([draft])
+        entry.draft_id = draft.id
+        entry.version += 1
     session.commit()
     session.refresh(draft)
     return _detail(session, draft)
@@ -140,7 +158,8 @@ def update_draft(
     draft = get_draft_or_404(session, membership.brand_id, draft_id)
     if draft.status in {DraftStatus.PUBLISHED.value, DraftStatus.PUBLISH_FAILED.value}:
         raise HTTPException(
-            status_code=400, detail="Published or publish-failed drafts cannot be edited"
+            status_code=400,
+            detail="Published or publish-failed drafts cannot be edited",
         )
     if draft_in.caption is not None:
         draft.caption = draft_in.caption
@@ -155,6 +174,7 @@ def update_draft(
         draft.cta = draft_in.cta
         draft.user_edited = True
     if draft.status == DraftStatus.APPROVED.value:
+        draft.review_actor = membership.user_id
         draft.status = DraftStatus.NEEDS_APPROVAL.value
         draft.approved_by = None
         draft.approved_at = None
@@ -175,8 +195,12 @@ def generate_caption_endpoint(
 ) -> ContentDraftDetail:
     draft = get_draft_or_404(session, membership.brand_id, draft_id)
     if draft.status in {DraftStatus.PUBLISHED.value, DraftStatus.PUBLISH_FAILED.value}:
-        raise HTTPException(status_code=400, detail="Published content cannot be edited")
+        raise HTTPException(
+            status_code=400, detail="Published content cannot be edited"
+        )
     try:
+        if draft.status == DraftStatus.APPROVED.value:
+            draft.review_actor = membership.user_id
         draft = generate_caption_for_draft(
             session,
             draft,
@@ -230,6 +254,7 @@ def reject_draft(
         DraftStatus.DRAFT.value,
     }:
         raise HTTPException(status_code=400, detail="This draft cannot be rejected")
+    draft.review_actor = owner.user_id
     draft.status = DraftStatus.REJECTED.value
     draft.approved_by = None
     draft.approved_at = None
@@ -251,10 +276,10 @@ def submit_draft(
         )
     if not draft.caption.strip():
         raise HTTPException(status_code=400, detail="Add a caption before submitting")
+    draft.review_actor = membership.user_id
     draft.status = DraftStatus.NEEDS_APPROVAL.value
     draft.updated_at = datetime.now(UTC)
     session.add(draft)
     session.commit()
     session.refresh(draft)
     return _detail(session, draft)
-

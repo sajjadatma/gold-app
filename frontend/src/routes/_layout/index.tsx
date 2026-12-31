@@ -7,6 +7,7 @@ import {
   GenerationsService,
   ProductsService,
 } from "@/client"
+import { Calendar } from "@/components/Calendar/Calendar"
 import { DashboardPhoto } from "@/components/Common/DashboardPhoto"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { ZarnegarOverview } from "@/components/Common/ZarnegarOverview"
@@ -112,6 +113,7 @@ function Dashboard() {
           brand ? t("Working in {name}.", { name: brand.name }) : undefined
         }
       />
+      {brand && <Calendar key={brand.id} brandId={brand.id} />}
       {isLoading ? (
         <p role="status">{t("Loading...")}</p>
       ) : brand ? (

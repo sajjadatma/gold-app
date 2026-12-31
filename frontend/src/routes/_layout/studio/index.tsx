@@ -5,7 +5,8 @@ import { pageTitle } from "@/i18n"
 export const Route = createFileRoute("/_layout/studio/")({
   validateSearch: (
     search: Record<string, unknown>,
-  ): { product?: string; source?: string } => ({
+  ): { product?: string; source?: string; plan?: string } => ({
+    plan: typeof search.plan === "string" ? search.plan : undefined,
     product: typeof search.product === "string" ? search.product : undefined,
     source: typeof search.source === "string" ? search.source : undefined,
   }),

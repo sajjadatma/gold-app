@@ -7,11 +7,14 @@ import {
   GenerationsService,
   type SmartInput,
 } from "@/client"
+import { AddPlan } from "@/components/Calendar/QuickPlan"
+import { usePlan, useResume } from "@/components/Calendar/workflow"
 import { Compare } from "@/components/Generations/Compare"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useStudioPrices } from "@/hooks/useStudioPrices"
+import { useI18n } from "@/i18n"
 import { toPersianDigits } from "@/lib/persianNumber"
 import { downloadPrivateFile, fetchPrivateFile } from "@/lib/privateFiles"
 import { AttachToProductDialog } from "./AttachToProductDialog"
@@ -28,11 +31,15 @@ export function SmartResult({
   retrying: boolean
 }) {
   const { id, brand_id, parameters_json: p, status } = data
+  const plan = usePlan()
+  const resume = useResume(brand_id)
+  const { t } = useI18n()
   const path = { brand_id, request_id: id }
   const final = p.kind === "final"
   const asset = data.assets[0]
   const key = "smart-cell:" + id
   const [selected, choose] = useState<number | null>(() => {
+    if (plan.entry?.generation_id === id) return plan.entry.selected_cell
     const saved = sessionStorage.getItem(key)
     return saved && /^[0-8]$/.test(saved) ? Number(saved) : null
   })
@@ -97,13 +104,16 @@ export function SmartResult({
     mutationFn: async (action: SmartInput["action"]) => {
       const cell = action === "more" ? null : final ? Number(p.cell) : selected
       const batch_id = final ? String(p.batch_id) : id
-      const token = ["smart", brand_id, batch_id, action, cell].join(":")
+      const token = ["smart", brand_id, plan.id, batch_id, action, cell].join(
+        ":",
+      )
       const client_request_id =
         sessionStorage.getItem(token) ?? crypto.randomUUID()
       sessionStorage.setItem(token, client_request_id)
       const result = await GenerationsService.createGeneration({
         path: { brand_id },
         body: {
+          ...plan.link,
           client_request_id,
           quoted_units:
             action === "final" ? prices?.smart_final : prices?.smart_preview,
@@ -115,21 +125,31 @@ export function SmartResult({
           },
         },
       })
+      await cache.invalidateQueries({ queryKey: ["planner", brand_id] })
       await navigate({
+        search: plan.search,
         to: "/studio/generations/$id",
         params: { id: result.data.id },
       })
       sessionStorage.removeItem(token)
     },
   })
-  const busy = create.isPending || retrying || (prices?.kie_ready ?? 1) <= 0
+  const busy =
+    plan.update.isPending ||
+    create.isPending ||
+    retrying ||
+    (prices?.kie_ready ?? 1) <= 0
   const amount = prices?.smart_final
   const cost = prices?.smart_preview
 
   const back =
     typeof p.batch_id === "string" ? (
       <Button variant="outline" asChild>
-        <Link to="/studio/generations/$id" params={{ id: p.batch_id }}>
+        <Link
+          search={plan.search}
+          to="/studio/generations/$id"
+          params={{ id: p.batch_id }}
+        >
           بازگشت به پیشنهادها
         </Link>
       </Button>
@@ -148,7 +168,31 @@ export function SmartResult({
     )
   const again = existing ? (
     <Button className="max-md:order-first" asChild>
-      <Link to="/studio/generations/$id" params={{ id: existing.id }}>
+      <Link
+        search={plan.search}
+        to="/studio/generations/$id"
+        params={{ id: existing.id }}
+        onClick={(event) => {
+          if (
+            plan.entry &&
+            !plan.entry.draft_id &&
+            plan.entry.generation_id !== existing.id
+          ) {
+            event.preventDefault()
+            plan.update.mutate(
+              { resume_generation_id: existing.id },
+              {
+                onSuccess: () =>
+                  void navigate({
+                    to: "/studio/generations/$id",
+                    params: { id: existing.id },
+                    search: plan.search,
+                  }),
+              },
+            )
+          }
+        }}
+      >
         {existing.status === "completed"
           ? "مشاهده عکس نهایی"
           : "مشاهده روند ساخت"}
@@ -215,6 +259,12 @@ export function SmartResult({
               url={url}
               selected={selected}
               choose={(i) => {
+                if (plan.update.isPending) return
+                if (plan.entry && !plan.entry.draft_id)
+                  plan.update.mutate({
+                    resume_generation_id: id,
+                    selected_cell: i,
+                  })
                 choose(i)
                 sessionStorage.setItem(key, String(i))
               }}
@@ -257,6 +307,20 @@ export function SmartResult({
                   <Download />
                   دانلود عکس
                 </Button>
+                {plan.entry && plan.entry.generation_id === id && (
+                  <Button
+                    disabled={resume.isPending}
+                    onClick={() =>
+                      resume.mutate({ ...plan.entry!, asset_id: asset.id })
+                    }
+                  >
+                    {t("Prepare content")}
+                  </Button>
+                )}
+                <AddPlan
+                  source={{ asset_id: asset.id }}
+                  title={t("Final image")}
+                />
                 {Boolean(p.saved) && !asset.product_id && (
                   <Button variant="outline" onClick={() => setAttach(true)}>
                     اتصال به محصول
@@ -337,7 +401,11 @@ export function SmartResult({
               asChild
               variant={g.id === id ? "default" : "outline"}
             >
-              <Link to="/studio/generations/$id" params={{ id: g.id }}>
+              <Link
+                search={plan.search}
+                to="/studio/generations/$id"
+                params={{ id: g.id }}
+              >
                 {toPersianDigits(i + 1)}
               </Link>
             </Button>

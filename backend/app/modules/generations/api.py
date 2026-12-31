@@ -32,6 +32,7 @@ from app.modules.generations.service import (
     credit_usage,
 )
 from app.modules.products.models import Product, ProductImage, ProductStatus
+from app.modules.zarnegar.calendar import locked_entry
 from app.providers import kie
 from app.providers.ai import image_model_name
 from app.providers.storage import get_storage
@@ -322,6 +323,33 @@ async def create_generation(
                 raise HTTPException(404, "Request not found")
             return _detail(session, existing)
 
+    entry = (
+        locked_entry(
+            session,
+            membership.brand_id,
+            request_in.planner_id,
+            request_in.planner_version,
+        )
+        if request_in.planner_id
+        else None
+    )
+    if entry and (entry.published_at or entry.draft_id or entry.asset_id):
+        raise HTTPException(409, "Content already linked")
+
+    def link_job(job: GenerationRequest) -> None:
+        if entry:
+            entry.generation_id = job.id
+            entry.product_id = job.product_id
+            source = job.parameters_json.get("source_image_id")
+            if source:
+                entry.source_image_id = uuid.UUID(str(source))
+            entry.selected_cell = (
+                job.parameters_json.get("cell")
+                if job.parameters_json.get("kind") == "final"
+                else None
+            )
+            entry.version += 1
+
     plan = request_in.smart
     batch = None
     final = bool(plan and plan.action == "final")
@@ -367,9 +395,7 @@ async def create_generation(
                     .order_by(GenerationRequest.created_at.desc())  # type: ignore[attr-defined]
                 ).all()
                 for item in prior:
-                    if item.status in ("queued", "processing"):
-                        return _detail(session, item)
-                    if (
+                    if item.status in ("queued", "processing") or (
                         not plan.new_version
                         and item.status == "completed"
                         and session.exec(
@@ -378,6 +404,9 @@ async def create_generation(
                             )
                         ).first()
                     ):
+                        link_job(item)
+                        if entry:
+                            session.commit()
                         return _detail(session, item)
             request_in.product_id = batch.product_id
             request_in.source_image_id = uuid.UUID(params["source_image_id"])
@@ -689,6 +718,9 @@ async def create_generation(
     )
     ensure_credit_allowance(session, membership.brand_id, job["units"])
     session.add(request)
+    if entry:
+        session.flush([request])
+        link_job(request)
     session.commit()
     session.refresh(request)
 

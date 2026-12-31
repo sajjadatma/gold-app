@@ -4,6 +4,7 @@ import { AxiosError } from "axios"
 import { useEffect } from "react"
 import { z } from "zod"
 import { UsersService } from "@/client"
+import { Preferences } from "@/components/Calendar/Inbox"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import ChangePassword from "@/components/UserSettings/ChangePassword"
 import DeleteAccount from "@/components/UserSettings/DeleteAccount"
@@ -74,6 +75,7 @@ function UserSettings() {
   return (
     <div className="flex w-full max-w-5xl flex-col gap-6">
       <EmailConfirmFromLink />
+      <Preferences />
       <PageHeader
         title={t("User Settings")}
         subtitle={t("Manage your account settings and preferences")}

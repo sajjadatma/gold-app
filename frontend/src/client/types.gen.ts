@@ -55,6 +55,20 @@ export type AttachResult = {
 };
 
 /**
+ * Backlog
+ */
+export type Backlog = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Entries
+     */
+    entries: Array<PlannerPublic>;
+};
+
+/**
  * Body_Brand Import-create_import
  */
 export type Body_Brand_Import_create_import = {
@@ -657,6 +671,14 @@ export type ConsentPublic = {
  */
 export type ContentDraftCreate = {
     /**
+     * Planner Id
+     */
+    planner_id?: string | null;
+    /**
+     * Planner Version
+     */
+    planner_version?: number | null;
+    /**
      * Generated Asset Id
      */
     generated_asset_id: string;
@@ -677,7 +699,7 @@ export type ContentDraftDetail = {
     /**
      * Product Id
      */
-    product_id: string;
+    product_id: string | null;
     /**
      * Generated Asset Id
      */
@@ -751,7 +773,7 @@ export type ContentDraftDetail = {
     /**
      * Brand Profile Version
      */
-    brand_profile_version: number;
+    brand_profile_version: number | null;
     /**
      * Model Name
      */
@@ -773,7 +795,7 @@ export type ContentDraftPublic = {
     /**
      * Product Id
      */
-    product_id: string;
+    product_id: string | null;
     /**
      * Generated Asset Id
      */
@@ -968,6 +990,14 @@ export type GeneratedAssetPublic = {
  * GenerationCreate
  */
 export type GenerationCreate = {
+    /**
+     * Planner Id
+     */
+    planner_id?: string | null;
+    /**
+     * Planner Version
+     */
+    planner_version?: number | null;
     smart?: SmartInput | null;
     /**
      * Scene
@@ -1219,6 +1249,28 @@ export type ImportsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * Inbox
+ */
+export type Inbox = {
+    preferences: Preferences;
+    /**
+     * Items
+     */
+    items: Array<Notice>;
+};
+
+/**
+ * InboxChange
+ */
+export type InboxChange = {
+    preferences?: Preferences | null;
+    /**
+     * Read
+     */
+    read?: Array<string> | null;
 };
 
 /**
@@ -1514,6 +1566,44 @@ export type NewPassword = {
 };
 
 /**
+ * Notice
+ */
+export type Notice = {
+    /**
+     * Key
+     */
+    key: string;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * At
+     */
+    at: string;
+    /**
+     * Read
+     */
+    read: boolean;
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Planner Id
+     */
+    planner_id?: string | null;
+    /**
+     * Draft Id
+     */
+    draft_id?: string | null;
+    /**
+     * Generation Id
+     */
+    generation_id?: string | null;
+};
+
+/**
  * PlannerFields
  */
 export type PlannerFields = {
@@ -1537,6 +1627,18 @@ export type PlannerFields = {
      * Draft Id
      */
     draft_id?: string | null;
+    /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Source Image Id
+     */
+    source_image_id?: string | null;
+    /**
+     * Asset Id
+     */
+    asset_id?: string | null;
 };
 
 /**
@@ -1564,6 +1666,18 @@ export type PlannerPublic = {
      */
     draft_id?: string | null;
     /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Source Image Id
+     */
+    source_image_id?: string | null;
+    /**
+     * Asset Id
+     */
+    asset_id?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -1575,6 +1689,42 @@ export type PlannerPublic = {
      * Draft Status
      */
     draft_status: string | null;
+    /**
+     * Generation Id
+     */
+    generation_id: string | null;
+    /**
+     * Selected Cell
+     */
+    selected_cell: number | null;
+    /**
+     * Published At
+     */
+    published_at: string | null;
+    /**
+     * Thumbnail Id
+     */
+    thumbnail_id: string | null;
+    /**
+     * Original Id
+     */
+    original_id: string | null;
+    /**
+     * Integrity
+     */
+    integrity: string | null;
+    /**
+     * Generation Status
+     */
+    generation_status: string | null;
+    /**
+     * Overdue
+     */
+    overdue: boolean;
+    /**
+     * Ready
+     */
+    ready: boolean;
 };
 
 /**
@@ -1620,9 +1770,51 @@ export type PlannerUpdate = {
      */
     draft_id?: string | null;
     /**
+     * Product Id
+     */
+    product_id?: string | null;
+    /**
+     * Source Image Id
+     */
+    source_image_id?: string | null;
+    /**
+     * Asset Id
+     */
+    asset_id?: string | null;
+    /**
+     * Resume Generation Id
+     */
+    resume_generation_id?: string | null;
+    /**
+     * Selected Cell
+     */
+    selected_cell?: number | null;
+    /**
+     * Published
+     */
+    published?: boolean | null;
+    /**
      * Version
      */
     version: number;
+};
+
+/**
+ * Preferences
+ */
+export type Preferences = {
+    /**
+     * Reminders
+     */
+    reminders?: boolean;
+    /**
+     * Generations
+     */
+    generations?: boolean;
+    /**
+     * Approvals
+     */
+    approvals?: boolean;
 };
 
 /**
@@ -5774,6 +5966,66 @@ export type libraryDetachAssetFromProductResponses = {
 
 export type libraryDetachAssetFromProductResponse = libraryDetachAssetFromProductResponses[keyof libraryDetachAssetFromProductResponses];
 
+export type zarnegarReadInboxData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/inbox';
+};
+
+export type zarnegarReadInboxErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarReadInboxError = zarnegarReadInboxErrors[keyof zarnegarReadInboxErrors];
+
+export type zarnegarReadInboxResponses = {
+    /**
+     * Successful Response
+     */
+    200: Inbox;
+};
+
+export type zarnegarReadInboxResponse = zarnegarReadInboxResponses[keyof zarnegarReadInboxResponses];
+
+export type zarnegarUpdateInboxData = {
+    body: InboxChange;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/inbox';
+};
+
+export type zarnegarUpdateInboxErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarUpdateInboxError = zarnegarUpdateInboxErrors[keyof zarnegarUpdateInboxErrors];
+
+export type zarnegarUpdateInboxResponses = {
+    /**
+     * Successful Response
+     */
+    200: Inbox;
+};
+
+export type zarnegarUpdateInboxResponse = zarnegarUpdateInboxResponses[keyof zarnegarUpdateInboxResponses];
+
 export type zarnegarSuggestPlannerEntriesData = {
     body?: never;
     path: {
@@ -5877,6 +6129,41 @@ export type zarnegarCreatePlannerEntryResponses = {
 
 export type zarnegarCreatePlannerEntryResponse = zarnegarCreatePlannerEntryResponses[keyof zarnegarCreatePlannerEntryResponses];
 
+export type zarnegarPlannerBacklogData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: {
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/api/v1/brands/{brand_id}/planner/backlog';
+};
+
+export type zarnegarPlannerBacklogErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarPlannerBacklogError = zarnegarPlannerBacklogErrors[keyof zarnegarPlannerBacklogErrors];
+
+export type zarnegarPlannerBacklogResponses = {
+    /**
+     * Successful Response
+     */
+    200: Backlog;
+};
+
+export type zarnegarPlannerBacklogResponse = zarnegarPlannerBacklogResponses[keyof zarnegarPlannerBacklogResponses];
+
 export type zarnegarDeletePlannerEntryData = {
     body?: never;
     path: {
@@ -5915,6 +6202,40 @@ export type zarnegarDeletePlannerEntryResponses = {
 };
 
 export type zarnegarDeletePlannerEntryResponse = zarnegarDeletePlannerEntryResponses[keyof zarnegarDeletePlannerEntryResponses];
+
+export type zarnegarReadPlanData = {
+    body?: never;
+    path: {
+        /**
+         * Entry Id
+         */
+        entry_id: string;
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/planner/{entry_id}';
+};
+
+export type zarnegarReadPlanErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type zarnegarReadPlanError = zarnegarReadPlanErrors[keyof zarnegarReadPlanErrors];
+
+export type zarnegarReadPlanResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlannerPublic;
+};
+
+export type zarnegarReadPlanResponse = zarnegarReadPlanResponses[keyof zarnegarReadPlanResponses];
 
 export type zarnegarUpdatePlannerEntryData = {
     body: PlannerUpdate;

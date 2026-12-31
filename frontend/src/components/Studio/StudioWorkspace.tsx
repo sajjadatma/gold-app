@@ -10,6 +10,7 @@ import {
   ImagesService,
   ProductsService,
 } from "@/client"
+import { usePlan } from "@/components/Calendar/workflow"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { PreviewCount } from "@/components/Generations/PreviewCount"
@@ -54,6 +55,7 @@ export function StudioWorkspace({
   previous?: import("@/client").GenerationDetail
 }) {
   const { brand, openStudio, isLoading, brands } = useBrand()
+  const plan = usePlan()
   const navigate = useNavigate()
   const { showErrorToast } = useCustomToast()
   const { t, formatDate, formatNumber } = useI18n()
@@ -75,7 +77,10 @@ export function StudioWorkspace({
   })
   const [aspectRatio, setAspectRatio] = useState<
     NonNullable<GenerationCreate["aspect_ratio"]>
-  >((previous?.aspect_ratio as GenerationCreate["aspect_ratio"]) ?? "4:5")
+  >(
+    (previous?.aspect_ratio as GenerationCreate["aspect_ratio"]) ??
+      (plan.entry?.kind === "story" ? "9:16" : "4:5"),
+  )
   const [selectedModel, setModelId] = useState(previous?.brand_model_id ?? "")
   const [notes, setNotes] = useState(
     String(previous?.parameters_json.style_notes ?? ""),
@@ -85,9 +90,21 @@ export function StudioWorkspace({
   const [attachOpen, setAttachOpen] = useState(false)
 
   const standaloneImageId = search.product ? "" : (search.source ?? "")
-  const clearStandalone = () => void navigate({ to: "/studio", search: {} })
-  const pickStandalone = (source: string) =>
-    void navigate({ to: "/studio", search: { source } })
+  function changeSource(product?: string, source?: string) {
+    const show = () =>
+      void navigate({
+        to: "/studio",
+        search: { ...plan.search, product, source },
+      })
+    if (plan.entry && !plan.entry.generation_id) {
+      plan.update.mutate(
+        { product_id: product ?? null, source_image_id: source ?? null },
+        { onSuccess: show },
+      )
+    } else show()
+  }
+  const clearStandalone = () => changeSource()
+  const pickStandalone = (source: string) => changeSource(undefined, source)
 
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["products", brand?.id],
@@ -261,7 +278,14 @@ export function StudioWorkspace({
       if (!photoId)
         throw new Error(t("Select a source image before generating"))
       const pending = input
-        ? JSON.stringify(["smart-start", brand.id, photoId, views, input])
+        ? JSON.stringify([
+            "smart-start",
+            brand.id,
+            plan.id,
+            photoId,
+            views,
+            input,
+          ])
         : null
       const identity = pending
         ? (sessionStorage.getItem(pending) ?? crypto.randomUUID())
@@ -278,6 +302,7 @@ export function StudioWorkspace({
                 source_image_id: photoId,
                 additional_image_ids: views,
                 quoted_units: prices?.smart_preview,
+                ...plan.link,
                 client_request_id: identity,
               }
             : {
@@ -292,6 +317,7 @@ export function StudioWorkspace({
                 additional_image_ids: views,
                 scene,
                 style_notes: notes,
+                ...plan.link,
                 client_request_id: identity,
               },
         })
@@ -303,7 +329,9 @@ export function StudioWorkspace({
       // A fresh identity for the next attempt.
       clientRequestIdRef.current = crypto.randomUUID()
 
+      void cache.invalidateQueries({ queryKey: ["planner", brand?.id] })
       navigate({
+        search: plan.search,
         to: "/studio/generations/$id",
         params: { id: generation.id },
       })
@@ -349,7 +377,9 @@ export function StudioWorkspace({
           {children ?? (
             <fieldset
               className="min-w-0 space-y-3"
-              disabled={addViews.isPending || create.isPending}
+              disabled={
+                plan.update.isPending || addViews.isPending || create.isPending
+              }
             >
               {/* Source: dropzone → standalone preview → selected product */}
               {selectedProduct ? (
@@ -357,7 +387,7 @@ export function StudioWorkspace({
                   brandId={brand.id}
                   product={selectedProduct}
                   onChange={() => setPickerOpen(true)}
-                  onClear={() => void navigate({ to: "/studio", search: {} })}
+                  onClear={clearStandalone}
                 />
               ) : standalonePhoto ? (
                 <div className="rounded-xl border border-border bg-card p-3">
@@ -476,13 +506,7 @@ export function StudioWorkspace({
                                 ],
                                 extras,
                               )
-                              void navigate({
-                                to: "/studio",
-                                search: {
-                                  product: selectedProduct?.id,
-                                  source: id,
-                                },
-                              })
+                              changeSource(selectedProduct?.id, id)
                             }}
                           >
                             {thumb}
@@ -642,7 +666,12 @@ export function StudioWorkspace({
         >
           <CardContent
             className="grid min-w-0 grid-cols-1 gap-3"
-            inert={create.isPending || addViews.isPending || undefined}
+            inert={
+              plan.update.isPending ||
+              create.isPending ||
+              addViews.isPending ||
+              undefined
+            }
             aria-busy={create.isPending}
           >
             {!classic ? (
@@ -933,7 +962,7 @@ export function StudioWorkspace({
           setPickerOpen(false)
           // Switching products discards standalone source state; the
           // product's own reference loads automatically.
-          void navigate({ to: "/studio", search: { product: productId } })
+          changeSource(productId)
         }}
       />
       <LibraryImagePickerDialog

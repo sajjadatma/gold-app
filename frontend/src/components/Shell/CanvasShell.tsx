@@ -7,6 +7,8 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 import { GenerationsService, ZarnegarService } from "@/client"
 import { BrandSwitcher } from "@/components/Brand/BrandSwitcher"
+import { Inbox } from "@/components/Calendar/Inbox"
+import { PlanContext } from "@/components/Calendar/PlanContext"
 import { Appearance } from "@/components/Common/Appearance"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
@@ -146,6 +148,7 @@ export function CanvasShell() {
             <div className="min-w-0 flex-1">
               <BrandSwitcher />
             </div>
+            {brand && <Inbox />}
             {brand && <GenerationActivity key={brand.id} brandId={brand.id} />}
             {brand && (
               <HeaderCredit
@@ -169,7 +172,9 @@ export function CanvasShell() {
           {/* Content */}
           <main className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-5 md:py-8">
             <div data-app-content className="@container w-full">
-              <Outlet key={brand?.id} />
+              <PlanContext>
+                <Outlet key={brand?.id} />
+              </PlanContext>
             </div>
           </main>
           {isMobile && (

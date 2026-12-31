@@ -22,6 +22,7 @@ import {
   type ProductCategory,
   ProductsService,
 } from "@/client"
+import { AddPlan } from "@/components/Calendar/QuickPlan"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
 import { ProductCreativeHistory } from "@/components/Products/ProductCreativeHistory"
@@ -544,6 +545,9 @@ function ProductDetailPage() {
           }
           actions={
             <>
+              {data.status === "active" && (
+                <AddPlan source={{ product_id: id }} title={data.name} />
+              )}
               {data.status === "active" &&
                 hasActiveImage &&
                 usual &&

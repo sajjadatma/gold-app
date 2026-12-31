@@ -41,6 +41,7 @@ class Membership(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     user_id: uuid.UUID = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
     brand_id: uuid.UUID = Field(foreign_key="brand.id", index=True, ondelete="CASCADE")
+    inbox: dict | None = Field(default=None, sa_column=Column(JSON))
     studio_favorites: list[str] | None = Field(default=None, sa_column=Column(JSON))
     role: str = Field(default=MemberRole.CONTENT_MANAGER.value, max_length=32)
     created_at: datetime = Field(default_factory=utcnow)

@@ -1,0 +1,224 @@
+import { expect, test } from "@playwright/test"
+import { tehranToday } from "../src/lib/tehranDate"
+
+for (const [width, language] of [
+  [375, "fa"],
+  [1440, "en"],
+] as const) {
+  test(`daily workspace ${language}`, async ({ page }, info) => {
+    const fa = language === "fa"
+    await page.setViewportSize({ width, height: 940 })
+    await page.addInitScript(
+      (theme) => localStorage.setItem("vite-ui-theme", theme),
+      fa ? "dark" : "light",
+    )
+    const day = tehranToday()
+    const entries = [
+      {
+        title: fa ? "انگشتر طلای نگین‌دار" : "Solitaire ring",
+        day,
+        id: "ring",
+        kind: "story",
+        planned_time: "13:00",
+        product_id: "ring",
+        original_id: "image",
+      },
+      {
+        title: fa ? "معرفی مجموعه جدید" : "New collection",
+        day,
+        id: "collection",
+        kind: "post",
+        planned_time: "17:30",
+        thumbnail_id: "asset",
+        draft_id: "draft",
+        ready: true,
+      },
+    ]
+    const grid = {
+      id: "grid",
+      brand_id: "b",
+      status: "completed",
+      mode: "studio",
+      aspect_ratio: "1:1",
+      created_at: new Date().toISOString(),
+      parameters_json: {
+        smart_action: "start",
+        smart_style: "luxury",
+        session_id: "session",
+        kind: "grid",
+      },
+      assets: [{ id: "sheet" }],
+    }
+    let selected: number | null = null
+    let read = false
+    let paid = 0
+    let failWeek = false
+    await page.route("**/api/v1/**", (route) => {
+      const request = route.request()
+      const url = new URL(request.url())
+      const path = url.pathname
+      const json = (data: unknown) => route.fulfill({ json: data })
+      if (path.endsWith("/users/me"))
+        return json({
+          id: "u",
+          full_name: "Nika",
+          email: "test@example.com",
+          language,
+          digits: fa ? "persian" : "latin",
+          calendar: fa ? "jalali" : "gregorian",
+          is_active: true,
+        })
+      if (path.endsWith("/brands"))
+        return json({
+          data: [
+            {
+              id: "b",
+              name: fa ? "زرگر" : "Atelier",
+              role: "owner",
+              slug: "test",
+            },
+          ],
+          count: 1,
+        })
+      if (path.endsWith("/inbox")) {
+        if (request.method() === "PATCH") read = true
+        return json({
+          items: [
+            {
+              kind: "approved",
+              key: "ok",
+              draft_id: "draft",
+              title: entries[1].title,
+              at: new Date().toISOString(),
+              read,
+            },
+          ],
+          preferences: { generations: true, approvals: true, reminders: true },
+        })
+      }
+      if (path.endsWith("/planner/backlog"))
+        return json({ count: 0, entries: [] })
+      if (path.endsWith("/planner/ring")) {
+        if (request.method() === "PATCH") {
+          const body = request.postDataJSON()
+          expect(body.resume_generation_id).toBe(grid.id)
+          selected = body.selected_cell
+        }
+        return json({
+          ...entries[0],
+          generation_id: grid.id,
+          selected_cell: selected,
+          version: selected === null ? 1 : 2,
+        })
+      }
+      if (path.endsWith("/generations/grid")) return json(grid)
+      if (path.endsWith("/generations") && request.method() === "GET")
+        return json({ data: [grid], count: 1 })
+      if (path.endsWith("/planner")) {
+        if (failWeek)
+          return route.fulfill({ status: 503, json: { detail: "unavailable" } })
+        if (request.method() === "POST") {
+          const e = { ...request.postDataJSON(), id: "new" }
+          entries.push(e)
+          return json(e)
+        }
+        return json(
+          entries.filter(
+            (e) =>
+              e.day >= url.searchParams.get("start")! &&
+              e.day <= url.searchParams.get("end")!,
+          ),
+        )
+      }
+      if (path.endsWith("/download"))
+        return route.fulfill({
+          path: path.includes("generations")
+            ? "public/studio/details.webp"
+            : "public/studio/campaign.webp",
+        })
+      if (path.endsWith("/generations") && request.method() === "POST") paid++
+      if (path.endsWith("/styles")) return json({ favorites: [] })
+      if (path.endsWith("/pricing"))
+        return json({ smart_preview: 10, smart_final: 6 })
+      if (path.endsWith("/products"))
+        return json({
+          data: [
+            {
+              id: "ring",
+              name: "Ring",
+              category: "ring",
+              status: "active",
+              images: [{ id: "image", is_primary: true }],
+            },
+          ],
+          count: 1,
+        })
+      return json({ data: [], count: 0 })
+    })
+    await page.goto("/")
+    await expect(
+      page.getByRole("article").filter({ hasText: entries[0].title }),
+    ).toBeVisible()
+    await page.goto("/planner")
+    await expect(page.locator("html")).toHaveAttribute(
+      "dir",
+      fa ? "rtl" : "ltr",
+    )
+    await expect(page.getByRole("article")).toHaveCount(2)
+    await expect(page.locator("article img")).toHaveCount(2)
+    await expect(page.locator("section button[aria-pressed]")).toHaveCount(7)
+    await page.evaluate(() => document.fonts.ready)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+    await page.screenshot({ path: info.outputPath("day.png") })
+    const button = (name: string) =>
+      page.getByRole("button", { name, exact: true })
+    await button(fa ? "اعلان‌ها" : "Notifications").click()
+    await page.getByText(fa ? "خواندن همه" : "Mark all as read").click()
+    await expect.poll(() => read).toBeTruthy()
+    await page.keyboard.press("Escape")
+    await page.locator("section button[aria-pressed=false]").first().click()
+    await expect(page.getByRole("article")).toHaveCount(0)
+    await button(fa ? "امروز" : "Today").click()
+    failWeek = true
+    await button(fa ? "هفتهٔ بعد" : "Next week").click()
+    await expect(
+      page.getByText(fa ? /دریافت برنامه‌ها ممکن نشد/ : /Could not load plans/),
+    ).toBeVisible()
+    failWeek = false
+    await page
+      .getByText(fa ? /دریافت برنامه‌ها ممکن نشد/ : /Could not load plans/)
+      .click()
+    await expect(
+      page.getByText(fa ? /دریافت برنامه‌ها ممکن نشد/ : /Could not load plans/),
+    ).toHaveCount(0)
+    await expect(page.getByRole("article")).toHaveCount(0)
+    await button(fa ? "امروز" : "Today").click()
+    await expect(page.getByRole("article")).toHaveCount(2)
+    await button(fa ? "افزودن برنامه" : "Add entry").click()
+    await page.locator("#planner-title").fill("Summer")
+    await page.screenshot({
+      animations: "disabled",
+      path: info.outputPath("quick.png"),
+    })
+    await button(fa ? "ذخیره" : "Save").click()
+    await expect(page.getByText("Summer")).toBeVisible()
+    await page.getByRole("article").first().getByRole("button").last().click()
+    await expect(page).toHaveURL(/plan=ring/)
+    await page.reload()
+    await page
+      .getByRole("link", {
+        name: fa ? "بازگشت به برنامه روز" : "Back to daily plan",
+      })
+      .click()
+    await expect(page).toHaveURL(new RegExp(`day=${day}`))
+    await page.goto("/studio/generations/grid?plan=ring")
+    await button("پیشنهاد ۵").click()
+    await expect.poll(() => selected).toBe(4)
+    await page.evaluate(() => sessionStorage.clear())
+    await page.reload()
+    await expect(button("پیشنهاد ۵")).toHaveAttribute("aria-pressed", "true")
+    expect(paid).toBe(0)
+  })
+}

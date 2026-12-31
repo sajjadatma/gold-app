@@ -7,6 +7,8 @@ from sqlmodel import SQLModel
 
 
 class ContentDraftCreate(SQLModel):
+    planner_id: uuid.UUID | None = None
+    planner_version: int | None = None
     generated_asset_id: uuid.UUID
 
 
@@ -33,7 +35,7 @@ class CaptionResult(SQLModel):
 class ContentDraftPublic(SQLModel):
     id: uuid.UUID
     brand_id: uuid.UUID
-    product_id: uuid.UUID
+    product_id: uuid.UUID | None
     generated_asset_id: uuid.UUID
     caption: str
     alternative_captions_json: list[str]
@@ -54,7 +56,7 @@ class ContentDraftDetail(ContentDraftPublic):
     integrity_findings_json: dict[str, Any]
     product_name: str
     product_category: str
-    brand_profile_version: int
+    brand_profile_version: int | None
     model_name: str | None
 
 

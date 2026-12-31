@@ -22,7 +22,10 @@ class DraftStatus(StrEnum):
 class ContentDraft(SQLModel, table=True):
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     brand_id: uuid.UUID = Field(foreign_key="brand.id", index=True, ondelete="CASCADE")
-    product_id: uuid.UUID = Field(foreign_key="product.id", ondelete="CASCADE")
+    review_actor: uuid.UUID | None = None
+    product_id: uuid.UUID | None = Field(
+        default=None, foreign_key="product.id", ondelete="CASCADE"
+    )
     generated_asset_id: uuid.UUID = Field(
         foreign_key="generatedasset.id", ondelete="CASCADE"
     )

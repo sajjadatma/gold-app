@@ -5,15 +5,20 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, Response
+from sqlalchemy import func
 from sqlmodel import col, select
 
 from app.api.deps import SessionDep
 from app.core.config import settings
 from app.modules.brand_import.models import BrandProfile, ProfileStatus
 from app.modules.brands.deps import BrandMembership
-from app.modules.content.api import get_draft_or_404
 from app.modules.content.models import ContentDraft
-from app.modules.generations.models import GenerationRequest, GenerationStatus
+from app.modules.generations import smart
+from app.modules.generations.models import (
+    GeneratedAsset,
+    GenerationRequest,
+    GenerationStatus,
+)
 from app.modules.generations.service import STARTING_UNITS, credit_usage, settled_units
 from app.modules.products.models import Product
 from app.modules.zarnegar.models import (
@@ -27,28 +32,12 @@ from app.modules.zarnegar.models import (
 )
 from app.providers.ai import generate_text
 
+from .calendar import TEHRAN, cards, locked_entry, ready, validate_source
+from .inbox import inbox_router
+from .models import Backlog
+
 router = APIRouter(prefix="/brands/{brand_id}", tags=["Zarnegar"])
-
-
-def _public(entry: PlannerEntry, draft_status: str | None) -> PlannerPublic:
-    return PlannerPublic(
-        **entry.model_dump(exclude={"brand_id"}), draft_status=draft_status
-    )
-
-
-def _locked_entry(
-    session: SessionDep, brand_id: uuid.UUID, entry_id: uuid.UUID, version: int
-) -> PlannerEntry:
-    entry = session.exec(
-        select(PlannerEntry)
-        .where(PlannerEntry.id == entry_id, PlannerEntry.brand_id == brand_id)
-        .with_for_update()
-    ).first()
-    if entry is None:
-        raise HTTPException(404, "Planner entry not found")
-    if entry.version != version:
-        raise HTTPException(409, "Planner entry changed; reload and try again")
-    return entry
+router.include_router(inbox_router)
 
 
 @router.post("/planner/suggestions", status_code=200)
@@ -63,7 +52,7 @@ def suggest_planner_entries(
     products = session.exec(
         select(Product)
         .where(Product.brand_id == membership.brand_id)
-        .order_by(Product.created_at)
+        .order_by(col(Product.created_at))
     ).all()
     today = datetime.now(ZoneInfo("Asia/Tehran")).date()
     if settings.AI_PROVIDER == "openai":
@@ -90,12 +79,11 @@ def suggest_planner_entries(
                 502, "AI suggestions returned an invalid response. Nothing was saved."
             ) from exc
         return suggestions[:3]
-    kinds = ["post", "story", "post"]
     return [
         PlannerSuggestion(
             title=f"{product.name} showcase",
             day=today + timedelta(days=2 * index),
-            kind=kinds[index % len(kinds)],
+            kind="story" if index == 1 else "post",
         )
         for index, product in enumerate(products[:3])
     ]
@@ -108,36 +96,66 @@ def list_planner_entries(
     if not 0 <= (end - start).days <= 31:
         raise HTTPException(422, "Choose a date range of up to 32 days")
     rows = session.exec(
-        select(PlannerEntry, ContentDraft.status)
-        .outerjoin(
-            ContentDraft,
-            (PlannerEntry.draft_id == ContentDraft.id)
-            & (PlannerEntry.brand_id == ContentDraft.brand_id),
-        )
+        select(PlannerEntry)
         .where(
             PlannerEntry.brand_id == membership.brand_id,
             PlannerEntry.day >= start,
             PlannerEntry.day <= end,
         )
-        .order_by(PlannerEntry.day, PlannerEntry.planned_time, PlannerEntry.id)
+        .order_by(
+            col(PlannerEntry.day), col(PlannerEntry.planned_time), col(PlannerEntry.id)
+        )
+    ).all()
+    return cards(session, list(rows))
+
+
+@router.get("/planner/backlog")
+def planner_backlog(
+    session: SessionDep, membership: BrandMembership, offset: int = Query(0, ge=0)
+) -> Backlog:
+    where = (
+        PlannerEntry.brand_id == membership.brand_id,
+        PlannerEntry.day < datetime.now(TEHRAN).date(),
+        col(PlannerEntry.published_at).is_(None),
     )
-    return [_public(entry, status) for entry, status in rows]
+    rows = session.exec(
+        select(PlannerEntry)
+        .where(*where)
+        .order_by(
+            col(PlannerEntry.day).desc(),
+            col(PlannerEntry.planned_time),
+            col(PlannerEntry.id),
+        )
+        .offset(offset)
+        .limit(10)
+    ).all()
+    return Backlog(
+        count=session.exec(
+            select(func.count()).select_from(PlannerEntry).where(*where)
+        ).one(),
+        entries=cards(session, list(rows)),
+    )
+
+
+@router.get("/planner/{entry_id}")
+def read_plan(
+    session: SessionDep, membership: BrandMembership, entry_id: uuid.UUID
+) -> PlannerPublic:
+    entry = session.get(PlannerEntry, entry_id)
+    if not entry or entry.brand_id != membership.brand_id:
+        raise HTTPException(404, "Planner entry not found")
+    return cards(session, [entry])[0]
 
 
 @router.post("/planner", status_code=201)
 def create_planner_entry(
     session: SessionDep, membership: BrandMembership, body: PlannerFields
 ) -> PlannerPublic:
-    status = (
-        get_draft_or_404(session, membership.brand_id, body.draft_id).status
-        if body.draft_id
-        else None
-    )
     entry = PlannerEntry(**body.model_dump(), brand_id=membership.brand_id)
+    validate_source(session, entry, membership.user_id)
     session.add(entry)
     session.commit()
-    session.refresh(entry)
-    return _public(entry, status)
+    return cards(session, [entry])[0]
 
 
 @router.patch("/planner/{entry_id}")
@@ -147,17 +165,65 @@ def update_planner_entry(
     entry_id: uuid.UUID,
     body: PlannerUpdate,
 ) -> PlannerPublic:
-    entry = _locked_entry(session, membership.brand_id, entry_id, body.version)
-    status = (
-        get_draft_or_404(session, membership.brand_id, body.draft_id).status
-        if body.draft_id
-        else None
-    )
-    entry.sqlmodel_update(body.model_dump(exclude={"version"}))
+    entry = locked_entry(session, membership.brand_id, entry_id, body.version)
+    if body.published is not None:
+        if body.published:
+            draft = session.exec(
+                select(ContentDraft)
+                .where(
+                    ContentDraft.brand_id == membership.brand_id,
+                    ContentDraft.id == entry.draft_id,
+                )
+                .with_for_update()
+            ).first()
+            asset = (
+                session.get(GeneratedAsset, draft.generated_asset_id) if draft else None
+            )
+            if (
+                not draft
+                or not draft.approved_at
+                or not asset
+                or not ready(draft.status, asset.integrity_status)
+            ):
+                raise HTTPException(409, "Approval required")
+            entry.published_at = entry.published_at or datetime.now(UTC)
+        else:
+            entry.published_at = None
+    elif entry.published_at:
+        raise HTTPException(409, "Undo publication before editing")
+    else:
+        if body.resume_generation_id:
+            if not entry.generation_id or entry.draft_id:
+                raise HTTPException(409, "No active preview")
+            owner = str(membership.user_id)
+            current = smart.owned(session, entry.brand_id, owner, entry.generation_id)
+            target = smart.owned(
+                session, entry.brand_id, owner, body.resume_generation_id
+            )
+            session_id = current.parameters_json.get("session_id")
+            if (
+                not session_id
+                or target.parameters_json.get("session_id") != session_id
+                or target.status not in ("completed", "queued", "processing")
+            ):
+                raise HTTPException(409, "Invalid preview")
+            entry.generation_id = target.id
+            entry.selected_cell = target.parameters_json.get("cell")
+        fields = body.model_dump(
+            exclude={"version", "published", "resume_generation_id"}, exclude_unset=True
+        )
+        changed = any(
+            k in fields and fields[k] != getattr(entry, k)
+            for k in ("product_id", "source_image_id", "asset_id", "draft_id")
+        )
+        if changed and entry.generation_id:
+            raise HTTPException(409, "Generation already linked")
+        entry.sqlmodel_update(fields)
+        if changed:
+            validate_source(session, entry, membership.user_id)
     entry.version += 1
     session.commit()
-    session.refresh(entry)
-    return _public(entry, status)
+    return cards(session, [entry])[0]
 
 
 @router.delete("/planner/{entry_id}", status_code=204)
@@ -167,7 +233,7 @@ def delete_planner_entry(
     entry_id: uuid.UUID,
     version: Annotated[int, Query(ge=1)],
 ) -> Response:
-    session.delete(_locked_entry(session, membership.brand_id, entry_id, version))
+    session.delete(locked_entry(session, membership.brand_id, entry_id, version))
     session.commit()
     return Response(status_code=204)
 
@@ -199,7 +265,9 @@ def read_credits(
                 )
             ),
         )
-        .order_by(GenerationRequest.updated_at.desc(), GenerationRequest.id.desc())
+        .order_by(
+            col(GenerationRequest.updated_at).desc(), col(GenerationRequest.id).desc()
+        )
         .offset(offset)
         .limit(20)
     )

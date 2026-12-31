@@ -35,6 +35,8 @@ class SmartInput(SQLModel):
 
 
 class GenerationCreate(SQLModel):
+    planner_id: uuid.UUID | None = None
+    planner_version: int | None = None
     smart: SmartInput | None = None
     scene: Scene | None = None
     preview_count: int = 1

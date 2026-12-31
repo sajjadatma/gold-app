@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { ContentService, GenerationsService, ProductsService } from "@/client"
+import { planSearch, usePlan } from "@/components/Calendar/workflow"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Compare } from "@/components/Generations/Compare"
 import { CreationSteps } from "@/components/Generations/CreationSteps"
@@ -45,6 +46,7 @@ import {
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/content/$id")({
+  validateSearch: planSearch,
   component: ContentDetailPage,
   head: () => ({
     meta: [
@@ -59,6 +61,7 @@ export const Route = createFileRoute("/_layout/content/$id")({
 })
 
 function ContentDetailPage() {
+  const plan = usePlan()
   const { id } = Route.useParams()
   const { brand } = useBrand()
   const queryClient = useQueryClient()
@@ -105,7 +108,7 @@ function ContentDetailPage() {
           },
         })
       ).data,
-    enabled: Boolean(brand && data),
+    enabled: Boolean(brand && data?.product_id),
   })
 
   useEffect(() => {
@@ -117,6 +120,8 @@ function ContentDetailPage() {
   }, [data])
 
   const refresh = async () => {
+    void queryClient.invalidateQueries({ queryKey: ["planner", brand?.id] })
+    void queryClient.invalidateQueries({ queryKey: ["inbox", brand?.id] })
     await queryClient.invalidateQueries({ queryKey: ["draft", brand?.id, id] })
     await queryClient.invalidateQueries({ queryKey: ["drafts", brand?.id] })
   }
@@ -220,7 +225,7 @@ function ContentDetailPage() {
   const sourceImage = !generation
     ? undefined
     : sourceId
-      ? product?.images.find((i) => i.id === sourceId)
+      ? { id: String(sourceId) }
       : (product?.images.find((image) => image.is_primary) ??
         product?.images[0])
   const isEditable = !["published", "publish_failed"].includes(data.status)
@@ -267,11 +272,14 @@ function ContentDetailPage() {
       <CreationSteps step={canExport && !hasUnsavedCopy ? 5 : 4} />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{data.product_name}</h1>
+          <h1 className="text-2xl font-semibold">
+            {data.product_name || plan.entry?.title || t("Content draft")}
+          </h1>
           <p className="text-sm text-muted-foreground">
-            {t("Profile v{version}", {
-              version: formatNumber(data.brand_profile_version),
-            })}
+            {data.brand_profile_version &&
+              t("Profile v{version}", {
+                version: formatNumber(data.brand_profile_version),
+              })}
             {data.model_name
               ? ` · ${t("Model: {name}", { name: data.model_name })}`
               : ""}
@@ -559,7 +567,7 @@ function ContentDetailPage() {
       </Card>
 
       {canExport ? (
-        <Card>
+        <Card id="output" className="scroll-mt-24">
           <CardHeader>
             <CardTitle>{t("Download for manual publishing")}</CardTitle>
             <CardDescription>
@@ -581,7 +589,10 @@ function ContentDetailPage() {
               />
             )}
             <div className="action-dock flex flex-wrap gap-2">
-              {(["post", "story"] as const).map((format) => {
+              {(plan.entry?.kind === "story"
+                ? (["story", "post"] as const)
+                : (["post", "story"] as const)
+              ).map((format) => {
                 const exportingThis =
                   exportImage.isPending && exportImage.variables === format
                 return (
@@ -619,6 +630,19 @@ function ContentDetailPage() {
               >
                 <Copy className="h-4 w-4" /> {t("Copy approved caption")}
               </Button>
+              {plan.entry?.draft_id === id && !plan.entry.published_at && (
+                <Button
+                  disabled={
+                    hasUnsavedCopy || save.isPending || plan.update.isPending
+                  }
+                  onClick={() => {
+                    if (window.confirm(t("Have you published this content?")))
+                      plan.update.mutate({ published: true })
+                  }}
+                >
+                  {t("Mark as published")}
+                </Button>
+              )}
             </div>
             {hasUnsavedCopy ? (
               <p className="text-sm text-muted-foreground">

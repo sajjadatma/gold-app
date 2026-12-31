@@ -3,6 +3,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Download, FileText, ImagePlus, Loader2, RefreshCw } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { ContentService, GenerationsService, ProductsService } from "@/client"
+import { AddPlan } from "@/components/Calendar/QuickPlan"
+import { planSearch, usePlan } from "@/components/Calendar/workflow"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { Compare } from "@/components/Generations/Compare"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
@@ -32,6 +34,7 @@ import { downloadPrivateFile } from "@/lib/privateFiles"
 import { handleError } from "@/utils"
 
 export const Route = createFileRoute("/_layout/studio/generations/$id")({
+  validateSearch: planSearch,
   component: GenerationDetailPage,
   head: () => ({
     meta: [
@@ -46,6 +49,7 @@ export const Route = createFileRoute("/_layout/studio/generations/$id")({
 })
 
 function GenerationDetailPage() {
+  const plan = usePlan()
   const { id } = Route.useParams()
   const { brand } = useBrand()
   const navigate = useNavigate()
@@ -114,6 +118,7 @@ function GenerationDetailPage() {
         await GenerationsService.createGeneration({
           path: { brand_id: brand.id },
           body: {
+            ...plan.link,
             resolution,
             concept_id: asset.id,
             quoted_units: localFinal ? 0 : prices[resolution],
@@ -124,7 +129,12 @@ function GenerationDetailPage() {
     },
     onSuccess: (generation) => {
       finalKey.current = crypto.randomUUID()
-      navigate({ to: "/studio/generations/$id", params: { id: generation.id } })
+      void queryClient.invalidateQueries({ queryKey: ["planner", brand?.id] })
+      navigate({
+        search: plan.search,
+        to: "/studio/generations/$id",
+        params: { id: generation.id },
+      })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -164,11 +174,16 @@ function GenerationDetailPage() {
     mutationFn: async (assetId: string) =>
       ContentService.createDraft({
         path: { brand_id: brand?.id ?? "" },
-        body: { generated_asset_id: assetId },
+        body: { ...plan.link, generated_asset_id: assetId },
       }),
     onSuccess: (response) => {
       void queryClient.invalidateQueries({ queryKey: ["drafts", brand?.id] })
-      navigate({ to: "/content/$id", params: { id: response.data.id } })
+      void queryClient.invalidateQueries({ queryKey: ["planner", brand?.id] })
+      navigate({
+        search: plan.search,
+        to: "/content/$id",
+        params: { id: response.data.id },
+      })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -194,6 +209,7 @@ function GenerationDetailPage() {
         await GenerationsService.createGeneration({
           path: { brand_id: brand.id },
           body: {
+            ...plan.link,
             product_id: data?.product_id ?? null,
             mode: "edit",
             quoted_units: prices?.["1K"],
@@ -212,7 +228,12 @@ function GenerationDetailPage() {
     onSuccess: (generation) => {
       setRefineInstruction("")
       clientRequestIdRef.current = crypto.randomUUID()
-      navigate({ to: "/studio/generations/$id", params: { id: generation.id } })
+      void queryClient.invalidateQueries({ queryKey: ["planner", brand?.id] })
+      navigate({
+        search: plan.search,
+        to: "/studio/generations/$id",
+        params: { id: generation.id },
+      })
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -571,7 +592,13 @@ function GenerationDetailPage() {
                     </Link>
                   </Button>
                 ) : null}
-                {existingDraft ? (
+                {asset && (
+                  <AddPlan
+                    source={{ asset_id: asset.id }}
+                    title={t("Final image")}
+                  />
+                )}
+                {existingDraft && !plan.id ? (
                   <Button asChild>
                     <Link to="/content/$id" params={{ id: existingDraft.id }}>
                       <FileText className="me-2 h-4 w-4" />{" "}

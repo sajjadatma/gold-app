@@ -20,6 +20,7 @@ import {
   LibraryService,
   ProductsService,
 } from "@/client"
+import { AddPlan } from "@/components/Calendar/QuickPlan"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
@@ -329,6 +330,16 @@ export function LibraryImages({
                     timeStyle: "short",
                   })}
                 </p>
+                <AddPlan
+                  source={
+                    item.kind === "original"
+                      ? { source_image_id: item.id }
+                      : { asset_id: item.id }
+                  }
+                  title={t(
+                    item.kind === "original" ? "Source photo" : "Final image",
+                  )}
+                />
                 <div className="flex flex-wrap items-center gap-1">
                   <Button
                     variant="ghost"
@@ -601,7 +612,8 @@ export function ContentDrafts() {
                 <div className="flex min-w-0 flex-1 flex-col">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h2 className="min-w-0 flex-1 truncate font-heading text-[15px] font-semibold text-foreground">
-                      {productNames.get(draft.product_id) ?? t("Content draft")}
+                      {productNames.get(draft.product_id ?? "") ??
+                        t("Content draft")}
                     </h2>
                     <span
                       className={cn(
