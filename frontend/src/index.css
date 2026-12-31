@@ -1071,14 +1071,14 @@ details[open] > summary::after {
 
 /* Indeterminate bar for long-running image generations */
 .generating-bar {
-  animation: generating-slide 1.4s ease-in-out infinite;
+  animation: generating-slide 1.4s ease-in-out infinite alternate;
 }
 @keyframes generating-slide {
   0% {
-    transform: translateX(-110%);
+    transform: translateX(0);
   }
   100% {
-    transform: translateX(260%);
+    transform: translateX(150%);
   }
 }
 @media (prefers-reduced-motion: reduce) {

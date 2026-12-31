@@ -1,9 +1,11 @@
 import Drawer from "@mui/material/Drawer"
 import useMediaQuery from "@mui/material/useMediaQuery"
-import { useQuery } from "@tanstack/react-query"
-import { Link, Outlet } from "@tanstack/react-router"
-import { useCallback, useState } from "react"
-import { ZarnegarService } from "@/client"
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link, Outlet, useLocation, useNavigate } from "@tanstack/react-router"
+import { Loader2 } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { toast } from "sonner"
+import { GenerationsService, ZarnegarService } from "@/client"
 import { BrandSwitcher } from "@/components/Brand/BrandSwitcher"
 import { Appearance } from "@/components/Common/Appearance"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
@@ -19,6 +21,77 @@ import { useIsMobile } from "@/hooks/useMobile"
 import { useI18n } from "@/i18n"
 
 const STORAGE_KEY = "canvas-sidebar-collapsed"
+
+function GenerationActivity({ brandId }: { brandId: string }) {
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const pathname = useLocation({ select: (location) => location.pathname })
+  const key = useMemo(() => ["watch-generations", brandId], [brandId])
+  const { data: ids = [] } = useQuery<string[]>({
+    queryKey: key,
+    enabled: false,
+    initialData: [],
+  })
+  const results = useQueries({
+    queries: ids.map((id) => ({
+      queryKey: ["generation", brandId, id],
+      queryFn: async () =>
+        (
+          await GenerationsService.readGeneration({
+            path: { brand_id: brandId, request_id: id },
+          })
+        ).data,
+      enabled: pathname !== "/studio/generations/" + id,
+      refetchInterval: 3000,
+      staleTime: 1500,
+    })),
+  })
+  useEffect(() => {
+    results.forEach(({ data, isError }, index) => {
+      if (
+        (!isError || data) &&
+        (!data || data.status === "queued" || data.status === "processing")
+      )
+        return
+      const id = ids[index]
+      if (!client.getQueryData<string[]>(key)?.includes(id)) return
+      client.setQueryData<string[]>(key, (old) =>
+        old?.filter((current) => current !== id),
+      )
+      if (
+        pathname === "/studio/generations/" + id ||
+        !data ||
+        isError ||
+        data.status === "cancelled"
+      )
+        return
+      const notify = data.status === "completed" ? toast.success : toast.error
+      notify(
+        data.status === "completed"
+          ? "نتیجهٔ تولید تصویر آماده است"
+          : "تولید تصویر انجام نشد",
+        {
+          action: {
+            label: "مشاهده",
+            onClick: () =>
+              void navigate({ to: "/studio/generations/$id", params: { id } }),
+          },
+        },
+      )
+    })
+  }, [results, ids, client, key, pathname, navigate])
+  const active = ids.find((id) => pathname !== "/studio/generations/" + id)
+  return active ? (
+    <Link
+      to="/studio/generations/$id"
+      params={{ id: active }}
+      aria-label="پیگیری تولید تصویر"
+      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <Loader2 className="size-5 motion-safe:animate-spin" aria-hidden="true" />
+    </Link>
+  ) : null
+}
 
 export function CanvasShell() {
   const { user } = useAuth()
@@ -73,6 +146,7 @@ export function CanvasShell() {
             <div className="min-w-0 flex-1">
               <BrandSwitcher />
             </div>
+            {brand && <GenerationActivity key={brand.id} brandId={brand.id} />}
             {brand && (
               <HeaderCredit
                 kie={kie.enabled}

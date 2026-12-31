@@ -11,11 +11,21 @@ import { expect, waitFor } from "storybook/test"
 import { BrandProvider } from "@/hooks/useBrand"
 import { CanvasShell } from "./CanvasShell"
 
-function ShellStory() {
+function ShellStory({ working = false }: { working?: boolean }) {
   const query = new QueryClient({
     defaultOptions: { queries: { staleTime: Infinity, retry: false } },
   })
   query.setQueryData(["brands"], { data: [], count: 0 })
+  if (working) {
+    query.setQueryData(["brands"], {
+      data: [{ id: "brand", name: "زرگر", role: "owner" }],
+      count: 1,
+    })
+    query.setQueryData(["watch-generations", "brand"], ["active"])
+    query.setQueryData(["generation", "brand", "active"], {
+      status: "processing",
+    })
+  }
   query.setQueryData(["currentUser"], null)
   const root = createRootRoute({ component: Outlet })
   const index = createRoute({
@@ -55,3 +65,5 @@ export const Wide: Story = {
     )
   },
 }
+
+export const Processing: Story = { args: { working: true } }

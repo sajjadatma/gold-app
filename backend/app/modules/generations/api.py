@@ -139,10 +139,28 @@ def _request_public(
             if public_params.get("sheet")
             else max(1, public_params.get("preview_count", 1))
         )
-        public_params["submitted"] = bool(job.get("sent") or job.get("task"))
-        public_params["progress"] = min(
+        public_params["attempt_at"] = job.get(
+            "retried_at", request.created_at.isoformat()
+        )
+        public_params["submitted"] = bool(
+            job.get("sent") or job.get("task") or job.get("index")
+        )
+        public_params["stage"] = (
+            "queued"
+            if request.status == "queued"
+            else "finalizing"
+            if job.get("finalizing")
+            else "generating"
+            if job.get("task") or request.provider != "kie"
+            else "submitting"
+            if job.get("sent")
+            else "preparing"
+        )
+        progress = min(
             99, (100 * job.get("index", 0) + job.get("progress", 0)) // calls
         )
+        if progress > 0:
+            public_params["progress"] = progress
     if request.status == "failed" and request.provider == "kie":
         public_params["retry_zar"] = retry_zar(request)
     return GenerationPublic(
@@ -673,18 +691,12 @@ def cancel_generation(
         raise HTTPException(409, "Generation already finished")
     params = request.parameters_json
     job = params.get("_job", {})
-    calls = 1 if params.get("sheet") else max(1, params.get("preview_count", 1))
-    started = job.get("index", 0) + int(bool(job.get("task") or job.get("sent")))
-    units = job.get("units", 1) * min(calls, started) // calls
+    if job.get("sent") or job.get("task") or job.get("index"):
+        raise HTTPException(409, "Generation already submitted")
     request.status = "cancelled"
     request.updated_at = datetime.now(UTC)
-    request.parameters_json = {**params, "credits": units}
-    save_state(
-        session,
-        request,
-        cancel_units=units,
-        settlement="partial" if units else "released",
-    )
+    request.parameters_json = {**params, "credits": 0}
+    save_state(session, request, cancel_units=0, settlement="released")
     return _detail(session, request)
 
 
@@ -732,7 +744,14 @@ async def retry_generation(
     )
     request.parameters_json = {
         **request.parameters_json,
-        "_job": {**job, "settlement": "reserved", "started": 0, "progress": 0},
+        "_job": {
+            **job,
+            "settlement": "reserved",
+            "started": 0,
+            "progress": 0,
+            "finalizing": False,
+            "retried_at": datetime.now(UTC).isoformat(),
+        },
     }
     request.status = GenerationStatus.QUEUED.value
     request.error_message = None

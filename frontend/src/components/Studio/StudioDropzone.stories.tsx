@@ -41,3 +41,24 @@ export const SourceChoices: Story = {
     await expect(args.onPickProduct).toHaveBeenCalled()
   },
 }
+
+export const WaitingForUpload: Story = {
+  args: InitialState.args,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const input =
+      canvasElement.querySelector<HTMLInputElement>("input[type=file]")!
+    const original = XMLHttpRequest.prototype.send
+    try {
+      XMLHttpRequest.prototype.send = () => {}
+      await userEvent.upload(
+        input,
+        new File(["image"], "photo.png", { type: "image/png" }),
+      )
+      await expect(canvas.getByRole("progressbar")).not.toHaveAttribute(
+        "aria-valuenow",
+      )
+    } finally {
+      XMLHttpRequest.prototype.send = original
+    }
+  },
+}

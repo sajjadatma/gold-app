@@ -57,8 +57,7 @@ def remote_step(
         session.refresh(request, with_for_update=True)
         save_state(session, request, task=task)
         return None
-    # A slow poll or file download must not block cancellation. Discard late
-    # results when a different attempt or cancellation has won the row.
+    # Release the row during provider I/O. Ignore results from stale attempts.
     session.commit()
     try:
         result = kie.poll(job["task"])
@@ -71,6 +70,15 @@ def remote_step(
         if isinstance(result, int):
             save_state(session, request, progress=max(result, job.get("progress", 0)))
             return None
+        if result is not None:
+            # Publish the download milestone before validation and storage.
+            save_state(session, request, finalizing=True)
+            session.refresh(request, with_for_update=True)
+            if (
+                request.status != "processing"
+                or request.parameters_json["_job"].get("task") != job["task"]
+            ):
+                return None
         return result
     except kie.Busy, httpx.TransportError:
         return None

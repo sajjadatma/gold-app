@@ -20,7 +20,8 @@ function formatElapsed(
 }
 
 type GeneratingNoticeProps = {
-  /** Main status text (default: "Generating image"). */
+  startedAt?: string
+  queued?: boolean
   progress?: number
   label?: string
   /** One line explaining the wait (default: timing + automatic result). */
@@ -38,20 +39,24 @@ type GeneratingNoticeProps = {
  * from screen readers so it is not re-announced every second.
  */
 export function GeneratingNotice({
-  progress = 0,
+  progress: reported,
+  startedAt,
+  queued,
   label,
   description,
   variant = "panel",
   className,
 }: GeneratingNoticeProps) {
   const { t, formatNumber } = useI18n()
-  const [seconds, setSeconds] = useState(0)
+  const progress =
+    reported && reported > 0 && reported <= 100 ? reported : undefined
+  const [mounted] = useState(Date.now)
+  const [now, setNow] = useState(Date.now)
+  const start = (startedAt && Date.parse(startedAt)) || mounted
+  const seconds = Math.max(0, Math.floor((now - start) / 1000))
 
   useEffect(() => {
-    const timer = window.setInterval(
-      () => setSeconds((value) => value + 1),
-      1000,
-    )
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [])
 
@@ -76,7 +81,7 @@ export function GeneratingNotice({
           className="size-4 shrink-0 animate-spin text-[var(--gold)] motion-reduce:animate-none"
         />
         <span className="font-medium text-foreground">{title}</span>
-        <bdi>{formatNumber(progress)}٪</bdi>
+        {progress && <bdi>{formatNumber(progress)}٪</bdi>}
         {description ? <span>{description}</span> : null}
         <span
           data-elapsed
@@ -107,12 +112,19 @@ export function GeneratingNotice({
       </span>
       <div className="space-y-1">
         <p className="font-medium">{title}</p>
-        <p className="text-sm text-muted-foreground">{explain}</p>
+        <p className="text-sm text-muted-foreground">
+          {queued && seconds < 5
+            ? `تا شروع تولید ${formatNumber(5 - seconds)} ثانیه مانده`
+            : explain}
+        </p>
       </div>
-      <bdi className="text-3xl font-semibold tabular-nums text-primary">
-        {formatNumber(progress)}٪
-      </bdi>
+      {progress && (
+        <bdi className="text-3xl font-semibold tabular-nums text-primary">
+          {formatNumber(progress)}٪
+        </bdi>
+      )}
       <div
+        dir="ltr"
         role="progressbar"
         aria-label={title}
         aria-valuenow={progress}
@@ -120,10 +132,14 @@ export function GeneratingNotice({
         aria-valuemax={100}
         className="h-2 w-full overflow-hidden rounded-full bg-muted"
       >
-        <div
-          style={{ transform: `scaleX(${progress / 100})` }}
-          className="h-full origin-right rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-500"
-        />
+        {progress ? (
+          <div
+            style={{ transform: `scaleX(${progress / 100})` }}
+            className="h-full origin-right rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-500"
+          />
+        ) : (
+          <div className="generating-bar h-full w-2/5 rounded-full bg-primary" />
+        )}
       </div>
       <p
         data-elapsed
@@ -131,7 +147,7 @@ export function GeneratingNotice({
         className="inline-flex items-center gap-1.5 text-xs text-muted-foreground tabular-nums"
       >
         <Clock3 className="size-3.5" />
-        {t("Elapsed")}: {elapsed}
+        {t("Elapsed")}: <bdi dir="ltr">{elapsed}</bdi>
       </p>
     </div>
   )

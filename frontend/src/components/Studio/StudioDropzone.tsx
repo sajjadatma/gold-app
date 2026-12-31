@@ -30,6 +30,10 @@ export function StudioDropzone({
   const [dragActive, setDragActive] = useState(false)
   const [progress, setProgress] = useState<number | null>(null)
 
+  const percent =
+    progress && progress > 0 && progress <= 1
+      ? Math.round(progress * 100) || undefined
+      : undefined
   const upload = async (file: File) => {
     setError(null)
     setProgress(0)
@@ -115,19 +119,25 @@ export function StudioDropzone({
           <div
             role="progressbar"
             aria-label={t("Uploading photo...")}
-            aria-valuenow={Math.round(progress * 100)}
+            aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
             className="h-2 overflow-hidden rounded-full bg-muted"
           >
-            <div
-              className="h-full rounded-full bg-primary transition-all"
-              style={{ width: `${Math.round(progress * 100)}%` }}
-            />
+            {percent ? (
+              <div
+                className="h-full rounded-full bg-primary transition-all"
+                style={{ width: `${percent}%` }}
+              />
+            ) : (
+              <div dir="ltr" className="h-full">
+                <div className="generating-bar h-full w-2/5 rounded-full bg-primary" />
+              </div>
+            )}
           </div>
-          <span className="text-xs text-muted-foreground">
-            {Math.round(progress * 100)}%
-          </span>
+          {percent && (
+            <span className="text-xs text-muted-foreground">{percent}%</span>
+          )}
         </div>
       )}
       <div className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2">

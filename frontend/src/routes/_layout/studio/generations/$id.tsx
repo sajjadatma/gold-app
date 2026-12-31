@@ -72,6 +72,15 @@ function GenerationDetailPage() {
     },
   })
 
+  useEffect(() => {
+    if (!brand || (data?.status !== "queued" && data?.status !== "processing"))
+      return
+    queryClient.setQueryData<string[]>(
+      ["watch-generations", brand.id],
+      (ids = []) => (ids.includes(id) ? ids : [...ids, id]),
+    )
+  }, [brand, data?.status, id, queryClient])
+
   const { data: product } = useQuery({
     queryKey: ["product", brand?.id, data?.product_id],
     queryFn: async () =>
@@ -289,26 +298,44 @@ function GenerationDetailPage() {
           <>
             <GeneratingNotice
               label={title}
-              progress={Number(p.progress ?? 0)}
+              key={id}
+              startedAt={
+                typeof p.attempt_at === "string"
+                  ? p.attempt_at
+                  : data.created_at
+              }
+              queued={
+                data.status === "queued" &&
+                data.provider === "kie" &&
+                !p.submitted
+              }
+              progress={typeof p.progress === "number" ? p.progress : undefined}
               description={
                 data.status === "queued"
                   ? "در صف تولید"
-                  : p.submitted
-                    ? "در حال پردازش تصویر"
-                    : "در حال آماده‌سازی عکس مرجع"
+                  : p.stage === "finalizing"
+                    ? "در حال آماده‌سازی نتیجه"
+                    : p.stage === "submitting"
+                      ? "در حال ارسال درخواست"
+                      : p.stage === "generating" || (!p.stage && p.submitted)
+                        ? "در حال پردازش تصویر"
+                        : "در حال آماده‌سازی عکس مرجع"
               }
             />
             <p className="text-center text-sm leading-6 text-muted-foreground">
-              هزینهٔ درخواست‌هایی که به سرویس ارسال شده‌اند با لغو برنمی‌گردد.
+              می‌توانی از این صفحه خارج شوی. وقتی نتیجه آماده شد، همین‌جا در
+              برنامه خبرت می‌کنیم.
             </p>
-            <Button
-              variant="outline"
-              disabled={cancel.isPending}
-              onClick={() => cancel.mutate()}
-            >
-              {cancel.isPending ? "در حال لغو…" : "لغو تولید"}
-            </Button>
-            {cancel.isError && (
+            {!p.submitted && (
+              <Button
+                variant="outline"
+                disabled={cancel.isPending}
+                onClick={() => cancel.mutate()}
+              >
+                {cancel.isPending ? "در حال لغو…" : "لغو تولید"}
+              </Button>
+            )}
+            {cancel.isError && !p.submitted && (
               <p role="alert">لغو انجام نشد. دوباره تلاش کن.</p>
             )}
           </>

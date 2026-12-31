@@ -6,6 +6,8 @@ for (const width of [375, 1440]) {
     const jobs: Record<string, any> = {}
     const calls: string[] = []
     let pending = true
+    let queued = false
+    let measured = false
     const sheet =
       '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900">' +
       Array.from(
@@ -110,11 +112,13 @@ for (const width of [375, 1440]) {
         if (pending && id === "batch0")
           return json({
             ...job,
-            status: "processing",
+            status: queued ? "queued" : "processing",
+            provider: "kie",
             parameters_json: {
               ...job.parameters_json,
-              progress: 63,
-              submitted: true,
+              progress: queued ? 0 : measured ? 63 : undefined,
+              submitted: !queued,
+              attempt_at: job.created_at,
             },
             assets: [],
           })
@@ -145,11 +149,17 @@ for (const width of [375, 1440]) {
     await page.screenshot({ path: info.outputPath("start.png") })
     await button("ساخت ۹ پیشنهاد · ۱۰ زر").click()
     await expect(page.getByText(/در حال آماده‌سازی ۹/)).toBeVisible()
+    await expect(page.locator(".generating-bar")).toBeVisible()
+    await expect(page.getByRole("progressbar")).not.toHaveAttribute(
+      "aria-valuenow",
+    )
+    await page.screenshot({ path: info.outputPath("unmeasured.png") })
+    measured = true
     await expect(page.getByRole("progressbar")).toHaveAttribute(
       "aria-valuenow",
       "63",
     )
-    await expect(button("لغو تولید")).toBeVisible()
+    await expect(button("لغو تولید")).toHaveCount(0)
     await page.waitForFunction(
       () =>
         !document
@@ -161,7 +171,16 @@ for (const width of [375, 1440]) {
           ),
     )
     await page.screenshot({ path: info.outputPath("waiting.png") })
+    await page.getByRole("link", { name: "بازگشت به استودیو" }).click()
+    await expect(
+      page.getByRole("link", { name: "پیگیری تولید تصویر" }),
+    ).toBeVisible()
     pending = false
+    await expect(page.getByText("نتیجهٔ تولید تصویر آماده است")).toBeVisible({
+      timeout: 7000,
+    })
+    await button("مشاهده").click()
+    await page.waitForURL("**/batch0")
     await page.reload()
     for (let i = 0; i < 9; i++) {
       const cell = button("پیشنهاد " + (i + 1).toLocaleString("fa-IR"))
@@ -217,7 +236,14 @@ for (const width of [375, 1440]) {
     await page.getByRole("link", { name: "مشاهده عکس نهایی" }).click()
     await page.waitForURL("**/batch3")
     pending = true
+    queued = true
+    jobs.batch0.created_at = new Date().toISOString()
     await page.goto("/studio/generations/batch0")
+    await expect(page.getByText(/تا شروع تولید/)).toBeVisible()
+    await expect(page.getByRole("progressbar")).not.toHaveAttribute(
+      "aria-valuenow",
+    )
+    await page.screenshot({ path: info.outputPath("queued.png") })
     await button("لغو تولید").click()
     await expect(page.getByText("تولید لغو شد")).toBeVisible()
     expect(calls).toEqual(["start", "similar", "more", "final"])

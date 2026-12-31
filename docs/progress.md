@@ -654,3 +654,9 @@ Prevented opening an empty model selector while models load or no ready model ex
 
 - smart-grid-v3 gives each cell its own framing, light and style-specific color. On-model scenes use distinct locations and clothing, with separate hand poses for rings. More suggestions recombine these choices. Similar suggestions keep the core setting while allowing color, pose and light changes. Final reconstruction still uses the chosen crop.
 - No additional generation calls. Checked prompt structure across all six styles and all nine variation offsets. Live rendering and perceptual diversity require paid validation.
+
+## Studio generation feedback (DS01, DS02, DS04, DS07, UX01, UX02)
+
+- The waiting view shows the current attempt's elapsed time and queue, preparation, submission, rendering or result preparation stage. Unknown progress uses a moving gold segment with a reduced-motion fallback. Only measured positive percentages appear during upload and generation.
+- The existing five-second Kie delay now has a countdown. Cancellation releases the reservation before dispatch. The server rejects late cancellation under lock so a paid result stays available. A brand-scoped header link and in-app notification follow requests when navigating away within the same app session.
+- Verified the feature service and API on 5175, production frontend build, 389 isolated backend tests, 285 frontend tests, 11 Storybook cases and mocked Studio flows at 375 and 1440 px. No live paid generation. No schema change.

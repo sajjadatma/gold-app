@@ -22,6 +22,28 @@ describe("GeneratingNotice", () => {
     vi.useRealTimers()
   })
 
+  it("only shows measured progress and preserves elapsed time", () => {
+    const startedAt = new Date(Date.now() - 65000).toISOString()
+    const view = renderNotice(
+      <GeneratingNotice progress={0} startedAt={startedAt} />,
+    )
+    expect(screen.getByRole("progressbar").hasAttribute("aria-valuenow")).toBe(
+      false,
+    )
+    expect(screen.getByRole("status").textContent).not.toContain("٪")
+    expect(document.querySelector("[data-elapsed]")?.textContent).toContain(
+      "1:05",
+    )
+    view.rerender(
+      <I18nProvider>
+        <GeneratingNotice progress={63} startedAt={startedAt} />
+      </I18nProvider>,
+    )
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe(
+      "63",
+    )
+  })
+
   it("announces the generating state with a polite live status", () => {
     renderNotice(<GeneratingNotice label="Generating your image" />)
     const status = screen.getByRole("status")

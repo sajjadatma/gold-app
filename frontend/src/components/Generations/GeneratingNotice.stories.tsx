@@ -27,3 +27,22 @@ export const Inline = {
     </Fixture>
   ),
 }
+
+export const WaitingForProvider = {
+  render: () => (
+    <Fixture>
+      <GeneratingNotice
+        progress={0}
+        label="در حال ساخت عکس نهایی…"
+        description="در حال پردازش تصویر"
+      />
+    </Fixture>
+  ),
+}
+export const Queued = {
+  render: () => (
+    <Fixture>
+      <GeneratingNotice queued description="در صف تولید" />
+    </Fixture>
+  ),
+}
