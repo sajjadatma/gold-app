@@ -59,7 +59,11 @@ export function SmartPicker({
       <h2 className="font-heading text-lg font-semibold">
         سبک عکاسی را انتخاب کن
       </h2>
-      <div className="grid grid-cols-3 gap-3">
+      <p className="text-sm leading-6 text-muted-foreground">
+        ۹ پیشنهاد می‌بینی. بعد از انتخاب، می‌توانی عکس نهایی را بسازی و ویرایش
+        کنی.
+      </p>
+      <div className="grid grid-cols-3 gap-2">
         {(Object.keys(styles) as (keyof typeof styles)[]).map((key) => {
           const [label, i] = styles[key]
           return (
@@ -68,7 +72,7 @@ export function SmartPicker({
               key={key}
               aria-pressed={key === style}
               onClick={() => choose(key)}
-              className="cursor-pointer overflow-hidden rounded-xl border bg-background text-sm transition-colors hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:ring-1 aria-pressed:ring-primary"
+              className="apple-press cursor-pointer overflow-hidden rounded-xl border bg-background text-sm transition-colors hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:ring-1 aria-pressed:ring-primary"
             >
               <span
                 className="relative block aspect-square bg-muted"
@@ -161,7 +165,7 @@ export function SmartPicker({
           ساخت ۹ پیشنهاد · {zar(preview)}
         </Button>
         <p className="text-center text-xs leading-6 text-muted-foreground">
-          ساخت عکس نهایی پس از انتخاب · {zar(final)}
+          ساخت عکس نهایی · {zar(final)} · ویرایش دستی رایگان
         </p>
       </div>
     </section>

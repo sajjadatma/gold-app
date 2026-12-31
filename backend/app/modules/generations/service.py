@@ -444,7 +444,12 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 ]
                 prompt += " " + smart.view_direction(1 + len(views))
 
-        if parameters.get("smart_action"):
+        if parameters.get("adjustments"):
+            image = photo.adjust(
+                smart.reference(session, request), parameters["adjustments"]
+            )
+            prompt = ""
+        elif parameters.get("smart_action"):
             prompt = smart.prompt(parameters)
             sources = sources[: 1 + len(views)]
             if parameters["cell"] is not None and not job.get("task"):
@@ -465,7 +470,11 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             else:
                 raw = generate_image(prompt, sources, request.aspect_ratio)
             image = photo.decode(raw)
-            if parameters.get("smart_action") and image.width != image.height:
+            if (
+                parameters.get("smart_action")
+                and not parameters.get("edit_from")
+                and image.width != image.height
+            ):
                 raise ValueError("Non-square result")
             if request.provider == "kie" and max(image.size) < int(resolution[0]) * 900:
                 raise ValueError("Unexpected output resolution")

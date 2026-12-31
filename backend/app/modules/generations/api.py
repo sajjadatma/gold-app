@@ -54,7 +54,7 @@ def ensure_credit_allowance(
     is_superuser: bool,
 ) -> None:
     """Both callers hold the brand lock and check the provider balance first."""
-    if provider == "kie" and is_superuser:
+    if units == 0 or (provider == "kie" and is_superuser):
         return
     used, in_flight = credit_usage(session, brand_id)
     if used + in_flight + units > STARTING_UNITS:
@@ -358,13 +358,41 @@ async def create_generation(
 
     plan = request_in.smart
     batch = None
-    final = bool(plan and plan.action == "final")
+    final = bool(plan and plan.action in ("final", "edit"))
+    edit = None
+    instruction = (request_in.edit_instruction or "").strip()
+    adjustments = plan.adjustments if plan else None
     if plan:
         if not request_in.client_request_id or request_in.quoted_units is None:
             raise HTTPException(422, "Missing quote or request identity")
-        if plan.new_version and not final:
+        if plan.action == "edit":
+            if (
+                not plan.edit_from
+                or bool(instruction) == bool(adjustments)
+                or len(instruction) > 500
+            ):
+                raise HTTPException(422, "Choose one edit method")
+            edit = smart.owned(
+                session, membership.brand_id, str(membership.user_id), plan.edit_from
+            )
+            origin = edit.parameters_json
+            if (
+                edit.status != "completed"
+                or origin.get("kind") != "final"
+                or origin.get("batch_id") != str(plan.batch_id)
+                or origin.get("cell") != plan.cell
+                or not session.exec(
+                    select(GeneratedAsset.id).where(
+                        GeneratedAsset.generation_request_id == edit.id
+                    )
+                ).first()
+            ):
+                raise HTTPException(422, "Invalid edit source")
+        elif plan.edit_from or adjustments:
+            raise HTTPException(422, "Invalid edit")
+        if plan.new_version and plan.action != "final":
             raise HTTPException(422, "Invalid version")
-        if (plan.action in ("similar", "final")) != (plan.cell is not None):
+        if (plan.action in ("similar", "final", "edit")) != (plan.cell is not None):
             raise HTTPException(422, "Invalid cell")
         if plan.action != "start":
             if not plan.batch_id:
@@ -383,7 +411,7 @@ async def create_generation(
                 ).first()
             ):
                 raise HTTPException(422, "Invalid batch")
-            if final:
+            if plan.action == "final":
                 # The brand row is locked across lookup and reservation, including across tabs.
                 prior = session.exec(
                     select(GenerationRequest)
@@ -651,12 +679,17 @@ async def create_generation(
             else 0,
             strategy="creative",
         )
+    output_ratio: str = request_in.aspect_ratio
+    if edit:
+        parameters["edit_from"] = str(edit.id)
+        if adjustments:
+            parameters["adjustments"] = adjustments.model_dump()
+            output_ratio = adjustments.ratio
+        else:
+            parameters["edit_instruction"] = instruction
+            output_ratio = edit.aspect_ratio
     resolution = "4K" if request_in.sheet else request_in.resolution
-    if (
-        model_name == "gpt-image-2"
-        and resolution == "2K"
-        and request_in.aspect_ratio == "4:5"
-    ):
+    if model_name == "gpt-image-2" and resolution == "2K" and output_ratio == "4:5":
         raise HTTPException(422, "Unsupported format")
     job = price(
         resolution, request_in.preview_count, request_in.sheet, provider, model_name
@@ -667,6 +700,8 @@ async def create_generation(
         and parent.parameters_json.get("strategy") == "lock"
     ):
         # The worker reuses the stored background without submitting a task.
+        job.update(units=0, estimated=0)
+    if adjustments:
         job.update(units=0, estimated=0)
     if request_in.quoted_units != job["units"] and (
         request_in.quoted_units is not None or job["units"] != 1
@@ -717,7 +752,7 @@ async def create_generation(
         else None,
         brand_model_id=model.id if model else None,
         mode=request_in.mode,
-        aspect_ratio=request_in.aspect_ratio,
+        aspect_ratio=output_ratio,
         status=GenerationStatus.QUEUED.value,
         parameters_json=parameters,
         client_request_id=request_in.client_request_id,

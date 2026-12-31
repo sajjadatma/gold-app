@@ -1604,6 +1604,48 @@ export type Notice = {
 };
 
 /**
+ * PhotoAdjustments
+ */
+export type PhotoAdjustments = {
+    /**
+     * Brightness
+     */
+    brightness?: number;
+    /**
+     * Contrast
+     */
+    contrast?: number;
+    /**
+     * Warmth
+     */
+    warmth?: number;
+    /**
+     * Saturation
+     */
+    saturation?: number;
+    /**
+     * Sharpness
+     */
+    sharpness?: number;
+    /**
+     * Zoom
+     */
+    zoom?: number;
+    /**
+     * X
+     */
+    x?: number;
+    /**
+     * Y
+     */
+    y?: number;
+    /**
+     * Ratio
+     */
+    ratio: '1:1' | '4:5' | '9:16' | '16:9';
+};
+
+/**
  * PlannerFields
  */
 export type PlannerFields = {
@@ -2344,13 +2386,18 @@ export type SignupRequest = {
  */
 export type SmartInput = {
     /**
+     * Edit From
+     */
+    edit_from?: string | null;
+    adjustments?: PhotoAdjustments | null;
+    /**
      * New Version
      */
     new_version?: boolean;
     /**
      * Action
      */
-    action: 'start' | 'more' | 'similar' | 'final';
+    action: 'start' | 'more' | 'similar' | 'final' | 'edit';
     /**
      * Style
      */

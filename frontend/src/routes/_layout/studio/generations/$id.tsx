@@ -269,10 +269,18 @@ function GenerationDetailPage() {
 
   if (["queued", "processing", "cancelled"].includes(data.status)) {
     const p = data.parameters_json
-    const parent = typeof p.batch_id === "string" ? p.batch_id : null
+    const parent =
+      typeof p.edit_from === "string"
+        ? p.edit_from
+        : typeof p.batch_id === "string"
+          ? p.batch_id
+          : null
     const stopped = data.status === "cancelled"
-    const title =
-      p.kind === "grid"
+    const title = p.edit_from
+      ? p.adjustments
+        ? "در حال ذخیره نسخه جدید…"
+        : "در حال ویرایش عکس…"
+      : p.kind === "grid"
         ? "در حال آماده‌سازی ۹ پیشنهاد برای محصول شما…"
         : p.kind === "final"
           ? "در حال ساخت عکس نهایی…"
@@ -326,7 +334,7 @@ function GenerationDetailPage() {
         {parent ? (
           <Button variant="ghost" asChild>
             <Link to="/studio/generations/$id" params={{ id: parent }}>
-              بازگشت به پیشنهادها
+              {p.edit_from ? "بازگشت به نسخه قبلی" : "بازگشت به پیشنهادها"}
             </Link>
           </Button>
         ) : (

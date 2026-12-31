@@ -178,6 +178,16 @@ def prompt(p: dict[str, Any]) -> str:
                 )
                 + SOURCE_PRIORITY
             )
+    if p["smart_action"] == "edit":
+        return (
+            base
+            + f"Edit reference {scene_ref}, the current final photograph. Return one photo. "
+            "Preserve its framing, subject and all details except the requested scene changes. "
+            "Apply only the following user edits compatible with the jewelry constraints: "
+            + str(p["edit_instruction"])
+            + " "
+            + SOURCE_PRIORITY
+        )
     if p["smart_action"] == "final":
         return (
             base
@@ -247,10 +257,16 @@ def owned(
 
 def reference(session: Session, request: GenerationRequest) -> bytes:
     p = request.parameters_json
-    parent = owned(session, request.brand_id, p["_owner"], uuid.UUID(p["batch_id"]))
+    parent = owned(
+        session,
+        request.brand_id,
+        p["_owner"],
+        uuid.UUID(p.get("edit_from") or p["batch_id"]),
+    )
     asset = session.exec(
         select(GeneratedAsset).where(GeneratedAsset.generation_request_id == parent.id)
     ).one()
-    return crop(
-        get_storage().read(asset.storage_key), p["cell"], settings.STUDIO_GRID_INSET
+    raw = get_storage().read(asset.storage_key)
+    return (
+        raw if p.get("edit_from") else crop(raw, p["cell"], settings.STUDIO_GRID_INSET)
     )

@@ -217,6 +217,22 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     with Session(engine) as session:
         assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
 
+    monkeypatch.setattr(kie, "balance", lambda: pytest.fail("Manual edit queried Kie"))
+    local = create(
+        {
+            "action": "edit",
+            "edit_from": final,
+            "batch_id": batch,
+            "cell": 4,
+            "adjustments": {"ratio": "9:16", "warmth": 10},
+        },
+        0,
+    )
+    assert run(local) == "completed"
+    assert len(submitted) == 3
+    with Session(engine) as session:
+        assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
+
 
 @pytest.mark.parametrize("sent", [False, True])
 def test_removed_cancel_and_progress(
@@ -574,3 +590,82 @@ def test_kie_multiple_views_in_one_task(monkeypatch):
     kie.submit("gpt-image-2-5-sunburst-image-to-image", "test", refs, "1:1", "1K")
     assert uploaded == refs
     assert tasks == [[f"https://example.invalid/{n}.png" for n in range(1, 7)]]
+
+
+def test_edit_versions(client, normal_user_token_headers, monkeypatch):
+    h = normal_user_token_headers
+    brand = _brand(client, h)
+    path = f"/api/v1/brands/{brand}/generations"
+    original = _standalone_image(client, h, brand)
+    side = client.post(
+        f"/api/v1/brands/{brand}/images",
+        headers=h,
+        files={"file": ("view.png", fixture(256), "image/png")},
+    ).json()["id"]
+    calls = []
+
+    def generate(prompt, sources, aspect):
+        calls.append((prompt, sources, aspect))
+        return fixture(1024)
+
+    monkeypatch.setattr(service, "generate_image", generate)
+
+    def submit(plan, units, status=200, **fields):
+        body = dict(
+            smart=plan,
+            quoted_units=units,
+            client_request_id=str(uuid.uuid4()),
+            **fields,
+        )
+        response = client.post(path, headers=h, json=body)
+        assert response.status_code == status, response.text
+        if status == 200:
+            assert response.json()["status"] == "completed", response.text
+            assert (
+                client.post(path, headers=h, json=body).json()["id"]
+                == response.json()["id"]
+            )
+        return response.json()
+
+    batch = submit(
+        {"action": "start", "style": "model", "category": "ring"},
+        2,
+        source_image_id=original,
+        additional_image_ids=[side],
+    )
+    cell = {"batch_id": batch["id"], "cell": 2}
+    first = submit(dict(cell, action="final"), 1)
+
+    def download(data):
+        return client.get(
+            f"{path}/assets/{data['assets'][0]['id']}/download", headers=h
+        ).content
+
+    before = download(first)
+    edit = dict(cell, action="edit", edit_from=first["id"])
+    manual = dict(
+        edit, adjustments={"ratio": "4:5", "brightness": 15, "sharpness": 30, "x": 0}
+    )
+    submit(dict(edit, cell=1), 1, 422, edit_instruction="test")
+    submit(dict(edit, edit_from=batch["id"]), 1, 422, edit_instruction="test")
+    submit(manual, 0, 422, edit_instruction="test")
+    submit(edit, 0, 409, edit_instruction="test")
+    submit(dict(edit, adjustments={"ratio": "1:1", "zoom": 999}), 0, 422)
+    adjusted = submit(manual, 0)
+    assert len(calls) == 2
+    assert adjusted["parameters_json"]["credits"] == 0
+    adjusted_bytes = download(adjusted)
+    assert photo.decode(adjusted_bytes).size == (819, 1024)
+    assert download(first) == before
+    ai = submit(
+        dict(edit, edit_from=adjusted["id"]), 1, edit_instruction="نور را تغییر بده"
+    )
+    assert ai["id"] != adjusted["id"]
+    assert len(calls) == 3
+    prompt, refs, ratio = calls[-1]
+    assert ratio == "4:5"
+    assert "نور را تغییر بده" in prompt and smart.SOURCE_PRIORITY in prompt
+    assert refs == [*calls[0][1], adjusted_bytes]
+    assert submit(dict(cell, action="final"), 1)["id"] == first["id"]
+    with Session(engine) as session:
+        assert service.credit_usage(session, uuid.UUID(brand)) == (4, 0)

@@ -93,3 +93,28 @@ def cells(image: Image.Image, count: int) -> list[Image.Image]:
                 raise ValueError("empty cell")
             result.append(tile)
     return result
+
+
+def adjust(raw: bytes, values: dict[str, int | str]) -> Image.Image:
+    """Crop in source pixels, keeping the uncropped parent intact."""
+    from .schemas import PhotoAdjustments
+
+    a = PhotoAdjustments.model_validate(values)
+    im = decode(raw).convert("RGB")
+    w, h = im.size
+    rw, rh = map(int, a.ratio.split(":"))
+    scale = min(w / rw, h / rh) * 100 / a.zoom
+    cw, ch = round(scale * rw), round(scale * rh)
+    x, y = round((w - cw) * a.x / 100), round((h - ch) * a.y / 100)
+    im = im.crop((x, y, x + cw, y + ch))
+    if a.sharpness:
+        im = im.filter(
+            ImageFilter.UnsharpMask(radius=1, percent=a.sharpness, threshold=0)
+        )
+    rgb = np.asarray(im, dtype=np.float32)
+    gray = rgb @ np.array([0.213, 0.715, 0.072], dtype=np.float32)
+    rgb += (rgb - gray[:, :, None]) * (a.saturation / 100)
+    rgb = (rgb - 127.5) * (1 + a.contrast / 100) + 127.5 + a.brightness
+    rgb[:, :, 0] += a.warmth / 2
+    rgb[:, :, 2] -= a.warmth / 2
+    return Image.fromarray(np.clip(np.rint(rgb), 0, 255).astype(np.uint8))

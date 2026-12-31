@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowRight, Download } from "lucide-react"
+import { ArrowRight, Bookmark, Download, SlidersHorizontal } from "lucide-react"
 import { useEffect, useState } from "react"
 import {
   type GenerationDetail,
@@ -18,6 +18,7 @@ import { useI18n } from "@/i18n"
 import { toPersianDigits } from "@/lib/persianNumber"
 import { downloadPrivateFile, fetchPrivateFile } from "@/lib/privateFiles"
 import { AttachToProductDialog } from "./AttachToProductDialog"
+import { type Edit, PhotoEditor } from "./PhotoEditor"
 import { cellStyle, PreviewGrid } from "./PreviewGrid"
 import { styles, zar } from "./SmartPicker"
 
@@ -43,6 +44,8 @@ export function SmartResult({
     const saved = sessionStorage.getItem(key)
     return saved && /^[0-8]$/.test(saved) ? Number(saved) : null
   })
+  const [showPrevious, setShowPrevious] = useState(false)
+  const [editing, setEditing] = useState(false)
   const [attach, setAttach] = useState(false)
   const navigate = useNavigate()
   const cache = useQueryClient()
@@ -67,6 +70,18 @@ export function SmartResult({
           g.assets?.length,
       )
       .reverse() ?? []
+  const versions =
+    history.data
+      ?.filter(
+        (g) =>
+          g.parameters_json.kind === "final" &&
+          g.parameters_json.batch_id === p.batch_id &&
+          g.parameters_json.cell === p.cell &&
+          g.status === "completed" &&
+          g.assets?.length,
+      )
+      .reverse() ?? []
+  const previous = versions.find((v) => v.id === p.edit_from)?.assets?.[0]
   const parent = batches.find((g) => g.id === p.batch_id)
   const sheet = final ? parent?.assets?.[0]?.id : asset?.id
   const file = (assetId: string) =>
@@ -101,24 +116,50 @@ export function SmartResult({
       downloadPrivateFile(file(asset.id), "zarnegar-" + id + ".png"),
   })
   const create = useMutation({
-    mutationFn: async (action: SmartInput["action"]) => {
+    mutationFn: async (input: Exclude<SmartInput["action"], "edit"> | Edit) => {
+      const edit = typeof input === "string" ? undefined : input
+      const action = typeof input === "string" ? input : "edit"
+      const manual =
+        edit && "adjustments" in edit ? edit.adjustments : undefined
+      const instruction =
+        edit && "instruction" in edit ? edit.instruction : undefined
       const cell = action === "more" ? null : final ? Number(p.cell) : selected
       const batch_id = final ? String(p.batch_id) : id
       const token = ["smart", brand_id, plan.id, batch_id, action, cell].join(
         ":",
       )
+      const identity = edit
+        ? token +
+          ":" +
+          id +
+          ":" +
+          Array.from(
+            new Uint8Array(
+              await crypto.subtle.digest(
+                "SHA-256",
+                new TextEncoder().encode(JSON.stringify(edit)),
+              ),
+            ),
+          ).join(".")
+        : token
       const client_request_id =
-        sessionStorage.getItem(token) ?? crypto.randomUUID()
-      sessionStorage.setItem(token, client_request_id)
+        sessionStorage.getItem(identity) ?? crypto.randomUUID()
+      sessionStorage.setItem(identity, client_request_id)
       const result = await GenerationsService.createGeneration({
         path: { brand_id },
         body: {
           ...plan.link,
           client_request_id,
-          quoted_units:
-            action === "final" ? prices?.smart_final : prices?.smart_preview,
+          quoted_units: manual
+            ? 0
+            : action === "final" || edit
+              ? prices?.smart_final
+              : prices?.smart_preview,
+          edit_instruction: instruction,
           smart: {
             action,
+            edit_from: edit ? id : undefined,
+            adjustments: manual,
             batch_id,
             cell,
             new_version: final && action === "final",
@@ -131,7 +172,7 @@ export function SmartResult({
         to: "/studio/generations/$id",
         params: { id: result.data.id },
       })
-      sessionStorage.removeItem(token)
+      sessionStorage.removeItem(identity)
     },
   })
   const busy =
@@ -144,7 +185,7 @@ export function SmartResult({
 
   const back =
     typeof p.batch_id === "string" ? (
-      <Button variant="outline" asChild>
+      <Button variant="ghost" asChild>
         <Link
           search={plan.search}
           to="/studio/generations/$id"
@@ -200,6 +241,7 @@ export function SmartResult({
     </Button>
   ) : (
     <Button
+      variant={final ? "outline" : "default"}
       className={final ? undefined : "max-md:order-first"}
       disabled={busy || !amount || (!final && selected === null)}
       onClick={() => create.mutate("final")}
@@ -208,8 +250,37 @@ export function SmartResult({
     </Button>
   )
 
+  if (editing && asset)
+    return (
+      <section
+        dir="rtl"
+        className="@container mx-auto grid w-full max-w-5xl min-w-0 gap-4"
+      >
+        <h1 className="text-xl font-bold">ویرایش عکس</h1>
+        <PhotoEditor
+          src={(import.meta.env.VITE_API_URL ?? "") + file(asset.id)}
+          ratio={data.aspect_ratio}
+          cost={(prices?.kie_ready ?? 1) > 0 ? amount : undefined}
+          pending={create.isPending}
+          error={
+            create.isError
+              ? "ویرایش ثبت نشد. اتصال و موجودی را بررسی کن."
+              : undefined
+          }
+          submit={(edit) => create.mutate(edit)}
+          close={() => {
+            create.reset()
+            setEditing(false)
+          }}
+        />
+      </section>
+    )
+
   return (
-    <section dir="rtl" className="mx-auto grid w-full max-w-5xl min-w-0 gap-5">
+    <section
+      dir="rtl"
+      className="@container mx-auto grid w-full max-w-5xl min-w-0 gap-5"
+    >
       <header className="flex items-center justify-between gap-3 border-b pb-3">
         <Button variant="ghost" asChild>
           <Link to="/studio">
@@ -223,13 +294,18 @@ export function SmartResult({
         </span>
       </header>
       <h1 className="font-heading text-xl font-bold sm:text-2xl">
-        {final ? "عکس نهایی" : "کدوم عکس رو بیشتر دوست داری؟"}
+        {final ? "عکس نهایی" : "یک پیشنهاد را انتخاب کن"}
       </h1>
       {status === "failed" ? (
         <div role="alert" className="grid justify-items-start gap-4">
           <p>ساخت عکس انجام نشد. پیشنهادهای قبلی همچنان در دسترس‌اند.</p>
           {p.retry_zar !== null && (
-            <Button disabled={busy} onClick={retry}>
+            <Button
+              disabled={
+                retrying || (Number(p.retry_zar ?? p.credits) > 0 && busy)
+              }
+              onClick={retry}
+            >
               تلاش دوباره · {zar(Number(p.retry_zar ?? p.credits))}
             </Button>
           )}
@@ -239,18 +315,81 @@ export function SmartResult({
               دوباره ارسال نشد.
             </p>
           )}
+          {typeof p.edit_from === "string" && (
+            <Button asChild>
+              <Link
+                to="/studio/generations/$id"
+                search={plan.search}
+                params={{ id: p.edit_from }}
+              >
+                بازگشت به نسخه قبلی
+              </Link>
+            </Button>
+          )}
           {back}
         </div>
       ) : (
-        <div className="grid min-w-0 items-start gap-6 md:grid-cols-[1.15fr_1fr]">
+        <div className="grid min-w-0 items-start gap-5 @[790px]:grid-cols-[1.15fr_1fr]">
           {final ? (
             asset ? (
-              <GeneratedImage
-                brandId={brand_id}
-                assetId={asset.id}
-                alt="عکس نهایی"
-                className="aspect-square w-full rounded-2xl object-contain"
-              />
+              <div className="grid min-w-0 gap-3">
+                <div className="relative aspect-square max-h-[62dvh] w-full overflow-hidden rounded-2xl bg-muted">
+                  <GeneratedImage
+                    brandId={brand_id}
+                    assetId={asset.id}
+                    alt="عکس نهایی"
+                  />
+                  {previous && (
+                    <>
+                      <div
+                        className="absolute inset-0 bg-muted"
+                        hidden={!showPrevious}
+                      >
+                        <GeneratedImage
+                          brandId={brand_id}
+                          assetId={previous.id}
+                          alt="قبل از ویرایش"
+                        />
+                      </div>
+                      <Button
+                        variant="outline"
+                        className="absolute bottom-3 end-3"
+                        aria-pressed={showPrevious}
+                        onClick={() => setShowPrevious(!showPrevious)}
+                      >
+                        {showPrevious ? "نمایش بعد" : "نمایش قبل"}
+                      </Button>
+                    </>
+                  )}
+                </div>
+                {versions.length > 1 && (
+                  <nav
+                    aria-label="نسخه‌های عکس"
+                    className="flex gap-2 overflow-x-auto p-1"
+                  >
+                    {versions.map((v, i) => (
+                      <Link
+                        key={v.id}
+                        search={plan.search}
+                        to="/studio/generations/$id"
+                        params={{ id: v.id }}
+                        aria-current={id === v.id ? "true" : undefined}
+                        className="apple-press grid w-20 shrink-0 justify-items-center gap-1 rounded-xl border p-1 text-xs aria-[current=true]:border-primary aria-[current=true]:bg-secondary"
+                      >
+                        <GeneratedImage
+                          brandId={brand_id}
+                          assetId={v.assets![0].id}
+                          alt=""
+                          className="size-16 rounded-lg object-contain"
+                        />
+                        {i === 0
+                          ? "نسخه اول"
+                          : "نسخه " + toPersianDigits(i + 1)}
+                      </Link>
+                    ))}
+                  </nav>
+                )}
+              </div>
             ) : (
               <Skeleton className="aspect-square" />
             )
@@ -270,42 +409,48 @@ export function SmartResult({
               }}
             />
           )}
-          <div className="grid min-w-0 gap-4">
+          <div className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4">
             {final && asset ? (
               <>
                 {url && (
                   <div className="flex items-center gap-3">
                     <div
-                      className="size-24 rounded-xl"
+                      className="size-14 rounded-xl"
                       style={cellStyle(url, Number(p.cell))}
                     />
                     پیشنهاد انتخاب‌شده · {toPersianDigits(Number(p.cell) + 1)}
                   </div>
                 )}
-                <p className="text-sm leading-7 text-muted-foreground">
-                  قبل از ذخیره، رنگ فلز، فرم، تعداد و جای سنگ‌ها و جزئیات را با
-                  اصل مقایسه کن. بازسازی ممکن است دقیق نباشد.
+                <p className="text-sm leading-6 text-muted-foreground">
+                  رنگ فلز، فرم و جای سنگ‌ها را با عکس اصلی مقایسه کن.
                 </p>
-                <Compare
-                  brandId={brand_id}
-                  productId={data.product_id}
-                  imageId={String(p.source_image_id)}
-                  assetId={asset.id}
-                  ratio={(asset.width || 1) / (asset.height || 1)}
-                />
+                <div className="grid gap-2 @[920px]:grid-cols-[auto_1fr]">
+                  <Button
+                    variant="secondary"
+                    disabled={create.isPending}
+                    onClick={() => {
+                      create.reset()
+                      setEditing(true)
+                      window.scrollTo(0, 0)
+                    }}
+                  >
+                    <SlidersHorizontal />
+                    ویرایش عکس
+                  </Button>
+                  <Compare
+                    brandId={brand_id}
+                    productId={data.product_id}
+                    imageId={String(p.source_image_id)}
+                    assetId={asset.id}
+                    ratio={(asset.width || 1) / (asset.height || 1)}
+                  />
+                </div>
                 <Button
                   disabled={!!p.saved || review.isPending}
                   onClick={() => review.mutate("save")}
                 >
+                  <Bookmark />
                   {p.saved ? "در کتابخانه ذخیره شد" : "ذخیره در کتابخانه"}
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={download.isPending}
-                  onClick={() => download.mutate()}
-                >
-                  <Download />
-                  دانلود عکس
                 </Button>
                 {plan.entry && plan.entry.generation_id === id && (
                   <Button
@@ -317,10 +462,20 @@ export function SmartResult({
                     {t("Prepare content")}
                   </Button>
                 )}
-                <AddPlan
-                  source={{ asset_id: asset.id }}
-                  title={t("Final image")}
-                />
+                <div className="grid gap-2 @[850px]:grid-cols-2">
+                  <Button
+                    variant="outline"
+                    disabled={download.isPending}
+                    onClick={() => download.mutate()}
+                  >
+                    <Download />
+                    دانلود عکس
+                  </Button>
+                  <AddPlan
+                    source={{ asset_id: asset.id }}
+                    title={t("Final image")}
+                  />
+                </div>
                 {Boolean(p.saved) && !asset.product_id && (
                   <Button variant="outline" onClick={() => setAttach(true)}>
                     اتصال به محصول
@@ -334,8 +489,10 @@ export function SmartResult({
                     generatedAssetIds: [asset.id],
                   }}
                 />
-                {back}
-                {again}
+                <div className="grid gap-2 border-t pt-3">
+                  {again}
+                  {back}
+                </div>
               </>
             ) : (
               <>
@@ -348,7 +505,8 @@ export function SmartResult({
                   />
                 ) : (
                   <p className="text-sm text-muted-foreground">
-                    برای دیدن نمای بزرگ‌تر یک عکس را انتخاب کن.
+                    برای دیدن جزئیات، روی یکی از ۹ عکس بزن. انتخاب و مقایسه
+                    رایگان است.
                   </p>
                 )}
                 {again}
@@ -389,7 +547,7 @@ export function SmartResult({
           </div>
         </div>
       )}
-      {batches.length > 1 && (
+      {!final && batches.length > 1 && (
         <nav
           className="flex flex-wrap items-center gap-2 border-t pt-4"
           aria-label="دسته‌های پیشنهاد"

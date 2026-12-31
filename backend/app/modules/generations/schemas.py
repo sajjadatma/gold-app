@@ -21,9 +21,27 @@ class StudioChange(SQLModel):
     action: Literal["favorite", "unfavorite", "default", "clear"]
 
 
+Adjustment = Annotated[int, Field(strict=True, ge=-50, le=50)]
+Position = Annotated[int, Field(strict=True, ge=0, le=100)]
+
+
+class PhotoAdjustments(SQLModel):
+    brightness: Adjustment = 0
+    contrast: Adjustment = 0
+    warmth: Adjustment = 0
+    saturation: Adjustment = 0
+    sharpness: Position = 0
+    zoom: Annotated[int, Field(strict=True, ge=100, le=200)] = 100
+    x: Position = 50
+    y: Position = 50
+    ratio: Literal["1:1", "4:5", "9:16", "16:9"]
+
+
 class SmartInput(SQLModel):
+    edit_from: uuid.UUID | None = None
+    adjustments: PhotoAdjustments | None = None
     new_version: bool = False
-    action: Literal["start", "more", "similar", "final"]
+    action: Literal["start", "more", "similar", "final", "edit"]
     style: (
         Literal["studio", "luxury", "minimal", "nature", "creative", "model"] | None
     ) = None

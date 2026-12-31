@@ -66,7 +66,22 @@ for (const width of [375, 1440]) {
         return route.fulfill({ contentType: "image/svg+xml", body: sheet })
       if (path.endsWith("/generations") && req.method() === "POST") {
         const { smart, quoted_units } = req.postDataJSON()
-        expect(quoted_units).toBe(smart.action === "final" ? 6 : 10)
+        const editing = smart.action === "edit"
+        expect(quoted_units).toBe(
+          editing
+            ? smart.adjustments
+              ? 0
+              : 6
+            : smart.action === "final"
+              ? 6
+              : 10,
+        )
+        if (editing) {
+          expect(smart.cell).toBe(8)
+          expect(smart.edit_from).toBe(smart.adjustments ? "batch3" : "batch4")
+          if (smart.adjustments) expect(smart.adjustments.brightness).toBe(50)
+          else expect(req.postDataJSON().edit_instruction).toContain("مشکی")
+        }
         if (smart.action === "start") {
           expect(req.postDataJSON().additional_image_ids).toEqual(
             width === 375 ? ["side"] : ["one"],
@@ -95,7 +110,7 @@ for (const width of [375, 1440]) {
             session_id: "session",
             source_image_id: "source",
             credits: quoted_units,
-            kind: final ? "final" : "grid",
+            kind: final || editing ? "final" : "grid",
           },
           assets: final ? [] : [{ id: "sheet" + id }],
         }
@@ -270,6 +285,42 @@ for (const width of [375, 1440]) {
     await expect(button("پیشنهاد ۹")).toHaveAttribute("aria-pressed", "true")
     await page.getByRole("link", { name: "مشاهده عکس نهایی" }).click()
     await page.waitForURL("**/batch3")
+    await expect(page.getByRole("img", { name: "عکس نهایی" })).toBeVisible()
+    await page.screenshot({
+      path: info.outputPath("result.png"),
+      animations: "disabled",
+      fullPage: true,
+    })
+    await button("ویرایش عکس").click()
+    await page.getByRole("slider", { name: "روشنایی" }).press("End")
+    await button("نمایش قبل").click()
+    await button("نمایش ویرایش").click()
+    await page.getByRole("button", { name: /استوری.*9:16/ }).click()
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+    await page.screenshot({
+      path: info.outputPath("manual.png"),
+      animations: "disabled",
+      fullPage: true,
+    })
+    await button("ذخیره نسخه جدید · رایگان").click()
+    await page.waitForURL("**/batch4")
+    await button("ویرایش عکس").click()
+    await button("هوشمند").click()
+    await button("لباس مدل را مشکی کن").click()
+    await page.screenshot({
+      path: info.outputPath("ai.png"),
+      animations: "disabled",
+      fullPage: true,
+    })
+    await button("ویرایش هوشمند · ۶ زر").click()
+    await page.waitForURL("**/batch5")
+    await button("نمایش قبل").click()
+    await button("نمایش بعد").click()
+    await page.getByRole("link", { name: "نسخه اول" }).click()
+    await page.waitForURL("**/batch3")
+    await expect(button("در کتابخانه ذخیره شد")).toBeDisabled()
     pending = true
     queued = true
     jobs.batch0.created_at = new Date().toISOString()
@@ -281,6 +332,6 @@ for (const width of [375, 1440]) {
     )
     await page.screenshot({ path: info.outputPath("queued.png") })
     await expect(button("لغو تولید")).toHaveCount(0)
-    expect(calls).toEqual(["start", "similar", "more", "final"])
+    expect(calls).toEqual(["start", "similar", "more", "final", "edit", "edit"])
   })
 }
