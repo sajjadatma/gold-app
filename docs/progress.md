@@ -688,3 +688,9 @@ Prevented opening an empty model selector while models load or no ready model ex
 
 - Prioritized the daily plan and grouped Studio actions and review counts beside it on wide screens. Compact week navigation fits narrow screens and shows counts above three entries. The inbox separates event, subject, action and timestamp. Below 400px credits remain in the drawer to leave space for the brand and bell.
 - Production build, 294 unit tests and 10 Storybook component tests passed. Four Chromium flows used mocked data on 5175 in Persian dark mode at 375 and 1280px and English light mode at 320 and 1440px. Checked calendar navigation, card placement, notification bounds, read state and resuming work. No live writes or paid generation. Physical phones and assistive technology remain untested.
+
+### Studio admin balance and toast feedback
+
+- Kie creation and retry use the shared provider balance for authenticated superusers with brand access. Other members and providers retain brand enforcement. Brand activity continues to record all usage. The credits view hides pilot totals for Kie admins.
+- Shared Sonner messages use the interface direction, themed status icons, inline controls and reduced motion support. The stack clears mobile navigation up to the tablet breakpoint.
+- Passed 97 generation tests against an isolated database, 298 frontend tests, 5 Storybook cases, production build and 6 mocked Chromium checks in Persian and English at 320–1440px. Restarted only the feature API and checked health and Studio on 5175. No paid generation or physical-device test.

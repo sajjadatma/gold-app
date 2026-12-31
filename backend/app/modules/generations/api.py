@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 from sqlmodel import Session, col, select
 from starlette.concurrency import run_in_threadpool
 
-from app.api.deps import SessionDep
+from app.api.deps import CurrentUser, SessionDep
 from app.core.config import settings
 from app.modules.brand_models.models import BrandModel, BrandModelStatus
 from app.modules.brands.deps import BrandMembership
@@ -46,14 +46,16 @@ router = APIRouter(prefix="/brands/{brand_id}/generations", tags=["Generations"]
 
 
 def ensure_credit_allowance(
-    session: Session, brand_id: uuid.UUID, units: int = 1
+    session: Session,
+    brand_id: uuid.UUID,
+    units: int,
+    *,
+    provider: str,
+    is_superuser: bool,
 ) -> None:
-    """Serialize on the brand row, then reject when the allowance is exhausted.
-
-    The row lock makes simultaneous creates take turns: the second one sees
-    the first request's in-flight row and is rejected before spending money.
-    """
-    session.exec(select(Brand).where(Brand.id == brand_id).with_for_update()).one()
+    """Both callers hold the brand lock and check the provider balance first."""
+    if provider == "kie" and is_superuser:
+        return
     used, in_flight = credit_usage(session, brand_id)
     if used + in_flight + units > STARTING_UNITS:
         raise HTTPException(
@@ -301,7 +303,11 @@ def studio_pricing(_membership: BrandMembership) -> dict[str, int]:
 
 @router.post("", response_model=GenerationDetail)
 async def create_generation(
-    *, session: SessionDep, membership: BrandMembership, request_in: GenerationCreate
+    *,
+    session: SessionDep,
+    membership: BrandMembership,
+    current_user: CurrentUser,
+    request_in: GenerationCreate,
 ) -> GenerationDetail:
     # Duplicate-submission protection: the same client identity always
     # resolves to the original request, so a lost response or a double
@@ -716,7 +722,13 @@ async def create_generation(
         parameters_json=parameters,
         client_request_id=request_in.client_request_id,
     )
-    ensure_credit_allowance(session, membership.brand_id, job["units"])
+    ensure_credit_allowance(
+        session,
+        membership.brand_id,
+        job["units"],
+        provider=provider,
+        is_superuser=current_user.is_superuser,
+    )
     session.add(request)
     if entry:
         session.flush([request])
@@ -777,7 +789,10 @@ def read_generation(
 
 @router.post("/{request_id}/retry", response_model=GenerationDetail)
 async def retry_generation(
-    session: SessionDep, membership: BrandMembership, request_id: uuid.UUID
+    current_user: CurrentUser,
+    session: SessionDep,
+    membership: BrandMembership,
+    request_id: uuid.UUID,
 ) -> GenerationDetail:
     request = get_request_or_404(session, membership.brand_id, request_id)
     session.exec(
@@ -816,6 +831,8 @@ async def retry_generation(
         job.get("units", 1)
         * (request.parameters_json.get("preview_count", 1) - job.get("index", 0))
         // request.parameters_json.get("preview_count", 1),
+        provider=request.provider,
+        is_superuser=current_user.is_superuser,
     )
     request.parameters_json = {
         **request.parameters_json,

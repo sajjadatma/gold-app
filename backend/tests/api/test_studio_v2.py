@@ -298,3 +298,53 @@ def test_zar_quotes(model, rates, monkeypatch):
         assert quote["units"] == quote["estimated"] == rate * 3
     assert price("4K", 4, True, "kie", model)["units"] == rates[2]
     assert price("1K", 1, False, "kie", model + "-image-to-image")["units"] == rates[0]
+
+
+def test_admin_kie_allowance(
+    client, normal_user_token_headers, superuser_token_headers, monkeypatch
+):
+    from app.modules.generations import api
+    from app.modules.generations.models import GenerationRequest
+
+    async def queued(_):
+        pass
+
+    monkeypatch.setattr(api, "enqueue_generation", queued)
+    monkeypatch.setattr(api, "STARTING_UNITS", 0)
+    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
+    monkeypatch.setattr(settings, "TASKS_EAGER", False)
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    balance = {"available": True, "balance": 6}
+    monkeypatch.setattr(kie, "balance", lambda: balance)
+    for h in (normal_user_token_headers, superuser_token_headers):
+        brand = _brand(client, h)
+        path = f"/api/v1/brands/{brand}/generations"
+        payload = {
+            "product_id": _product(client, h, brand),
+            "quoted_units": 6,
+            "client_request_id": str(uuid.uuid4()),
+        }
+        if h is normal_user_token_headers:
+            assert client.post(path, headers=h, json=payload).status_code == 400
+            continue
+        with monkeypatch.context() as local:
+            local.setattr(settings, "IMAGE_PROVIDER", "default")
+            local_request = {**payload, "quoted_units": 1}
+            assert client.post(path, headers=h, json=local_request).status_code == 400
+        balance["balance"] = 5
+        assert client.post(path, headers=h, json=payload).status_code == 402
+        balance["available"] = False
+        assert client.post(path, headers=h, json=payload).status_code == 503
+        balance.update(available=True, balance=6)
+        response = client.post(path, headers=h, json=payload)
+        assert response.status_code == 200
+        rid = response.json()["id"]
+        with Session(engine) as session:
+            request = session.get(GenerationRequest, uuid.UUID(rid))
+            request.status = "failed"
+            session.commit()
+        retry = f"{path}/{rid}/retry"
+        balance["balance"] = 0
+        assert client.post(retry, headers=h).status_code == 402
+        balance["balance"] = 6
+        assert client.post(retry, headers=h).status_code == 200

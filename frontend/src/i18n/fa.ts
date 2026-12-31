@@ -670,8 +670,10 @@ export const fa: Record<string, string> = {
   "Generating unlocks after the brand owner activates a brand profile.":
     "تولید پس از فعال‌سازی پروفایل برند توسط مالک برند آزاد می‌شود.",
   "Set up brand profile": "راه‌اندازی پروفایل برند",
+  "Insufficient image balance": "موجودی زر برای تولید این تصویر کافی نیست.",
+  "Image balance unavailable": "دریافت موجودی زر ممکن نشد. دوباره تلاش کنید.",
   "You have used all of your studio credits.":
-    "اعتبارهای استودیوی شما تمام شده است.",
+    "سهمیهٔ باقی‌ماندهٔ برند برای این درخواست کافی نیست.",
   // Backend detail messages surfaced in error toasts (not yet translated elsewhere).
   "Generation could not be queued. Please retry.":
     "تولید در صف قرار نگرفت. لطفاً دوباره تلاش کنید.",

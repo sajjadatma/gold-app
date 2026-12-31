@@ -6,7 +6,7 @@ const useCustomToast = () => {
   }
 
   const showErrorToast = (description: string) => {
-    toast.error(description)
+    toast.error(description, { duration: 8000 })
   }
 
   return { showSuccessToast, showErrorToast }

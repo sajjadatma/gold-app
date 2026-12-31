@@ -41,7 +41,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
           <QueryClientProvider client={queryClient}>
             <GlobalRequestIndicator />
             <RouterProvider router={router} />
-            <Toaster richColors closeButton />
+            <Toaster />
           </QueryClientProvider>
         </AtelierProviders>
       </ThemeProvider>
