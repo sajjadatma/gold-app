@@ -30,7 +30,13 @@ export default definePreview({
     (Story, context) => (
       <I18nProvider>
         <Locale language={context.globals.language}>
-          <div className="bg-background p-6 text-foreground">
+          <div
+            className={
+              context.parameters.layout === "fullscreen"
+                ? "min-h-svh bg-background text-foreground"
+                : "@container bg-background p-3 text-foreground sm:p-6"
+            }
+          >
             <Story />
           </div>
         </Locale>
@@ -38,6 +44,9 @@ export default definePreview({
     ),
   ],
   parameters: {
+    options: {
+      storySort: { order: ["Design system", "Components", "Calendar", "UI"] },
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,

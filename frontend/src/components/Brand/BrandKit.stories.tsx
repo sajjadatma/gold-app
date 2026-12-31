@@ -36,7 +36,9 @@ export const Mobile = meta.story({
   globals: { viewport: { value: "mobile1" } },
   args: { initialName: "زرنگار", existing: true },
   play: async ({ canvas }) => {
-    await waitFor(() => expect(canvas.getByRole("heading", { name: "هویت برند" })).toBeVisible())
+    await waitFor(() =>
+      expect(canvas.getByRole("heading", { name: "هویت برند" })).toBeVisible(),
+    )
     await expect(
       canvas.getByRole("link", { name: "پیش‌نمایش زنده" }),
     ).toHaveAttribute("href", "#kit-preview")
@@ -75,12 +77,29 @@ export const SaveFailure = meta.story({
 
 export const FontSelection = meta.story({
   args: { initialName: "زرنگار", existing: true },
-  play: async ({canvas, canvasElement, userEvent}) => {
-    canvas.getByRole("combobox", {name: "فونت فارسی"}).scrollIntoView()
-    await userEvent.click(canvas.getByRole("combobox", {name: "فونت فارسی"}))
-    const option = Array.from(canvasElement.ownerDocument.body.querySelectorAll('[role="option"]')).find((item) => item.textContent === "وزیرمتن") as HTMLElement
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    canvas.getByRole("combobox", { name: "فونت فارسی" }).scrollIntoView()
+    await userEvent.click(canvas.getByRole("combobox", { name: "فونت فارسی" }))
+    const option = Array.from(
+      canvasElement.ownerDocument.body.querySelectorAll('[role="option"]'),
+    ).find((item) => item.textContent === "وزیرمتن") as HTMLElement
     await waitFor(() => expect(option).toBeVisible())
     await userEvent.click(option)
-    await waitFor(() => expect(canvas.getByRole("combobox", {name: "فونت فارسی"})).toHaveTextContent("وزیرمتن"))
+    await waitFor(() =>
+      expect(
+        canvas.getByRole("combobox", { name: "فونت فارسی" }),
+      ).toHaveTextContent("وزیرمتن"),
+    )
   },
+})
+
+export const SplitPreview = meta.story({
+  args: { initialName: "زرگر", existing: true },
+  decorators: [
+    (Story) => (
+      <div className="@container mx-auto max-w-5xl">
+        <Story />
+      </div>
+    ),
+  ],
 })

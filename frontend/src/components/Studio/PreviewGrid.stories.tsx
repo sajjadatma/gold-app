@@ -13,3 +13,14 @@ export const Ready = meta.story({
     await expect(args.choose).toHaveBeenCalledWith(8)
   },
 })
+
+export const SmallSelection = meta.story({
+  args: { ...args, selected: 4 },
+  decorators: [
+    (Story) => (
+      <div className="max-w-xs">
+        <Story />
+      </div>
+    ),
+  ],
+})

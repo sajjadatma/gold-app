@@ -396,7 +396,7 @@ function NewProductPage() {
             <div className="col-span-full flex items-center gap-2 rounded-xl border border-dashed bg-muted/40 p-2 sm:gap-4 sm:p-3">
               <button
                 type="button"
-                aria-label={t("Add photos")}
+                aria-describedby="product-photo-hint"
                 className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg p-2 text-start hover:bg-muted data-[dragging=true]:bg-primary/15"
                 data-dragging={dragActive}
                 onClick={() => photoInputRef.current?.click()}
@@ -421,9 +421,6 @@ function NewProductPage() {
                   <span className="text-sm font-semibold">
                     {dragActive ? t("Drop photos here") : t("Add photos")}
                   </span>
-                  <span className="hidden text-xs text-muted-foreground sm:block">
-                    {t("You can also save without a photo and add one later.")}
-                  </span>
                 </span>
               </button>
               <label className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-medium hover:bg-muted focus-within:ring-2 focus-within:ring-ring">
@@ -443,6 +440,12 @@ function NewProductPage() {
                 />
               </label>
             </div>
+            <p
+              id="product-photo-hint"
+              className="col-span-full -mt-2 hidden text-xs text-muted-foreground sm:block"
+            >
+              {t("You can also save without a photo and add one later.")}
+            </p>
             <PhotoGuide
               category={form.category}
               count={

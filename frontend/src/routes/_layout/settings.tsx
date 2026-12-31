@@ -1,3 +1,4 @@
+import useMediaQuery from "@mui/material/useMediaQuery"
 import { useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { AxiosError } from "axios"
@@ -67,6 +68,7 @@ function UserSettings() {
   const { user: currentUser } = useAuth()
   const { t } = useI18n()
   const tabs = tabsConfig(t)
+  const vertical = useMediaQuery("(min-width: 80rem)")
 
   if (!currentUser) {
     return null
@@ -75,7 +77,6 @@ function UserSettings() {
   return (
     <div className="flex w-full max-w-5xl flex-col gap-6">
       <EmailConfirmFromLink />
-      <Preferences />
       <PageHeader
         title={t("User Settings")}
         subtitle={t("Manage your account settings and preferences")}
@@ -83,14 +84,18 @@ function UserSettings() {
 
       <Tabs
         defaultValue="my-profile"
-        className="gap-4 md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:items-start md:gap-6"
+        orientation={vertical ? "vertical" : "horizontal"}
+        className="gap-4 xl:grid xl:grid-cols-[13rem_minmax(0,1fr)] xl:items-start xl:gap-6"
       >
-        <TabsList className="grid h-auto w-full grid-cols-2 gap-1 rounded-[22px] p-1 md:grid-cols-1 md:items-stretch">
+        <TabsList
+          aria-label={t("User Settings")}
+          className="grid h-auto w-full grid-cols-2 gap-1 rounded-[22px] p-1 md:grid-cols-4 xl:grid-cols-1 xl:items-stretch"
+        >
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="min-h-11 justify-start px-4 text-start whitespace-normal"
+              className="min-h-11 justify-start px-3 text-start whitespace-normal"
             >
               {tab.title}
             </TabsTrigger>
@@ -100,12 +105,15 @@ function UserSettings() {
           <TabsContent
             key={tab.value}
             value={tab.value}
-            className="min-w-0 rounded-[22px] border border-border bg-card p-5 sm:p-6"
+            className="apple-card min-w-0 rounded-[22px] bg-card p-4 sm:p-6"
           >
             <tab.component />
           </TabsContent>
         ))}
       </Tabs>
+      <div className="xl:ms-[14.5rem]">
+        <Preferences />
+      </div>
     </div>
   )
 }

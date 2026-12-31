@@ -111,3 +111,11 @@ export const BrandNavigation: Story = {
     ).toHaveAttribute("href", "/content")
   },
 }
+
+export const VisibleSelection: Story = {
+  play: async ({ canvas }) => {
+    const home = await canvas.findByRole("link", { name: /Dashboard|داشبورد/ })
+    await expect(home).toHaveAttribute("aria-current", "page")
+    await expect(home.querySelector(".nav-highlight")).toBeVisible()
+  },
+}

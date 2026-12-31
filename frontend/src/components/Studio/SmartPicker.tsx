@@ -10,24 +10,25 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { useI18n } from "@/i18n"
 import { toPersianDigits } from "@/lib/persianNumber"
 
 export const styles = {
-  studio: ["استودیویی", 0],
-  luxury: ["لوکس", 1],
-  minimal: ["مینیمال", 2],
-  nature: ["طبیعت", 5],
-  creative: ["تبلیغاتی", 8],
-  model: ["روی مدل", 6],
+  studio: ["Studio light", 0],
+  luxury: ["Luxury", 1],
+  minimal: ["Minimal", 2],
+  nature: ["Nature", 5],
+  creative: ["Advertising", 8],
+  model: ["On model", 6],
 } as const
-const categories = {
-  ring: "انگشتر",
-  necklace: "گردنبند",
-  pendant: "آویز",
-  bracelet: "دستبند",
-  bangle: "النگو",
-  earrings: "گوشواره",
-}
+const categories = [
+  "ring",
+  "necklace",
+  "pendant",
+  "bracelet",
+  "bangle",
+  "earrings",
+]
 export function zar(n?: number) {
   return n == null ? "…" : toPersianDigits(String(n)) + " زر"
 }
@@ -49,20 +50,28 @@ export function SmartPicker({
   submit: (plan: SmartInput, notes: string) => void
   classic: () => void
 }) {
+  const { t, language, formatNumber } = useI18n()
+  const cost = (amount?: number) =>
+    language === "fa"
+      ? zar(amount)
+      : amount == null
+        ? "…"
+        : formatNumber(amount) + " Zar"
   const [style, choose] = useState<keyof typeof styles>("studio")
   const [piece, setPiece] = useState<SmartInput["category"]>()
   const [notes, setNotes] = useState("")
   const needsCategory =
-    style === "model" && (!category || !(category in categories))
+    style === "model" && (!category || !categories.includes(category))
   return (
-    <section dir="rtl" className="grid min-w-0 gap-4">
-      <h2 className="font-heading text-lg font-semibold">
-        سبک عکاسی را انتخاب کن
-      </h2>
-      <p className="text-sm leading-6 text-muted-foreground">
-        ۹ پیشنهاد می‌بینی. بعد از انتخاب، می‌توانی عکس نهایی را بسازی و ویرایش
-        کنی.
-      </p>
+    <section className="grid min-w-0 gap-4">
+      <div className="space-y-1">
+        <h2 className="font-heading text-lg font-bold">
+          {t("Choose a photography style")}
+        </h2>
+        <p className="text-sm leading-6 text-muted-foreground">
+          {t("Pick one of nine previews to create and edit your final image.")}
+        </p>
+      </div>
       <div className="grid grid-cols-3 gap-2">
         {(Object.keys(styles) as (keyof typeof styles)[]).map((key) => {
           const [label, i] = styles[key]
@@ -72,10 +81,10 @@ export function SmartPicker({
               key={key}
               aria-pressed={key === style}
               onClick={() => choose(key)}
-              className="apple-press cursor-pointer overflow-hidden rounded-xl border bg-background text-sm transition-colors hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:ring-1 aria-pressed:ring-primary"
+              className="apple-press group min-w-0 cursor-pointer overflow-hidden rounded-[14px] border bg-background text-sm hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:ring-1 aria-pressed:ring-primary"
             >
               <span
-                className="relative block aspect-square bg-muted"
+                className="relative block aspect-square overflow-hidden bg-muted"
                 style={{
                   backgroundImage:
                     "url(/studio/" +
@@ -93,11 +102,11 @@ export function SmartPicker({
                 {key === style && (
                   <Check
                     aria-hidden
-                    className="absolute bottom-1 right-1 size-6 rounded-full bg-primary p-1 text-primary-foreground"
+                    className="selection-check absolute top-1.5 end-1.5 size-6 rounded-full bg-primary p-1 text-primary-foreground"
                   />
                 )}
               </span>
-              <span className="block py-2">{label}</span>
+              <span className="block py-2">{t(label)}</span>
             </button>
           )
         })}
@@ -107,41 +116,48 @@ export function SmartPicker({
           value={piece ?? ""}
           onValueChange={(v) => setPiece(v as SmartInput["category"])}
         >
-          <SelectTrigger aria-label="نوع زیورآلات">
-            <SelectValue placeholder="نوع زیورآلات را انتخاب کن" />
+          <SelectTrigger aria-label={t("Jewelry type")}>
+            <SelectValue placeholder={t("Choose a jewelry type")} />
           </SelectTrigger>
           <SelectContent>
-            {Object.entries(categories).map(([id, label]) => (
+            {categories.map((id) => (
               <SelectItem key={id} value={id}>
-                {label}
+                {t(id)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
       )}
       <details className="border-y">
-        <summary className="cursor-pointer py-3 text-sm">
-          تنظیمات پیشرفته
+        <summary className="cursor-pointer py-3 pe-8 text-sm font-semibold">
+          {t("Advanced settings")}
         </summary>
         <Textarea
-          aria-label="یادداشت سبک"
+          aria-label={t("Style notes")}
           className="mb-3"
           value={notes}
           maxLength={420}
-          placeholder="مثلاً نور گرم‌تر باشد"
+          placeholder={t("For example, warmer lighting")}
           onChange={(e) => setNotes(e.target.value)}
         />
         <Button variant="ghost" onClick={classic} className="mb-3">
-          استودیوی کلاسیک
+          {t("Classic studio")}
         </Button>
       </details>
       <div className="grid gap-2">
         {!ready && (
           <p className="text-sm text-muted-foreground">
-            برای شروع، عکس یا محصول را انتخاب کن.
+            {t("Choose a photo or product to begin.")}
           </p>
         )}
-        {disabled && <p role="alert">در حال حاضر امکان تولید عکس نیست.</p>}
+        {disabled && (
+          <p
+            role="alert"
+            className="rounded-[14px] bg-[var(--bad-bg)] p-3 text-sm text-[var(--bad)]"
+          >
+            {t("Image generation is currently unavailable.")}
+          </p>
+        )}
         <Button
           size="lg"
           disabled={
@@ -162,10 +178,10 @@ export function SmartPicker({
             )
           }
         >
-          ساخت ۹ پیشنهاد · {zar(preview)}
+          {t("Create 9 previews")} · {cost(preview)}
         </Button>
         <p className="text-center text-xs leading-6 text-muted-foreground">
-          ساخت عکس نهایی · {zar(final)} · ویرایش دستی رایگان
+          {t("Create final image")} · {cost(final)} · {t("Free manual editing")}
         </p>
       </div>
     </section>

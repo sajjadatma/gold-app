@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import {
+  createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
@@ -14,6 +15,7 @@ import { SelectedProductCard } from "./SelectedProductCard"
 function makeCardRouter(brandId: string, product: ProductPublic) {
   const storyRoot = createRootRoute({ component: Outlet })
   return createRouter({
+    history: createMemoryHistory({ initialEntries: ["/"] }),
     routeTree: storyRoot.addChildren([
       createRoute({
         getParentRoute: () => storyRoot,

@@ -78,3 +78,14 @@ export const ReferenceLimit: Story = {
     await expect(canvas.getByRole("alert")).toHaveTextContent("حداکثر ۵ عکس")
   },
 }
+
+export const CompactSource: Story = {
+  args: InitialState.args,
+  decorators: [
+    (Story) => (
+      <div className="@container max-w-xs">
+        <Story />
+      </div>
+    ),
+  ],
+}

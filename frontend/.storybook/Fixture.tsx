@@ -36,6 +36,7 @@ export function Fixture({
     client.setQueryData(["brands"], { data: brands, count: brands.length })
     client.setQueryData(["currentUser"], sampleUser)
     for (const key of [
+      "models",
       "products",
       "dashboard-generations",
       "drafts",
@@ -44,6 +45,18 @@ export function Fixture({
     ]) {
       client.setQueryData([key, "sample"], { data: [], count: 0 })
     }
+    client.setQueryData(["kit", "sample"], {})
+    client.setQueryData(["studio-scenes", sampleUser.id, "sample"], {
+      favorites: [],
+    })
+    client.setQueryData(["studio-price", "sample"], {
+      smart_preview: 10,
+      smart_final: 6,
+    })
+    client.setQueryData(["inbox", "sample", sampleUser.id], {
+      items: [],
+      preferences: { reminders: true, generations: true, approvals: false },
+    })
     return client
   })
   const [router] = useState(() =>

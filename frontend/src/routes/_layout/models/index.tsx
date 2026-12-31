@@ -4,6 +4,7 @@ import { Plus, UserRound } from "lucide-react"
 import { BrandModelsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -67,18 +68,18 @@ function ModelsPage() {
           {t("Loading models...")}
         </p>
       ) : !data?.data.length ? (
-        <div className="rounded-lg border border-dashed p-8">
-          <p className="text-sm text-muted-foreground">
-            {t(
-              "No models yet. Create a virtual model or add a real model with consent.",
-            )}
-          </p>
-        </div>
+        <EmptyState
+          icon={UserRound}
+          title={t("No brand models")}
+          hint={t(
+            "No models yet. Create a virtual model or add a real model with consent.",
+          )}
+        />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 @[1360px]:grid-cols-4">
+        <div className="grid gap-4 @xl:grid-cols-2 @[54rem]:grid-cols-3 @[1360px]:grid-cols-4">
           {data.data.map((model) => (
             <Link key={model.id} to="/models/$id" params={{ id: model.id }}>
-              <Card className="h-full transition-colors hover:border-primary/40">
+              <Card className="apple-card-hover h-full">
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
                     <CardTitle className="flex items-center gap-2 text-base">

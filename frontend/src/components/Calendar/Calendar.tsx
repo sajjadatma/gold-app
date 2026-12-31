@@ -11,10 +11,11 @@ import {
   Lightbulb,
   Plus,
 } from "lucide-react"
-import { useState } from "react"
+import { useId, useState } from "react"
 import { type PlannerPublic, ZarnegarService } from "@/client"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { ProductImage } from "@/components/Products/ProductImage"
+import { EmptyState } from "@/components/Shell/EmptyState"
 import { Button } from "@/components/ui/button"
 import { DateCalendar } from "@/components/ui/date-calendar"
 import {
@@ -72,6 +73,7 @@ export function Week({
   entries: PlannerPublic[]
 }) {
   const { t, formatDate, formatNumber, language, calendar } = useI18n()
+  const description = useId()
   const [open, set] = useState(false)
   const start = weekStart(day)
   const today = tehranToday()
@@ -80,12 +82,12 @@ export function Week({
       aria-label={t("Content calendar")}
       className="apple-card rounded-[22px] bg-card px-1.5 pb-2 pt-1 @sm:px-3 @sm:pb-3 @sm:pt-2"
     >
-      <div className="mb-1 flex items-center gap-0 @sm:gap-1">
+      <div className="mb-2 flex flex-wrap items-center gap-0 @sm:gap-1">
         <Dialog open={open} onOpenChange={set}>
           <DialogTrigger asChild>
             <Button
               variant="ghost"
-              className="min-w-0 gap-1 px-1 font-bold @sm:gap-2 @sm:px-2 @sm:text-base"
+              className="min-w-0 gap-1 px-1 font-bold @max-[17rem]:basis-full @sm:gap-2 @sm:px-2 @sm:text-base"
             >
               <CalendarDays className="hidden @sm:block text-primary" />
               <span className="hidden @xs:block">
@@ -142,7 +144,7 @@ export function Week({
           <ChevronRight className="rtl:rotate-180" />
         </Button>
       </div>
-      <div className="grid grid-cols-7 gap-0.5 border-t pt-2 @sm:gap-1">
+      <div className="grid grid-cols-7 gap-0.5 border-t pt-2 @sm:gap-1 @sm:pt-3">
         {Array.from({ length: 7 }, (_, i) => {
           const date = add(start, i),
             iso = `${date}T12:00:00Z`,
@@ -151,15 +153,11 @@ export function Week({
             <button
               type="button"
               key={date}
-              aria-label={
-                formatDate(iso, { dateStyle: "full" }) +
-                " · " +
-                formatNumber(list.length)
-              }
+              aria-describedby={description + date}
               aria-current={date === today ? "date" : undefined}
               aria-pressed={day === date}
               onClick={() => select(date)}
-              className="grid min-w-0 cursor-pointer justify-items-center gap-1 rounded-xl py-2 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-[background-color,color,transform] motion-safe:duration-150 motion-safe:ease-out motion-safe:active:scale-95 hover:bg-muted aria-[current=date]:ring-1 aria-[current=date]:ring-inset aria-[current=date]:ring-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground @sm:rounded-2xl"
+              className="grid min-w-0 cursor-pointer justify-items-center gap-1 rounded-xl py-2 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring motion-safe:transition-[background-color,color,transform] motion-safe:duration-150 motion-safe:ease-out hover:bg-muted aria-[current=date]:ring-1 aria-[current=date]:ring-inset aria-[current=date]:ring-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground @sm:rounded-2xl"
             >
               <span className="hidden text-sm @lg:block">
                 {formatDate(iso, { weekday: "long" })}
@@ -167,9 +165,15 @@ export function Week({
               <span className="text-xs @lg:hidden">
                 {formatDate(iso, { weekday: "narrow" })}
               </span>
-              <strong className="text-lg leading-6 tabular-nums">
+              <strong className="text-[min(1.125rem,7.2cqi)] leading-6 tabular-nums">
                 {formatDate(iso, { day: "numeric" })}
               </strong>
+              <span hidden id={description + date}>
+                {formatDate(iso, { dateStyle: "full" })} ·{" "}
+                {t("Plans for the day · {count}", {
+                  count: formatNumber(list.length),
+                })}
+              </span>
               <span
                 className="flex h-3 items-center gap-0.5 text-[10px]"
                 aria-hidden
@@ -364,7 +368,7 @@ export function Calendar({ brandId }: { brandId: string }) {
             {e.title}
           </h3>
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-            <span className={`rounded-full px-2 py-1 ${states[status]}`}>
+            <span className={`rounded-lg px-2 py-1 ${states[status]}`}>
               {t(status)}
             </span>
             {e.overdue && (
@@ -408,7 +412,7 @@ export function Calendar({ brandId }: { brandId: string }) {
           )}
         </details>
       )}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-xl font-bold">
             {t(day === today ? "Today's plan" : "Daily plan")}
@@ -435,16 +439,13 @@ export function Calendar({ brandId }: { brandId: string }) {
       ) : list.length ? (
         <div className={grid}>{list.map(card)}</div>
       ) : (
-        <div className="grid place-items-center gap-1 rounded-[22px] border border-dashed px-4 py-8 text-center">
-          <CalendarPlus
-            className="mb-2 size-6 text-muted-foreground"
-            aria-hidden
-          />
-          <strong>{t("Nothing planned for this day yet.")}</strong>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("Start with a product, photo or idea.")}
-          </p>
-        </div>
+        <EmptyState
+          icon={CalendarPlus}
+          heading="h3"
+          title={t("Nothing planned for this day yet.")}
+          hint={t("Start with a product, photo or idea.")}
+          className="py-6 @2xl:py-8"
+        />
       )}
       {form !== undefined && (
         <QuickPlan

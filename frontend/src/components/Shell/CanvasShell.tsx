@@ -99,9 +99,12 @@ export function CanvasShell() {
   const { user } = useAuth()
   const { brand } = useBrand()
   const { dir, t } = useI18n()
-  const [collapsed, setCollapsed] = useState(
+  const compact = useMediaQuery("(max-width: 1023px)")
+  const [desktopCollapsed, setDesktopCollapsed] = useState(
     () => localStorage.getItem(STORAGE_KEY) === "1",
   )
+  const [tabletCollapsed, setTabletCollapsed] = useState(true)
+  const collapsed = compact ? tabletCollapsed : desktopCollapsed
   const [mobileOpen, setMobileOpen] = useState(false)
   const isMobile = useIsMobile()
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
@@ -119,22 +122,42 @@ export function CanvasShell() {
   })
 
   const toggleCollapse = useCallback(() => {
-    setCollapsed((prev) => {
-      localStorage.setItem(STORAGE_KEY, prev ? "0" : "1")
-      return !prev
-    })
-  }, [])
+    if (compact) {
+      setTabletCollapsed((previous) => !previous)
+      return
+    }
+    localStorage.setItem(STORAGE_KEY, desktopCollapsed ? "0" : "1")
+    setDesktopCollapsed(!desktopCollapsed)
+  }, [compact, desktopCollapsed])
+
+  useEffect(() => {
+    if (!isMobile) setMobileOpen(false)
+  }, [isMobile])
+
+  const balance = brand && (
+    <HeaderCredit
+      kie={kie.enabled}
+      value={kie.enabled ? kie.value : credits.data?.available_units}
+      loading={kie.enabled ? kie.loading : credits.isLoading}
+    />
+  )
 
   return (
     <div className="relative min-h-svh bg-background">
-      <div className="relative flex min-h-svh w-full gap-6 md:px-5 md:py-4">
+      <a
+        href="#workspace"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-primary focus:px-5 focus:py-3 focus:text-primary-foreground"
+      >
+        {t("Skip to content")}
+      </a>
+      <div className="relative flex min-h-svh w-full gap-4 md:px-5 md:py-4 lg:gap-6">
         {/* Pin-style glass sidebar (desktop) */}
         <GlassSidebar collapsed={collapsed} onToggleCollapse={toggleCollapse} />
 
         {/* The canvas */}
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="@container/chrome flex min-w-0 flex-1 flex-col">
           {/* Top bar — actions only, no nav (sidebar owns navigation) */}
-          <header className="apple-glass sticky top-0 z-20 flex h-[72px] items-center gap-2 rounded-b-[22px] border-b px-2 max-[380px]:gap-1 max-[380px]:px-1 sm:gap-3 sm:px-5 md:top-3 md:rounded-[22px]">
+          <header className="apple-glass sticky top-0 z-20 flex h-[max(72px,4.5rem)] items-center gap-2 rounded-b-[22px] border-b px-2 max-[380px]:gap-1 max-[380px]:px-1 @[36rem]/chrome:gap-3 @[36rem]/chrome:px-5 md:top-4 md:rounded-[22px]">
             <button
               type="button"
               className="apple-press flex size-11 shrink-0 items-center justify-center rounded-full bg-card/70 text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring md:hidden"
@@ -145,25 +168,19 @@ export function CanvasShell() {
             >
               <MaterialSymbol name="menu" size={20} />
             </button>
-            <div className="min-w-0 flex-1">
+            <div className="brand-control min-w-0 flex-1">
               <BrandSwitcher />
             </div>
             {brand && <Inbox />}
             {brand && <GenerationActivity key={brand.id} brandId={brand.id} />}
-            {brand && (
-              <div className="hidden min-[400px]:contents">
-                <HeaderCredit
-                  kie={kie.enabled}
-                  value={
-                    kie.enabled ? kie.value : credits.data?.available_units
-                  }
-                  loading={kie.enabled ? kie.loading : credits.isLoading}
-                />
+            {balance && (
+              <div className="hidden @[30rem]/chrome:contents md:contents">
+                {balance}
               </div>
             )}
             {!isMobile && (
               <>
-                <HeaderDateTime className="hidden lg:flex" />
+                <HeaderDateTime className="hidden @[48rem]/chrome:flex" />
                 <LanguageSwitcher compact />
                 <Appearance />
               </>
@@ -174,7 +191,11 @@ export function CanvasShell() {
           </header>
 
           {/* Content */}
-          <main className="flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-5 md:py-8">
+          <main
+            id="workspace"
+            tabIndex={-1}
+            className="min-w-0 flex-1 px-4 pt-6 pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-3 md:py-8 lg:px-5"
+          >
             <div data-app-content className="@container w-full">
               <PlanContext>
                 <Outlet key={brand?.id} />
@@ -184,7 +205,7 @@ export function CanvasShell() {
           {isMobile && (
             <nav
               aria-label={t("Quick access")}
-              className="apple-glass fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 rounded-[26px] border p-1.5 pb-[max(env(safe-area-inset-bottom),6px)] shadow-[var(--card-ring),var(--card-shadow-hover)]"
+              className="apple-glass quick-nav fixed inset-x-2 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 mx-auto grid max-w-md grid-cols-5 rounded-[26px] border p-1.5 shadow-[var(--card-ring),var(--card-shadow-hover)]"
             >
               {(
                 [
@@ -199,8 +220,9 @@ export function CanvasShell() {
                   key={to}
                   to={to}
                   activeOptions={{ exact: to === "/", includeSearch: false }}
-                  className="apple-press flex min-h-14 flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] font-medium text-muted-foreground aria-[current]:bg-secondary aria-[current]:font-bold aria-[current]:text-primary"
+                  className="nav-destination apple-press relative isolate flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] text-[11px] font-medium text-muted-foreground aria-[current]:font-bold aria-[current]:text-primary"
                 >
+                  <span aria-hidden="true" className="nav-highlight" />
                   <span className="grid size-7 place-items-center rounded-full">
                     <MaterialSymbol name={icon} size={22} />
                   </span>
@@ -230,7 +252,8 @@ export function CanvasShell() {
           },
         }}
       >
-        <div className="flex shrink-0 items-center gap-2 border-b border-border/70 bg-sidebar px-4 py-1">
+        <div className="flex shrink-0 items-center gap-2 border-b border-border/70 bg-sidebar px-4 py-2">
+          <div className="me-auto min-w-0">{balance}</div>
           <LanguageSwitcher compact />
           <Appearance />
         </div>

@@ -137,14 +137,14 @@ function Dashboard() {
           {freshBrand ? (
             <section
               data-first-run
-              className="apple-card grid overflow-hidden rounded-[30px] bg-card lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]"
+              className="apple-card grid overflow-hidden rounded-[22px] bg-card @[54rem]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]"
             >
-              <div className="flex flex-col justify-between gap-6 bg-secondary p-6 sm:p-9">
+              <div className="flex flex-col justify-between gap-6 bg-secondary p-5 @2xl:p-8">
                 <div>
                   <p className="text-sm font-semibold text-primary">
                     {t("Getting started")}
                   </p>
-                  <h2 className="mt-2 max-w-[18ch] text-[2rem] leading-[1.3] font-extrabold tracking-[-0.03em] text-foreground sm:text-[34px]">
+                  <h2 className="mt-2 max-w-[23ch] text-balance text-2xl leading-snug font-extrabold text-foreground [overflow-wrap:anywhere] @2xl:text-3xl">
                     {t("Set up {brand} for its first image.", {
                       brand: brand.name,
                     })}
@@ -164,7 +164,14 @@ function Dashboard() {
                       })}
                     </span>
                   </div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border">
+                  <div
+                    role="progressbar"
+                    aria-label={t("Getting started")}
+                    aria-valuemin={0}
+                    aria-valuenow={completed}
+                    aria-valuemax={steps.length}
+                    className="mt-2 h-1.5 overflow-hidden rounded-full bg-primary/15"
+                  >
                     <div
                       className="h-full rounded-full bg-primary transition-[width]"
                       style={{
@@ -180,7 +187,7 @@ function Dashboard() {
                   return (
                     <li
                       key={step.key}
-                      className="flex flex-col gap-3 rounded-[18px] p-4 sm:flex-row sm:items-center sm:gap-4"
+                      className="flex flex-col gap-3 rounded-[18px] p-4 @xl:flex-row @xl:items-center @xl:gap-4"
                     >
                       <span
                         className={

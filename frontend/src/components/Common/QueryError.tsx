@@ -7,9 +7,12 @@ export function QueryError({ onRetry }: { onRetry?: () => void }) {
   const { t } = useI18n()
 
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-8 text-center">
-      <AlertCircle className="h-6 w-6 text-destructive" />
-      <p className="text-sm text-muted-foreground">
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-3 rounded-[18px] bg-[var(--bad-bg)] p-4 text-[var(--bad)]"
+    >
+      <AlertCircle aria-hidden className="size-5 shrink-0" />
+      <p className="min-w-0 flex-[1_1_12rem] text-sm font-semibold">
         {t("Could not load data. Please try again.")}
       </p>
       {onRetry ? (

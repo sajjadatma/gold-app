@@ -3,14 +3,15 @@ import { type ReactNode, useState } from "react"
 import { Appearance } from "@/components/Common/Appearance"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
 import { Logo } from "@/components/Common/Logo"
-import { Footer } from "./Footer"
+import { useI18n } from "@/i18n"
 
 export function LoginLayout({ children }: { children: ReactNode }) {
+  const { t } = useI18n()
   const [fallback, setFallback] = useState(false)
   return (
-    <div className="min-h-svh bg-background lg:grid lg:grid-cols-2">
+    <div className="flex min-h-svh flex-col bg-background lg:grid lg:grid-cols-[1.1fr_1fr] lg:p-4">
       <aside
-        className="relative h-36 overflow-hidden bg-secondary sm:h-48 lg:h-auto lg:min-h-svh"
+        className="relative isolate flex h-[clamp(7rem,20svh,14rem)] items-end overflow-hidden rounded-b-[26px] bg-secondary lg:h-full lg:rounded-[26px]"
         data-login-photo
       >
         <img
@@ -20,24 +21,30 @@ export function LoginLayout({ children }: { children: ReactNode }) {
               : "/assets/images/login-jewelry-dark.jpg"
           }
           alt=""
-          className="absolute inset-0 size-full object-cover object-center"
+          className="absolute inset-0 -z-10 size-full object-cover object-center"
           onError={() => setFallback(true)}
         />
+        <div className="hidden w-full bg-gradient-to-t from-black/85 to-transparent px-10 pt-32 pb-12 text-white lg:block xl:px-14">
+          <p className="max-w-[26ch] text-balance text-3xl leading-snug font-bold xl:text-4xl">
+            {t(
+              "Create jewelry images and prepare posts and stories for your brand.",
+            )}
+          </p>
+        </div>
       </aside>
-      <div className="flex min-h-0 flex-col px-4 sm:px-8 lg:min-h-svh lg:px-12">
-        <header className="flex items-center justify-between gap-3 py-4">
+      <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 sm:px-10 lg:px-12">
+        <header className="flex flex-wrap items-center justify-between gap-2 py-5">
           <Logo variant="full" asLink={false} />
           <div className="flex items-center gap-2">
-            <LanguageSwitcher />
+            <LanguageSwitcher compact />
             <Appearance />
           </div>
         </header>
-        <main className="flex flex-1 items-center justify-center py-6 sm:py-10">
-          <div className="w-full max-w-md rounded-[22px] border border-border bg-card p-6 shadow-[var(--card-shadow)] sm:p-8">
+        <main className="flex min-w-0 flex-1 items-center justify-center pt-4 pb-12 lg:pb-20">
+          <div className="w-full max-w-md [&_h1]:text-balance [&_h1]:text-[1.75rem] [&_h1]:font-extrabold sm:[&_h1]:text-[2rem]">
             {children}
           </div>
         </main>
-        <Footer />
       </div>
     </div>
   )

@@ -67,3 +67,19 @@ export const BusyWeek = meta.story({
     await expect(selectDay).toHaveBeenCalled()
   },
 })
+
+export const PreferencesPanel = meta.story({
+  render: () => (
+    <Fixture>
+      <div className="@container">
+        <Preferences />
+      </div>
+    </Fixture>
+  ),
+  play: async ({ canvas }) => {
+    const controls = await canvas.findAllByRole("checkbox")
+    await expect(controls).toHaveLength(3)
+    await expect(controls[0]).toBeChecked()
+    await expect(controls[2]).not.toBeChecked()
+  },
+})

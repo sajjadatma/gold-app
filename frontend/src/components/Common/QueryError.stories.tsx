@@ -9,3 +9,11 @@ export const Default = {
     </Fixture>
   ),
 }
+
+export const WithoutRetry = {
+  render: () => (
+    <Fixture>
+      <QueryError />
+    </Fixture>
+  ),
+}

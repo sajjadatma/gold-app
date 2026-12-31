@@ -32,3 +32,18 @@ export const WithActions: Story = {
     ),
   },
 }
+
+export const ResponsiveTitle: Story = {
+  args: {
+    title: "گردنبند طلای دست‌ساز با نگین زمرد و زنجیر ظریف",
+    subtitle: "کد محصول ZN-00241",
+    actions: <Button>ویرایش محصول</Button>,
+  },
+  decorators: [
+    (Story) => (
+      <div className="@container w-full max-w-sm">
+        <Story />
+      </div>
+    ),
+  ],
+}

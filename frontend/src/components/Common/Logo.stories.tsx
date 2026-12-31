@@ -9,3 +9,5 @@ export const Default = {
     </Fixture>
   ),
 }
+
+export const AppIcon = { render: () => <Logo asLink={false} variant="icon" /> }

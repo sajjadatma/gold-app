@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import {
+  createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
@@ -27,7 +28,10 @@ function CreditStory(props: {
   })
   return (
     <RouterProvider
-      router={createRouter({ routeTree: root.addChildren([index, credits]) })}
+      router={createRouter({
+        history: createMemoryHistory({ initialEntries: ["/"] }),
+        routeTree: root.addChildren([index, credits]),
+      })}
     />
   )
 }
@@ -51,5 +55,13 @@ export const Unavailable: Story = {
     await expect(await canvas.findByRole("link")).toHaveAccessibleName(
       /unavailable|در دسترس نیست/i,
     )
+  },
+}
+
+export const LargeBalance: Story = {
+  args: { value: 123456789.5, kie: true },
+  play: async ({ canvas }) => {
+    const link = await canvas.findByRole("link")
+    await expect(link).toHaveAccessibleName(/زر .*([5۵])/)
   },
 }

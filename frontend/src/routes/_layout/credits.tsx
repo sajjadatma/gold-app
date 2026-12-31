@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useState } from "react"
 import { ZarnegarService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useBrand } from "@/hooks/useBrand"
@@ -36,17 +37,13 @@ function Credits({ brandId }: { brandId: string }) {
   const data = credits.data
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="font-heading text-2xl font-semibold">
-          {t("Studio credits")}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t("The cost depends on image count and resolution.")}
-        </p>
-      </div>
+      <PageHeader
+        title={t("Studio credits")}
+        subtitle={t("The cost depends on image count and resolution.")}
+      />
       {kie.enabled && (
         <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <strong>
                 {language === "fa"
@@ -59,7 +56,10 @@ function Credits({ brandId }: { brandId: string }) {
                   : "Only the shared balance applies to administrator image requests."}
               </p>
             </div>
-            <span role="status" className="text-xl font-semibold tabular-nums">
+            <span
+              role="status"
+              className="text-3xl font-extrabold tabular-nums text-primary"
+            >
               {kie.loading
                 ? "…"
                 : kie.value === undefined
@@ -77,7 +77,7 @@ function Credits({ brandId }: { brandId: string }) {
         <>
           {!kie.enabled && (
             <>
-              <div className="grid grid-cols-3 gap-2 [&_[data-slot=card]]:gap-3 [&_[data-slot=card]]:py-4 [&_[data-slot=card]>div]:px-2 sm:[&_[data-slot=card]>div]:px-5">
+              <div className="grid gap-3 @2xl:grid-cols-3 [&_[data-slot=card]]:gap-3 [&_[data-slot=card]]:py-5">
                 {(
                   [
                     [
@@ -98,7 +98,7 @@ function Credits({ brandId }: { brandId: string }) {
                       <CardTitle className="text-sm">{t(label)}</CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <p className="text-[30px] leading-none font-extrabold tracking-[-0.03em]">
+                      <p className="text-3xl font-extrabold tabular-nums text-primary">
                         {formatNumber(value)} زر
                       </p>
                       <p className="mt-2 text-xs text-muted-foreground">

@@ -32,9 +32,9 @@ export function TrashProductCard({
       )
     : null
   return (
-    <article className="flex h-full min-w-0 flex-col gap-4 rounded-[18px] border border-border bg-card p-4">
-      <div className="flex min-w-0 items-start gap-4">
-        <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted sm:size-24">
+    <article className="apple-card @container/trash flex h-full min-w-0 flex-col gap-4 rounded-[22px] bg-card p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted @[23rem]/trash:size-24">
           {item.primary_image ? (
             <ProductImage
               brandId={brandId}
@@ -50,7 +50,7 @@ export function TrashProductCard({
           <Link
             to="/products/$id"
             params={{ id: item.id }}
-            className="break-words font-heading font-semibold hover:underline"
+            className="wrap-anywhere font-heading font-semibold hover:underline"
           >
             {item.name}
           </Link>
@@ -60,7 +60,7 @@ export function TrashProductCard({
               <>
                 {" "}
                 ·{" "}
-                <span dir="ltr" className="inline-block whitespace-nowrap">
+                <span dir="ltr" className="wrap-anywhere">
                   {item.sku}
                 </span>
               </>
@@ -68,19 +68,21 @@ export function TrashProductCard({
           </p>
           {remaining !== null && (
             <p className="text-sm text-muted-foreground">
-              {formatNumber(remaining)} روز تا پایان مهلت بازیابی
+              {t("Days left to restore: {count}", {
+                count: formatNumber(remaining),
+              })}
             </p>
           )}
         </div>
       </div>
-      <div className="mt-auto grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="mt-auto grid grid-cols-1 gap-2 @[19rem]/trash:grid-cols-[1fr_1.5fr] [&_button]:h-auto [&_button]:whitespace-normal [&_button]:px-3">
         <LoadingButton
           onClick={onRestore}
           loading={restoring}
           disabled={pending}
           className="min-h-11"
         >
-          <RotateCcw aria-hidden="true" className="size-4" /> بازیابی
+          <RotateCcw aria-hidden="true" className="size-4" /> {t("Restore")}
         </LoadingButton>
         <Button
           variant="outline"
@@ -88,7 +90,8 @@ export function TrashProductCard({
           disabled={pending}
           className="min-h-11 text-destructive hover:text-destructive"
         >
-          <Trash2 aria-hidden="true" className="size-4" /> حذف دائمی
+          <Trash2 aria-hidden="true" className="size-4" />{" "}
+          {t("Delete permanently")}
         </Button>
       </div>
     </article>

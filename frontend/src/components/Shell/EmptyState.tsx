@@ -8,12 +8,14 @@ import { cn } from "@/lib/utils"
 export function EmptyState({
   icon: Icon,
   title,
+  heading: Heading = "h2",
   hint,
   action,
   className,
 }: {
   icon: LucideIcon
   title: string
+  heading?: "h1" | "h2" | "h3"
   hint?: string
   action?: ReactNode
   className?: string
@@ -21,20 +23,22 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center gap-3 rounded-[22px] border border-dashed border-border bg-card/70 px-8 py-14 text-center",
+        "apple-card flex min-w-0 flex-col items-center justify-center gap-2 rounded-[22px] bg-card px-5 py-8 text-center @2xl:py-12",
         className,
       )}
     >
-      <span className="flex size-12 items-center justify-center rounded-full bg-[var(--primary-container)]">
-        <Icon className="size-5 text-primary" aria-hidden />
+      <span className="mb-2 grid size-14 place-items-center rounded-[18px] bg-secondary text-primary">
+        <Icon className="size-6" aria-hidden />
       </span>
-      <p className="font-heading text-[17px] font-bold text-foreground">
+      <Heading className="font-heading text-lg font-bold text-balance text-foreground">
         {title}
-      </p>
+      </Heading>
       {hint ? (
-        <p className="max-w-md text-sm text-muted-foreground">{hint}</p>
+        <p className="max-w-sm text-pretty text-sm leading-relaxed text-muted-foreground">
+          {hint}
+        </p>
       ) : null}
-      {action ? <div className="mt-2">{action}</div> : null}
+      {action ? <div className="mt-3 max-w-full">{action}</div> : null}
     </div>
   )
 }

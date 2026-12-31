@@ -31,17 +31,17 @@ export function PreviewGrid({
             aria-pressed={i === selected}
             onClick={() => choose(i)}
             style={cellStyle(url, i)}
-            className="relative aspect-square cursor-pointer rounded-sm bg-muted transition-shadow hover:ring-2 hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-4 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset"
+            className="apple-press relative aspect-square cursor-pointer rounded-[12px] bg-muted transition-shadow hover:ring-2 hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-4 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset"
           >
             {selected === i && (
               <Check
                 aria-hidden
-                className="absolute right-1 top-1 size-5 rounded-full bg-primary p-1 text-primary-foreground"
+                className="selection-check absolute right-1 top-1 size-5 rounded-full bg-primary p-1 text-primary-foreground"
               />
             )}
           </button>
         ) : (
-          <Skeleton key={i} className="aspect-square rounded-sm" />
+          <Skeleton key={i} className="aspect-square rounded-[12px]" />
         ),
       )}
     </div>

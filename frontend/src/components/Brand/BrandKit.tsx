@@ -4,7 +4,13 @@ import type { BrandKit, KitInput } from "@/client"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import "./brandKit.css"
 
 import { styles } from "./styles"
@@ -141,14 +147,18 @@ export function BrandKitForm({
         title="هویت برند"
         subtitle="ظاهر برندتان را یک‌بار تنظیم کنید تا در تمام محتواهایتان هماهنگ باشد."
         actions={
-          <Button variant="outline" asChild className="min-h-11 lg:hidden">
+          <Button
+            variant="outline"
+            asChild
+            className="min-h-11 @[54rem]:hidden"
+          >
             <a href="#kit-preview">پیش‌نمایش زنده</a>
           </Button>
         }
       />
-      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(290px,1fr)]">
+      <div className="grid min-w-0 items-start gap-6 @[54rem]:grid-cols-[minmax(0,1.35fr)_minmax(290px,1fr)]">
         <form
-          className="min-w-0 rounded-3xl border bg-card p-4 sm:p-6"
+          className="apple-card @container/kit min-w-0 rounded-[22px] bg-card p-4 sm:p-6"
           onSubmit={async (event) => {
             event.preventDefault()
             if (!name.trim() || invalid || busy || uploading || readOnly) return
@@ -256,7 +266,7 @@ export function BrandKitForm({
             </section>
             <section>
               <h2>پالت رنگ</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 @[26rem]/kit:grid-cols-3">
                 {(Object.keys(colors) as (keyof typeof colors)[]).map((key) => {
                   const value = kit[key] ?? ""
                   const ok = hex.test(value)
@@ -315,19 +325,35 @@ export function BrandKitForm({
             </section>
             <section>
               <h2>فونت‌ها</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @[24rem]/kit:grid-cols-2">
                 {(["persian_font", "english_font"] as const).map((key) => (
                   <div className="grid min-w-0 gap-2" key={key}>
-                    <label htmlFor={`font-${key}`}>{key === "persian_font" ? "فونت فارسی" : "فونت انگلیسی"}</label>
-                    <Select value={kit[key]} onValueChange={(value) => update({ [key]: value })} disabled={readOnly}>
-                      <SelectTrigger id={`font-${key}`} style={{ fontFamily: kit[key] }}><SelectValue /></SelectTrigger>
+                    <label htmlFor={`font-${key}`}>
+                      {key === "persian_font" ? "فونت فارسی" : "فونت انگلیسی"}
+                    </label>
+                    <Select
+                      value={kit[key]}
+                      onValueChange={(value) => update({ [key]: value })}
+                      disabled={readOnly}
+                    >
+                      <SelectTrigger
+                        id={`font-${key}`}
+                        style={{ fontFamily: kit[key] }}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
                       <SelectContent>
                         {Object.entries(fonts[key]).map(([family, label]) => (
-                          <SelectItem key={family} value={family}><span style={{ fontFamily: family }}>{label}</span></SelectItem>
+                          <SelectItem key={family} value={family}>
+                            <span style={{ fontFamily: family }}>{label}</span>
+                          </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                    <span style={{ fontFamily: kit[key] }} className="text-base">
+                    <span
+                      style={{ fontFamily: kit[key] }}
+                      className="text-base"
+                    >
                       {key === "persian_font" ? "درخشش طلا" : "Fine Jewelry"}
                     </span>
                   </div>
@@ -361,7 +387,7 @@ export function BrandKitForm({
                       }}
                     />
                     {kit.visual_style === key && (
-                      <span className="pointer-events-none absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
+                      <span className="pointer-events-none selection-check absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
                         <Check size={15} />
                       </span>
                     )}
@@ -396,11 +422,14 @@ export function BrandKitForm({
         </form>
         <aside
           id="kit-preview"
+          aria-labelledby="kit-preview-heading"
           tabIndex={-1}
-          className="min-w-0 rounded-3xl border bg-card p-4 sm:p-5 scroll-mt-24 lg:sticky lg:top-5"
+          className="apple-card @container/kit min-w-0 rounded-[22px] bg-card p-4 sm:p-5 scroll-mt-24 @[54rem]:sticky @[54rem]:top-28"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="mb-0!">پیش‌نمایش زنده</h2>
+            <h2 id="kit-preview-heading" className="mb-0!">
+              پیش‌نمایش زنده
+            </h2>
             <div className="flex rounded-full bg-muted p-1">
               {["پست", "استوری"].map((label, i) => (
                 <button
@@ -417,7 +446,6 @@ export function BrandKitForm({
           </div>
           <div
             data-testid="kit-preview"
-            tabIndex={-1}
             className="mx-auto flex flex-col items-center justify-center overflow-hidden rounded-xl text-center"
             style={{
               containerType: "inline-size",

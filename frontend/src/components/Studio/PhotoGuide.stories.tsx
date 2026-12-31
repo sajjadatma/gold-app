@@ -12,3 +12,14 @@ export const Recommended = meta.story({
   },
 })
 export const Full = meta.story({ args: { category: "bracelet", count: 5 } })
+
+export const CompactGuide = meta.story({
+  args: { category: "ring", count: 2 },
+  decorators: [
+    (Story) => (
+      <div className="max-w-64">
+        <Story />
+      </div>
+    ),
+  ],
+})

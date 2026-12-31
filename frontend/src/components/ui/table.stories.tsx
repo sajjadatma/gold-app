@@ -39,3 +39,14 @@ export const Default: StoryObj<typeof Example> = {
     await expect(region).toHaveFocus()
   },
 }
+
+export const Compact: StoryObj<typeof Example> = {
+  ...Default,
+  decorators: [
+    (Story) => (
+      <div className="max-w-48">
+        <Story />
+      </div>
+    ),
+  ],
+}

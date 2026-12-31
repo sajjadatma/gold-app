@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import {
+  createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
@@ -19,6 +20,7 @@ function makeCardRouter(
 ) {
   const storyRoot = createRootRoute({ component: Outlet })
   return createRouter({
+    history: createMemoryHistory({ initialEntries: ["/"] }),
     routeTree: storyRoot.addChildren([
       createRoute({
         getParentRoute: () => storyRoot,
@@ -155,5 +157,16 @@ export const Deleted: Story = {
   args: {
     ...Archived.args,
     item: { ...Archived.args!.item!, status: "deleted" },
+  },
+}
+
+export const LongName: Story = {
+  args: {
+    brandId: "sample",
+    single: true,
+    item: {
+      ...baseItem,
+      name: "دستبند طلای زرد نگین‌دار با قفل مخفی و زنجیر قابل تنظیم",
+    },
   },
 }

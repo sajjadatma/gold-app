@@ -23,6 +23,17 @@ export const Mobile: Story = {
   play: async ({ canvasElement }) => {
     const controls = canvasElement.querySelector("fieldset")
     await expect(controls).toBeVisible()
-    await expect(controls!.scrollWidth).toBeLessThanOrEqual(controls!.clientWidth)
+    await expect(controls!.scrollWidth).toBeLessThanOrEqual(
+      controls!.clientWidth,
+    )
+  },
+}
+
+export const Keyboard: Story = {
+  play: async ({ canvas, userEvent, args }) => {
+    const button = canvas.getByRole("button", { pressed: false })
+    button.focus()
+    await userEvent.keyboard("{Enter}")
+    await expect(args.onChange).toHaveBeenCalledWith("content")
   },
 }

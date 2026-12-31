@@ -225,7 +225,7 @@ export function LibraryImages({
   return (
     <div className="space-y-4">
       <fieldset
-        className="flex flex-wrap items-center gap-2 rounded-2xl border border-border/70 bg-card/60 p-3 sm:p-4"
+        className="flex flex-wrap items-center gap-2 apple-card rounded-[22px] bg-card p-3 @2xl:p-4"
         aria-label={t("Image filters")}
       >
         {FILTERS.map((filter) => (
@@ -233,7 +233,7 @@ export function LibraryImages({
             key={filter.key}
             type="button"
             aria-pressed={isFilterActive(filter.key)}
-            className="choice min-h-11 px-4 text-sm"
+            className="min-h-11 grow rounded-[14px] border border-transparent px-3 text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-secondary aria-pressed:text-secondary-foreground @3xl:grow-0"
             onClick={() =>
               filter.key === "original" || filter.key === "generated"
                 ? onFilters({ kind: filter.key, association: "all" })
@@ -259,7 +259,7 @@ export function LibraryImages({
       </fieldset>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-4 @[58rem]:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {Array.from({ length: 8 }).map((_item, index) => (
             <Skeleton key={index} className="aspect-square rounded-xl" />
           ))}
@@ -295,12 +295,12 @@ export function LibraryImages({
           }
         />
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
+        <ul className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-4 @[58rem]:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {items.map((item) => (
             <li
               key={item.id}
               className={cn(
-                "overflow-hidden rounded-2xl border border-border bg-card shadow-sm",
+                "apple-card min-w-0 overflow-hidden rounded-[22px] bg-card",
                 leavingId === item.id ? "anim-out" : "anim",
               )}
             >
@@ -577,7 +577,7 @@ export function ContentDrafts() {
       </p>
 
       {isLoading ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 @[48rem]:grid-cols-2">
           <Skeleton className="h-40 rounded-[14px]" />
           <Skeleton className="h-40 rounded-[14px]" />
         </div>
@@ -595,12 +595,12 @@ export function ContentDrafts() {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 @[48rem]:grid-cols-2">
           {drafts.map((draft) => (
             <Link key={draft.id} to="/content/$id" params={{ id: draft.id }}>
               <article
                 className={cn(
-                  "anim flex h-full gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm transition-colors hover:border-primary/50",
+                  "apple-card apple-card-hover anim flex h-full min-w-0 gap-4 rounded-[22px] bg-card p-4",
                 )}
               >
                 <div className="size-24 shrink-0 overflow-hidden rounded-[10px] border border-border bg-secondary">

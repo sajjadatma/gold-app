@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Loader2, Plus, Trash2 } from "lucide-react"
+import { Loader2, Plus, Trash2, Users } from "lucide-react"
 import { useState } from "react"
 import { BrandsService, type MemberPublic, type MemberRole } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -225,6 +226,8 @@ function TeamPage() {
         <p className="text-sm text-muted-foreground">
           {t("Loading members...")}
         </p>
+      ) : !members.length ? (
+        <EmptyState icon={Users} title={t("No team members")} />
       ) : (
         <ul className="grid gap-3">
           {members.map((member, index) => (
@@ -234,14 +237,14 @@ function TeamPage() {
                 leavingId === member.id
                   ? "anim-out pointer-events-none"
                   : "anim"
-              } flex min-w-0 flex-wrap items-center gap-4 rounded-[14px] border border-border bg-card p-4 transition-shadow duration-200 hover:shadow-[0_8px_22px_rgba(160,120,60,0.12)]`}
+              } apple-card flex min-w-0 flex-wrap items-center gap-4 rounded-[22px] bg-card p-4`}
               style={
                 leavingId === member.id
                   ? undefined
-                  : { animationDelay: `${index * 0.06}s` }
+                  : { animationDelay: `${Math.min(index, 4) * 0.03}s` }
               }
             >
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary font-heading text-sm font-semibold text-primary-foreground">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary font-heading text-sm font-semibold text-secondary-foreground">
                 {getInitials(member.full_name || member.email)}
               </span>
               <div className="min-w-0 flex-1 basis-[calc(100%-3.75rem)] sm:basis-auto">

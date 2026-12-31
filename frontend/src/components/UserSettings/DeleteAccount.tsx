@@ -5,7 +5,7 @@ const DeleteAccount = () => {
   const { t } = useI18n()
   return (
     <div className="max-w-md mt-4 rounded-lg border border-destructive/50 p-4">
-      <h3 className="font-semibold text-destructive">{t("Delete Account")}</h3>
+      <h2 className="font-semibold text-destructive">{t("Delete Account")}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         {t("Permanently delete your account and all associated data.")}
       </p>

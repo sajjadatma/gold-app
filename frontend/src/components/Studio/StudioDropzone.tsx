@@ -37,7 +37,7 @@ export function StudioDropzone({
   const upload = async (files: File[]) => {
     setError(null)
     if (files.length > 5) {
-      setError("برای هر محصول حداکثر ۵ عکس انتخاب کن.")
+      setError(t("Choose up to five photos per piece."))
       return
     }
     setProgress(0)
@@ -70,7 +70,7 @@ export function StudioDropzone({
   }
 
   return (
-    <div className="grid min-w-0 grid-cols-1 place-items-center content-center gap-5 rounded-2xl border border-dashed border-primary/40 bg-gradient-to-b from-primary/5 to-card p-4 lg:min-h-[28rem]">
+    <div className="apple-card @container/source grid min-w-0 grid-cols-1 grid-rows-[1fr_auto] gap-3 rounded-[22px] bg-card p-3 @[50rem]:min-h-[28rem]">
       <input
         ref={fileInputRef}
         multiple
@@ -96,14 +96,15 @@ export function StudioDropzone({
         }}
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="row-start-3 text-sm text-destructive">
           {error}
         </p>
       )}
       {progress === null ? (
         <button
           type="button"
-          className="flex min-h-52 hover:bg-primary/5 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          data-dragging={dragActive}
+          className="group flex min-h-48 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-[16px] border border-dashed border-input bg-background px-4 py-6 transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[dragging=true]:border-primary data-[dragging=true]:bg-secondary"
           onClick={() => fileInputRef.current?.click()}
           onDragOver={(event) => {
             event.preventDefault()
@@ -117,18 +118,20 @@ export function StudioDropzone({
           }}
         >
           <ImagePlus
-            className="size-16 rounded-full bg-primary/10 p-4 text-primary"
+            className="pointer-events-none size-14 rounded-[18px] bg-secondary p-3.5 text-primary motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[var(--damped)] motion-safe:group-hover:-translate-y-1 motion-safe:group-data-[dragging=true]:scale-110"
             aria-hidden="true"
           />
-          <span className="font-heading text-lg font-semibold">
+          <span className="pointer-events-none font-heading text-lg font-bold text-primary">
             {dragActive ? t("Drop the photo here") : t("Upload photo")}
           </span>
-          <span className="text-sm text-muted-foreground">
-            از یک محصول ۱ تا ۵ عکس انتخاب کن. عکس اول، نمای اصلی است.
+          <span className="pointer-events-none max-w-xs text-balance text-sm leading-relaxed text-muted-foreground">
+            {t(
+              "Choose up to five photos of one piece. The first is the main view.",
+            )}
           </span>
         </button>
       ) : (
-        <div className="grid w-full max-w-sm gap-2" aria-busy="true">
+        <div className="m-auto grid w-full max-w-sm gap-2" aria-busy="true">
           <span className="text-sm font-medium">{t("Uploading photo...")}</span>
           <div
             role="progressbar"
@@ -154,10 +157,10 @@ export function StudioDropzone({
           )}
         </div>
       )}
-      <div className="flex min-w-0 max-w-full flex-wrap items-center justify-center gap-2">
+      <div className="grid min-w-0 grid-cols-3 items-stretch gap-1 [&_button]:h-auto [&_button]:min-w-0 [&_button]:flex-col [&_button]:gap-2 [&_button]:rounded-[14px] [&_button]:px-1 [&_button]:py-3 [&_button]:text-xs [&_button]:whitespace-normal @[26rem]/source:[&_button]:text-sm">
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
           disabled={progress !== null}
           onClick={() => cameraInputRef.current?.click()}
@@ -167,7 +170,7 @@ export function StudioDropzone({
         <Button
           type="button"
           disabled={progress !== null}
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={onPickLibrary}
         >
@@ -176,7 +179,7 @@ export function StudioDropzone({
         <Button
           type="button"
           disabled={progress !== null}
-          variant="outline"
+          variant="ghost"
           size="sm"
           onClick={onPickProduct}
         >

@@ -87,10 +87,10 @@ export function ProductFilters({
   return (
     <section
       aria-label={t("Product filters")}
-      className="rounded-[20px] border border-border/70 bg-card/60 p-4"
+      className="apple-card rounded-[22px] bg-card p-3 @2xl:p-4"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-0 basis-full sm:max-w-xl sm:basis-0 sm:flex-1">
+      <div className="flex flex-wrap items-center gap-2 @2xl:gap-3">
+        <div className="relative min-w-0 basis-full @[46rem]:max-w-xl @[46rem]:basis-0 @[46rem]:flex-1">
           <Search
             aria-hidden="true"
             className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -118,7 +118,7 @@ export function ProductFilters({
             </span>
           )}
         </Button>
-        <div className="order-last min-w-0 basis-full sm:order-none sm:w-48 sm:basis-auto">
+        <div className="order-last min-w-0 grow basis-32 @xl:order-none @[46rem]:w-48 @[46rem]:grow-0 @[46rem]:basis-auto">
           <Select
             value={values.sort}
             onValueChange={(value) => onChange({ sort: value as CatalogSort })}
@@ -138,7 +138,7 @@ export function ProductFilters({
         {onViewChange && (
           <fieldset
             aria-label={t("View options")}
-            className="flex shrink-0 items-center rounded-full border border-border bg-card p-0.5"
+            className="flex shrink-0 items-center ms-auto rounded-full bg-muted p-0.5"
           >
             {(
               [
@@ -154,7 +154,7 @@ export function ProductFilters({
                 onClick={() => onViewChange(option)}
                 className={cn(
                   "grid size-11 place-items-center rounded-full text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  view === option && "bg-secondary text-secondary-foreground",
+                  view === option && "bg-card text-primary shadow-sm",
                 )}
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -175,7 +175,7 @@ export function ProductFilters({
         )}
       >
         <div className="min-h-0 overflow-clip">
-          <div className="mt-3 grid gap-3 border-t border-border/70 pt-4 sm:grid-cols-3">
+          <div className="mt-3 grid gap-3 border-t border-border/70 pt-4 @xl:grid-cols-3">
             <div className="grid min-w-0 gap-1.5">
               <span className="text-xs font-medium text-muted-foreground">
                 {t("Category")}

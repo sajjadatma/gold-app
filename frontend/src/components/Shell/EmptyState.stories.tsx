@@ -28,3 +28,12 @@ export const WithAction: Story = {
 export const TitleOnly: Story = {
   args: { icon: Gem, title: "Nothing here" },
 }
+
+export const Recovery: Story = {
+  args: {
+    icon: Gem,
+    title: "نتیجه‌ای پیدا نشد",
+    hint: "نام محصول را بررسی کنید یا فیلترها را بردارید.",
+    action: <Button variant="outline">پاک کردن فیلترها</Button>,
+  },
+}

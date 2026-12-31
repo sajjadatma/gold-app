@@ -2,8 +2,7 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Atelier page header: serif title, optional subtitle, action row,
- * hairline rule underneath — used by every page.
+ * One title per workspace. Actions wrap below the copy on narrow canvases.
  */
 export function PageHeader({
   title,
@@ -17,22 +16,28 @@ export function PageHeader({
   className?: string
 }) {
   return (
-    <div className={cn("mb-2", className)}>
-      <div className="anim flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="break-words text-[2rem] leading-[1.35] font-extrabold tracking-[-0.03em] text-foreground md:text-[2.25rem]">
-            {title}
-          </h1>
-          {subtitle ? (
-            <p className="mt-1 text-sm text-muted-foreground md:text-base">
-              {subtitle}
-            </p>
-          ) : null}
-        </div>
-        {actions ? (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+    <div
+      data-page-header
+      className={cn(
+        "flex flex-wrap items-center justify-between gap-x-6 gap-y-4",
+        className,
+      )}
+    >
+      <div className="min-w-0 flex-[1_1_17rem]">
+        <h1 className="text-balance text-[clamp(1.625rem,4cqi,2.25rem)] leading-[1.35] font-extrabold text-foreground [overflow-wrap:anywhere]">
+          {title}
+        </h1>
+        {subtitle ? (
+          <p className="mt-1 max-w-[65ch] text-pretty text-sm leading-relaxed text-muted-foreground @3xl:text-base">
+            {subtitle}
+          </p>
         ) : null}
       </div>
+      {actions ? (
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+          {actions}
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -22,3 +22,25 @@ export const Default: StoryObj<typeof Example> = {
     await waitFor(() => expect(canvas.getByText("Empty")).toBeVisible())
   },
 }
+
+export const NarrowKeyboard: StoryObj<typeof Example> = {
+  render: () => (
+    <Tabs dir="rtl" defaultValue="a" className="max-w-48">
+      <TabsList aria-label="تنظیمات">
+        <TabsTrigger value="a">اطلاعات کاربر</TabsTrigger>
+        <TabsTrigger value="b">زبان و منطقه</TabsTrigger>
+        <TabsTrigger value="c">تغییر رمز عبور</TabsTrigger>
+      </TabsList>
+      <TabsContent value="a">پروفایل</TabsContent>
+      <TabsContent value="b">فارسی</TabsContent>
+      <TabsContent value="c">امنیت</TabsContent>
+    </Tabs>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    canvas.getByRole("tab", { selected: true }).focus()
+    await userEvent.keyboard("{ArrowLeft}")
+    await expect(
+      canvas.getByRole("tab", { name: "زبان و منطقه" }),
+    ).toHaveAttribute("aria-selected", "true")
+  },
+}

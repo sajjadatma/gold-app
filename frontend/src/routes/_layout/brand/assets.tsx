@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { Download, Loader2, Trash2 } from "lucide-react"
+import { Download, Images, Loader2, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { BrandImportService } from "@/client"
 import { AssetThumb } from "@/components/Assets/AssetThumb"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { EmptyState } from "@/components/Shell/EmptyState"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -119,17 +120,21 @@ function AssetsPage() {
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Loading assets...</p>
-      ) : !data?.data.length ? (
-        <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-          {t("No assets yet. Import brand material to get started.")}
+        <p role="status" className="text-sm text-muted-foreground">
+          {t("Loading assets...")}
         </p>
+      ) : !data?.data.length ? (
+        <EmptyState
+          icon={Images}
+          title={t("No brand assets")}
+          hint={t("No assets yet. Import brand material to get started.")}
+        />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
+        <div className="grid gap-4 @lg:grid-cols-2 @[50rem]:grid-cols-3 @[68rem]:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {data.data.map((asset) => (
             <div
               key={asset.id}
-              className={`overflow-hidden rounded-lg border ${
+              className={`apple-card min-w-0 overflow-hidden rounded-[22px] bg-card ${
                 leavingId === asset.id ? "anim-out" : "anim"
               }`}
             >

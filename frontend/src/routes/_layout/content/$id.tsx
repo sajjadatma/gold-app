@@ -20,6 +20,7 @@ import { CreationSteps } from "@/components/Generations/CreationSteps"
 import { ExportPreview } from "@/components/Generations/ExportPreview"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { ProductImage } from "@/components/Products/ProductImage"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -270,25 +271,23 @@ function ContentDetailPage() {
       </Button>
 
       <CreationSteps step={canExport && !hasUnsavedCopy ? 5 : 4} />
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">
-            {data.product_name || plan.entry?.title || t("Content draft")}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {data.brand_profile_version &&
-              t("Profile v{version}", {
+      <PageHeader
+        title={data.product_name || plan.entry?.title || t("Content draft")}
+        subtitle={[
+          data.brand_profile_version
+            ? t("Profile v{version}", {
                 version: formatNumber(data.brand_profile_version),
-              })}
-            {data.model_name
-              ? ` · ${t("Model: {name}", { name: data.model_name })}`
-              : ""}
-            {" · "}
-            {t(data.product_category)}
-          </p>
-        </div>
-        <Badge>{t(data.status)}</Badge>
-      </div>
+              })
+            : null,
+          data.model_name
+            ? t("Model: {name}", { name: data.model_name })
+            : null,
+          t(data.product_category),
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        actions={<Badge>{t(data.status)}</Badge>}
+      />
 
       <p
         data-content-guidance

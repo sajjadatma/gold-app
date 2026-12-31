@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import {
+  createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
@@ -37,7 +38,10 @@ function ShellStory({ working = false }: { working?: boolean }) {
     <QueryClientProvider client={query}>
       <BrandProvider>
         <RouterProvider
-          router={createRouter({ routeTree: root.addChildren([index]) })}
+          router={createRouter({
+            history: createMemoryHistory({ initialEntries: ["/"] }),
+            routeTree: root.addChildren([index]),
+          })}
         />
       </BrandProvider>
     </QueryClientProvider>
@@ -67,3 +71,15 @@ export const Wide: Story = {
 }
 
 export const Processing: Story = { args: { working: true } }
+
+export const SkipNavigation: Story = {
+  parameters: { layout: "fullscreen" },
+  play: async ({ canvas, userEvent }) => {
+    const skip = await canvas.findByRole("link", {
+      name: /رفتن به محتوای اصلی|Skip to content/,
+    })
+    await userEvent.tab()
+    await expect(skip).toHaveFocus()
+    await expect(skip).toHaveAttribute("href", "#workspace")
+  },
+}

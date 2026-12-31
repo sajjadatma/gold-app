@@ -1,4 +1,5 @@
 import { Link as RouterLink, useRouterState } from "@tanstack/react-router"
+import { Logo } from "@/components/Common/Logo"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
 import { User } from "@/components/Sidebar/User"
 import useAuth from "@/hooks/useAuth"
@@ -94,21 +95,25 @@ export function GlassSidebar({
               : undefined
         }
         className={cn(
-          "apple-press relative flex min-w-0 shrink-0 items-center gap-3 overflow-hidden rounded-full px-3.5 text-sm outline-none motion-reduce:transition-none",
-          inDrawer ? "min-h-11" : "min-h-10",
+          "nav-destination apple-press relative isolate flex min-w-0 shrink-0 items-center gap-3 rounded-[14px] px-3.5 text-sm outline-none motion-reduce:transition-none",
+          "min-h-11",
           "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--gold-hi)]",
           active
-            ? "bg-[var(--sidebar-accent)] font-bold text-[var(--sidebar-accent-foreground)] shadow-[inset_0_0_0_1px_rgba(129,89,22,0.08)]"
+            ? "font-bold text-[var(--sidebar-accent-foreground)]"
             : "text-muted-foreground hover:bg-muted/75 hover:text-foreground",
         )}
       >
+        <span aria-hidden="true" className="nav-highlight" />
         <MaterialSymbol
           name={n.icon}
           size={19}
           fill={active}
           className={cn("shrink-0", active && "text-primary")}
         />
-        <span aria-hidden={collapsed} className="sidebar-label truncate">
+        <span
+          aria-hidden={collapsed}
+          className="sidebar-label min-w-0 truncate"
+        >
           {label}
         </span>
       </RouterLink>
@@ -117,6 +122,7 @@ export function GlassSidebar({
 
   return (
     <aside
+      aria-label={t("Main navigation")}
       data-collapsed={collapsed}
       className={cn(
         "z-10 shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground",
@@ -124,26 +130,26 @@ export function GlassSidebar({
         inDrawer
           ? "flex min-h-0 w-full flex-1"
           : "apple-glass sticky top-4 hidden h-[calc(100svh-2rem)] rounded-[26px] border shadow-[var(--card-ring),var(--card-shadow-hover)] md:flex",
-        !inDrawer && (collapsed ? "w-[74px]" : "w-[244px]"),
+        !inDrawer &&
+          (collapsed
+            ? "w-[max(74px,4.625rem)]"
+            : "w-[clamp(244px,15.25rem,30vw)]"),
       )}
     >
       {/* Logo + collapse */}
       <div
         className={cn(
           "flex shrink-0 items-center",
-          inDrawer ? "gap-3 pb-2 pt-3" : "sidebar-header h-[72px] px-4",
+          inDrawer
+            ? "gap-3 px-4 pb-2 pt-3"
+            : "sidebar-header h-[max(72px,4.5rem)] px-4",
         )}
       >
         <div
           aria-hidden={collapsed}
           className="sidebar-label flex min-w-0 items-center gap-3 overflow-hidden"
         >
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--primary-container)] text-primary">
-            <MaterialSymbol name="diamond" size={20} fill />
-          </div>
-          <span className="font-heading truncate text-[20px] font-extrabold tracking-[-0.03em] text-foreground">
-            {t("Zarnegar")}
-          </span>
+          <Logo asLink={false} />
         </div>
         {onToggleCollapse && !inDrawer && (
           <button
@@ -179,7 +185,7 @@ export function GlassSidebar({
 
       <nav
         aria-label={t("Main navigation")}
-        className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-3 pb-2 pt-1"
+        className="sidebar-scroll flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain px-3 pb-2 pt-1"
       >
         {item(home)}
         {(
@@ -193,14 +199,14 @@ export function GlassSidebar({
             },
           ] as NavGroup[]
         ).map((group) => (
-          <div key={group.label} className="sidebar-group pt-3">
+          <div key={group.label} className="sidebar-group pt-2">
             <p
               aria-hidden={collapsed}
-              className="sidebar-heading truncate px-3.5 text-[11px] leading-4 font-normal text-muted-foreground"
+              className="sidebar-heading mb-1 truncate px-3.5 text-xs leading-4 font-semibold text-muted-foreground"
             >
               {t(group.label)}
             </p>
-            <div className="grid gap-1">{group.items.map(item)}</div>
+            <div className="grid gap-0.5">{group.items.map(item)}</div>
           </div>
         ))}
       </nav>

@@ -150,18 +150,19 @@ function ProductsPage() {
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" asChild>
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            <Button variant="ghost" size="sm" asChild>
               <Link to="/products/archive">
-                <Archive aria-hidden="true" className="h-4 w-4" /> بایگانی
+                <Archive aria-hidden="true" className="h-4 w-4" />{" "}
+                {t("Archive")}
               </Link>
             </Button>
-            <Button variant="outline" asChild>
+            <Button variant="ghost" size="sm" asChild>
               <Link to="/products/trash">
-                <Trash2 aria-hidden="true" className="h-4 w-4" /> سطل زباله
+                <Trash2 aria-hidden="true" className="h-4 w-4" /> {t("Trash")}
               </Link>
             </Button>
-            <Button asChild>
+            <Button asChild className="grow">
               <Link to="/products/new">
                 <Plus className="h-4 w-4" /> {t("Add product")}
               </Link>
@@ -170,17 +171,19 @@ function ProductsPage() {
         }
       />
 
-      <ProductFilters
-        values={filters}
-        onChange={updateFilters}
-        onClear={clearFilters}
-        resultCount={data?.count}
-        view={view}
-        onViewChange={setView}
-      />
+      {(isLoading || count > 0 || hasFilters || filters.sort !== "newest") && (
+        <ProductFilters
+          values={filters}
+          onChange={updateFilters}
+          onClear={clearFilters}
+          resultCount={data?.count}
+          view={view}
+          onViewChange={setView}
+        />
+      )}
 
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
+        <div className="grid gap-4 @lg:grid-cols-2 @[50rem]:grid-cols-3 @[68rem]:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
           {Array.from({ length: SKELETON_COUNT }).map((_item, index) => (
             <Skeleton key={index} className="h-80 rounded-[14px]" />
           ))}
@@ -205,18 +208,11 @@ function ProductsPage() {
               "Register products to organize your catalog — or start right away in Studio with a single photo.",
             )}
             action={
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Button asChild variant="secondary">
-                  <Link to="/products/new">
-                    <Plus className="mr-2 h-4 w-4" /> {t("Add first product")}
-                  </Link>
-                </Button>
-                <Button asChild>
-                  <Link to="/studio">
-                    <Gem className="mr-2 h-4 w-4" /> {t("Open the Studio")}
-                  </Link>
-                </Button>
-              </div>
+              <Button asChild variant="outline">
+                <Link to="/studio">
+                  <Gem aria-hidden className="size-4" /> {t("Open the Studio")}
+                </Link>
+              </Button>
             }
           />
         )
@@ -240,7 +236,7 @@ function ProductsPage() {
             <div
               key="grid"
               data-product-grid
-              className="panel-in grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6"
+              className="panel-in grid grid-cols-1 gap-4 @lg:grid-cols-2 @[50rem]:grid-cols-3 @[68rem]:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6"
             >
               {data.data.map((item) => (
                 <ProductCard key={item.id} brandId={brand.id} item={item} />

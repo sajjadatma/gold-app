@@ -42,7 +42,9 @@ export const Large: Story = {
 export const Disabled: Story = {
   args: { children: "Disabled", disabled: true },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: /disabled/i })).toBeDisabled()
+    await expect(
+      canvas.getByRole("button", { name: /disabled/i }),
+    ).toBeDisabled()
   },
 }
 
@@ -69,4 +71,14 @@ export const PressFeedback: Story = {
     await expect(button).toHaveFocus()
     await userEvent.pointer({ target: button, keys: "[/MouseLeft]" })
   },
+}
+
+export const ActionPriority: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      <Button>ذخیره تغییرات</Button>
+      <Button variant="outline">انصراف</Button>
+      <Button variant="ghost">راهنما</Button>
+    </div>
+  ),
 }

@@ -67,6 +67,7 @@ const enLabels: Record<string, string> = {
   "design source": "Design source",
   other: "Other",
   ring: "Ring",
+  bangle: "Bangle",
   necklace: "Necklace",
   bracelet: "Bracelet",
   earrings: "Earrings",

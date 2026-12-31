@@ -66,13 +66,13 @@ export function Preferences() {
   const prefs = query.data?.preferences
   if (!prefs) return null
   return (
-    <div className="grid gap-2 rounded-2xl border bg-card p-4">
-      <h2 className="font-bold">{t("Notifications")}</h2>
+    <div className="apple-card grid gap-1 rounded-[22px] bg-card p-4 sm:p-6">
+      <h2 className="mb-2 text-lg font-bold">{t("Notifications")}</h2>
       {(["reminders", "generations", "approvals"] as const).map((field, i) => (
         <label
           htmlFor={field}
           key={field}
-          className="flex min-h-11 items-center gap-3 text-sm"
+          className="flex min-h-11 cursor-pointer items-center gap-3 border-t border-border/70 py-2 text-sm"
         >
           <Checkbox
             id={field}

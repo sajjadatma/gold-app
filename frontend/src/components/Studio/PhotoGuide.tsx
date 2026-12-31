@@ -1,4 +1,3 @@
-import { ChevronDown } from "lucide-react"
 import { toPersianDigits } from "@/lib/persianNumber"
 
 const tips: Record<string, string> = {
@@ -55,9 +54,9 @@ export function PhotoGuide({
   return (
     <details
       dir="rtl"
-      className="group col-span-full min-w-0 rounded-xl border bg-muted/20 px-3"
+      className="col-span-full min-w-0 rounded-xl border bg-muted/20 px-3"
     >
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-sm [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-12 cursor-pointer list-none flex-wrap items-center gap-2 pe-7 text-sm [&::-webkit-details-marker]:hidden">
         <span className="font-medium">راهنمای زاویه‌ها</span>
         <span className="ms-auto text-xs text-muted-foreground">
           {toPersianDigits(String(total))} از ۵ عکس
@@ -74,7 +73,6 @@ export function PhotoGuide({
             />
           ))}
         </span>
-        <ChevronDown aria-hidden className="size-4 group-open:rotate-180" />
       </summary>
       <div className="grid gap-3 border-t py-3 text-sm leading-6">
         <p>

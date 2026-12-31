@@ -27,3 +27,16 @@ export const Ready = meta.story({
     )
   },
 })
+
+export const EnglishPicker = meta.story({
+  globals: { language: "en" },
+  args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(
+      await canvas.findByRole("button", { name: "On model" }),
+    )
+    await expect(
+      canvas.getByRole("combobox", { name: "Jewelry type" }),
+    ).toBeVisible()
+  },
+})

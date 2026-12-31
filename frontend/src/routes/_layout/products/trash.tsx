@@ -56,7 +56,7 @@ export function ProductTrashPage() {
         queryKey: ["product", brand?.id, id],
       })
       await refresh()
-      showSuccessToast("محصول بازیابی شد")
+      showSuccessToast(t("Product restored"))
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -81,7 +81,7 @@ export function ProductTrashPage() {
         ),
       )
       await refresh()
-      showSuccessToast("محصول برای همیشه حذف شد")
+      showSuccessToast(t("Product permanently deleted"))
     },
     onError: handleError.bind(showErrorToast),
   })
@@ -111,15 +111,15 @@ export function ProductTrashPage() {
             aria-hidden="true"
             className="me-2 h-4 w-4 rtl:rotate-180"
           />
-          بازگشت به محصولات
+          {t("Back to products")}
         </Link>
       </Button>
       <PageHeader
-        title="سطل زباله"
-        subtitle="محصولات حذف‌شده تا ۳۰ روز پس از حذف قابل بازیابی هستند."
+        title={t("Trash")}
+        subtitle={t("Deleted products can be restored for 30 days.")}
       />
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid gap-4 @[39rem]:grid-cols-2 @[63rem]:grid-cols-3">
           {Array.from({ length: 4 }).map((_item, index) => (
             <Skeleton key={index} className="h-80 rounded-[14px]" />
           ))}
@@ -127,20 +127,22 @@ export function ProductTrashPage() {
       ) : !data?.data.length ? (
         <EmptyState
           icon={Trash2}
-          title="سطل زباله خالی است"
-          hint="محصولاتی که حذف می‌کنید اینجا نمایش داده می‌شوند."
+          title={t("Trash is empty")}
+          hint={t("Products you delete will appear here.")}
           action={
             <Button asChild variant="secondary">
-              <Link to="/products">مشاهده محصولات</Link>
+              <Link to="/products">{t("View products")}</Link>
             </Button>
           }
         />
       ) : (
         <>
           <p className="text-sm text-muted-foreground" aria-live="polite">
-            {formatNumber(data.count)} محصول در سطل زباله
+            {t("Products in trash ({count})", {
+              count: formatNumber(data.count),
+            })}
           </p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 @[1760px]:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 @[39rem]:grid-cols-2 @[63rem]:grid-cols-3 @[1760px]:grid-cols-4">
             {data.data.map((item) => (
               <TrashProductCard
                 key={item.id}
@@ -192,11 +194,15 @@ export function ProductTrashPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>حذف دائمی «{selected?.name}»؟</DialogTitle>
+            <DialogTitle>
+              {t("Permanently delete “{name}”?", {
+                name: selected?.name ?? "",
+              })}
+            </DialogTitle>
             <DialogDescription>
-              این محصول و پیش‌نویس‌های محتوا و سابقهٔ انتشار وابسته به آن برای
-              همیشه حذف می‌شوند و قابل بازیابی نیستند. عکس‌ها و تصاویر تولیدشده در
-              کتابخانه باقی می‌مانند.
+              {t(
+                "This permanently deletes the product, its drafts and publishing history. Original and generated images stay in your library.",
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -205,14 +211,14 @@ export function ProductTrashPage() {
               disabled={remove.isPending}
               onClick={() => setSelected(null)}
             >
-              انصراف
+              {t("Cancel")}
             </Button>
             <LoadingButton
               variant="destructive"
               loading={remove.isPending}
               onClick={() => selected && remove.mutate(selected.id)}
             >
-              حذف دائمی محصول
+              {t("Delete product permanently")}
             </LoadingButton>
           </DialogFooter>
         </DialogContent>

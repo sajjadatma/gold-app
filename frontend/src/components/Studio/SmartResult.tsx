@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowRight, Bookmark, Download, SlidersHorizontal } from "lucide-react"
+import { ArrowLeft, Bookmark, Download, SlidersHorizontal } from "lucide-react"
 import { useEffect, useState } from "react"
 import {
   type GenerationDetail,
@@ -11,6 +11,7 @@ import { AddPlan } from "@/components/Calendar/QuickPlan"
 import { usePlan, useResume } from "@/components/Calendar/workflow"
 import { Compare } from "@/components/Generations/Compare"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useStudioPrices } from "@/hooks/useStudioPrices"
@@ -254,9 +255,10 @@ export function SmartResult({
     return (
       <section
         dir="rtl"
+        lang="fa"
         className="@container mx-auto grid w-full max-w-5xl min-w-0 gap-4"
       >
-        <h1 className="text-xl font-bold">ویرایش عکس</h1>
+        <PageHeader title="ویرایش عکس" />
         <PhotoEditor
           src={(import.meta.env.VITE_API_URL ?? "") + file(asset.id)}
           ratio={data.aspect_ratio}
@@ -279,23 +281,22 @@ export function SmartResult({
   return (
     <section
       dir="rtl"
+      lang="fa"
       className="@container mx-auto grid w-full max-w-5xl min-w-0 gap-5"
     >
       <header className="flex items-center justify-between gap-3 border-b pb-3">
         <Button variant="ghost" asChild>
           <Link to="/studio">
-            <ArrowRight />
+            <ArrowLeft className="rtl:rotate-180" />
             استودیو
           </Link>
         </Button>
         <span className="text-sm text-muted-foreground">
-          {styles[p.smart_style as keyof typeof styles]?.[0]} ·{" "}
+          {t(styles[p.smart_style as keyof typeof styles]?.[0] ?? "")} ·{" "}
           {final ? "عکس نهایی" : "۹ پیشنهاد"}
         </span>
       </header>
-      <h1 className="font-heading text-xl font-bold sm:text-2xl">
-        {final ? "عکس نهایی" : "یک پیشنهاد را انتخاب کن"}
-      </h1>
+      <PageHeader title={final ? "عکس نهایی" : "یک پیشنهاد را انتخاب کن"} />
       {status === "failed" ? (
         <div role="alert" className="grid justify-items-start gap-4">
           <p>ساخت عکس انجام نشد. پیشنهادهای قبلی همچنان در دسترس‌اند.</p>
@@ -409,22 +410,26 @@ export function SmartResult({
               }}
             />
           )}
-          <div className="grid min-w-0 gap-3 rounded-2xl border bg-card p-4">
+          <div className="apple-card @container/tools grid min-w-0 gap-3 rounded-[22px] bg-card p-4 @[790px]:p-5">
             {final && asset ? (
               <>
-                {url && (
-                  <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3">
+                  {url && (
                     <div
-                      className="size-14 rounded-xl"
+                      className="size-14 shrink-0 rounded-xl"
                       style={cellStyle(url, Number(p.cell))}
                     />
-                    پیشنهاد انتخاب‌شده · {toPersianDigits(Number(p.cell) + 1)}
+                  )}
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold">
+                      پیشنهاد انتخاب‌شده · {toPersianDigits(Number(p.cell) + 1)}
+                    </p>
+                    <p className="text-sm leading-6 text-muted-foreground">
+                      رنگ فلز، فرم و جای سنگ‌ها را با عکس اصلی مقایسه کن.
+                    </p>
                   </div>
-                )}
-                <p className="text-sm leading-6 text-muted-foreground">
-                  رنگ فلز، فرم و جای سنگ‌ها را با عکس اصلی مقایسه کن.
-                </p>
-                <div className="grid gap-2 @[920px]:grid-cols-[auto_1fr]">
+                </div>
+                <div className="grid gap-2 @[19rem]/tools:grid-cols-[auto_minmax(0,1fr)] [&_button]:min-w-0 [&_button]:whitespace-normal">
                   <Button
                     variant="secondary"
                     disabled={create.isPending}
@@ -462,7 +467,7 @@ export function SmartResult({
                     {t("Prepare content")}
                   </Button>
                 )}
-                <div className="grid gap-2 @[850px]:grid-cols-2">
+                <div className="grid gap-2 @[19rem]/tools:grid-cols-2 [&_button]:min-w-0 [&_button]:whitespace-normal">
                   <Button
                     variant="outline"
                     disabled={download.isPending}

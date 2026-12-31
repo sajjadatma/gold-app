@@ -1,3 +1,9 @@
+## HIG workspace — feat/hig-workspace
+
+- Based on dev at 68eba80. Unified public and signed-in layouts, responsive navigation, titles, action hierarchy, error and empty states, keyboard controls, dialogs and motion. Updated product, studio, library, brand, calendar, credits, team and account views with shared components. No API or database changes.
+- Added the Design system/Workspace examples, local fixtures and isolated Storybook navigation. Directly opened nine built stories, including each of the six previously location-dependent router examples. The frontend and Storybook builds, TypeScript, 333 Vitest tests including stories, 218 Storybook component checks and six mocked calendar and studio flows passed. Build output still reports large bundles. CSS checks warn about reduced-motion overrides and selector ordering.
+- All 40 browser cases passed across 28 URLs per case on 5175. Browser evidence and open hardware checks are recorded in [the interface review](design/audit.fa.md). Use the [design guide](design/hig.fa.md) and [reflow suite](../frontend/tests/hig-workspace.spec.ts) for follow-up checks. No real provider calls or destructive actions. Awaiting user review before integration.
+
 ## Workspace motion — feature/smooth-interactions
 
 - DS10, UX02, UX03, UX06, UX07. Path changes animate the workspace while the navigation stays anchored. Tabs, catalog views, disclosure panels, filter controls, menu surfaces and sidebar states share short transitions. Native details use intrinsic height where supported and a fade fallback elsewhere. Reduced motion skips spatial movement.

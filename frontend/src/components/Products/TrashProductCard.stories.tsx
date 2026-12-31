@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import {
+  createMemoryHistory,
   createRootRoute,
   createRoute,
   createRouter,
@@ -22,7 +23,7 @@ const item: ProductCatalogItem = {
   image_count: 0,
   generated_count: 0,
   primary_image: null,
-  deleted_at: "2026-12-29T10:00:00Z",
+  deleted_at: new Date().toISOString(),
   created_at: "2026-12-01T10:00:00Z",
   updated_at: "2026-12-29T10:00:00Z",
 }
@@ -44,7 +45,10 @@ function CardStory({ restoring = false }: { restoring?: boolean }) {
   })
   return (
     <RouterProvider
-      router={createRouter({ routeTree: root.addChildren([route]) })}
+      router={createRouter({
+        history: createMemoryHistory({ initialEntries: ["/"] }),
+        routeTree: root.addChildren([route]),
+      })}
     />
   )
 }
@@ -55,6 +59,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 export const Default: Story = {
+  globals: { language: "fa" },
   play: async () => {
     await expect(
       await screen.findByRole("button", { name: "بازیابی" }),
@@ -65,3 +70,21 @@ export const Default: Story = {
   },
 }
 export const Restoring: Story = { args: { restoring: true } }
+
+export const Narrow: Story = {
+  globals: { language: "en", theme: "dark" },
+  decorators: [
+    (Story) => (
+      <div className="max-w-72">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("button", { name: "Delete permanently" }),
+    ).toBeVisible()
+    const card = canvas.getByRole("article")
+    await expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth + 1)
+  },
+}

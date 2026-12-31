@@ -16,3 +16,14 @@ export const Default = {
     </Fixture>
   ),
 }
+
+export const NarrowTable = {
+  ...Default,
+  decorators: [
+    (Story: () => React.ReactNode) => (
+      <div className="max-w-xs">
+        <Story />
+      </div>
+    ),
+  ],
+}

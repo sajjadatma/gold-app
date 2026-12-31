@@ -126,7 +126,7 @@ const UserInformation = () => {
 
   return (
     <div className="max-w-md space-y-6">
-      <h3 className="text-lg font-semibold">{t("User Information")}</h3>
+      <h2 className="text-lg font-semibold">{t("User Information")}</h2>
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}

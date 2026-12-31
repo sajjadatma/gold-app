@@ -363,15 +363,17 @@ export function StudioWorkspace({
               disabled={workspace.isPending}
               onClick={() => workspace.mutate()}
             >
-              شروع بدون برند
+              {t("Start without a brand")}
             </Button>
           ) : undefined
         }
       />
-      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_25rem]">
+      <div className="grid min-w-0 items-start gap-5 @[50rem]:grid-cols-[minmax(0,1fr)_minmax(21rem,39%)]">
         <section
           className={
-            children ? "min-w-0" : "min-w-0 space-y-3 lg:sticky lg:top-5"
+            children
+              ? "min-w-0"
+              : "min-w-0 space-y-3 @[50rem]:sticky @[50rem]:top-28"
           }
         >
           {children ?? (
@@ -390,7 +392,7 @@ export function StudioWorkspace({
                   onClear={clearStandalone}
                 />
               ) : standalonePhoto ? (
-                <div className="rounded-xl border border-border bg-card p-3">
+                <div className="apple-card rounded-[22px] bg-card p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge variant="secondary">{t("Standalone photo")}</Badge>
                     <div className="flex items-center gap-1">
@@ -662,7 +664,7 @@ export function StudioWorkspace({
         <Card
           id="studio-settings"
           tabIndex={-1}
-          className="scroll-mt-20 relative min-w-0 gap-3 rounded-2xl"
+          className="scroll-mt-28 relative min-w-0 gap-4 rounded-[22px]"
         >
           <CardContent
             className="grid min-w-0 grid-cols-1 gap-3"

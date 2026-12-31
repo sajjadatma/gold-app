@@ -58,3 +58,14 @@ export const ToggleFilters: Story = {
     await expect(screen.queryByRole("option", { name: "سطل زباله" })).toBeNull()
   },
 }
+
+export const CompactView: Story = {
+  args: { ...Default.args, view: "grid", onViewChange: fn() },
+  decorators: [
+    (Story) => (
+      <div className="@container max-w-xs">
+        <Story />
+      </div>
+    ),
+  ],
+}

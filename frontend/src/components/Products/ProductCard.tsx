@@ -22,7 +22,7 @@ function ProductThumb({
   imageId: string
 }) {
   return (
-    <div className="relative mx-3 mt-3 aspect-square overflow-hidden rounded-[10px] border border-border bg-[radial-gradient(circle_at_50%_35%,#ffffff,#f3e9d8)] dark:border-border dark:bg-secondary">
+    <div className="relative mx-3 mt-3 aspect-square overflow-hidden rounded-[14px] border border-border/70 bg-muted">
       <ProductImage
         brandId={brandId}
         productId={productId}
@@ -62,7 +62,7 @@ export function ProductCard({
         }
 
   return (
-    <article className="anim relative flex h-full flex-col overflow-hidden rounded-[14px] border border-border bg-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(160,120,60,0.14)]">
+    <article className="apple-card apple-card-hover anim relative flex h-full min-w-0 flex-col overflow-hidden rounded-[22px] bg-card">
       <Link
         to="/products/$id"
         params={{ id: item.id }}
@@ -76,7 +76,7 @@ export function ProductCard({
             imageId={item.primary_image.id}
           />
         ) : (
-          <div className="relative mx-3 mt-3 flex aspect-square items-center justify-center overflow-hidden rounded-[10px] border border-border bg-[radial-gradient(circle_at_50%_35%,#ffffff,#f3e9d8)] dark:border-border dark:bg-secondary">
+          <div className="relative mx-3 mt-3 flex aspect-square items-center justify-center overflow-hidden rounded-[14px] border border-border/70 bg-muted">
             <Gem
               className="h-9 w-9 text-muted-foreground/60"
               aria-hidden="true"
@@ -103,7 +103,7 @@ export function ProductCard({
           <Link
             to="/products/$id"
             params={{ id: item.id }}
-            className="min-w-0 truncate font-heading text-[15px] font-semibold text-foreground hover:underline"
+            className="min-w-0 truncate font-heading text-base font-bold text-foreground hover:underline"
           >
             {item.name}
           </Link>
@@ -151,7 +151,7 @@ export function ProductCard({
         </p>
         <div className="mt-auto flex flex-col gap-2 pt-1">
           {deleted ? (
-            <Badge variant="secondary">سطل زباله</Badge>
+            <Badge variant="secondary">{t("Trash")}</Badge>
           ) : archived ? (
             <Badge variant="secondary">{t("Archived")}</Badge>
           ) : (
@@ -166,7 +166,7 @@ export function ProductCard({
             variant={config.variant === "default" ? "default" : "secondary"}
           >
             <Link {...actionTarget}>
-              {deleted || archived ? "مشاهده و بازیابی" : config.action}
+              {deleted || archived ? t("View and restore") : config.action}
             </Link>
           </Button>
         </div>
@@ -186,7 +186,7 @@ export function ProductListRow({
   const { t, formatDate, formatNumber } = useI18n()
   const image = item.primary_image
   return (
-    <article className="anim flex items-center gap-3 rounded-[14px] border border-border bg-card p-2 sm:gap-4 sm:p-3">
+    <article className="apple-card anim flex min-w-0 items-center gap-3 rounded-[18px] bg-card p-2 sm:gap-4 sm:p-3">
       <Link
         to="/products/$id"
         params={{ id: item.id }}
@@ -215,12 +215,12 @@ export function ProductListRow({
           <Link
             to="/products/$id"
             params={{ id: item.id }}
-            className="min-w-0 truncate font-heading text-[15px] font-semibold text-foreground hover:underline"
+            className="min-w-0 truncate font-heading text-base font-bold text-foreground hover:underline"
           >
             {item.name}
           </Link>
           {item.status === "deleted" ? (
-            <Badge variant="secondary">سطل زباله</Badge>
+            <Badge variant="secondary">{t("Trash")}</Badge>
           ) : item.status === "archived" ? (
             <Badge variant="secondary">{t("Archived")}</Badge>
           ) : null}

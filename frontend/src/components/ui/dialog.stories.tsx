@@ -33,3 +33,18 @@ export const Default: StoryObj<typeof Example> = {
     await expect(trigger).toHaveAttribute("aria-expanded", "false")
   },
 }
+
+export const CompactSheet: StoryObj<typeof Example> = {
+  globals: { viewport: { value: "mobile1" } },
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole("button")
+    await userEvent.click(trigger)
+    const dialog = await screen.findByRole("dialog")
+    await expect(dialog).toHaveAccessibleName(
+      "جزئیات محصول و اطلاعات تکمیلی انگشتر",
+    )
+    await expect(dialog.scrollWidth).toBeLessThanOrEqual(dialog.clientWidth + 1)
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(trigger).toHaveFocus())
+  },
+}

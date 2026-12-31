@@ -8,10 +8,10 @@ import {
   Upload,
 } from "lucide-react"
 import { useEffect, useState } from "react"
-
 import { BrandModelsService, type ModelReferencePublic } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
+import { PageHeader } from "@/components/Shell/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -235,10 +235,10 @@ function ModelDetailPage() {
         </Link>
       </Button>
 
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="break-all text-2xl font-semibold">{data.name}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
+      <PageHeader
+        title={data.name}
+        subtitle={
+          <span className="mt-2 flex flex-wrap items-center gap-2">
             <Badge variant="outline">{t(data.type)}</Badge>
             <Badge
               variant={data.status === "ready" ? "default" : "secondary"}
@@ -247,28 +247,32 @@ function ModelDetailPage() {
               {t(data.status)}
             </Badge>
             {data.is_default ? <Badge>{t("Default")}</Badge> : null}
-          </div>
-        </div>
-        <div className="flex min-w-0 flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal">
-          {data.type === "virtual" ? (
+          </span>
+        }
+        actions={
+          <div className="flex min-w-0 flex-wrap gap-2 [&_button]:h-auto [&_button]:min-h-11 [&_button]:whitespace-normal">
+            {data.type === "virtual" ? (
+              <LoadingButton
+                onClick={() => previews.mutate()}
+                loading={previews.isPending}
+              >
+                <RefreshCw className="me-2 h-4 w-4" />
+                {previews.isPending
+                  ? t("Generating...")
+                  : t("Generate previews")}
+              </LoadingButton>
+            ) : null}
             <LoadingButton
-              onClick={() => previews.mutate()}
-              loading={previews.isPending}
+              variant="outline"
+              onClick={() => makeDefault.mutate()}
+              disabled={data.is_default || data.status !== "ready"}
+              loading={makeDefault.isPending}
             >
-              <RefreshCw className="me-2 h-4 w-4" />
-              {previews.isPending ? t("Generating...") : t("Generate previews")}
+              {t("Set default")}
             </LoadingButton>
-          ) : null}
-          <LoadingButton
-            variant="outline"
-            onClick={() => makeDefault.mutate()}
-            disabled={data.is_default || data.status !== "ready"}
-            loading={makeDefault.isPending}
-          >
-            {t("Set default")}
-          </LoadingButton>
-        </div>
-      </div>
+          </div>
+        }
+      />
 
       {previews.isPending ? (
         <GeneratingNotice

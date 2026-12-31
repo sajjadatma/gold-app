@@ -14,29 +14,34 @@ export function HeaderCredit({
   const { t, formatNumber } = useI18n()
   const label = kie ? "زر" : t("Available credits")
   const amount = loading ? "…" : value === undefined ? "—" : formatNumber(value)
-  const description = loading
-    ? t("Loading...")
-    : value === undefined
-      ? t("Balance unavailable")
-      : amount
+  const unavailable = loading || value === undefined
   return (
     <Link
       to="/credits"
-      aria-label={`${label} ${description}`}
       title={label}
-      className="apple-press flex h-11 shrink-0 items-center gap-2 rounded-[14px] border border-border/70 bg-card/65 px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+      className="apple-press flex h-11 min-w-0 max-w-full shrink-0 items-center gap-2 rounded-[14px] border border-border/70 bg-card/65 px-3 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
     >
       <MaterialSymbol name="token" size={18} className="text-primary" />
-      <span className="font-semibold tabular-nums">{amount}</span>
       <span
         className={
           kie
             ? "text-xs"
-            : "hidden whitespace-nowrap text-xs text-muted-foreground xl:inline"
+            : "sr-only whitespace-nowrap text-xs text-muted-foreground xl:not-sr-only"
         }
       >
         {label}
       </span>
+      <span
+        aria-hidden={unavailable}
+        className="max-w-28 truncate font-semibold tabular-nums"
+      >
+        {amount}
+      </span>
+      {unavailable && (
+        <span className="sr-only">
+          {loading ? t("Loading...") : t("Balance unavailable")}
+        </span>
+      )}
     </Link>
   )
 }

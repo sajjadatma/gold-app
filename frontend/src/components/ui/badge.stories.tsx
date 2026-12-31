@@ -25,3 +25,13 @@ export const Outline: Story = {
 export const Destructive: Story = {
   args: { children: "Failed", variant: "destructive" },
 }
+
+export const StatusGroup: Story = {
+  render: () => (
+    <div className="flex flex-wrap gap-2">
+      <Badge>فعال</Badge>
+      <Badge variant="secondary">پیش‌نویس</Badge>
+      <Badge variant="destructive">ناموفق</Badge>
+    </div>
+  ),
+}

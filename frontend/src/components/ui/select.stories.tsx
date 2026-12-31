@@ -108,9 +108,11 @@ export const FormFieldWidth: Story = {
 
 export const MobileRtlOptions: Story = {
   render: () => (
-    <div dir="rtl" style={{width: 260}}>
+    <div dir="rtl" style={{ width: 260 }}>
       <Select dir="rtl" defaultValue="one">
-        <SelectTrigger aria-label="دسته‌بندی"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="دسته‌بندی">
+          <SelectValue />
+        </SelectTrigger>
         <SelectContent>
           <SelectItem value="one">انگشتر</SelectItem>
           <SelectItem value="two">گردنبند</SelectItem>
@@ -119,11 +121,24 @@ export const MobileRtlOptions: Story = {
       </Select>
     </div>
   ),
-  play: async ({canvas, canvasElement}) => {
+  play: async ({ canvas, canvasElement }) => {
     await canvas.getByRole("combobox").click()
     const body = within(canvasElement.ownerDocument.body)
-    await expect(body.getByRole("option", {name:"گردنبند"})).toBeVisible()
-    await body.getByRole("option", {name:"گوشواره"}).click()
+    await expect(body.getByRole("option", { name: "گردنبند" })).toBeVisible()
+    await body.getByRole("option", { name: "گوشواره" }).click()
     await expect(canvas.getByRole("combobox")).toHaveTextContent("گوشواره")
   },
+}
+
+export const LongBrand: Story = {
+  render: () => (
+    <Select defaultValue="brand">
+      <SelectTrigger aria-label="برند" className="max-w-40">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="brand">گالری طلا و جواهرات دست‌ساز زرنگار</SelectItem>
+      </SelectContent>
+    </Select>
+  ),
 }
