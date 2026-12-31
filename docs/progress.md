@@ -649,3 +649,8 @@ Prevented opening an empty model selector while models load or no ready model ex
 
 - smart-grid-v2 repeats the category-specific wearing position in each of nine directions and allows anatomical occlusion. Rings use nine hand poses. Similar and final requests prioritize a visible wearer even when a selected reference is product-only.
 - Added prompt regression checks for six categories across start, more, similar and final actions. No additional provider calls, image analysis, migration or automatic regeneration. Real image compliance remains unverified.
+
+## Distinct Studio suggestions
+
+- smart-grid-v3 gives each cell its own framing, light and style-specific color. On-model scenes use distinct locations and clothing, with separate hand poses for rings. More suggestions recombine these choices. Similar suggestions keep the core setting while allowing color, pose and light changes. Final reconstruction still uses the chosen crop.
+- No additional generation calls. Checked prompt structure across all six styles and all nine variation offsets. Live rendering and perceptual diversity require paid validation.

@@ -13,14 +13,14 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v2"
+VERSION = "smart-grid-v3"
 SCENES = {
     "studio": "pure seamless white|neutral grey|frosted glass|clear acrylic plinth|subtle mirror|suspended|studio gradient|soft directional shadow|catalog key light",
     "luxury": "champagne silk|deep velvet|black marble|dramatic luxury light|dark mirror|crystal platform|premium jewelry box|midnight backdrop|sculptural satin folds",
     "minimal": "warm beige|travertine pedestal|white architectural forms|matte pastels|geometric platform|soft window shadows|monochrome|curved plaster|clean negative space",
     "nature": "natural stone|golden sand|flower petals|water caustics|natural wood|coastal pebbles|botanical shadows|natural linen|terracotta",
     "creative": "prism light|floating|geometric shadows|colored glass|two-tone backdrop|cinematic spotlight|abstract architecture|surreal luxury|editorial campaign lighting",
-    "model": "front view in daylight|side view in soft light|relaxed pose, warm tones|three-quarter view, dark outfit|rim-lit silhouette with front fill|soft profile against pastel wall|skin-detail close-up|diagonal pose in window light|centered editorial dusk",
+    "model": "white gallery, tailored blazer|tropical greenhouse, linen shirt|city rooftop, leather jacket|seaside terrace, cotton dress|theatre balcony, velvet gown|ceramic workshop, denim|boutique hotel, silk blouse|snowy chalet, cable knit|neon street, metallic jacket",
 }
 PLACEMENT = {
     "ring": "ring worn around one finger of a visible adult hand",
@@ -41,17 +41,56 @@ HAND_POSES = (
     "wrist turned inward",
     "hand brushing hair back",
 )
-VARIATIONS = (
-    "low grazing light, eye level",
-    "high angle, soft sidelighting",
-    "three-quarter view, backlight",
-    "diagonal framing, raking light",
-    "close-up, diffused daylight",
-    "centered overhead, sculpted shadows",
-    "asymmetric, side bounce",
-    "editorial low angle",
-    "airy framing, reflected light",
+# Separate the set from the camera and color so another batch can re-style
+# each scene without changing the physical product or spending extra calls.
+PALETTES = {
+    "studio": "white|pearl grey|ice blue|coral|graphite|lavender|teal|cream|navy",
+    "luxury": "champagne|emerald|onyx|ruby|indigo|icy silver|ivory|midnight blue|plum",
+    "minimal": "sand|sage|white|blush|slate|apricot|lilac|mint|ink blue",
+    "nature": "granite grey|ochre|rose|turquoise|chestnut|seafoam|forest green|flax|rust",
+    "creative": "violet|cyan|scarlet|lime|pink and blue|amber|silver|cobalt|magenta",
+    "model": "ivory|emerald|charcoal|aqua|burgundy|cobalt|blush|pale grey|violet",
+}
+FRAMES = (
+    "overhead graphic composition",
+    "low side profile, close",
+    "wide environmental portrait crop",
+    "45 degree overhead diagonal",
+    "straight-on symmetrical mid shot",
+    "oblique close view with surroundings",
+    "low three-quarter, foreground blur",
+    "high side view, negative space left",
+    "off-axis medium crop, subject right",
 )
+LIGHTS = (
+    "diffuse white skylight",
+    "dappled side sun",
+    "hard direct flash",
+    "cool reflected daylight",
+    "narrow theatrical spot",
+    "soft window shadows",
+    "warm rim with neutral fill",
+    "high-key bounce",
+    "split colored background lights",
+)
+
+
+def directions(style: str, shift: int, similar: bool, ring: bool) -> list[str]:
+    sets = SCENES[style].split("|")
+    colors = PALETTES[style].split("|")
+    result = []
+    for i, scene in enumerate(sets):
+        frame = FRAMES[(i + shift) % 9]
+        light = LIGHTS[(i + 2 * shift) % 9]
+        color = colors[(i - shift) % 9]
+        if similar:
+            # Keep the chosen concept, but avoid nine near-identical crops.
+            scene = "selected setting"
+        if style == "model" and ring:
+            scene += ", " + HAND_POSES[(i - 2 * shift) % 9]
+        target = "wardrobe" if style == "model" else "backdrop accents"
+        result.append(f"{scene}, {color} {target}, {frame}, {light}")
+    return result
 
 
 def model(final: bool) -> str:
@@ -100,58 +139,29 @@ def prompt(p: dict[str, Any]) -> str:
         return base + (
             "Produce ONE complete square photograph. No grid or collage. Reference 2 determines the exact scene only: reproduce framing, angle, lighting direction, materials, placement, reflections, shadows and mood. Restore jewelry from reference 1. Enhance clarity and micro-detail only. No new props."
         )
-    scenes = SCENES[style].split("|")
-    if p["smart_action"] == "similar":
-        base += (
-            "Keep reference 2 scene materials, pose and lighting mood in all cells. "
-        )
-        scenes = [
-            "tight crop",
-            "shift key light",
-            "background detail",
-            "off center",
-            "texture folds",
-            "shadow pattern",
-            "wider crop",
-            "side bounce",
-            "slight camera tilt",
-        ]
-    shift = p["variation"]
+    similar = p["smart_action"] == "similar"
+    scenes = directions(style, p["variation"], similar, p.get("category") == "ring")
+    if similar:
+        base += "Use reference 2 for the core setting and material only. Re-stage it with distinct colors, poses, lighting and viewpoints. "
+    else:
+        base += "Nine independent campaign shoots. Only the jewelry and chosen genre are constant. Ignore the reference background, pose, lighting and color grade. "
     if placement:
-        base += "All 9 of 9 cells must show the wearer, including close-ups. No exceptions. "
-        if p["smart_action"] == "similar":
-            scenes = [
-                "closer framing",
-                "soft side light",
-                "slight pose change",
-                "off-center framing",
-                "gentle rotation",
-                "soft shadow",
-                "wider framing",
-                "side bounce",
-                "slight camera tilt",
-            ]
-        if p["category"] == "ring" and p["smart_action"] != "similar":
-            scenes = [
-                f"{HAND_POSES[(i + shift) % 9]}, {scene}"
-                for i, scene in enumerate(scenes)
-            ]
+        base += "All 9 of 9 cells must show the wearer, including close-ups. Show enough wardrobe and surroundings to distinguish each setting. "
         scenes = [f"{placement}, {scene}" for scene in scenes]
 
     return base + (
         "One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows, nine independent edge-to-edge photos each 1/9 of canvas. "
         "No gutters, borders, dividers, margins, labels, numbers or overlap. "
         + (
-            "Center the worn piece in each cell. Natural occlusion by the wearer is required. "
+            "Keep the worn piece clearly visible inside each cell. Natural occlusion by the wearer is required. "
             if placement
             else "Keep complete jewelry within central 80% of each cell. "
         )
-        + f"Style {style}. {context['brand']} Never tint jewelry. Optional styling only: {p['style_notes']}. "
+        + f"Style {style}. Optional brand accents only: {context['brand']} Optional notes: {p['style_notes']}. "
+        "Each cell's art direction overrides shared styling. Never tint jewelry or skin. "
+        "No repeated composition, single color wash or near-duplicate crops. Each tile must be distinguishable at thumbnail size. "
         "Strict row-major left to right from top left: "
-        + "; ".join(
-            f"{i + 1}. {scene}, {VARIATIONS[(i + shift) % 9]}"
-            for i, scene in enumerate(scenes)
-        )
+        + "; ".join(f"{i + 1}. {scene}" for i, scene in enumerate(scenes))
     )
 
 

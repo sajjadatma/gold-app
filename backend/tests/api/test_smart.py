@@ -387,3 +387,42 @@ def test_model_placement_per_scene(category, action):
         for i in range(1, 10):
             assert f"{i}. {placement}," in prompt
         assert "All 9 of 9" in prompt
+
+
+@pytest.mark.parametrize("style", smart.SCENES)
+@pytest.mark.parametrize("action", ["start", "more", "similar"])
+def test_diverse_shoots(style, action):
+    params = {
+        "smart_style": style,
+        "smart_action": action,
+        "category": "ring",
+        "_direction": {"product": "signet", "brand": "warm classic"},
+        "style_notes": "",
+        "variation": 0,
+    }
+    first = smart.prompt(params)
+    shots = first.split("from top left: ")[1].split("; ")
+    assert len(shots) == 9
+    target = "wardrobe" if style == "model" else "backdrop accents"
+    colors = [f"{color} {target}" for color in smart.PALETTES[style].split("|")]
+    for group in (smart.FRAMES, smart.LIGHTS, colors):
+        assert len(set(group)) == 9
+        assert all(sum(cue in shot for shot in shots) == 1 for cue in group)
+    if style == "model":
+        assert all(
+            sum(pose in shot for shot in shots) == 1 for pose in smart.HAND_POSES
+        )
+    if action == "similar":
+        assert (
+            "reference 2" in first
+            and "Keep reference 2 scene materials, pose" not in first
+        )
+    else:
+        assert all(scene in first for scene in smart.SCENES[style].split("|"))
+    for shift in range(1, 9):
+        next_shots = (
+            smart.prompt({**params, "variation": shift})
+            .split("from top left: ")[1]
+            .split("; ")
+        )
+        assert all(old != new for old, new in zip(shots, next_shots, strict=True))
