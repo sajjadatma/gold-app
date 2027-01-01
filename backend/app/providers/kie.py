@@ -2,6 +2,7 @@
 
 import io
 import json
+import logging
 import math
 import time
 import uuid
@@ -25,6 +26,8 @@ class Busy(KieError):
     pass
 
 
+logger = logging.getLogger(__name__)
+
 VISION = "/codex/v1/responses"
 VISION_MODEL = "gpt-6-1-terra"
 
@@ -33,6 +36,7 @@ def call(path: str, **kwargs: Any) -> Any:
     if not settings.KIE_API_KEY:
         raise KieError("credentials")
     base = "https://kieai.redpandaai.co" if "files" in kwargs else "https://api.kie.ai"
+    stage = "vision" if path == VISION else "upload" if "files" in kwargs else "market"
     try:
         response = httpx.request(
             "POST" if "json" in kwargs or "files" in kwargs else "GET",
@@ -46,9 +50,18 @@ def call(path: str, **kwargs: Any) -> Any:
             follow_redirects=False,
             **kwargs,
         )
+        if not response.is_success:
+            logger.warning("Kie stage=%s http=%d", stage, response.status_code)
         if response.status_code == 429:
             raise Busy()
         body = response.json()
+        if body.get("code", 200) != 200:
+            code = body.get("code")
+            logger.warning(
+                "Kie stage=%s code=%s",
+                stage,
+                code if isinstance(code, int) else "invalid",
+            )
         if body.get("code") == 429:
             raise Busy()
         if path == VISION and response.is_success and body.get("code", 200) == 200:
@@ -56,7 +69,8 @@ def call(path: str, **kwargs: Any) -> Any:
         if not response.is_success or body.get("code") != 200:
             raise KieError("rejected")
         return body["data"]
-    except httpx.HTTPError, ValueError, KeyError, AttributeError:
+    except (httpx.HTTPError, ValueError, KeyError, AttributeError) as exc:
+        logger.warning("Kie stage=%s error=%s", stage, type(exc).__name__)
         raise KieError("unavailable") from None
 
 
@@ -212,6 +226,7 @@ def vision(instruction: str, images: list[bytes], schema: dict[str, Any]) -> str
     )
     try:
         if body["status"] != "completed":
+            logger.warning("Terra response incomplete images=%d", len(images))
             raise KieError("incomplete review")
         (message,) = [item for item in body["output"] if item["type"] == "message"]
         (part,) = message["content"]
@@ -220,7 +235,13 @@ def vision(instruction: str, images: list[bytes], schema: dict[str, Any]) -> str
             or part["type"] != "output_text"
             or not isinstance(part["text"], str)
         ):
+            logger.warning("Terra response invalid message images=%d", len(images))
             raise KieError("invalid review")
         return part["text"].strip().removeprefix("```json").removesuffix("```").strip()
-    except KeyError, TypeError, ValueError, AttributeError:
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        logger.warning(
+            "Terra response structure error=%s images=%d",
+            type(exc).__name__,
+            len(images),
+        )
         raise KieError("invalid review") from None

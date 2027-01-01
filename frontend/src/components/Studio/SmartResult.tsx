@@ -85,6 +85,13 @@ export function SmartResult({
   const suspect = check?.status === "suspect"
   const expert = final ? fidelity?.expert : check?.expert
   const rejected = suspect || expert?.decision === "reject"
+  const incompleteGrid =
+    !final &&
+    data.provider === "kie" &&
+    (fidelity?.expert_available !== true ||
+      checks?.length !== 9 ||
+      checks.some((item) => !item.expert?.decision))
+  const blocked = rejected || incompleteGrid || expert?.decision === "review"
   const reference = [
     p.source_image_id,
     ...(Array.isArray(p.additional_image_ids) ? p.additional_image_ids : []),
@@ -286,7 +293,7 @@ export function SmartResult({
     <Button
       variant="default"
       className="max-md:order-first"
-      disabled={busy || !amount || selected === null || suspect}
+      disabled={busy || !amount || selected === null || blocked}
       onClick={() => create.mutate("final")}
     >
       ساخت عکس نهایی · {zar(amount)}
@@ -496,7 +503,7 @@ export function SmartResult({
             />
           )}
           <div className="apple-card @container/tools grid min-w-0 gap-3 rounded-[22px] bg-card p-4 @[790px]:p-5">
-            {fidelity?.expert_available === false ? (
+            {final && fidelity?.expert_available === false ? (
               <p role="status" className="text-sm text-muted-foreground">
                 بررسی تخصصی کامل نشد. جزئیات را با عکس اصلی مقایسه کن.
               </p>
@@ -614,17 +621,21 @@ export function SmartResult({
                   role="status"
                   className="text-sm leading-6 text-muted-foreground"
                 >
-                  {suspect
-                    ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
-                    : check?.status === "inconclusive"
-                      ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
-                      : check?.status === "similar"
-                        ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
-                        : locked
-                          ? "زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب کن."
-                          : checks
-                            ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
-                            : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
+                  {incompleteGrid
+                    ? "بررسی اصالت این مجموعه کامل نشد. ساخت عکس نهایی یا مشابه از این پیشنهادها غیرفعال است."
+                    : rejected
+                      ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
+                      : expert?.decision === "review"
+                        ? "مطابقت این پیشنهاد با محصول تأیید نشد. پیشنهاد دیگری انتخاب کن."
+                        : check?.status === "inconclusive"
+                          ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
+                          : check?.status === "similar"
+                            ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
+                            : locked
+                              ? "زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب کن."
+                              : checks
+                                ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
+                                : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
                 </p>
                 {selected !== null && url ? (
                   <div className="grid grid-cols-2 gap-2 text-center text-xs text-muted-foreground">
@@ -672,7 +683,7 @@ export function SmartResult({
                 {finalAction}
                 <Button
                   variant="outline"
-                  disabled={busy || !cost || selected === null || suspect}
+                  disabled={busy || !cost || selected === null || blocked}
                   onClick={() => create.mutate("similar")}
                 >
                   مشابه این بساز · {zar(cost)}

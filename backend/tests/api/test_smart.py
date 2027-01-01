@@ -22,7 +22,10 @@ INVENTORY = json.dumps(
         "markings": "unknown",
         "links": "two rectangular links",
         "link_count": 2,
-        "link_order": ["gold rectangle", "amber rectangle"],
+        "link_order": [
+            {"index": 1, "appearance": "gold rectangle", "pattern": "plain"},
+            {"index": 2, "appearance": "amber rectangle", "pattern": "brown spots"},
+        ],
         "clasp": "lobster",
     }
 )
@@ -192,7 +195,10 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
     assert len(calls) == 4
 
 
-def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
+@pytest.mark.parametrize("review_failure", [False, True])
+def test_kie_smart_recovery(
+    client, normal_user_token_headers, monkeypatch, review_failure
+):
     from app.core.config import settings
     from app.providers import kie
 
@@ -219,6 +225,8 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
         calls.append(len(images))
         if len(images) == 1:
             return INVENTORY
+        if review_failure:
+            raise kie.KieError("unavailable")
         return review_json(
             [
                 {
@@ -287,6 +295,24 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert len(submitted) == 1
     assert submitted[0][0] == "gpt-image-2-5-flare-image-to-image"
     assert submitted[0][3:] == ("1:1", "2K")
+    if review_failure:
+        for action, cost in [("final", 6), ("similar", 10)]:
+            blocked = client.post(
+                path,
+                headers=h,
+                json={
+                    "smart": {"action": action, "batch_id": batch, "cell": 4},
+                    "client_request_id": str(uuid.uuid4()),
+                    "quoted_units": cost,
+                },
+            )
+            assert (
+                blocked.status_code == 422 and "verification required" in blocked.text
+            )
+        assert len(submitted) == 1 and calls == [1, 10]
+        with Session(engine) as session:
+            assert service.credit_usage(session, uuid.UUID(b)) == (10, 0)
+        return
     final = create({"action": "final", "batch_id": batch, "cell": 4}, 6)
     assert run(final) == "processing"
     with pytest.raises(service.GenerationError):
@@ -1401,13 +1427,19 @@ def test_terra_inventory_format_only():
     data.update(
         shape="engraved " * 32,
         link_count="۲",
-        link_order=["gold rectangle " * 5, "amber rectangle"],
+        link_order=[
+            dict(data["link_order"][0], appearance="gold rectangle " * 5),
+            data["link_order"][1],
+        ],
         markings=None,
         extra_note="ignored",
     )
     record = Passport.model_validate(data)
     assert record.link_count == 2 and record.markings == "unknown"
-    assert record.shape == data["shape"].strip() and len(record.link_order[0]) > 60
+    assert (
+        record.shape == data["shape"].strip()
+        and len(record.link_order[0].appearance) > 60
+    )
     assert "extra_note" not in record.model_dump()
     del data["markings"]
     assert Passport.model_validate(data).markings == "unknown"
@@ -1434,3 +1466,38 @@ def test_terra_never_invents_details(changes):
 
     with pytest.raises(ValueError):
         Passport.model_validate(json.loads(INVENTORY) | changes)
+
+
+def test_inventory_zoom_and_cache(monkeypatch):
+    from app.modules.generations import passport
+    from app.providers import kie
+
+    brand = uuid.uuid4()
+    raw = photo.png(Image.new("RGB", (2100, 3000), "white"))
+    calls = []
+
+    def inspect(prompt, images, schema):
+        calls.append([photo.decode(im).size for im in images])
+        assert (
+            "overlap" in prompt
+            and "pattern" in schema["properties"]["link_order"]["items"]["required"]
+        )
+        return INVENTORY
+
+    monkeypatch.setattr(kie, "vision", inspect)
+    assert passport.prepare(brand, [raw]) and passport.prepare(brand, [raw])
+    assert len(calls) == 1 and len(calls[0]) == 3
+    full, first, last = calls[0]
+    assert full[1] == 2048 and first == last and first[1] > 1500 and first[0] < full[0]
+
+
+@pytest.mark.parametrize(
+    "bad", [{"index": 1}, {"pattern": "unknown"}, {"appearance": "unclear"}]
+)
+def test_no_duplicate_or_unidentified_links(bad):
+    from app.modules.generations.passport import Passport
+
+    record = json.loads(INVENTORY)
+    record["link_order"][1].update(bad)
+    with pytest.raises(ValueError):
+        Passport.model_validate(record)

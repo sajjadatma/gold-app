@@ -122,6 +122,7 @@ for (const width of [375, 1440]) {
         jobs[id] = {
           id,
           brand_id: "brand",
+          provider: "kie",
           brand_profile_id: width === 1440 ? "current" : null,
           status: final ? "failed" : "completed",
           mode: "studio",
@@ -145,6 +146,7 @@ for (const width of [375, 1440]) {
                   id: "sheet" + id,
                   integrity_findings_json: {
                     fidelity: {
+                      expert_available: true,
                       cells: Array.from({ length: 9 }, (_, i) => ({
                         status:
                           i === 2
@@ -155,7 +157,8 @@ for (const width of [375, 1440]) {
                         view: i % 2,
                         expert: {
                           score: 99,
-                          decision: i === 2 ? "reject" : "accept",
+                          decision:
+                            i === 2 ? "reject" : i === 4 ? "review" : "accept",
                           changed: i === 2 ? ["stones"] : [],
                         },
                       })),
@@ -358,6 +361,13 @@ for (const width of [375, 1440]) {
         await expect(page.getByText(/اختلاف در سنگ‌ها/)).toBeVisible()
         await expect(
           page.getByText(/احتمال تغییر محصول وجود دارد/),
+        ).toBeVisible()
+        await expect(button("ساخت عکس نهایی · ۶ زر")).toBeDisabled()
+        await expect(button("مشابه این بساز · ۱۰ زر")).toBeDisabled()
+      }
+      if (i === 4) {
+        await expect(
+          page.getByText(/مطابقت این پیشنهاد با محصول تأیید نشد/),
         ).toBeVisible()
         await expect(button("ساخت عکس نهایی · ۶ زر")).toBeDisabled()
         await expect(button("مشابه این بساز · ۱۰ زر")).toBeDisabled()

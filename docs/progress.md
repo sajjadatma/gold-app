@@ -1,3 +1,9 @@
+## Terra v3 inventory and verified selection — feature/terra-vision
+
+- Cap vision inputs at 2048 px. Include two overlapping detail crops of large primary sources in the same inventory request. Require numbered link appearance and pattern records, validate their sequence, and isolate older cached inventories.
+- Gate new Kie final and similar submissions on complete expert review and acceptance of the selected cell. Preserve access to existing results. Record sanitized transport errors without paid retries.
+- Passed 165 backend tests, 379 frontend tests, 9 affected Storybook stories and the frontend build. Verified full and detail input dimensions locally on the bracelet source. No paid generation or live vision request.
+
 ## Terra validation and Studio feedback — feature/terra-vision
 
 - Request structured inventory and review responses through Kie. Normalize unambiguous integer representations locally and keep required details, ordered link counts, review thresholds and existing vetoes intact.

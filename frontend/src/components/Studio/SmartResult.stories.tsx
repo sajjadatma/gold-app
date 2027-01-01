@@ -250,3 +250,49 @@ export const InsufficientProductDetail = meta.story({
     ).toBeVisible()
   },
 })
+
+export const IncompleteGridReview = meta.story({
+  beforeEach: () => {
+    sessionStorage.setItem("smart-cell:incomplete-grid", "0")
+    return () => sessionStorage.removeItem("smart-cell:incomplete-grid")
+  },
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      id: "incomplete-grid",
+      provider: "kie",
+      status: "completed",
+      assets: [
+        {
+          id: "unverified",
+          width: 2048,
+          height: 2048,
+          content_type: "image/png",
+          integrity_status: "needs_review",
+          created_at: args.data.created_at,
+          integrity_findings_json: {
+            fidelity: {
+              expert_available: false,
+              cells: Array.from({ length: 9 }, () => ({
+                status: "inconclusive",
+                view: 0,
+              })),
+            },
+          },
+        },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(/بررسی اصالت این مجموعه کامل نشد/),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("button", { name: /ساخت عکس نهایی/ }),
+    ).toBeDisabled()
+    await expect(
+      canvas.getByRole("button", { name: /مشابه این بساز/ }),
+    ).toBeDisabled()
+  },
+})

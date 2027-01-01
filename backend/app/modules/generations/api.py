@@ -456,7 +456,24 @@ async def create_generation(
                             session.commit()
                         return _detail(session, item)
             if plan.action in ("final", "similar") and plan.cell is not None:
-                checks = grid.integrity_findings_json.get("fidelity", {}).get("cells")
+                fidelity = grid.integrity_findings_json.get("fidelity", {})
+                checks = fidelity.get("cells")
+                if batch.provider == "kie" and (
+                    fidelity.get("expert_available") is not True
+                    or not isinstance(checks, list)
+                    or len(checks) != 9
+                    or not all(
+                        isinstance(c, dict)
+                        and isinstance(c.get("expert"), dict)
+                        and c["expert"].get("decision")
+                        in ("accept", "review", "reject")
+                        for c in checks
+                    )
+                    or checks[plan.cell]["expert"]["decision"] != "accept"
+                ):
+                    raise HTTPException(
+                        422, "Product verification required for this suggestion"
+                    )
                 if (
                     batch.prompt_version in ("smart-grid-v7", smart.VERSION)
                     or checks is not None
