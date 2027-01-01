@@ -70,6 +70,12 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 `KIE_PRODUCT_REVIEW` defaults to true for Smart Kie jobs. Disabling it prevents new Smart Kie image dispatch. Existing provider tasks may still finish. The [Kie vision endpoint](https://docs.kie.ai/market/chat/gpt-6-1-terra) receives originals (including transparent cutouts) and rendered candidates at up to 1280px. Vision calls consume additional provider credits outside the image quote. Manual adjustments remain local. No migration. The tenant-scoped storage path is `brands/{brand}/passports/v2-gpt-6-1-terra-{digest}.json`. Existing Gemini passports remain untouched. The first request for those sources builds a Terra passport. Look for `expert_model`, `expert_available` and `expert` on the final fidelity report, or `cells[i].expert` on a grid. The legacy geometric flags and opaque-pixel checks are independent.
 
+### اعتبارسنجی پاسخ Terra
+
+برای شناسنامه و مقایسه از [خروجی ساختاریافتهٔ Kie](https://docs.kie.ai/market/chat/gpt-6-1-terra.md) با `text.format.type=json_schema` و `strict=true` استفاده می‌شود. سرور رشته‌های عددی صحیح و اعداد اعشاری بدون بخش کسری را تبدیل می‌کند. فیلدهای اضافی شناسنامه ذخیره نمی‌شوند. سقف متن مشخصات ۵۱۲ و توضیح هر حلقه ۱۶۰ نویسه است. متن بلندتر بریده نمی‌شود و پاسخ نامعتبر پذیرفته نمی‌شود.
+
+نامشخص بودن فرم، فلز، حالت یا جزئیات الزامی حلقه‌ها تولید را متوقف می‌کند. تناقض شمارش یا پاسخ نامعتبر به‌عنوان خطای فنی نمایش داده می‌شود. لاگ اعتبارسنجی فقط مسیر فیلد و کد خطا را ثبت می‌کند. هیچ فراخوانی مجددی برای اصلاح پاسخ انجام نمی‌شود. بررسی خروجی به ۹ نتیجهٔ مرتب یا یک نتیجهٔ نهایی نیاز دارد؛ بررسی ناقص تأیید محسوب نمی‌شود.
+
 ### مقایسهٔ اختیاری هر نسخه
 
 دانلود عکس اصلی یا امضادار و ذخیره در کتابخانه از لحظهٔ آماده شدن عکس فعال است. ذخیره یا دانلود به‌معنای تأیید مطابقت نیست.

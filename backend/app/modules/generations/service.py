@@ -449,7 +449,10 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         if expert and not job.get("task"):
             if not settings.KIE_PRODUCT_REVIEW:
                 raise AIProviderError("Product passport unavailable")
-            job["passport"] = passport.prepare(request.brand_id, review_sources())
+            try:
+                job["passport"] = passport.prepare(request.brand_id, review_sources())
+            except passport.InsufficientDetail:
+                raise AIProviderError("Product details not visible") from None
             if not job["passport"]:
                 raise AIProviderError("Product passport unavailable")
         if parameters.get("adjustments"):

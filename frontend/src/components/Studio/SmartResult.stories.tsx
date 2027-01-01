@@ -217,6 +217,34 @@ export const PassportUnavailable = meta.story({
     await expect(
       canvas.queryByRole("button", { name: /تلاش دوباره/ }),
     ).toBeNull()
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "نیازی به تغییر عکس نیست",
+    )
+    await expect(
+      canvas.queryByRole("link", { name: "انتخاب عکس مرجع دیگر" }),
+    ).toBeNull()
+    await expect(
+      canvas.getByRole("link", { name: "بازگشت به استودیو" }),
+    ).toBeVisible()
+  },
+})
+
+export const InsufficientProductDetail = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      error_message: "Product details not visible",
+      assets: [],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "درخواست تولید عکس ارسال نشد",
+    )
+    await expect(
+      canvas.queryByRole("button", { name: /تلاش دوباره/ }),
+    ).toBeNull()
     await expect(
       canvas.getByRole("link", { name: "انتخاب عکس مرجع دیگر" }),
     ).toBeVisible()

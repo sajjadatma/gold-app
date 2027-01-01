@@ -184,7 +184,7 @@ def _read_balance() -> dict[str, Any]:
     return {k: v for k, v in _cache.items() if k != "until"}
 
 
-def vision(instruction: str, images: list[bytes]) -> str:
+def vision(instruction: str, images: list[bytes], schema: dict[str, Any]) -> str:
     content = [{"type": "input_text", "text": instruction}]
     for i, raw in enumerate(images, 1):
         content.extend(
@@ -197,6 +197,14 @@ def vision(instruction: str, images: list[bytes]) -> str:
         VISION,
         json={
             "model": VISION_MODEL,
+            "text": {
+                "format": {
+                    "type": "json_schema",
+                    "name": "product_vision",
+                    "strict": True,
+                    "schema": schema,
+                }
+            },
             "stream": False,
             "input": [{"role": "user", "content": content}],
             "reasoning": {"effort": "medium"},

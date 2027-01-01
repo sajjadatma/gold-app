@@ -28,6 +28,10 @@ INVENTORY = json.dumps(
 )
 
 
+def review_json(checks):
+    return json.dumps({"checks": checks})
+
+
 @pytest.fixture
 def mock_inventory(monkeypatch):
     from app.core.config import settings
@@ -35,7 +39,11 @@ def mock_inventory(monkeypatch):
 
     monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", True)
     monkeypatch.setattr(
-        kie, "vision", lambda _prompt, images: INVENTORY if len(images) == 1 else "[]"
+        kie,
+        "vision",
+        lambda _prompt, images, _schema: (
+            INVENTORY if len(images) == 1 else review_json([])
+        ),
     )
 
 
@@ -207,11 +215,11 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", True)
     calls = []
 
-    def inspect(_prompt, images):
+    def inspect(_prompt, images, _schema):
         calls.append(len(images))
         if len(images) == 1:
             return INVENTORY
-        return json.dumps(
+        return review_json(
             [
                 {
                     "index": i,
@@ -1060,7 +1068,7 @@ def test_passport_isolation_and_unavailable(monkeypatch):
 
     calls = []
 
-    def inspect(_prompt, images):
+    def inspect(_prompt, images, _schema):
         calls.append(len(images))
         return INVENTORY
 
@@ -1076,7 +1084,9 @@ def test_passport_isolation_and_unavailable(monkeypatch):
     monkeypatch.setattr(
         kie,
         "vision",
-        lambda *_: '[{"index":1,"score":100,"uncertain":false,"changed":[]}]',
+        lambda *_: (
+            '{"checks":[{"index":1,"score":100,"uncertain":false,"changed":[]}]}'
+        ),
     )
     passport.verify(report, data, [raw], photo.decode(raw))
     assert not report["expert_available"] and report["status"] == "needs_review"
@@ -1108,6 +1118,7 @@ def test_kie_visual_review_transport(monkeypatch):
     import httpx
 
     from app.core.config import settings
+    from app.modules.generations.passport import INVENTORY_SCHEMA
     from app.providers import kie
 
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
@@ -1133,6 +1144,12 @@ def test_kie_visual_review_transport(monkeypatch):
         assert method == "POST" and url.endswith("/codex/v1/responses")
         body = kwargs["json"]
         assert body["model"] == "gpt-6-1-terra" and body["stream"] is False
+        fmt = body["text"]["format"]
+        assert fmt["strict"] and fmt["type"] == "json_schema"
+        assert (
+            fmt["schema"] == INVENTORY_SCHEMA
+            and "link_count" in fmt["schema"]["required"]
+        )
         content = body["input"][0]["content"]
         assert content[0]["type"] == "input_text"
         assert content[-1] == {
@@ -1142,10 +1159,10 @@ def test_kie_visual_review_transport(monkeypatch):
         return httpx.Response(200, json=next(responses))
 
     monkeypatch.setattr(httpx, "request", request)
-    assert kie.vision("compare", [b"test"]) == "[]"
+    assert kie.vision("compare", [b"test"], INVENTORY_SCHEMA) == "[]"
     for _ in range(3):
         with pytest.raises(kie.KieError):
-            kie.vision("compare", [b"test"])
+            kie.vision("compare", [b"test"], INVENTORY_SCHEMA)
 
 
 def test_expert_cannot_override_local_veto(monkeypatch):
@@ -1156,7 +1173,7 @@ def test_expert_cannot_override_local_veto(monkeypatch):
     monkeypatch.setattr(
         kie,
         "vision",
-        lambda *_: json.dumps(
+        lambda *_: review_json(
             [
                 {"index": i, "score": 100, "changed": [], "uncertain": False}
                 for i in range(1, 10)
@@ -1197,13 +1214,13 @@ def test_scale_mismatch_overrides_high_score(monkeypatch, count):
     from app.modules.generations import passport
     from app.providers import kie
 
-    def inspect(prompt, images):
+    def inspect(prompt, images, _schema):
         assert (
             "gallery plinth" in prompt
             and "18 mm" in prompt
             and len(images) == count + 1
         )
-        return json.dumps(
+        return review_json(
             [
                 {
                     "index": i,
@@ -1302,10 +1319,11 @@ def test_studio_output_size(
 
 
 @pytest.mark.parametrize(
-    "failure", ["unavailable", "invalid", "inconsistent", "unknown", "disabled"]
+    "failure",
+    ["unavailable", "invalid", "inconsistent", "unknown", "uncountable", "disabled"],
 )
 def test_passport_failure_stops_before_generation(
-    client, normal_user_token_headers, monkeypatch, failure
+    client, normal_user_token_headers, monkeypatch, failure, caplog
 ):
     from app.core.config import settings
     from app.modules.generations.models import GenerationRequest
@@ -1320,7 +1338,7 @@ def test_passport_failure_stops_before_generation(
 
     calls = []
 
-    def inspect(_prompt, images):
+    def inspect(_prompt, images, _schema):
         calls.append(len(images))
         if failure == "unavailable":
             raise kie.KieError("unavailable")
@@ -1329,6 +1347,8 @@ def test_passport_failure_stops_before_generation(
         record = json.loads(INVENTORY)
         if failure == "inconsistent":
             record["link_count"] = 5
+        elif failure == "uncountable":
+            record.update(link_count=None, link_order=[])
         else:
             record["pose"] = "unknown"
         return json.dumps(record)
@@ -1352,10 +1372,13 @@ def test_passport_failure_stops_before_generation(
     }
     response = client.post(path, json=payload, headers=h)
     rid = uuid.UUID(response.json()["id"])
+    expected = (
+        "Product details not visible"
+        if failure in ("unknown", "uncountable")
+        else "Product passport unavailable"
+    )
     with Session(engine) as session:
-        with pytest.raises(
-            service.GenerationError, match="Product passport unavailable"
-        ):
+        with pytest.raises(service.GenerationError, match=expected):
             service.run_generation(session, rid)
         assert service.run_generation(session, rid).status == "failed"
         assert (
@@ -1363,7 +1386,51 @@ def test_passport_failure_stops_before_generation(
         )
         assert service.credit_usage(session, uuid.UUID(b)) == (0, 0)
     assert calls == ([] if failure == "disabled" else [1])
-    assert (
-        client.get(f"{path}/{rid}", headers=h).json()["error_message"]
-        == "Product passport unavailable"
+    assert client.get(f"{path}/{rid}", headers=h).json()["error_message"] == expected
+    if failure == "inconsistent":
+        assert "link_count/links/link_order code=link_mismatch" in caplog.text
+    if failure == "unknown":
+        assert "field=pose code=unobservable" in caplog.text
+    assert "amber rectangle" not in caplog.text
+
+
+def test_terra_inventory_format_only():
+    from app.modules.generations.passport import Passport
+
+    data = json.loads(INVENTORY)
+    data.update(
+        shape="engraved " * 32,
+        link_count="۲",
+        link_order=["gold rectangle " * 5, "amber rectangle"],
+        markings=None,
+        extra_note="ignored",
     )
+    record = Passport.model_validate(data)
+    assert record.link_count == 2 and record.markings == "unknown"
+    assert record.shape == data["shape"].strip() and len(record.link_order[0]) > 60
+    assert "extra_note" not in record.model_dump()
+    del data["markings"]
+    assert Passport.model_validate(data).markings == "unknown"
+    assert Passport.model_validate(dict(data, link_count=2.0)).link_count == 2
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"link_count": True},
+        {"link_count": 2.1},
+        {"link_count": "2 or 3"},
+        {"link_count": "3"},
+        {"shape": "unknown"},
+        {"metal": " "},
+        {"pose": "unclear"},
+        {"link_order": ["gold", "unknown"]},
+        {"links": "none"},
+        {"link_count": None},
+    ],
+)
+def test_terra_never_invents_details(changes):
+    from app.modules.generations.passport import Passport
+
+    with pytest.raises(ValueError):
+        Passport.model_validate(json.loads(INVENTORY) | changes)

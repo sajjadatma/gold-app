@@ -61,7 +61,9 @@ export function SmartResult({
   const resume = useResume(brand_id)
   const { t } = useI18n()
   const path = { brand_id, request_id: id }
-  const missingPassport = data.error_message === "Product passport unavailable"
+  const unclearProduct = data.error_message === "Product details not visible"
+  const missingPassport =
+    unclearProduct || data.error_message === "Product passport unavailable"
   const final = p.kind === "final"
   const locked = p.strategy === "lock"
   const asset = data.assets[0]
@@ -356,9 +358,18 @@ export function SmartResult({
         >
           {missingPassport ? (
             <>
-              <p>شناسنامهٔ محصول آماده نشد. درخواست تولید عکس ارسال نشد.</p>
+              <p>
+                {unclearProduct
+                  ? "جزئیات محصول در عکس مرجع مشخص نیست. عکسی انتخاب کن که کل قطعه و اتصالاتش دیده شود."
+                  : "بررسی مشخصات محصول با خطای فنی روبه‌رو شد. نیازی به تغییر عکس نیست."}{" "}
+                درخواست تولید عکس ارسال نشد.
+              </p>
               <Button asChild variant="outline">
-                <Link to="/studio">انتخاب عکس مرجع دیگر</Link>
+                <Link to="/studio">
+                  {unclearProduct
+                    ? "انتخاب عکس مرجع دیگر"
+                    : "بازگشت به استودیو"}
+                </Link>
               </Button>
             </>
           ) : (

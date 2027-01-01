@@ -1,3 +1,9 @@
+## Terra validation and Studio feedback — feature/terra-vision
+
+- Request structured inventory and review responses through Kie. Normalize unambiguous integer representations locally and keep required details, ordered link counts, review thresholds and existing vetoes intact.
+- Separate missing visual evidence from technical failures. Log validation paths and codes without response contents. No repair requests, automatic retry or cache migration.
+- Verified 160 backend tests, 378 frontend unit tests, 8 changed Storybook stories and a production build. No paid Terra request.
+
 ## Terra product vision — feature/terra-vision
 
 - Smart Studio uses GPT-6.1 Terra through Kie Responses with medium reasoning for the required inventory, one nine-crop review and the independent final check. Separate cached inventories by brand, model and ordered source digests.
