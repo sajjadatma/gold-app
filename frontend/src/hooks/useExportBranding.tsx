@@ -52,7 +52,9 @@ export function useExportBranding(
               ?.map((color) => color.hex ?? "")
               .filter(Boolean),
             logoAssetId:
-              data?.logos?.find((logo) => logo.asset_id)?.asset_id ?? undefined,
+              data?.kit?.logo_id ??
+              data?.logos?.find((logo) => logo.asset_id)?.asset_id ??
+              undefined,
             fontFamily: data?.typography?.[0]?.family,
           },
     [current, live.data, data],

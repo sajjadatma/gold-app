@@ -108,7 +108,7 @@ def scene_prompt(
     )
     accent = ""
     if palette and scene != "white":
-        area = "silk hue" if scene == "silk" else "subtle peripheral accents only"
+        area = "silk hue" if scene == "silk" else "scene surfaces"
         accent = f" Compatible brand colors for {area}: {palette}. Never recolor metal or stones."
     return (
         f"{base} Frame {ratio}. Surface: {recipe.surface}. Lighting: {recipe.light}."

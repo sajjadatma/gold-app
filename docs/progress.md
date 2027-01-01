@@ -1,3 +1,9 @@
+## Studio brand signature — feat/brand-signature
+
+- Added mandatory scene colors from the generation's saved profile at the provider boundary, including Smart grids, finals, AI edits and classic photography. Branded grids vary composition instead of assigning unrelated palettes. Unconfigured brands keep the existing style choices. Manual pixel adjustments do not invoke a provider.
+- Studio shows active colors and links to the kit. Smart finals and classic exports offer a separate full-resolution PNG with the original logo and editable brand name in the appropriate kit font. Position, size and opacity are local to the export. Library originals remain clean.
+- Verified 405 backend tests on isolated PostgreSQL, 355 frontend tests, 14 changed Storybook checks, type checking, build (existing chunk warning) and mocked browser flows at 375 and 1440px. Checked port 5175 and the API. No paid model calls or merge into dev.
+
 ## Today’s publishing plans — feat/hig-workspace
 
 - Dashboard and calendar share the daily list, ordered by Tehran time with untimed items last. The dashboard opens on today. The calendar retains week navigation. Each plan shows its next action, and daily progress counts manual publication confirmations. Previous unfinished plans stay collapsed.

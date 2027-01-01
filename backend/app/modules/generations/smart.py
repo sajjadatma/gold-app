@@ -89,14 +89,16 @@ LIGHTS = (
 )
 
 
-def directions(style: str, shift: int, similar: bool, ring: bool) -> list[str]:
+def directions(
+    style: str, shift: int, similar: bool, ring: bool, branded: bool = False
+) -> list[str]:
     sets = SCENES[style].split("|")
     colors = PALETTES[style].split("|")
     result = []
     for i, scene in enumerate(sets):
         frame = FRAMES[(i + shift) % 9]
         light = LIGHTS[(i + 2 * shift) % 9]
-        color = colors[(i - shift) % 9]
+        color = "brand palette" if branded else colors[(i - shift) % 9]
         if similar:
             # Keep the chosen concept, but avoid nine near-identical crops.
             scene = "selected setting"
@@ -137,7 +139,7 @@ def view_direction(count: int) -> str:
     )
 
 
-def prompt(p: dict[str, Any]) -> str:
+def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     count = 1 + len(p.get("additional_image_ids", []))
     scene_ref = count + 1
     context = p["_direction"]
@@ -197,8 +199,14 @@ def prompt(p: dict[str, Any]) -> str:
             + SOURCE_PRIORITY
         )
     similar = p["smart_action"] == "similar"
-    scenes = directions(style, p["variation"], similar, p.get("category") == "ring")
-    if similar:
+    scenes = directions(
+        style, p["variation"], similar, p.get("category") == "ring", branded
+    )
+    if branded:
+        if similar:
+            base += f"Use reference {scene_ref} for setting and material only. "
+        base += "Nine distinct shoots in one brand palette. Vary poses, lighting, framing and textures. Ignore source background colors. "
+    elif similar:
         base += f"Use reference {scene_ref} for the core setting and material only. Re-stage it with distinct colors, poses, lighting and viewpoints. "
     else:
         base += "Nine independent campaign shoots. Only the jewelry and chosen genre are constant. Ignore the reference background, pose, lighting and color grade. "
@@ -206,6 +214,7 @@ def prompt(p: dict[str, Any]) -> str:
         base += "All 9 of 9 cells must show the wearer, including close-ups. Show enough wardrobe and surroundings to distinguish each setting. "
         scenes = [f"{placement}, {scene}" for scene in scenes]
 
+    accents = "" if branded else f"Optional brand accents only: {context['brand']} "
     return base + (
         "One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows, nine independent edge-to-edge photos each 1/9 of canvas. "
         "No gutters, borders, dividers, margins, labels, numbers or overlap. "
@@ -214,7 +223,7 @@ def prompt(p: dict[str, Any]) -> str:
             if placement
             else "Keep complete jewelry within central 80% of each cell. "
         )
-        + f"Style {style}. Optional brand accents only: {context['brand']} Optional notes: {p['style_notes']}. "
+        + f"Style {style}. {accents}Optional notes: {p['style_notes']}. "
         "Apply each cell's art direction only to the scene and camera. Never tint jewelry or skin. "
         "No repeated composition, single color wash or near-duplicate crops. Each tile must be distinguishable at thumbnail size. "
         + SOURCE_PRIORITY

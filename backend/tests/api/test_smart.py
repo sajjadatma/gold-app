@@ -55,10 +55,19 @@ def test_styles():
 
 
 @pytest.mark.parametrize("standalone", [True, False])
-def test_flow(client, normal_user_token_headers, monkeypatch, standalone):
+@pytest.mark.parametrize("branded", [True, False])
+def test_flow(client, normal_user_token_headers, monkeypatch, standalone, branded):
     h = normal_user_token_headers
     b = _brand(client, h)
     path = f"/api/v1/brands/{b}/generations"
+    colors = {"primary": "#802030", "secondary": "#C09823", "background": "#ECE3DC"}
+    if branded:
+        assert (
+            client.patch(
+                f"/api/v1/brands/{b}", headers=h, json={"kit": colors}
+            ).status_code
+            == 200
+        )
     source = (
         {"source_image_id": _standalone_image(client, h, b)}
         if standalone
@@ -70,6 +79,9 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone):
     def generate(prompt, sources, aspect):
         calls.append(sources)
         assert aspect == "1:1"
+        assert ("Mandatory brand palette" in prompt) == branded
+        for color in colors.values():
+            assert (color in prompt) == branded
         assert smart.SOURCE_PRIORITY in prompt
         assert sources[0] == calls[0][0]
         assert ("Never copy its jewelry" in prompt) == (len(sources) == 2)
@@ -669,3 +681,31 @@ def test_edit_versions(client, normal_user_token_headers, monkeypatch):
     assert submit(dict(cell, action="final"), 1)["id"] == first["id"]
     with Session(engine) as session:
         assert service.credit_usage(session, uuid.UUID(brand)) == (4, 0)
+
+
+def test_signature_palette():
+    kit = BrandKit(primary="#802030", secondary="#C09823", background="#ECE3DC")
+    direction = service.brand_direction({"kit": kit.model_dump()})
+    assert all(c in direction for c in (kit.primary, kit.secondary, kit.background))
+    assert "Never tint jewelry" in direction
+    assert not service.brand_direction({})
+    assert not service.brand_direction({"colors": [{"hex": "untrusted"}]})
+    assert "#802030" in service.brand_direction({"colors": [{"hex": "#802030"}]})
+
+
+@pytest.mark.parametrize("action", ["start", "more", "similar"])
+def test_signature_scenes(action):
+    prompt = smart.prompt(
+        {
+            "smart_style": "model",
+            "smart_action": action,
+            "category": "ring",
+            "_direction": {"product": "ring", "brand": "old palette"},
+            "style_notes": "",
+            "variation": 2,
+        },
+        branded=True,
+    )
+    assert prompt.count("brand palette wardrobe") == 9
+    assert "Optional brand" not in prompt and "old palette" not in prompt
+    assert all(cue in prompt for cue in smart.FRAMES)

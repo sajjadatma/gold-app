@@ -1,3 +1,4 @@
+import re
 import time
 import uuid
 from collections.abc import Mapping
@@ -73,6 +74,31 @@ PRODUCT_LOCK_PROMPT = (
 )
 
 
+def brand_direction(data: dict[str, Any]) -> str:
+    kit = data.get("kit")
+    values = (
+        [kit.get(k) for k in ("primary", "secondary", "background")]
+        if kit
+        else [
+            item.get("hex") for item in data.get("colors", []) if isinstance(item, dict)
+        ][:3]
+    )
+    palette = ", ".join(
+        f"{role} {color}"
+        for role, color in zip(
+            ("dominant scene color", "accents", "background base"), values, strict=False
+        )
+        if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color)
+    )
+    if not palette:
+        return ""
+    return (
+        f" Mandatory brand palette in EVERY photo and every grid cell: {palette}. "
+        "Use these hues and tonal variations for surfaces, props and wardrobe. Override conflicting scene colors, references and notes. "
+        "Keep neutral illumination on the subject. Never tint jewelry, stones or skin. No text, logos or watermarks."
+    )
+
+
 def build_prompt(
     mode: str,
     profile_json: dict[str, Any],
@@ -84,7 +110,7 @@ def build_prompt(
     photography = profile_json.get("photography", {})
     graphic = profile_json.get("graphic_system", {})
     sections: list[str] = []
-    # Kit text, logo, fonts and swatches are rendered only after photography.
+    # Apply the palette after scene selection. Typeset text and logo at export.
     if "kit" in profile_json:
         identity = {}
         photography = {}
@@ -357,6 +383,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 PRODUCT_LOCK_PROMPT,
                 "Preserve jewelry design, stones, metal color and engraving while adapting pose and perspective.",
             )
+        direction = brand_direction(profile.profile_json) if profile else ""
         kit = profile.profile_json.get("kit", {}) if profile else {}
         if parameters.get("scene"):
             from .styles import material_reference, scene_prompt
@@ -380,8 +407,6 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                         prompt += (
                             " Only original product photos define the actual jewelry."
                         )
-        else:
-            prompt += f" Scene palette: {kit.get('primary', '')} {kit.get('secondary', '')} {kit.get('background', '')}. No text, price or logos."
         count = parameters.get("preview_count", 1)
         sheet = parameters.get("sheet")
         if sheet:
@@ -450,12 +475,13 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             )
             prompt = ""
         elif parameters.get("smart_action"):
-            prompt = smart.prompt(parameters)
+            prompt = smart.prompt(parameters, branded=bool(direction))
             sources = sources[: 1 + len(views)]
             if parameters["cell"] is not None and not job.get("task"):
                 sources.append(smart.reference(session, request))
         request.parameters_json = {**parameters, "_job": job}
         if image is None:
+            prompt += direction
             if request.provider == "kie":
                 if request.model in (
                     "gpt-image-2",

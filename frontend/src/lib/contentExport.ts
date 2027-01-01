@@ -211,25 +211,104 @@ export async function renderContentExport({
     drawLabel(context, brandName, bandTop + band / 2, 64, 700, fontFamily)
   }
 
-  const png = await new Promise<Blob>((resolve, reject) => {
+  return encodePNG(canvas)
+}
+
+function encodePNG(canvas: HTMLCanvasElement) {
+  return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob)
       else reject(new Error("PNG export failed"))
     }, "image/png")
   })
-  return png
 }
 export async function downloadContentExport(
   options: Parameters<typeof renderContentExport>[0],
 ) {
   const { assetId, format } = options
   const png = await renderContentExport(options)
+  savePNG(png, `zarnegar-${format}-${assetId}.png`)
+}
+
+function savePNG(png: Blob, filename: string) {
   const url = URL.createObjectURL(png)
   const link = document.createElement("a")
   link.href = url
-  link.download = `zarnegar-${format}-${assetId}.png`
+  link.download = filename
   document.body.appendChild(link)
   link.click()
   link.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export type SignatureSettings = {
+  corner: "top-right" | "top-left" | "bottom-right" | "bottom-left"
+  size: number
+  opacity: number
+  text: string
+}
+
+export async function downloadSignature(
+  brandId: string,
+  assetId: string,
+  branding: ExportBranding,
+  settings: SignatureSettings,
+) {
+  const { kit, logoAssetId } = branding
+  const { corner, text, size, opacity } = settings
+  const family = await resolveFontFamily(
+    (/\p{Script=Arabic}/u.test(text) ? kit?.persian_font : kit?.english_font) ??
+      branding.fontFamily,
+  )
+  if (text && !(await document.fonts.load(`700 48px "${family}"`, text)).length)
+    throw new Error("Font unavailable")
+  const source = await fetchPrivateFile(
+    `/api/v1/brands/${brandId}/generations/assets/${assetId}/download`,
+  )
+  const photo = await createImageBitmap(source)
+  let logo: Awaited<ReturnType<typeof loadLogo>> = null
+  try {
+    logo = await loadLogo(brandId, logoAssetId)
+    if (logoAssetId && !logo) throw new Error("Logo unavailable")
+    const canvas = document.createElement("canvas")
+    canvas.width = photo.width
+    canvas.height = photo.height
+    const ctx = canvas.getContext("2d")
+    if (!ctx) throw new Error("Canvas unavailable")
+    ctx.drawImage(photo, 0, 0)
+    const edge = Math.min(photo.width, photo.height)
+    const unit = (edge * size) / 100
+    const pad = unit * 0.16
+    const scale = logo
+      ? Math.min(unit / logo.height, (2 * unit) / logo.width)
+      : 0
+    const lw = (logo?.width ?? 0) * scale
+    const lh = (logo?.height ?? 0) * scale
+    ctx.font = `700 ${unit * 0.48}px "${family}"`
+    const tw = Math.min(ctx.measureText(text).width, unit * 3)
+    const w = pad * 2 + lw + (logo && text ? pad : 0) + tw
+    const h = pad * 2 + Math.max(lh, text ? unit * 0.8 : 0)
+    const margin = edge * 0.03
+    ctx.translate(
+      corner.endsWith("right") ? photo.width - margin - w : margin,
+      corner.startsWith("bottom") ? photo.height - margin - h : margin,
+    )
+    ctx.globalAlpha = opacity / 100
+    ctx.fillStyle = kit?.background ?? "#ffffff"
+    ctx.beginPath()
+    ctx.roundRect(0, 0, w, h, pad)
+    ctx.fill()
+    if (logo) ctx.drawImage(logo, w - pad - lw, (h - lh) / 2, lw, lh)
+    if (text) {
+      ctx.fillStyle = kit?.primary ?? "#222222"
+      ctx.textAlign = "center"
+      ctx.textBaseline = "middle"
+      ctx.direction = /\p{Script=Arabic}/u.test(text) ? "rtl" : "ltr"
+      ctx.fillText(text, pad + tw / 2, h / 2, tw)
+    }
+    savePNG(await encodePNG(canvas), `zarnegar-branded-${assetId}.png`)
+  } finally {
+    photo.close()
+    if (logo && "close" in logo) logo.close()
+  }
 }

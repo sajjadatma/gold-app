@@ -59,6 +59,23 @@ for (const width of [375, 1440]) {
           ],
           count: 1,
         })
+      if (width === 1440) {
+        const kit = {
+          primary: "#852437",
+          secondary: "#c09c79",
+          background: "#fff8ed",
+          logo_id: "sign",
+          persian_font: "Arad",
+          english_font: "Fraunces Variable",
+        }
+        if (path.endsWith("/profile/current") || path.endsWith("/profile"))
+          return json({ status: "active", profile_json: { kit } })
+        if (path.endsWith("/kit")) return json(kit)
+        if (path.endsWith("/sign/preview"))
+          return route.fulfill({ path: "tests/fixtures/brand-logo.png" })
+        if (path.endsWith("/final/download"))
+          return route.fulfill({ path: "tests/fixtures/brand-hero.png" })
+      }
       if (path.endsWith("/pricing"))
         return json({ smart_preview: 10, smart_final: 6, "1K": 6 })
       if (path.endsWith("/styles")) return json({ favorites: [] })
@@ -99,6 +116,7 @@ for (const width of [375, 1440]) {
         jobs[id] = {
           id,
           brand_id: "brand",
+          brand_profile_id: width === 1440 ? "current" : null,
           status: final ? "failed" : "completed",
           mode: "studio",
           aspect_ratio: "1:1",
@@ -278,6 +296,20 @@ for (const width of [375, 1440]) {
     await page.keyboard.press("Escape")
     await button("ذخیره در کتابخانه").click()
     await expect(button("در کتابخانه ذخیره شد")).toBeDisabled()
+    if (width === 1440) {
+      await page.getByRole("button", { name: /امضای بصری برند/ }).click()
+      const signature = page.getByLabel("نوشته روی عکس")
+      await expect(signature).toHaveValue("زرگر")
+      await signature.fill("Zargar")
+      await expect(signature).toHaveCSS("font-family", /Fraunces/)
+      await signature.fill("زرگر")
+      await expect(signature).toHaveCSS("font-family", /Arad/)
+      const signed = page.waitForEvent("download")
+      await button("دانلود با لوگو و امضا").click()
+      expect((await signed).suggestedFilename()).toBe(
+        "zarnegar-branded-final.png",
+      )
+    } else await expect(page.getByText(/امضای بصری برند/)).toHaveCount(0)
     const download = page.waitForEvent("download")
     await button("دانلود عکس").click()
     expect((await download).suggestedFilename()).toContain("zarnegar")

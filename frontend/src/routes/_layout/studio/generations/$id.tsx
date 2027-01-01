@@ -10,6 +10,7 @@ import { Compare } from "@/components/Generations/Compare"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
 import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
+import { BrandSignature } from "@/components/Studio/BrandSignature"
 import { SmartResult } from "@/components/Studio/SmartResult"
 import { StudioWorkspace } from "@/components/Studio/StudioWorkspace"
 import { Badge } from "@/components/ui/badge"
@@ -361,6 +362,18 @@ function GenerationDetailPage() {
       <SmartResult
         key={id}
         data={data}
+        signature={
+          options.ready &&
+          data.assets[0] && (
+            <BrandSignature
+              key={data.assets[0].id}
+              assetId={data.assets[0].id}
+              brandId={brand.id}
+              name={options.name}
+              branding={options.branding}
+            />
+          )
+        }
         retry={() => retry.mutate()}
         retrying={retry.isPending}
       />
@@ -547,6 +560,15 @@ function GenerationDetailPage() {
               </summary>
               <div className="flex flex-wrap items-center gap-3 pb-4 [&>label]:w-full">
                 {options.selector}
+                {asset && options.ready && (
+                  <BrandSignature
+                    key={asset.id}
+                    assetId={asset.id}
+                    brandId={brand.id}
+                    name={options.name}
+                    branding={options.branding}
+                  />
+                )}
                 <Button
                   variant="outline"
                   onClick={() => exportImage.mutate("post")}

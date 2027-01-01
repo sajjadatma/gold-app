@@ -11,6 +11,7 @@ import {
 } from "lucide-react"
 import { useRef, useState } from "react"
 import {
+  BrandImportService,
   BrandModelsService,
   BrandsService,
   type GenerationCreate,
@@ -137,6 +138,17 @@ export function StudioWorkspace({
     enabled: Boolean(brand),
   })
 
+  const { data: profile } = useQuery({
+    queryKey: ["profile", brand?.id],
+    queryFn: async () =>
+      (
+        await BrandImportService.readLatestProfile({
+          path: { brand_id: brand!.id },
+        })
+      ).data,
+    enabled: !!brand,
+    retry: false,
+  })
   const { data: kit, isLoading: kitLoading } = useQuery({
     queryKey: ["kit", brand?.id],
     queryFn: async () =>
@@ -685,6 +697,30 @@ export function StudioWorkspace({
             }
             aria-busy={create.isPending}
           >
+            {kit &&
+            profile?.status === "active" &&
+            (profile.profile_json.kit ||
+              (Array.isArray(profile.profile_json.colors) &&
+                profile.profile_json.colors.length > 0)) ? (
+              <Link
+                to="/brand/profile"
+                className="flex min-h-11 items-center gap-2 rounded-xl bg-muted/50 px-3 text-sm"
+              >
+                <span className="flex shrink-0 gap-1">
+                  {[kit.primary, kit.secondary, kit.background].map(
+                    (color, i) => (
+                      <span
+                        key={["primary", "secondary", "background"][i]}
+                        className="size-4 rounded-full border"
+                        style={{ backgroundColor: color }}
+                      />
+                    ),
+                  )}
+                </span>
+                <span>رنگ‌های برند فعال‌اند</span>
+                <span className="ms-auto text-primary">ویرایش</span>
+              </Link>
+            ) : null}
             {!classic ? (
               <SmartPicker
                 key={photoId}

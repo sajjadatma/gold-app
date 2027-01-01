@@ -33,7 +33,9 @@ export function SmartResult({
   data,
   retry,
   retrying,
+  signature,
 }: {
+  signature?: React.ReactNode
   data: GenerationDetail
   retry: () => void
   retrying: boolean
@@ -464,6 +466,7 @@ export function SmartResult({
                     ratio={(asset.width || 1) / (asset.height || 1)}
                   />
                 </div>
+                {signature}
                 <Button
                   disabled={!!p.saved || review.isPending}
                   onClick={() => review.mutate("save")}
