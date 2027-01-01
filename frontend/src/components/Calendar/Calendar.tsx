@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useLocation } from "@tanstack/react-router"
+import { Link, useLocation } from "@tanstack/react-router"
 import {
   CalendarDays,
   CalendarPlus,
@@ -44,12 +44,11 @@ const states = {
   Published: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
   "Ready to publish": "bg-violet-500/15 text-violet-800 dark:text-violet-300",
   Preparing: "bg-amber-500/15 text-amber-900 dark:text-amber-300",
-  Planned: "bg-muted text-muted-foreground",
 }
 function state(e: PlannerPublic) {
   if (e.published_at) return "Published"
   if (e.ready) return "Ready to publish"
-  return e.draft_id || e.asset_id || e.generation_id ? "Preparing" : "Planned"
+  return "Preparing"
 }
 function action(e: PlannerPublic, owner: boolean) {
   if (e.published_at) return "View"
@@ -58,7 +57,12 @@ function action(e: PlannerPublic, owner: boolean) {
   if (e.draft_status === "rejected") return "Correct draft"
   if (["processing", "queued"].includes(e.generation_status ?? ""))
     return "View status"
-  return state(e) === "Planned" ? "Start" : "Continue"
+  if (e.generation_status === "failed") return "Retry"
+  if (e.draft_id) return "Continue"
+  if (e.asset_id) return "Write caption"
+  if (e.generation_id)
+    return e.selected_cell != null ? "Review image" : "Choose image"
+  return e.product_id || e.source_image_id ? "Create image" : "Start creating"
 }
 function weekStart(date: string) {
   return add(date, -((new Date(`${date}T12:00Z`).getUTCDay() + 1) % 7))
@@ -202,7 +206,50 @@ export function Week({
   )
 }
 
-export function Calendar({ brandId }: { brandId: string }) {
+export function DayProgress({
+  total,
+  published,
+}: {
+  total: number
+  published: number
+}) {
+  const { t, formatNumber } = useI18n()
+  if (!total) return null
+  const done = total === published
+  const text = t("{published} of {total} published", {
+    published: formatNumber(published),
+    total: formatNumber(total),
+  })
+  return (
+    <div className="grid gap-2">
+      <div
+        className="flex flex-wrap items-center justify-between gap-1 text-sm text-muted-foreground"
+        role="status"
+      >
+        <span>{text}</span>
+        {done && (
+          <strong className="text-emerald-800 dark:text-emerald-300">
+            {t("All plans for this day are complete")}
+          </strong>
+        )}
+      </div>
+      <progress
+        aria-label={text}
+        value={published}
+        max={total}
+        className="h-1.5 w-full overflow-hidden rounded-full bg-muted accent-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary"
+      />
+    </div>
+  )
+}
+
+export function Calendar({
+  brandId,
+  todayOnly = false,
+}: {
+  brandId: string
+  todayOnly?: boolean
+}) {
   const { brand } = useBrand()
   const { t, formatDate, formatNumber, language, digits, dir } = useI18n()
   const { showErrorToast } = useCustomToast()
@@ -218,7 +265,8 @@ export function Calendar({ brandId }: { brandId: string }) {
       ? initial
       : undefined,
   )
-  const day = choice ?? today
+  const day = todayOnly ? today : (choice ?? today)
+  const [copy, setCopy] = useState<PlannerPublic>()
   const [form, setForm] = useState<PlannerPublic | null>()
   const [offset, page] = useState(0)
   const start = weekStart(day)
@@ -277,7 +325,9 @@ export function Calendar({ brandId }: { brandId: string }) {
       void cache.invalidateQueries({ queryKey: ["inbox", brandId] })
     },
   })
-  const list = week.data?.filter((e) => e.day === day) ?? []
+  const list = (week.data?.filter((e) => e.day === day) ?? []).sort((a, b) =>
+    (a.planned_time || "24:00").localeCompare(b.planned_time || "24:00"),
+  )
   function card(e: PlannerPublic) {
     const status = state(e)
     const note =
@@ -302,6 +352,9 @@ export function Calendar({ brandId }: { brandId: string }) {
           "Edit",
           "Delete",
         ]
+    options.unshift(
+      e.kind === "post" ? "Create story from post" : "Create post from story",
+    )
     return (
       <article
         key={e.id}
@@ -353,9 +406,12 @@ export function Calendar({ brandId }: { brandId: string }) {
                     className="min-h-11"
                     disabled={change.isPending}
                     onSelect={() =>
-                      op === "Edit" || op === "Reschedule"
-                        ? setForm(e)
-                        : change.mutate({ e, op })
+                      op === "Create story from post" ||
+                      op === "Create post from story"
+                        ? setCopy(e)
+                        : op === "Edit" || op === "Reschedule"
+                          ? setForm(e)
+                          : change.mutate({ e, op })
                     }
                   >
                     {t(op)}
@@ -377,21 +433,86 @@ export function Calendar({ brandId }: { brandId: string }) {
             {note && !e.published_at && <span>{t(note)}</span>}
           </div>
         </div>
-        <Button
-          className="col-span-2 w-full @[430px]:col-span-1 @[430px]:w-auto @[430px]:min-w-24"
-          disabled={resume.isPending}
-          variant={e.published_at ? "outline" : "secondary"}
-          onClick={() => resume.mutate(e)}
-        >
-          {t(action(e, brand?.role === "owner"))}
-        </Button>
+        <div className="col-span-2 flex flex-wrap items-center gap-1 @[430px]:col-span-1 @[430px]:flex-col">
+          {e.day <= today && !e.published_at && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="min-h-11 text-muted-foreground"
+              disabled={change.isPending}
+              onClick={() => change.mutate({ e, op: "Move to tomorrow" })}
+            >
+              {t("Move to tomorrow")}
+            </Button>
+          )}
+          <Button
+            className="grow @[430px]:order-first @[430px]:w-full"
+            disabled={resume.isPending}
+            variant={e.published_at ? "outline" : "secondary"}
+            onClick={() => resume.mutate(e)}
+          >
+            {t(action(e, brand?.role === "owner"))}
+          </Button>
+        </div>
       </article>
     )
   }
-  const grid = "grid gap-3 @[880px]:grid-cols-2"
+  const grid = "grid gap-3"
   return (
     <div className="@container min-w-0 space-y-4">
-      <Week day={day} select={setDay} entries={week.data ?? []} />
+      {!todayOnly && (
+        <Week day={day} select={setDay} entries={week.data ?? []} />
+      )}
+      <section data-day-plans className="grid min-w-0 gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-bold">
+              {t(day === today ? "Today's plan" : "Daily plan")}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {formatDate(`${day}T12:00Z`, {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            {todayOnly && (
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/planner">{t("Full calendar")}</Link>
+              </Button>
+            )}
+            <Button onClick={() => setForm(null)}>
+              <Plus />
+              {t("Add entry")}
+            </Button>
+          </div>
+        </div>
+        {!week.isError && (
+          <DayProgress
+            total={list.length}
+            published={list.filter((e) => e.published_at).length}
+          />
+        )}
+        {week.isPending ? (
+          <p role="status">{t("Loading...")}</p>
+        ) : week.isError ? (
+          <Button variant="outline" onClick={() => week.refetch()}>
+            {t("Could not load plans")} · {t("Retry")}
+          </Button>
+        ) : list.length ? (
+          <div className={grid}>{list.map(card)}</div>
+        ) : (
+          <EmptyState
+            icon={CalendarPlus}
+            heading="h3"
+            title={t("Nothing planned for this day yet.")}
+            hint={t("Start with a product, photo or idea.")}
+            className="py-6 @2xl:py-8"
+          />
+        )}
+      </section>
       {day === today && !!backlog.data?.count && (
         <details className="rounded-2xl border px-4">
           <summary className="cursor-pointer py-3 text-sm font-semibold marker:text-primary">
@@ -412,39 +533,26 @@ export function Calendar({ brandId }: { brandId: string }) {
           )}
         </details>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-xl font-bold">
-            {t(day === today ? "Today's plan" : "Daily plan")}
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {formatDate(`${day}T12:00Z`, {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-            })}
-          </p>
-        </div>
-        <Button onClick={() => setForm(null)}>
-          <Plus />
-          {t("Add entry")}
-        </Button>
-      </div>
-      {week.isPending ? (
-        <p role="status">{t("Loading...")}</p>
-      ) : week.isError ? (
-        <Button variant="outline" onClick={() => week.refetch()}>
-          {t("Could not load plans")} · {t("Retry")}
-        </Button>
-      ) : list.length ? (
-        <div className={grid}>{list.map(card)}</div>
-      ) : (
-        <EmptyState
-          icon={CalendarPlus}
-          heading="h3"
-          title={t("Nothing planned for this day yet.")}
-          hint={t("Start with a product, photo or idea.")}
-          className="py-6 @2xl:py-8"
+      {copy && (
+        <QuickPlan
+          day={copy.day < today ? today : copy.day}
+          initialKind={copy.kind === "post" ? "story" : "post"}
+          title={copy.title}
+          source={
+            copy.product_id
+              ? { product_id: copy.product_id }
+              : copy.source_image_id
+                ? { source_image_id: copy.source_image_id }
+                : copy.asset_id
+                  ? { asset_id: copy.asset_id }
+                  : copy.draft_id
+                    ? { draft_id: copy.draft_id }
+                    : undefined
+          }
+          close={(d) => {
+            setCopy(undefined)
+            if (d) setDay(d)
+          }}
         />
       )}
       {form !== undefined && (

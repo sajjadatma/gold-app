@@ -193,6 +193,12 @@ def test_resume_to_manual_publication(client, normal_user_token_headers, monkeyp
     assert read()["ready"]
     repeat = client.post(path, headers=h, json={**body, "asset_id": asset}).json()
     assert repeat["ready"]
+    assert repeat["draft_id"] != draft["id"]
+    story = client.post(
+        path, headers=h, json={**body, "kind": "story", "draft_id": draft["id"]}
+    ).json()
+    assert story["kind"] == "story"
+    assert story["draft_id"] not in (repeat["draft_id"], draft["id"])
     integrity("failed")
     assert not read()["ready"] and publish(True).status_code == 409
     integrity("passed")
@@ -203,6 +209,14 @@ def test_resume_to_manual_publication(client, normal_user_token_headers, monkeyp
     assert publish(False).json()["published_at"] is None
     client.patch(detail, headers=h, json={"caption": "Changed"})
     assert not read()["ready"]
+    for other in [repeat, story]:
+        assert client.get(path + "/" + other["id"], headers=h).json()["ready"]
+        assert (
+            client.get(root + "/drafts/" + other["draft_id"], headers=h).json()[
+                "caption"
+            ]
+            == "Caption"
+        )
     assert (
         client.delete(url + "?version=" + str(read()["version"]), headers=h).status_code
         == 204

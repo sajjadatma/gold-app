@@ -111,7 +111,9 @@ def create_draft(
         )
         .order_by(col(ContentDraft.created_at), col(ContentDraft.id))
     ).first()
-    draft = existing or ContentDraft(
+    # Starting content from Studio for a specific plan must never overwrite
+    # another plan's caption for the same image.
+    draft = (existing if not entry else None) or ContentDraft(
         brand_id=membership.brand_id,
         product_id=request.product_id,
         generated_asset_id=asset.id,

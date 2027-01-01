@@ -190,9 +190,11 @@ for (const [width, language] of [
     ).toHaveCount(3)
     await expect(recent.locator('a[href$="/grid"]')).toHaveCount(0)
     await expect(recent.locator('a[href*="tab=content"]')).toHaveCount(2)
-    const week = await page
-      .locator("section:has(button[aria-current=date])")
-      .boundingBox()
+    await expect(page.locator("section button[aria-current=date]")).toHaveCount(
+      0,
+    )
+    await expect(page.getByRole("progressbar")).toHaveAttribute("max", "2")
+    const week = await page.locator("[data-day-plans]").boundingBox()
     expect(week!.width).toBeLessThan(1000)
     expect((await hero.boundingBox())!.y).toBeLessThan(week!.y)
     const brand = page.locator("header [data-slot=select-trigger]")
@@ -270,6 +272,31 @@ for (const [width, language] of [
     })
     await button(fa ? "ذخیره" : "Save").click()
     await expect(page.getByText("Summer")).toBeVisible()
+    await expect(page.getByRole("progressbar")).toHaveAttribute("max", "3")
+    await page
+      .getByRole("article")
+      .first()
+      .getByRole("button", { name: fa ? "گزینه‌های برنامه" : "Plan actions" })
+      .click()
+    await page
+      .getByRole("menuitem", {
+        name: fa ? "ساخت پست از این استوری" : "Create post from story",
+      })
+      .click()
+    await expect(button(fa ? "پست" : "Post")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    await expect(page.locator("#planner-title")).toHaveValue(entries[0].title)
+    await page.locator("#planner-title").fill("Independent post")
+    await button(fa ? "ذخیره" : "Save").click()
+    await expect(page.getByText("Independent post")).toBeVisible()
+    expect(entries[3]).toMatchObject({
+      product_id: "ring",
+      kind: "post",
+      planned_time: null,
+    })
+    expect(entries[0].kind).toBe("story")
     await page.getByRole("article").first().getByRole("button").last().click()
     await expect(page).toHaveURL(/plan=ring/)
     await page.reload()

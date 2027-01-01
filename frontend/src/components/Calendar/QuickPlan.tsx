@@ -63,12 +63,14 @@ export function AddPlan({ source, title }: { source: Source; title: string }) {
 
 export function QuickPlan({
   entry,
+  initialKind = "post",
   source,
   title,
   day,
   close,
 }: {
   entry?: PlannerPublic
+  initialKind?: "post" | "story"
   source?: Source
   title?: string
   day: string
@@ -80,17 +82,17 @@ export function QuickPlan({
   const { showErrorToast, showSuccessToast } = useCustomToast()
   const cache = useQueryClient()
   const [name, setName] = useState(entry?.title ?? title?.slice(0, 160) ?? "")
+  const typed = useRef(false)
   const [date, setDate] = useState(day)
   const [time, setTime] = useState(entry?.planned_time?.slice(0, 5) ?? "")
-  const [kind, setKind] = useState(entry?.kind ?? "post")
+  const [kind, setKind] = useState(entry?.kind ?? initialKind)
   const [picked, pick] = useState<Source>(source ?? {})
   const [panel, set] = useState("")
   const file = useRef<HTMLInputElement>(null)
   const resume = useResume(brand_id)
   function select(value: Source, label: string) {
     pick(value)
-    if (!entry && (!name.trim() || Object.keys(picked).length))
-      setName(label.slice(0, 160))
+    if (!entry && (!typed.current || !name.trim())) setName(label.slice(0, 160))
     set("")
   }
   const upload = useMutation({
@@ -196,6 +198,19 @@ export function QuickPlan({
         <DialogHeader>
           <DialogTitle>{t(entry ? "Edit plan" : "Add plan")}</DialogTitle>
         </DialogHeader>
+        <div className="flex gap-2">
+          {(["post", "story"] as const).map((k) => (
+            <Button
+              className="flex-1"
+              key={k}
+              variant={kind === k ? "secondary" : "outline"}
+              aria-pressed={kind === k}
+              onClick={() => setKind(k)}
+            >
+              {t(k === "post" ? "Post" : "Story")}
+            </Button>
+          ))}
+        </div>
         {!locked && (
           <>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -298,22 +313,12 @@ export function QuickPlan({
             id="planner-title"
             value={name}
             maxLength={160}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              typed.current = true
+              setName(e.target.value)
+            }}
           />
         </label>
-        <div className="flex gap-2">
-          {(["post", "story"] as const).map((k) => (
-            <Button
-              className="flex-1"
-              key={k}
-              variant={kind === k ? "secondary" : "outline"}
-              aria-pressed={kind === k}
-              onClick={() => setKind(k)}
-            >
-              {t(k === "post" ? "Post" : "Story")}
-            </Button>
-          ))}
-        </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
@@ -340,7 +345,7 @@ export function QuickPlan({
             }}
           />
         )}
-        <div className="flex gap-2 border-t pt-4">
+        <div className="grid gap-2 border-t pt-4 sm:grid-cols-2">
           {[false, true].map((start) => (
             <Button
               className="flex-1"

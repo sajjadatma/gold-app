@@ -1,3 +1,9 @@
+## Today’s publishing plans — feat/hig-workspace
+
+- Dashboard and calendar share the daily list, ordered by Tehran time with untimed items last. The dashboard opens on today. The calendar retains week navigation. Each plan shows its next action, and daily progress counts manual publication confirmations. Previous unfinished plans stay collapsed.
+- Post and story plans can start from the same product. Scheduling an already linked draft makes an independent copy so later caption edits do not affect the other plan. Studio creates its own draft for a linked plan. Existing records were not backfilled. No API schema or migration changes.
+- Verified 407 isolated backend tests, 359 frontend tests, 208 Storybook checks, frontend build (existing chunk warning) and five mocked browser flows spanning 320–2512px. Verified dashboard, planner and API health on 5175. Integrated the calendar and dashboard changes into dev separately from Smart Studio. No promotion to mvp-1.
+
 ## Interior pages and library viewer — feat/hig-workspace
 
 - Continued the selected feature on 5175. Extended the dashboard’s photo treatment to the catalog, library, assets and models with compact artwork for phones. Revised product cards, the photo shortcut, creation form, archive and trash controls. Studio now places the upload area and illustrated style choices side by side when space permits.
