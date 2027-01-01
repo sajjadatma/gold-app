@@ -24,3 +24,22 @@ export const SmallSelection = meta.story({
     ),
   ],
 })
+
+export const CheckedSuggestions = meta.story({
+  args: {
+    ...args,
+    checks: Array.from({ length: 9 }, (_, i) => ({
+      status: i === 2 ? "suspect" : i === 4 ? "inconclusive" : "similar",
+      view: 0,
+    })),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const suspect = canvas.getByRole("button", { name: "پیشنهاد ۳" })
+    await expect(suspect).toHaveAccessibleDescription("احتمال تغییر محصول")
+    await expect(
+      canvas.getByRole("button", { name: "پیشنهاد ۵" }),
+    ).toHaveAccessibleDescription("شواهد ناکافی")
+    await userEvent.click(suspect)
+    await expect(args.choose).toHaveBeenCalledWith(2)
+  },
+})

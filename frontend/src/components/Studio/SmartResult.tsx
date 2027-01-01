@@ -17,6 +17,7 @@ import { AddPlan } from "@/components/Calendar/QuickPlan"
 import { usePlan, useResume } from "@/components/Calendar/workflow"
 import { Compare } from "@/components/Generations/Compare"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
+import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -26,7 +27,7 @@ import { toPersianDigits } from "@/lib/persianNumber"
 import { downloadPrivateFile, fetchPrivateFile } from "@/lib/privateFiles"
 import { AttachToProductDialog } from "./AttachToProductDialog"
 import { type Edit, PhotoEditor } from "./PhotoEditor"
-import { cellStyle, PreviewGrid } from "./PreviewGrid"
+import { type CellCheck, cellStyle, PreviewGrid } from "./PreviewGrid"
 import { styles, zar } from "./SmartPicker"
 
 export function SmartResult({
@@ -55,6 +56,16 @@ export function SmartResult({
     const saved = sessionStorage.getItem(key)
     return saved && /^[0-8]$/.test(saved) ? Number(saved) : null
   })
+  const fidelity = asset?.integrity_findings_json?.fidelity as
+    | { cells?: CellCheck[] }
+    | undefined
+  const checks = fidelity?.cells
+  const check = selected === null ? undefined : checks?.[selected]
+  const suspect = check?.status === "suspect"
+  const reference = [
+    p.source_image_id,
+    ...(Array.isArray(p.additional_image_ids) ? p.additional_image_ids : []),
+  ][check?.view ?? 0]
   const [showPrevious, setShowPrevious] = useState(false)
   const [editing, setEditing] = useState(false)
   const [attach, setAttach] = useState(false)
@@ -254,7 +265,7 @@ export function SmartResult({
     <Button
       variant={final ? "outline" : "default"}
       className={final ? undefined : "max-md:order-first"}
-      disabled={busy || !amount || (!final && selected === null)}
+      disabled={busy || !amount || (!final && (selected === null || suspect))}
       onClick={() => create.mutate("final")}
     >
       {final ? "ساخت نسخه دیگر" : "ساخت عکس نهایی"} · {zar(amount)}
@@ -415,6 +426,7 @@ export function SmartResult({
             )
           ) : (
             <PreviewGrid
+              checks={checks}
               url={url}
               selected={selected}
               choose={(i) => {
@@ -538,20 +550,48 @@ export function SmartResult({
               </>
             ) : (
               <>
-                <p className="text-sm leading-6 text-muted-foreground">
-                  {locked
-                    ? "زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب کن."
-                    : p.smart_style === "model"
-                      ? "برای نمایش روی مدل، طلا بازسازی می‌شود و ممکن است جزئیات تغییر کند."
-                      : "طلا در عکس نهایی بازسازی می‌شود. برای حفظ خود قطعه، با عکس دوربری‌شده و پس‌زمینه شفاف شروع کن."}
+                <p
+                  role="status"
+                  className="text-sm leading-6 text-muted-foreground"
+                >
+                  {suspect
+                    ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
+                    : check?.status === "inconclusive"
+                      ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
+                      : check?.status === "similar"
+                        ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
+                        : locked
+                          ? "زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب کن."
+                          : checks
+                            ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
+                            : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
                 </p>
                 {selected !== null && url ? (
-                  <div
-                    className="mx-auto aspect-square w-full max-w-64 md:max-w-sm rounded-2xl bg-muted"
-                    aria-label="نمای بزرگ پیشنهاد"
-                    role="img"
-                    style={cellStyle(url, selected)}
-                  />
+                  <div className="grid grid-cols-2 gap-2 text-center text-xs text-muted-foreground">
+                    <div className="space-y-2">
+                      <div className="aspect-square overflow-hidden rounded-xl bg-muted">
+                        {typeof reference === "string" && (
+                          <ProductImage
+                            key={reference}
+                            brandId={brand_id}
+                            imageId={reference}
+                            alt="عکس مرجع"
+                            className="size-full object-contain"
+                          />
+                        )}
+                      </div>
+                      <p>عکس مرجع</p>
+                    </div>
+                    <div className="space-y-2">
+                      <div
+                        className="aspect-square rounded-xl bg-muted"
+                        aria-label="نمای بزرگ پیشنهاد"
+                        role="img"
+                        style={cellStyle(url, selected)}
+                      />
+                      <p>پیشنهاد {toPersianDigits(selected + 1)}</p>
+                    </div>
+                  </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
                     برای دیدن جزئیات، روی یکی از ۹ عکس بزن. انتخاب و مقایسه
@@ -561,7 +601,7 @@ export function SmartResult({
                 {again}
                 <Button
                   variant="outline"
-                  disabled={busy || !cost || selected === null}
+                  disabled={busy || !cost || selected === null || suspect}
                   onClick={() => create.mutate("similar")}
                 >
                   مشابه این بساز · {zar(cost)}

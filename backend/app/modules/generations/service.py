@@ -552,14 +552,45 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             if len(output) > settings.MAX_IMAGE_BYTES:
                 raise ValueError("Result exceeds storage limit")
             quality = analyze_product_image(output)
-            if locked:
+            if smart_action and parameters["kind"] == "grid":
+                # Polls do not carry the submission-time source list. Read only
+                # owned originals, never the prior generated scene guide.
+                cells = []
+                if locked:
+                    for i in range(9):
+                        photo.verify_cutout(
+                            source, smart.tile(result, i), settings.STUDIO_GRID_INSET
+                        )
+                        cells.append({"status": "preserved", "view": 0})
+                else:
+                    references = [fidelity.landmarks(source)]
+                    for view in views:
+                        raw_view = _source_bytes(
+                            session, request.brand_id, uuid.UUID(view)
+                        )
+                        references.append(fidelity.landmarks(photo.decode(raw_view)))
+                    for i in range(9):
+                        index = i % len(references)
+                        cell = smart.tile(result, i, settings.STUDIO_GRID_INSET)
+                        cells.append(
+                            {
+                                **fidelity.compare_cell(references[index], cell),
+                                "view": index,
+                            }
+                        )
+                report = {
+                    "status": "passed" if locked else "needs_review",
+                    "available": locked
+                    or any(c["status"] != "inconclusive" for c in cells),
+                    "method": "opaque_pixels" if locked else "sift_geometry_v1",
+                    "cells": cells,
+                }
+            elif locked:
                 report = {
                     "status": "passed",
                     "available": True,
                     "method": "opaque_pixels",
                 }
-            elif parameters.get("kind") == "grid":
-                report = {"available": False, "status": "needs_review"}
             else:
                 originals = parameters.get("original_image_ids")
                 original = (

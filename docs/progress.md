@@ -1,3 +1,9 @@
+## Nine Smart preview checks — feat/brand-signature
+
+- Smart grid v7 assigns real source views to all nine scenes and checks the individual crops before storage. Locked grids require identical opaque product pixels. Reconstructed grids use local geometric screening, show the assigned original alongside the suggestion and block suspect cells before new final/similar charges. Inconclusive results remain selectable with a warning. Final comparison is still optional.
+- A read-only sample of 54 earlier reconstructed crops against primary references was inconclusive throughout. The screen cannot certify identity. Trial automatic cutouts lost edge detail and were excluded.
+- Passed 415 isolated backend tests, 366 frontend tests, 10 Storybook checks, type check, build and mocked 375px/1440px browser flows. Verified 5175 Studio, API and worker. No paid generation or merge.
+
 ## Optional Smart product comparison — feat/brand-signature
 
 - Completed finals and edits can be downloaded, exported with a signature, saved, planned and drafted before comparison. Older pending results also work without migration. Save and download do not create manual confirmation. A short reminder links the workflow to optional version-specific comparison. Existing product protection, ownership and publishing checks remain in place.

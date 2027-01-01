@@ -136,7 +136,26 @@ for (const width of [375, 1440]) {
             review_required: final || editing,
             additional_image_ids: ["side"],
           },
-          assets: final ? [] : [{ id: "sheet" + id }],
+          assets: final
+            ? []
+            : [
+                {
+                  id: "sheet" + id,
+                  integrity_findings_json: {
+                    fidelity: {
+                      cells: Array.from({ length: 9 }, (_, i) => ({
+                        status:
+                          i === 2
+                            ? "suspect"
+                            : i === 3
+                              ? "inconclusive"
+                              : "similar",
+                        view: i % 2,
+                      })),
+                    },
+                  },
+                },
+              ],
         }
         return json(jobs[id])
       }
@@ -268,6 +287,15 @@ for (const width of [375, 1440]) {
       const cell = button("پیشنهاد " + (i + 1).toLocaleString("fa-IR"))
       await cell.click()
       await expect(cell).toHaveAttribute("aria-pressed", "true")
+      await expect(page.getByRole("img", { name: "عکس مرجع" })).toBeVisible()
+      if (i === 2) {
+        await expect(
+          page.getByText(/احتمال تغییر محصول وجود دارد/),
+        ).toBeVisible()
+        await expect(button("ساخت عکس نهایی · ۶ زر")).toBeDisabled()
+        await expect(button("مشابه این بساز · ۱۰ زر")).toBeDisabled()
+      }
+      if (i === 3) await expect(page.getByText(/شواهد کافی/)).toBeVisible()
       await expect(cell).toHaveCSS(
         "background-position",
         (i % 3) * 50 + "% " + Math.floor(i / 3) * 50 + "%",

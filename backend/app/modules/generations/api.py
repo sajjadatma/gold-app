@@ -406,15 +406,12 @@ async def create_generation(
                 session, membership.brand_id, str(membership.user_id), plan.batch_id
             )
             params = batch.parameters_json
-            if (
-                batch.status != "completed"
-                or params.get("kind") != "grid"
-                or not session.exec(
-                    select(GeneratedAsset).where(
-                        GeneratedAsset.generation_request_id == batch.id
-                    )
-                ).first()
-            ):
+            grid = session.exec(
+                select(GeneratedAsset).where(
+                    GeneratedAsset.generation_request_id == batch.id
+                )
+            ).first()
+            if batch.status != "completed" or params.get("kind") != "grid" or not grid:
                 raise HTTPException(422, "Invalid batch")
             if plan.action == "final":
                 # The brand row is locked across lookup and reservation, including across tabs.
@@ -447,6 +444,17 @@ async def create_generation(
                         if entry:
                             session.commit()
                         return _detail(session, item)
+            if plan.action in ("final", "similar") and plan.cell is not None:
+                checks = grid.integrity_findings_json.get("fidelity", {}).get("cells")
+                if (batch.prompt_version == smart.VERSION or checks is not None) and (
+                    not isinstance(checks, list)
+                    or len(checks) != 9
+                    or checks[plan.cell].get("status")
+                    not in ("similar", "inconclusive", "preserved")
+                ):
+                    raise HTTPException(
+                        422, "Choose another suggestion: possible product mismatch"
+                    )
             request_in.product_id = batch.product_id
             request_in.source_image_id = uuid.UUID(params["source_image_id"])
             request_in.style_notes = params["style_notes"]

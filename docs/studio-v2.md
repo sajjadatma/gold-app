@@ -30,7 +30,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 ## استاندارد حفظ هویت محصول طلا در زرنگار
 
-این استاندارد داخلی از نسخهٔ `smart-grid-v6` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
+این استاندارد داخلی از نسخهٔ `smart-grid-v7` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
 
 ### انتخاب عکس مرجع
 
@@ -44,6 +44,12 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 - کوچک‌سازی متناسب برای جا شدن در قاب مجاز است. پیکسل‌های کاملاً مات پس از ترکیب باید با لایهٔ مرجع هم‌اندازه برابر باشند. اگر تطابق برقرار نباشد، خروجی ذخیره نمی‌شود. این آزمون کیفیت دوربری، پیکسل‌های نیمه‌شفاف، طبیعی بودن سایه و وجود اشیای اضافه در محیط را تضمین نمی‌کند.
 - **عکس معمولی، سبک روی مدل و ادامهٔ مجموعه‌های قبلی بدون پس‌زمینهٔ مجزا** به بازسازی نیاز دارند. شباهت کامل در این مسیر تضمین‌پذیر نیست. دستورات حفظ محصول در تولید پیشنهاد، ساخت نسخهٔ مشابه، خروجی نهایی و ویرایش هوشمند اعمال می‌شوند. تنظیمات دستی در عکس بدون لایهٔ مجزا می‌توانند رنگ خود طلا را هم تغییر دهند.
 
+### بررسی ۹ پیشنهاد پس از برش
+
+برای هر خانه یک نمای واقعی به ترتیب و به‌صورت چرخشی تعیین می‌شود. تنوع نور، پس‌زمینه و قاب‌بندی نباید زاویه‌ای ساختگی به محصول بدهد. در حالت دوربری شفاف، هر ۹ خانه از نمای اصلی استفاده می‌کنند و پیکسل‌های مات پس از برش دوباره بررسی می‌شوند.
+
+در حالت بازسازی، استودیو نقاط شاخص هر برش را با مرجع همان خانه مقایسه می‌کند. مثلث یعنی هندسهٔ نقاط ناسازگار است و ساخت عکس نهایی یا مشابه از آن پیشنهاد مسدود می‌شود. علامت سؤال یعنی شواهد کافی نیست و کاربر باید جزئیات را کنار عکس مرجع ببیند. در این وضعیت ساخت عکس همچنان ممکن است. حتی تطابق نقاط، تعداد سنگ‌ها یا اصالت محصول را ثابت نمی‌کند. نور، پس‌زمینه، سطح براق و پوشیدگی می‌توانند نتیجه را تحت تأثیر قرار دهند.
+
 ### مقایسهٔ اختیاری هر نسخه
 
 دانلود عکس اصلی یا امضادار و ذخیره در کتابخانه از لحظهٔ آماده شدن عکس فعال است. ذخیره یا دانلود به‌معنای تأیید مطابقت نیست.
@@ -56,11 +62,11 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 اگر حتی در یک مورد اختلاف یا ابهام وجود دارد، عکس را تأیید نکنید. به پیشنهادها برگردید یا مرجع مناسب‌تری انتخاب کنید. مقایسه و تأیید زر مصرف نمی‌کند. تأیید فقط به همان نسخه تعلق دارد و جای تأیید انتشار محتوا توسط مالک را نمی‌گیرد.
 
-## Smart preview workflow · smart-grid-v6
+## Smart preview workflow · smart-grid-v7
 
 The default Studio now starts from an existing product reference or a standalone upload. Advanced settings retain the classic flow. The six visual styles and nine directions per style live in backend/app/modules/generations/smart.py. The product, photography cues and palette are snapshotted at submission. Branding applies to the set only. Logos remain in the export workflow.
 
-No migration. GenerationRequest.parameters_json stores the session, action, variation, optional batch and cell, private owner and direction, and the existing job ledger. A batch is one GeneratedAsset in managed storage. Its physical dimensions are read after EXIF normalization. A CSS grid reuses one authenticated blob. The worker crops one cell in memory for similar or final work, after checking brand and user. Saving marks a final as visible in the library without copying the image. Grid reports set a flag on the request for manual review. There is no automated grid detector or guarantee of perfect identity.
+No migration. GenerationRequest.parameters_json stores the session, action, variation, optional batch and cell, private owner and direction, and the existing job ledger. A batch is one GeneratedAsset in managed storage. Its physical dimensions are read after EXIF normalization. A CSS grid reuses one authenticated blob. The worker crops one cell in memory for similar or final work, after checking brand and user. Saving marks a final as visible in the library without copying the image. Grid reports set a flag on the request for manual review. The worker checks nine fixed crops in row-major order and stores the reference index and status in integrity_findings_json.fidelity.cells. No extra provider call is made. This does not detect misplaced grid boundaries or guarantee reconstructed identity.
 
 Under /api/v1/brands/{brand_id}/generations
 

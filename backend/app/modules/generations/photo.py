@@ -42,6 +42,21 @@ def mask(im: Image.Image) -> Image.Image | None:
 def preserve(source: Image.Image, background: Image.Image) -> tuple[Image.Image, bool]:
     if mask(source) is None:
         raise ValueError("mask unavailable")
+    layer, x, y = _placement(source, background)
+    alpha = layer.getchannel("A")
+    shadow = Image.new("L", background.size)
+    offset = max(1, layer.height // 75)
+    shadow.paste(alpha, (x, y + offset))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(offset)).point(lambda p: p * 0.28)
+    result = background.convert("RGBA")
+    result.paste((0, 0, 0, 255), mask=shadow)
+    result.alpha_composite(layer, (x, y))
+    return result, _matches(layer, result, x, y)
+
+
+def _placement(
+    source: Image.Image, background: Image.Image
+) -> tuple[Image.Image, int, int]:
     layer = source.copy()
     layer.thumbnail(
         (int(background.width * 0.94), int(background.height * 0.94)),
@@ -51,20 +66,30 @@ def preserve(source: Image.Image, background: Image.Image) -> tuple[Image.Image,
         (background.width - layer.width) // 2,
         (background.height - layer.height) // 2,
     )
+    return layer, x, y
+
+
+def _matches(layer: Image.Image, result: Image.Image, x: int, y: int) -> bool:
     alpha = layer.getchannel("A")
-    shadow = Image.new("L", background.size)
-    offset = max(1, layer.height // 75)
-    shadow.paste(alpha, (x, y + offset))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(offset)).point(lambda p: p * 0.28)
-    result = background.convert("RGBA")
-    result.paste((0, 0, 0, 255), mask=shadow)
-    result.alpha_composite(layer, (x, y))
     protected = np.asarray(alpha) == 255
     actual = np.asarray(result.crop((x, y, x + layer.width, y + layer.height)))
-    return result, bool(
+    return bool(
         protected.any()
         and np.array_equal(actual[protected], np.asarray(layer)[protected])
     )
+
+
+def verify_cutout(source: Image.Image, cell: Image.Image, inset: int = 0) -> None:
+    layer, x, y = _placement(source, cell)
+    if inset:
+        left, top, right, bottom = layer.getchannel("A").getbbox() or (0, 0, 0, 0)
+        if (
+            min(x + left, y + top, cell.width - x - right, cell.height - y - bottom)
+            < inset
+        ):
+            raise ValueError("Crop would clip the product")
+    if not _matches(layer, cell, x, y):
+        raise ValueError("Product pixels changed after cropping")
 
 
 def preserve_grid(source: Image.Image, background: Image.Image) -> Image.Image:

@@ -119,3 +119,34 @@ export const OptionalComparison = meta.story({
     }
   },
 })
+
+export const CheckedGrid = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      status: "completed",
+      assets: [
+        {
+          id: "grid-checked",
+          width: 2048,
+          height: 2048,
+          content_type: "image/png",
+          integrity_status: "needs_review",
+          created_at: args.data.created_at,
+          integrity_findings_json: {
+            fidelity: {
+              cells: Array.from({ length: 9 }, () => ({
+                status: "inconclusive",
+                view: 0,
+              })),
+            },
+          },
+        },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/علامت سؤال/)).toBeVisible()
+  },
+})

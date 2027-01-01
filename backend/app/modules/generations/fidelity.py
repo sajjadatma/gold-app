@@ -135,3 +135,62 @@ def compare(raw: bytes, out: Image.Image) -> dict:
         }
     except Exception:
         return report
+
+
+def landmarks(image: Image.Image) -> tuple[np.ndarray, np.ndarray | None]:
+    """Bound work and ignore the outer frame. This is not a product mask."""
+    import cv2
+
+    gray = image.convert("L")
+    gray.thumbnail((512, 512))
+    mask_center = np.zeros((gray.height, gray.width), dtype=np.uint8)
+    x, y = gray.width // 10, gray.height // 10
+    mask_center[y : gray.height - y, x : gray.width - x] = 255
+    points, descriptors = cv2.SIFT_create(nfeatures=500).detectAndCompute(
+        np.asarray(gray), mask_center
+    )
+    return np.float32([p.pt for p in points]), descriptors
+
+
+def compare_cell(
+    reference: tuple[np.ndarray, np.ndarray | None], cell: Image.Image
+) -> dict:
+    """Screen for inconsistent geometry. Never certify a reconstructed product."""
+    import cv2
+
+    points, features = reference
+    target, descriptors = landmarks(cell)
+    unknown = {"status": "inconclusive"}
+    if (
+        features is None
+        or descriptors is None
+        or min(len(features), len(descriptors)) < 12
+    ):
+        return unknown
+    pairs = cv2.BFMatcher().knnMatch(features, descriptors, k=2)
+    # Reject ambiguous repeated links and prevent many-to-one votes.
+    matches = {
+        a.trainIdx: a.queryIdx for a, b in pairs if a.distance < 0.72 * b.distance
+    }
+    if len(matches) < 8:
+        return unknown
+    src = points[list(matches.values())]
+    dst = target[list(matches)]
+    _, support = cv2.estimateAffinePartial2D(src, dst, ransacReprojThreshold=4)
+    if support is None:
+        return unknown
+    aligned = dst[support.ravel().astype(bool)]
+    count = len(aligned)
+    # A single scale, rotation and translation should explain the visible piece.
+    # A cluster on one gem or the background is insufficient evidence.
+    if count < len(matches) * 0.45:
+        status = "suspect"
+    elif (
+        count >= 8
+        and count >= len(matches) * 0.75
+        and np.ptp(aligned, axis=0).min() >= 48
+    ):
+        status = "similar"
+    else:
+        status = "inconclusive"
+    return {"status": status, "matches": len(matches), "aligned": count}

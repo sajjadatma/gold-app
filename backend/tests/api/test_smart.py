@@ -7,7 +7,7 @@ from sqlmodel import Session
 
 from app.core.db import engine
 from app.modules.brands.schemas import BrandKit
-from app.modules.generations import photo, service, smart
+from app.modules.generations import fidelity, photo, service, smart
 from app.modules.products.models import ProductImage
 from tests.api.test_generations import _product
 from tests.api.test_standalone_generations import _brand, _standalone_image
@@ -457,6 +457,8 @@ def test_diverse_shoots(style, action):
         "variation": 0,
     }
     first = smart.prompt(params)
+    assert first.count("visible angle of original 1") == 9
+    assert "low side profile" not in first and "45 degree" not in first
     assert "All 9 cells must depict the same exact piece from reference 1" in first
     assert first.index(smart.SOURCE_PRIORITY) > first.index("Optional notes")
     final = smart.prompt({**params, "smart_action": "final"})
@@ -559,6 +561,11 @@ def test_multiple_originals(
     first = post(start if product else {**start, "additional_image_ids": ids[1:]})
     assert first["parameters_json"]["additional_image_ids"] == ids[1:]
     assert len(calls[0][1]) == 5
+    checks = first["assets"][0]["integrity_findings_json"]["fidelity"]["cells"]
+    assert [c["view"] for c in checks] == [0, 1, 2, 3, 4, 0, 1, 2, 3]
+    assert all(c["status"] == "inconclusive" for c in checks)
+    for i, shot in enumerate(calls[0][0].split("from top left: ")[1].split("; ")):
+        assert f"angle of original {1 + i % 5}" in shot
     for action in ("more", "similar", "final"):
         result = post(
             {
@@ -820,6 +827,10 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
 
     batch = submit({"action": "start", "style": "luxury"}, 2, source_image_id=source)
     assert calls[0][1] == [] and "Backgrounds only" in calls[0][0]
+    assert (
+        batch["assets"][0]["integrity_findings_json"]["fidelity"]["cells"]
+        == [{"status": "preserved", "view": 0}] * 9
+    )
     grid = pixels(batch)
     for i in range(9):
         check(smart.crop(grid, i))
@@ -909,3 +920,66 @@ def test_unverified_grid_fails_closed(monkeypatch):
     monkeypatch.setattr(photo, "preserve", lambda _source, tile: (tile, False))
     with pytest.raises(ValueError, match="Product pixels changed"):
         photo.preserve_grid(Image.new("RGBA", (32, 32)), Image.new("RGB", (1024, 1024)))
+
+
+def test_tile_checks_geometry_and_pixel_tampering():
+    pattern = Image.fromarray(
+        np.random.default_rng(12).integers(0, 256, (380, 380), dtype=np.uint8)
+    ).convert("RGBA")
+    ref = fidelity.landmarks(pattern)
+    assert fidelity.compare_cell(ref, pattern)["status"] == "similar"
+    assert (
+        fidelity.compare_cell(ref, Image.new("RGBA", pattern.size))["status"]
+        == "inconclusive"
+    )
+    scrambled = pattern.copy()
+    boxes = [
+        (x, y, x + 95, y + 95) for x in range(0, 380, 95) for y in range(0, 380, 95)
+    ]
+    for box, target in zip(boxes, reversed(boxes), strict=True):
+        scrambled.paste(pattern.crop(box), target)
+    assert fidelity.compare_cell(ref, scrambled)["status"] == "suspect"
+    source = Image.new("RGBA", (50, 50))
+    ImageDraw.Draw(source).rectangle((10, 10, 40, 40), fill="gold")
+    grid = photo.preserve_grid(source, Image.new("RGBA", (1024, 1024)))
+    grid.putpixel((512, 512), (0, 0, 0, 255))
+    with pytest.raises(ValueError, match="after cropping"):
+        photo.verify_cutout(source, smart.tile(grid, 4))
+
+
+def test_suspect_cell_not_billable(client, normal_user_token_headers, monkeypatch):
+    h = normal_user_token_headers
+    brand = _brand(client, h)
+    path = f"/api/v1/brands/{brand}/generations"
+    seen = []
+
+    def check(_, tile):
+        seen.append(tile.getpixel((0, 0))[0])
+        return {"status": "suspect" if len(seen) == 6 else "inconclusive"}
+
+    monkeypatch.setattr(fidelity, "compare_cell", check)
+    monkeypatch.setattr(service, "generate_image", lambda *_: fixture(2048))
+    result = client.post(
+        path,
+        headers=h,
+        json={
+            "source_image_id": _standalone_image(client, h, brand),
+            "smart": {"action": "start", "style": "studio"},
+            "client_request_id": str(uuid.uuid4()),
+            "quoted_units": 2,
+        },
+    ).json()
+    assert seen == [25 * i for i in range(9)]
+    for action, cost in (("similar", 2), ("final", 1)):
+        response = client.post(
+            path,
+            headers=h,
+            json={
+                "smart": {"action": action, "batch_id": result["id"], "cell": 5},
+                "client_request_id": str(uuid.uuid4()),
+                "quoted_units": cost,
+            },
+        )
+        assert response.status_code == 422 and "mismatch" in response.text
+    with Session(engine) as session:
+        assert service.credit_usage(session, uuid.UUID(brand)) == (2, 0)

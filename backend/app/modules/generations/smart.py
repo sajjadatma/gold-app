@@ -4,6 +4,7 @@ import uuid
 from typing import Any
 
 from fastapi import HTTPException
+from PIL import Image
 from sqlmodel import Session, select
 
 from app.core.config import settings
@@ -13,7 +14,7 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v6"
+VERSION = "smart-grid-v7"
 PRODUCT_LOCK_PROMPT = (
     "PRODUCT LOCK — highest priority. Use reference 1 as physical ground truth. "
     "Keep the actual piece exactly unchanged. Preserve silhouette, scale ratios, thickness, "
@@ -76,15 +77,15 @@ PALETTES = {
     "model": "ivory|emerald|charcoal|aqua|burgundy|cobalt|blush|pale grey|violet",
 }
 FRAMES = (
-    "overhead graphic composition",
-    "low side profile, close",
-    "wide environmental portrait crop",
-    "45 degree overhead diagonal",
-    "straight-on symmetrical mid shot",
-    "oblique close view with surroundings",
-    "low three-quarter, foreground blur",
-    "high side view, negative space left",
-    "off-axis medium crop, subject right",
+    "balanced central framing",
+    "close crop with clear margins",
+    "environmental composition with visible detail",
+    "diagonal lines in the set",
+    "symmetric backdrop",
+    "layered surroundings",
+    "soft foreground outside the piece",
+    "negative space left",
+    "negative space right",
 )
 LIGHTS = (
     "diffuse white skylight",
@@ -168,6 +169,8 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
             "Vary the camera framing, environment and pose around that view. "
             "Do not rotate the piece to expose a new side or infer its reverse. "
         )
+    if p["smart_action"] in ("final", "edit") and p.get("cell") is not None:
+        base += f"Match the visible angle of original {1 + p['cell'] % count}. "
     detail = IDENTITY_DETAILS.get(p.get("category") or "")
     if detail:
         base += f"Match these features where visible: {detail}. "
@@ -220,15 +223,19 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     if branded:
         if similar:
             base += f"Use reference {scene_ref} for setting and material only. "
-        base += "Nine distinct shoots in one brand palette. Vary poses, lighting, framing and textures. Ignore source background colors. "
+        base += "Nine distinct shoots in one brand palette. Vary the set, lighting, framing and textures. Ignore source background colors. "
     elif similar:
-        base += f"Use reference {scene_ref} for the core setting and material only. Re-stage it with distinct colors, poses, lighting and viewpoints. "
+        base += f"Use reference {scene_ref} for the core setting and material only. Re-stage it with distinct surfaces, textures and lighting. "
     else:
         base += "Nine independent campaign shoots. Only the jewelry and chosen genre are constant. Ignore the reference background, pose, lighting and color grade. "
     if placement:
         base += "All 9 of 9 cells must show the wearer, including close-ups. Show enough wardrobe and surroundings to distinguish each setting. "
         scenes = [f"{placement}, {scene}" for scene in scenes]
 
+    scenes = [
+        f"{scene}. Preserve the exact piece and visible angle of original {1 + i % count}"
+        for i, scene in enumerate(scenes)
+    ]
     accents = "" if branded else f"Optional brand accents only: {context['brand']} "
     return base + (
         "One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows, nine independent edge-to-edge photos each 1/9 of canvas. "
@@ -239,7 +246,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
             else "Keep complete jewelry within central 80% of each cell. "
         )
         + f"Style {style}. {accents}Optional notes: {p['style_notes']}. "
-        "Apply each cell's art direction only to the scene and camera. Never tint jewelry or skin. "
+        "Each cell must copy its assigned original view without interpolation. Adapt pose, setting and framing to that view, never the jewelry. Never tint jewelry or skin. "
         "No repeated composition, single color wash or near-duplicate crops. Each tile must be distinguishable at thumbnail size. "
         + SOURCE_PRIORITY
         + " All 9 cells must depict the same exact piece from reference 1. "
@@ -274,19 +281,20 @@ def backdrop_prompt(p: dict[str, Any], *, branded: bool = False) -> str:
 
 
 def crop(raw: bytes, index: int, inset: int = 0) -> bytes:
-    image = photo.decode(raw)
+    return photo.png(tile(photo.decode(raw), index, inset))
+
+
+def tile(image: Image.Image, index: int, inset: int = 0) -> Image.Image:
     w, h = image.size
     if w != h or w < 128 or not 0 <= index < 9 or inset < 0 or 2 * inset >= w // 3:
         raise ValueError("Invalid grid")
     row, col = divmod(index, 3)
-    return photo.png(
-        image.crop(
-            (
-                round(col * w / 3) + inset,
-                round(row * h / 3) + inset,
-                round((col + 1) * w / 3) - inset,
-                round((row + 1) * h / 3) - inset,
-            )
+    return image.crop(
+        (
+            round(col * w / 3) + inset,
+            round(row * h / 3) + inset,
+            round((col + 1) * w / 3) - inset,
+            round((row + 1) * h / 3) - inset,
         )
     )
 
