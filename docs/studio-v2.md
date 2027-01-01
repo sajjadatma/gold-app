@@ -4,7 +4,7 @@ Existing Studio, product picker, library, comparison, deterministic export and d
 
 ## Deployment
 
-Use uv sync --all-packages --group dev. Default demo settings use AI_PROVIDER=fake and IMAGE_PROVIDER=default. Configure IMAGE_PROVIDER=kie only on the API and the single existing arq worker with TASKS_EAGER=false and the same REDIS_URL. Run from backend using arq app.workers.tasks.WorkerSettings. Set KIE_API_KEY in the backend secret store. Studio will upload creative references to provider temporary storage, which returns bearer URLs. Obtain permission to transfer customer images and check retention terms before enabling. Only exact HTTPS hosts in KIE_OUTPUT_HOSTS may serve files. Keep that list restricted to verified provider CDNs. Disable HTTP client debug/request logging for signed URLs.
+Use uv sync --all-packages --group dev. Default demo settings use AI_PROVIDER=fake and IMAGE_PROVIDER=default. Configure IMAGE_PROVIDER=kie only on the API and the single existing arq worker with TASKS_EAGER=false and the same REDIS_URL. Run from backend using arq app.workers.tasks.WorkerSettings. Set KIE_API_KEY in the backend secret store. Only background guides may go to provider temporary storage. Product photos and masks stay local. Only exact HTTPS hosts in KIE_OUTPUT_HOSTS may serve files. Keep that list restricted to verified provider CDNs. Disable HTTP client debug/request logging for signed URLs.
 
 Official references:
 - https://kie.ai/nano-banana-3
@@ -14,13 +14,27 @@ Official references:
 - https://docs.kie.ai/market/common/get-task-detail
 - https://docs.kie.ai/common-api/get-account-credits
 
-Set KIE_MODEL to gpt-image-2-5-sunburst (default), gpt-image-2-5-flare, nano-banana-3 or gpt-image-2. GPT Image 2.5 renders 4:5 as 3:4, followed by a centered crop. Confirm live formats, prices, CDN domains and reference deletion before paid use. One Zar equals one Kie credit. Published task rates in 1K/2K/4K order are 6/10/16 for https://kie.ai/gpt-image-2 and https://kie.ai/gpt-image-2-5 (both variants) and 4/6/9 for https://kie.ai/nano-banana-3. These are a snapshot, not a live tariff feed. Update KIE_PRICES with positive integer credits keyed by model:resolution to override rates. STUDIO_PRICES applies to other providers. A sheet uses one 4K task. A locked final uses zero provider credits. Brand reservations use quoted units and historical records retain their original units. The superuser balance endpoint caches successful reads for 30 seconds and failures for five seconds.
+Set KIE_MODEL to gpt-image-2-5-sunburst (default), gpt-image-2-5-flare, nano-banana-3 or gpt-image-2. GPT Image 2.5 renders 4:5 as 3:4, followed by a centered crop. Confirm live formats, prices, CDN domains and reference deletion before paid use. One Zar equals one Kie credit. Published task rates in 1K/2K/4K order are 6/10/16 for https://kie.ai/gpt-image-2 and https://kie.ai/gpt-image-2-5 (both variants) and 4/6/9 for https://kie.ai/nano-banana-3. These are a snapshot, not a live tariff feed. Update KIE_PRICES with positive integer credits keyed by model:resolution to override rates. STUDIO_PRICES applies to other providers. A sheet uses one 4K task. A local concept composite uses zero provider credits. Smart final backdrop generation remains billable. Brand reservations use quoted units and historical records retain their original units. The superuser balance endpoint caches successful reads for 30 seconds and failures for five seconds.
 
 The worker defers status reads via arq. It persists intent before POST, then the task ID. A crash before the ID is durable requires reconciliation in the provider console. Never resubmit an ambiguous operation. Timeouts can be retried by polling a known ID. The worker recovery cron picks up stranded processing requests by job ID. Review the Redis retry/expiry settings against KIE_TIMEOUT_SECONDS. No paid fallback.
 
 ## Verification and evaluation
 
-Smart Studio prefers a contained transparent source with an opaque core. For non-model styles it also attempts a local OpenCV cutout of a single gold piece on a plain, light neutral surface. Ambiguous inputs use creative generation. The initial mask can be imperfect. Inspect edges and openings. The original layer is reduced proportionally when necessary. The protected opaque core is compared before lossless PNG storage. A matching core does not establish background realism or absence of extra objects. Inspect edges, reflections, shadows and viewing angle. Inspect all creative results manually. Owner approval is checked before publishing and again in the worker.
+### Mandatory product lock
+
+Install the private inference runtime from the backend directory before starting the worker. Provision these files separately from Git. The worker checks the three SHA-256 digests in scripts/birefnet_hr.py before loading model code. Keep this directory writable only by trusted operators and provide a writable cache directory.
+
+```sh
+root=.birefnet-hr
+mkdir -p "$root/model" "$root/cache"
+uv venv --python 3.12 "$root/venv"
+uv pip install --python "$root/venv/bin/python" torch==2.5.1 torchvision==0.20.1 transformers==4.48.3 timm==1.0.15 kornia==0.8.0 einops==0.8.1 'numpy<2' 'pillow>=11' safetensors
+for file in model.safetensors BiRefNet_config.py birefnet.py; do
+  curl -fLsS "https://huggingface.co/ZhengPeng7/BiRefNet_HR/resolve/076862d288157a5a3bd2b3febeb47d0c76a042e9/$file" -o "$root/model/$file" || exit 1
+done
+```
+
+One worker serializes cache misses. Each primary photo is keyed by brand, mask version and SHA-256 of the original file bytes. Preserve private masks across restarts and remove them with tenant data. Existing transparency is authoritative. Opaque photos use offline 2048² inference with a 240 s timeout. Empty, clipped or unavailable masks stop generation before provider submission. Inspect openings and edges, since accurate segmentation cannot be inferred from a pixel match alone.
 
 Content Sheet requires STUDIO_SHEETS=true, an isolated source and 4, 6 or 10 cells. Default is off. White divider and contrast checks are conservative. Evaluate actual cell composition and subject visibility before rollout. No automatic fallback.
 
@@ -39,7 +53,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 ### انتخاب عکس مرجع
 
 - نمای اصلی باید واضح باشد و تمام بخش‌های قابل مشاهدهٔ قطعه را نشان دهد. برای حفظ دقیق‌تر، از PNG یا WebP شفاف با دوربری تمیز، حاشیهٔ خالی در چهار طرف و بخش‌های کاملاً مات استفاده کنید. برای نمایش روی بدن، اندازهٔ واقعی محصول را در یکی از نماها نشان دهید.
-- تا چهار عکس دیگر از همان قطعه به تشخیص پهلو، پشت، قفل و محل اتصال سنگ‌ها کمک می‌کنند. عکس اصلی مرجع نهایی است. نمای متفاوت محصول دیگری را اضافه نکنید. اگر فایل ذخیره‌شده با اثر انگشت موجود برای آن همخوان نباشد، پردازش پیش از ارسال آن متوقف می‌شود.
+- فقط نمای اصلی در خروجی استفاده می‌شود. برای تغییر زاویه، عکس دیگری را به عنوان عکس اصلی انتخاب کنید.
 - تصویر پیشنهادی و نسخهٔ ویرایش‌شده فقط برای صحنه راهنما هستند. نور و رنگ محیط، متن کاربر، اطلاعات برند و ژست نباید طرح قطعه را تغییر دهند. نمایش جزئیات نامعلوم یا اضافه کردن تزئینات مجاز نیست.
 
 ### قفل خودکار محصول
@@ -50,13 +64,13 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 - **عکس دوربری‌شدهٔ مناسب در سبک‌های بدون مدل** از همان لایهٔ محصول در هر ۹ پیشنهاد و عکس نهایی استفاده می‌کند. سرویس تولید فقط پس‌زمینه می‌سازد. برای عکس نهایی، برش پس‌زمینهٔ خالی پیشنهاد انتخابی به سرویس می‌رود. در این مسیر ویرایش دستی و هوشمند روی پس‌زمینه اعمال می‌شود و لایهٔ اصلی دوباره در مرکز کادر قرار می‌گیرد. پیش‌نمایش ویرایش دستی تقریبی است.
 - کوچک‌سازی متناسب برای جا شدن در قاب مجاز است. پیکسل‌های کاملاً مات پس از ترکیب باید با لایهٔ مرجع هم‌اندازه برابر باشند. اگر تطابق برقرار نباشد، خروجی ذخیره نمی‌شود. این آزمون کیفیت دوربری، پیکسل‌های نیمه‌شفاف، طبیعی بودن سایه و وجود اشیای اضافه در محیط را تضمین نمی‌کند.
-- **عکس‌هایی که دوربری نشدند، سبک روی مدل و ادامهٔ مجموعه‌های قبلی بدون پس‌زمینهٔ مجزا** به بازسازی نیاز دارند. شباهت کامل در این مسیر تضمین‌پذیر نیست. دستورات حفظ محصول در تولید پیشنهاد، ساخت نسخهٔ مشابه، خروجی نهایی و ویرایش هوشمند اعمال می‌شوند. تنظیمات دستی در عکس بدون لایهٔ مجزا می‌توانند رنگ خود طلا را هم تغییر دهند.
+- اگر دوربری معتبر نباشد، تولید متوقف می‌شود. سبک روی مدل و ادامهٔ مستقیم خروجی بازسازی‌شده غیرفعال است.
 
 ### بررسی ۹ پیشنهاد پس از برش
 
-برای هر خانه یک نمای واقعی به ترتیب و به‌صورت چرخشی تعیین می‌شود. تنوع نور، پس‌زمینه و قاب‌بندی نباید زاویه‌ای ساختگی به محصول بدهد. در حالت دوربری شفاف، هر ۹ خانه از نمای اصلی استفاده می‌کنند و پیکسل‌های مات پس از برش دوباره بررسی می‌شوند.
+در هر ۹ خانه همان نمای اصلی روی پس‌زمینه‌های متفاوت قرار می‌گیرد و پیکسل‌های مات هر خانه پس از برش کنترل می‌شوند.
 
-در حالت بازسازی، استودیو نقاط شاخص هر برش را با مرجع همان خانه مقایسه می‌کند. مثلث یعنی هندسهٔ نقاط ناسازگار است و ساخت عکس نهایی یا مشابه از آن پیشنهاد مسدود می‌شود. علامت سؤال یعنی شواهد کافی نیست و کاربر باید جزئیات را کنار عکس مرجع ببیند. در این وضعیت ساخت عکس همچنان ممکن است. حتی تطابق نقاط، تعداد سنگ‌ها یا اصالت محصول را ثابت نمی‌کند. نور، پس‌زمینه، سطح براق و پوشیدگی می‌توانند نتیجه را تحت تأثیر قرار دهند.
+نشانه‌های تطابق نسخه‌های قدیمی فقط برای سوابق همان نسخه‌ها باقی می‌مانند.
 
 ### مقیاس واقعی در صحنه
 
@@ -92,7 +106,7 @@ Under /api/v1/brands/{brand_id}/generations
 - GET with smart_session lists the caller's batches and finals. GET /{request_id} retains the original status polling contract. POST /{request_id}/review supports report for grids, optional confirm and independent save for completed finals. Confirmation records the creator, time and asset identity. Downloads, saving, drafting and calendar use do not require confirmation, including older results flagged review_required. Ownership and publication checks still apply.
 - Kie uses createTask and recordInfo polling. Duplicate completed deliveries are ignored. Download errors keep the task for re-polling. An explicit terminal failure requires a confirmed retry and a new quote at the recorded rate. Unknown submission blocks resubmission.
 
-Keep the original API and worker configuration above. Optional KIE_PREVIEW_MODEL and KIE_FINAL_MODEL each default to KIE_MODEL. STUDIO_GRID_INSET defaults to 0 pixels per edge. For GPT Image 2.5 Sunburst and Flare, use the image-to-image endpoint with input_urls, aspect_ratio 1:1, resolution 2K for one grid and 1K for one final. For creative shots, send the primary original, then additional originals, then the scene guide when applicable. Locked shots use empty backgrounds only. Published rates are 10 and 6 credits at https://kie.ai/gpt-image-2-5?model=gpt-image-2-5-sunburst-image-to-image . Check the live card and configured overrides before paid validation. See https://docs.kie.ai/market/common/get-task-detail for polling. A resolution label does not guarantee exact dimensions.
+Keep the original API and worker configuration above. Optional KIE_PREVIEW_MODEL and KIE_FINAL_MODEL each default to KIE_MODEL. STUDIO_GRID_INSET defaults to 0 pixels per edge. Use text-to-image for a new 2K grid and only a clean background guide for similar grids and 1K finals. Published rates are 10 and 6 credits at https://kie.ai/gpt-image-2-5?model=gpt-image-2-5-sunburst-image-to-image . Check the live card and configured overrides before paid validation. See https://docs.kie.ai/market/common/get-task-detail for polling. A resolution label does not guarantee exact dimensions.
 
 ### Manual validation · pending explicit paid approval
 

@@ -515,7 +515,8 @@ async def create_generation(
             session, membership.brand_id, concept.generation_request_id
         )
         if (
-            parent.status != "completed"
+            parent.parameters_json.get("strategy") != "lock"
+            or parent.status != "completed"
             or concept.integrity_status not in ("needs_review", "passed")
             or request_in.preview_count != 1
             or request_in.sheet
@@ -561,9 +562,9 @@ async def create_generation(
             raise HTTPException(status_code=404, detail="Brand model not found")
         if model.status != BrandModelStatus.READY.value:
             raise HTTPException(status_code=400, detail="Brand model is not ready")
-    if request_in.mode == "on_model" and not model:
+    if request_in.mode == "on_model" or (plan and plan.style == "model"):
         raise HTTPException(
-            status_code=400, detail="On-model mode requires a brand model"
+            status_code=400, detail="On-model generation cannot preserve product pixels"
         )
 
     parameters: dict[str, Any]
@@ -673,8 +674,6 @@ async def create_generation(
             if not batch and product and product.category in smart.PLACEMENT
             else plan.category
         )
-        if plan.style == "model" and not category:
-            raise HTTPException(422, "Select jewelry category")
         direction = (
             batch.parameters_json["_direction"]
             if batch
@@ -719,14 +718,12 @@ async def create_generation(
             if batch
             else 0,
         )
-        # The worker can isolate a new cutout. Follow-up shots need their
-        # parent's clean background, never a rendered piece as a new source.
-        if batch and (
-            plan.action != "more" or batch.parameters_json.get("strategy") == "lock"
+        if (
+            batch
+            and plan.action != "more"
+            and (edit or batch).parameters_json.get("strategy") != "lock"
         ):
-            parameters["strategy"] = (edit or batch).parameters_json.get(
-                "strategy", "creative"
-            )
+            raise HTTPException(422, "Start a locked batch from the original photo")
     output_ratio: str = request_in.aspect_ratio
     if edit:
         parameters["edit_from"] = str(edit.id)
@@ -742,7 +739,7 @@ async def create_generation(
     job = price(
         resolution, request_in.preview_count, request_in.sheet, provider, model_name
     )
-    if batch and parameters.get("strategy") == "lock":
+    if batch and (edit or batch).parameters_json.get("strategy") == "lock":
         cutout = (edit or batch).parameters_json["_job"].get("cutout")
         if cutout:
             job["cutout"] = cutout

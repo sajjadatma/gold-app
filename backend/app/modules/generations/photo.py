@@ -29,90 +29,14 @@ def png(im: Image.Image) -> bytes:
 
 
 def mask(im: Image.Image) -> Image.Image | None:
-    # Only accept an existing transparent margin here.
+    # Ignore only barely visible probability noise at the frame boundary.
     alpha = im.getchannel("A")
-    box = alpha.getbbox()
+    box = alpha.point(lambda v: 255 if v >= 8 else 0).getbbox()
     if not box or min(box[:2]) < 1 or box[2] >= im.width or box[3] >= im.height:
         return None
     if alpha.histogram()[255] < max(16, im.width * im.height * 0.001):
         return None
     return alpha
-
-
-def isolate_gold(source: Image.Image) -> Image.Image | None:
-    """Conservative foreground mask for one gold piece on a light neutral table."""
-    import cv2
-
-    if source.getchannel("A").getextrema() != (255, 255):
-        return None
-    scale = min(1, 1600 / max(source.size))
-    w, h = (round(d * scale) for d in source.size)
-    if min(w, h) < 128:
-        return None
-    rgb = np.asarray(source.resize((w, h), Image.Resampling.BILINEAR).convert("RGB"))
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
-    # Estimate paper colour from the perimeter, allowing a smooth lighting gradient.
-    edge = np.concatenate((lab[0], lab[-1], lab[:, 0], lab[:, -1]))
-    light, a, b = np.median(edge, axis=0).astype(int)
-    if light < 145 or abs(a - 128) > 10 or abs(b - 128) > 12:
-        return None
-    chroma = cv2.absdiff(lab[:, :, 1:], np.full_like(lab[:, :, 1:], (a, b))).max(axis=2)
-    if np.mean((chroma < 10) & (gray > 125)) < 0.65:
-        return None
-    gold = lab[:, :, 2] > b + 13
-    if gold.mean() < 0.002:
-        return None
-    # Retain dark motifs and fine connectors. Small closing bridges specular
-    # highlights without filling the openings in a chain or the centre of a ring.
-    ink = ((chroma > 14) | (gray < 85)).astype(np.uint8)
-    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-    ink = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, kernel)
-    _, labels, stats, centers = cv2.connectedComponentsWithStats(ink)
-    if len(stats) < 2:
-        return None
-    main = 1 + int(np.argmax(stats[1:, 4]))
-    x, y, width, height, area = stats[main]
-    cx, cy = centers[main]
-    if (
-        min(x, y, w - x - width, h - y - height) < 2
-        or abs(cx / w - 0.5) > 0.3
-        or abs(cy / h - 0.5) > 0.3
-        or area < 0.005 * w * h
-        or area > 0.35 * w * h
-        or max(width / w, height / h) < 0.22
-        or np.count_nonzero(gold & (labels == main)) < gold.sum() * 0.95
-        or np.count_nonzero(ink) > area * 1.16
-    ):
-        return None
-    matte = (labels == main).astype(np.uint8) * 255
-    # With a flat digital background there is no shadow to estimate. Preserve
-    # hard edges and contrasting stones instead of feathering product pixels.
-    if np.all(edge == edge[0]) and np.all(lab[labels != main] == edge[0]):
-        matte[~ink.astype(bool)] = 0
-        return Image.fromarray(matte).resize(source.size, Image.Resampling.BILINEAR)
-    region = cv2.dilate(matte, kernel, iterations=3)
-    m = np.where(region, cv2.GC_PR_BGD, cv2.GC_BGD).astype(np.uint8)
-    m[(matte > 0) & ((chroma > 19) | (gray < 85))] = cv2.GC_PR_FGD
-    m[(matte > 0) & ((chroma > 24) | (gray < 70))] = cv2.GC_FGD
-    if not np.any(m == cv2.GC_FGD):
-        return None
-    cv2.grabCut(rgb, m, None, None, None, 3, cv2.GC_INIT_WITH_MASK)
-    matte = (m % 2) * 255
-    matte = cv2.morphologyEx(matte, cv2.MORPH_CLOSE, kernel)
-    if not 0.75 * area <= np.count_nonzero(matte) <= 1.25 * area:
-        return None
-    # A broken chain or a lost extremity cannot be treated as a safe cutout.
-    _, _, bounds, _ = cv2.connectedComponentsWithStats(matte)
-    largest = bounds[1 + int(np.argmax(bounds[1:, 4]))]
-    if (
-        largest[2] < 0.95 * width
-        or largest[3] < 0.95 * height
-        or largest[4] < 0.97 * np.count_nonzero(matte)
-    ):
-        return None
-    matte = cv2.GaussianBlur(matte, (3, 3), 0.6)
-    return Image.fromarray(matte).resize(source.size, Image.Resampling.BILINEAR)
 
 
 def preserve(source: Image.Image, background: Image.Image) -> tuple[Image.Image, bool]:

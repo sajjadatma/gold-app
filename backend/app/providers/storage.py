@@ -12,6 +12,10 @@ class StorageError(Exception):
     pass
 
 
+class ObjectMissing(StorageError):
+    pass
+
+
 @dataclass(frozen=True)
 class StoredObject:
     key: str
@@ -66,7 +70,7 @@ class LocalStorage:
     def read(self, key: str) -> bytes:
         path = self._path(key)
         if not path.is_file():
-            raise StorageError("Object not found")
+            raise ObjectMissing("Object not found")
         return path.read_bytes()
 
     def delete(self, key: str) -> None:
@@ -120,6 +124,11 @@ class S3Storage:
             response = self.client.get_object(Bucket=self.bucket, Key=key)
             return bytes(response["Body"].read())
         except Exception as exc:  # noqa: BLE001
+            if getattr(exc, "response", {}).get("Error", {}).get("Code") in {
+                "NoSuchKey",
+                "404",
+            }:
+                raise ObjectMissing("Object not found") from exc
             raise StorageError("Object not found") from exc
 
     def delete(self, key: str) -> None:

@@ -351,10 +351,9 @@ def reference(session: Session, request: GenerationRequest) -> bytes:
     asset = session.exec(
         select(GeneratedAsset).where(GeneratedAsset.generation_request_id == parent.id)
     ).one()
-    key = asset.storage_key
-    if p.get("strategy") == "lock":
-        # Missing clean plate must fail before a paid call, never reuse a composited photo.
-        key = parent.parameters_json["_job"]["backgrounds"][str(asset.id)]
+    if parent.parameters_json.get("strategy") != "lock":
+        raise ValueError("Missing clean background")
+    key = parent.parameters_json["_job"]["backgrounds"][str(asset.id)]
     raw = get_storage().read(key)
     return (
         raw if p.get("edit_from") else crop(raw, p["cell"], settings.STUDIO_GRID_INSET)

@@ -56,3 +56,21 @@ def normal_user_token_headers(client: TestClient, db: Session) -> dict[str, str]
     return authentication_token_from_email(
         client=client, email=settings.EMAIL_TEST_USER, db=db
     )
+
+
+@pytest.fixture(autouse=True)
+def fake_cutout(monkeypatch):
+    """No local model downloads or ML execution in the API suite."""
+    from PIL import Image, ImageDraw
+
+    from app.modules.generations import cutout, photo
+
+    def segment(raw):
+        source = photo.decode(raw)
+        matte = Image.new("L", source.size)
+        ImageDraw.Draw(matte).rectangle(
+            (4, 4, source.width - 5, source.height - 5), fill=255
+        )
+        return photo.png(matte)
+
+    monkeypatch.setattr(cutout, "infer", segment)

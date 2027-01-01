@@ -298,3 +298,41 @@ export const DirectGeneration = meta.story({
     ).toBeEnabled()
   },
 })
+
+export const IncompleteCutout = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      assets: [],
+      error_message: "Product cutout incomplete",
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent("دوربری کامل نشد")
+    await expect(
+      canvas.getByRole("link", { name: "انتخاب عکس مرجع دیگر" }),
+    ).toBeVisible()
+    await expect(
+      canvas.queryByRole("button", { name: /تلاش دوباره/ }),
+    ).toBeNull()
+  },
+})
+export const CutoutUnavailable = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      assets: [],
+      error_message: "Product cutout unavailable",
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "قفل محصول آماده نشد",
+    )
+    await expect(
+      canvas.getByRole("link", { name: "بازگشت به استودیو" }),
+    ).toBeVisible()
+  },
+})

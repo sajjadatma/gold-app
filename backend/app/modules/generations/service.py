@@ -10,7 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.modules.brand_import.models import BrandProfile
-from app.modules.brand_models.models import BrandModel, BrandModelReference
+from app.modules.brand_models.models import BrandModel
 from app.modules.generations.models import (
     GeneratedAsset,
     GenerationMode,
@@ -164,21 +164,6 @@ def _pick_primary_image(session: Session, product_id: uuid.UUID) -> ProductImage
     return primary or active[0]
 
 
-def _edit_source_bytes(
-    session: Session, brand_id: uuid.UUID, source_asset_id: uuid.UUID
-) -> bytes:
-    """Read a brand-owned product image or generated asset for edit mode."""
-    image = session.get(ProductImage, source_asset_id)
-    if image:
-        return _source_bytes(session, brand_id, source_asset_id)
-    asset = session.get(GeneratedAsset, source_asset_id)
-    if asset:
-        request = session.get(GenerationRequest, asset.generation_request_id)
-        if request and request.brand_id == brand_id:
-            return get_storage().read(asset.storage_key)
-    raise GenerationError("Edit source not found")
-
-
 MANUAL_REVIEW_FINDINGS: dict[str, Any] = {
     "summary": (
         "Manual fidelity review required. Compare the generated image with "
@@ -236,12 +221,6 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         session.add(request)
         session.commit()
         raise GenerationError(request.error_message)
-    model = (
-        session.get(BrandModel, request.brand_model_id)
-        if request.brand_model_id
-        else None
-    )
-
     request.status = GenerationStatus.PROCESSING.value
     request.error_message = None
     request.updated_at = datetime.now(UTC)
@@ -255,58 +234,35 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         from copy import deepcopy
 
         parameters = deepcopy(request.parameters_json or {})
-        if request.mode == GenerationMode.EDIT.value:
-            source_bytes = _edit_source_bytes(
-                session,
-                request.brand_id,
-                uuid.UUID(parameters["source_asset_id"]),
-            )
-            sources = [source_bytes]
-            prompt = build_edit_prompt(
-                profile.profile_json if profile else {},
-                product,
-                str(parameters.get("edit_instruction", "")),
-            )
+        if (
+            request.mode == GenerationMode.ON_MODEL
+            or parameters.get("smart_style") == "model"
+        ):
+            raise AIProviderError("Product lock required")
+        if request.mode == GenerationMode.EDIT:
+            originals = parameters.get("original_image_ids") or [
+                parameters["source_asset_id"]
+            ]
+            submitted = originals[0]
         else:
             submitted = parameters.get("source_image_id")
-            if submitted:
-                # The exact photo submitted with the request; retirement or
-                # replacement afterwards never changes what this job reads.
-                source_bytes = _source_bytes(
-                    session, request.brand_id, uuid.UUID(submitted)
-                )
-            else:
-                if not product:
-                    raise ValueError("Missing generation source")
-                source_image = _pick_primary_image(session, product.id)
-                source_bytes = _source_bytes(session, request.brand_id, source_image.id)
-            sources = [source_bytes]
-            if model:
-                references = session.exec(
-                    select(BrandModelReference).where(
-                        BrandModelReference.brand_model_id == model.id,
-                        BrandModelReference.is_canonical.is_(True),  # type: ignore[attr-defined]
-                    )
-                ).all()
-                if references:
-                    sources.append(get_storage().read(references[0].storage_key))
-
-            direction = str(parameters.get("style_notes", ""))
-            prompt = build_prompt(
-                request.mode,
-                profile.profile_json if profile else {},
-                product,
-                model,
-                direction,
+        if submitted:
+            source_bytes = _source_bytes(
+                session, request.brand_id, uuid.UUID(submitted)
             )
+        elif product:
+            source_bytes = _source_bytes(
+                session, request.brand_id, _pick_primary_image(session, product.id).id
+            )
+        else:
+            raise ValueError("Missing generation source")
         from app.modules.products.quality import analyze_product_image
 
-        from . import fidelity, photo
+        from . import cutout, photo, smart
         from .remote import remote_step, save_state
 
         source = photo.decode(source_bytes)
         smart_action = parameters.get("smart_action")
-        alpha = photo.mask(source) if parameters.get("strategy") != "creative" else None
         job = parameters.get("_job", {})
         if (
             request.provider == "kie"
@@ -321,51 +277,16 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         notes = str(
             parameters.get("edit_instruction") or parameters.get("style_notes", "")
         ).lower()
-        suitable = request.mode == "studio" and not any(
-            x in notes for x in ("angle", "lifestyle", "زاویه", "روی دست", "مدل انسانی")
+        if (job.get("task") or job.get("sent")) and parameters.get(
+            "strategy"
+        ) != "lock":
+            raise AIProviderError("Product lock required")
+        job["cutout"] = cutout.apply(
+            request.brand_id, source_bytes, source, job.get("cutout")
         )
-        if smart_action:
-            suitable = parameters["smart_style"] != "model"
-        elif request.mode == "edit":
-            suitable = (
-                any(x in notes for x in ("background", "پس‌زمینه", "پس زمینه"))
-                and "transparent" not in notes
-            )
-        if (
-            smart_action
-            and suitable
-            and alpha is None
-            and parameters.get("strategy") != "creative"
-        ):
-            # Only isolate once. Polls, selected shots and edits share the exact matte.
-            if job.get("cutout"):
-                alpha = photo.decode(get_storage().read(job["cutout"])).convert("L")
-            elif not parameters.get("strategy") and not job.get("task"):
-                alpha = photo.isolate_gold(source)
-                if alpha is not None:
-                    key = build_storage_key(request.brand_id, "masks", "cutout.png")
-                    get_storage().save(key, photo.png(alpha), "image/png")
-                    job["cutout"] = key
-            if alpha is not None:
-                source.putalpha(alpha)
-                if photo.mask(source) is None:
-                    raise ValueError("Invalid product mask")
-        locked = parameters.get("strategy") == "lock" or (
-            not parameters.get("strategy") and suitable and alpha is not None
-        )
-        if locked and alpha is None:
-            raise ValueError("Missing mask")
-        parameters["strategy"] = "lock" if locked else "creative"
-        if (
-            not smart_action
-            and alpha is not None
-            and not parameters.get("concept_id")
-            and not job.get("mask")
-        ):
-            job["mask"] = photo.store_mask(request.brand_id, source_bytes, alpha)
-        if locked and not smart_action:
-            prompt = f"Empty seamless tabletop backdrop, soft overhead light, flat surface for the existing viewpoint, clear center. {notes}. No objects, jewelry, text or shadows."
-            sources = []
+        parameters["strategy"] = "lock"
+        sources: list[bytes] = []
+        prompt = f"Empty seamless tabletop backdrop, soft overhead light, flat surface, clear center. {notes}. Background only. No objects, jewelry, text or shadows."
         palette = brand_direction(profile.profile_json) if profile else ""
         kit = profile.profile_json.get("kit", {}) if profile else {}
         if parameters.get("scene"):
@@ -374,7 +295,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             prompt = scene_prompt(
                 parameters["scene"],
                 prompt,
-                locked,
+                True,
                 kit,
                 request.aspect_ratio,
                 product.category if product else "",
@@ -385,15 +306,9 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 if texture:
                     sources.append(texture)
                     prompt += " Use the last image only as a surface texture and lighting reference."
-                    if not locked:
-                        prompt += (
-                            " Only original product photos define the actual jewelry."
-                        )
         count = parameters.get("preview_count", 1)
         sheet = parameters.get("sheet")
         if sheet:
-            if not locked:
-                raise ValueError("Sheet requires isolated product")
             prompt += f" Exactly {count // 2} columns, 2 rows, equal distinct scenes, 4px pure white dividers."
         elif count > 1:
             prompt += f" Concept {job['index'] + 1} of {count}, vary composition subtly within the selected surface and light."
@@ -408,76 +323,34 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             )
             if not concept or not parent or parent.brand_id != request.brand_id:
                 raise ValueError("Invalid concept")
-            if locked:
-                assert alpha is not None
-                expected = parent.parameters_json["_job"]["mask"]
-                if get_storage().read(expected) != photo.png(alpha):
-                    raise ValueError("Source mask changed")
-                job["mask"] = expected
-                image = photo.decode(
-                    get_storage().read(
-                        parent.parameters_json["_job"]["backgrounds"][str(concept.id)]
-                    )
+            expected = (
+                parent.parameters_json["_job"].get("cutout")
+                or parent.parameters_json["_job"]["mask"]
+            )
+            previous = photo.decode(get_storage().read(expected)).convert("L")
+            if (
+                previous.size != source.size
+                or previous.tobytes() != source.getchannel("A").tobytes()
+            ):
+                raise ValueError("Source mask changed")
+            image = photo.decode(
+                get_storage().read(
+                    parent.parameters_json["_job"]["backgrounds"][str(concept.id)]
                 )
-                job.update(estimated=0, actual=0)
-            else:
-                sources.append(get_storage().read(concept.storage_key))
-                prompt += (
-                    " Follow last reference composition and first reference product."
-                )
-        from . import smart
-
-        # Build the ordered input list only for submission, never for status polls.
-        views = parameters.get("additional_image_ids", [])
-        if not locked and not job.get("task"):
-            if request.mode == "edit" and parameters.get("original_image_ids"):
-                originals = parameters["original_image_ids"]
-                refs = [
-                    _source_bytes(session, request.brand_id, uuid.UUID(i))
-                    for i in originals
-                ]
-                sources = (
-                    refs
-                    if str(originals[0]) == parameters["source_asset_id"]
-                    else [*refs, source_bytes]
-                )
-                prompt += " " + smart.view_direction(len(refs))
-                if len(sources) > len(refs):
-                    prompt += f"Edit reference {len(sources)} for scene and composition only. References 1 through {len(refs)} alone define the jewelry."
-            elif views:
-                sources[1:1] = [
-                    _source_bytes(session, request.brand_id, uuid.UUID(i))
-                    for i in views
-                ]
-                prompt += " " + smart.view_direction(1 + len(views))
-
+            )
+            job.update(estimated=0, actual=0)
         if parameters.get("adjustments"):
             image = photo.adjust(
                 smart.reference(session, request), parameters["adjustments"]
             )
             prompt = ""
         elif smart_action:
-            prompt = (
-                smart.backdrop_prompt(parameters, branded=bool(palette))
-                if locked
-                else smart.prompt(parameters, branded=bool(palette)).removesuffix(
-                    smart.SOURCE_PRIORITY
-                )
-            )
+            prompt = smart.backdrop_prompt(parameters, branded=bool(palette))
             if parameters["kind"] == "final" and parameters.get("output_size"):
                 prompt += f" Compose for {request.aspect_ratio}. Extend the backdrop to fill the frame without stretching."
-                if not locked:
-                    prompt += " Keep the whole piece centered in the middle 70% with clear margins."
-            if not locked:
-                prompt += smart.SOURCE_PRIORITY
-            sources = [] if locked else sources[: 1 + len(views)]
+            sources = []
             if parameters["cell"] is not None and not job.get("task"):
                 sources.append(smart.reference(session, request))
-        elif not locked:
-            # Apply the same rule after scene, texture and edit instructions.
-            prompt = (
-                prompt.replace(PRODUCT_LOCK_PROMPT, "").rstrip() + smart.SOURCE_PRIORITY
-            )
         request.parameters_json = {**parameters, "_job": job}
         if image is None:
             if not smart_action:
@@ -485,7 +358,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     smart.scale_direction(
                         product.category if product else None,
                         product.size if product else None,
-                        empty=locked,
+                        empty=True,
                     )
                     + prompt
                 )
@@ -543,7 +416,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             image = ImageOps.fit(
                 image, tuple(parameters["output_size"]), method=Image.Resampling.LANCZOS
             )
-        if resolution != "1K" and (locked or request.provider == "fake"):
+        if resolution != "1K":
             size = int(resolution[0]) * 1024
             image = image.resize(
                 [round(n * size / max(image.size)) for n in image.size],
@@ -554,73 +427,28 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             if request.status == "cancelled":
                 return request
         for scene in photo.cells(image, count) if sheet else [image]:
-            result = scene
-            if locked:
-                if smart_action and parameters["kind"] == "grid":
-                    result = photo.preserve_grid(source, scene)
-                else:
-                    result, verified = photo.preserve(source, scene)
-                    if not verified:
-                        raise ValueError("Product pixels changed")
+            grid = smart_action and parameters["kind"] == "grid"
+            if grid:
+                result = photo.preserve_grid(source, scene)
+            else:
+                result, verified = photo.preserve(source, scene)
+                if not verified:
+                    raise ValueError("Product pixels changed")
             output = photo.png(result)
             if len(output) > settings.MAX_IMAGE_BYTES:
                 raise ValueError("Result exceeds storage limit")
             quality = analyze_product_image(output)
-            grid = smart_action and parameters["kind"] == "grid"
+            report: dict[str, Any] = {
+                "status": "passed",
+                "available": True,
+                "method": "opaque_pixels",
+            }
             if grid:
-                # Polls do not carry the submission-time source list. Read only
-                # owned originals, never the prior generated scene guide.
-                cells = []
-                if locked:
-                    for i in range(9):
-                        photo.verify_cutout(
-                            source, smart.tile(result, i), settings.STUDIO_GRID_INSET
-                        )
-                        cells.append({"status": "preserved", "view": 0})
-                else:
-                    references = [fidelity.landmarks(source)]
-                    for view in views:
-                        raw_view = _source_bytes(
-                            session, request.brand_id, uuid.UUID(view)
-                        )
-                        references.append(fidelity.landmarks(photo.decode(raw_view)))
-                    for i in range(9):
-                        index = i % len(references)
-                        cell = smart.tile(result, i, settings.STUDIO_GRID_INSET)
-                        cells.append(
-                            {
-                                **fidelity.compare_cell(references[index], cell),
-                                "view": index,
-                            }
-                        )
-                report = {
-                    "status": "passed" if locked else "needs_review",
-                    "available": locked
-                    or any(c["status"] != "inconclusive" for c in cells),
-                    "method": "opaque_pixels" if locked else "sift_geometry_v1",
-                    "cells": cells,
-                }
-            elif locked:
-                report = {
-                    "status": "passed",
-                    "available": True,
-                    "method": "opaque_pixels",
-                }
-            elif smart_action:
-                report = {
-                    "status": "needs_review",
-                    "available": False,
-                    "findings": [],
-                    "method": "visual_review",
-                }
-            else:
-                originals = parameters.get("original_image_ids")
-                original = (
-                    _source_bytes(session, request.brand_id, uuid.UUID(originals[0]))
-                    if originals
-                    else source_bytes
-                )
-                report = fidelity.compare(original, result)
+                for i in range(9):
+                    photo.verify_cutout(
+                        source, smart.tile(result, i), settings.STUDIO_GRID_INSET
+                    )
+                report["cells"] = [{"status": "preserved", "view": 0} for _ in range(9)]
             asset = GeneratedAsset(
                 generation_request_id=request.id,
                 product_id=request.product_id,
@@ -634,7 +462,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             _apply_integrity(
                 asset, parameters["strategy"], report, quality.findings["warnings"]
             )
-            if locked and not parameters.get("concept_id"):
+            if not parameters.get("concept_id"):
                 key = build_storage_key(request.brand_id, "backgrounds", "scene.png")
                 get_storage().save(key, photo.png(scene), "image/png")
                 job.setdefault("backgrounds", {})[str(asset.id)] = key

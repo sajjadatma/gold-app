@@ -4,13 +4,6 @@ import type { SmartInput } from "@/client"
 import { ImagePreview } from "@/components/Library/ImagePreview"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/i18n"
 import { toLatinDigits, toPersianDigits } from "@/lib/persianNumber"
@@ -32,21 +25,12 @@ const formats = {
   story: ["Story", 1080, 1920, "9:16"],
   custom: ["Custom size", 0, 0, "px"],
 } as const
-const categories = [
-  "ring",
-  "necklace",
-  "pendant",
-  "bracelet",
-  "bangle",
-  "earrings",
-]
 export function zar(n?: number) {
   return n == null ? "…" : `${toPersianDigits(String(Math.floor(n)))} زر`
 }
 
 export function SmartPicker({
   ready,
-  category,
   preview,
   final,
   disabled,
@@ -77,10 +61,7 @@ export function SmartPicker({
     Math.max(width, height) > 2048 ||
     Math.max(width, height) * 9 > Math.min(width, height) * 16
   const [style, choose] = useState<keyof typeof styles>("studio")
-  const [piece, setPiece] = useState<SmartInput["category"]>()
   const [notes, setNotes] = useState("")
-  const needsCategory =
-    style === "model" && (!category || !categories.includes(category))
   return (
     <section className="grid min-w-0 gap-4">
       <div className="space-y-1">
@@ -91,58 +72,43 @@ export function SmartPicker({
           {t("Pick one of nine previews to create and edit your final image.")}
         </p>
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        {(Object.keys(styles) as (keyof typeof styles)[]).map((key) => {
-          const label = styles[key]
-          return (
-            <div key={key} className="relative min-w-0">
-              <button
-                type="button"
-                aria-pressed={key === style}
-                onClick={() => choose(key)}
-                className="apple-press block w-full group relative min-w-0 cursor-pointer overflow-hidden rounded-[14px] border bg-background text-sm hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:ring-1 aria-pressed:ring-primary"
-              >
-                <span className="relative block aspect-[4/3] overflow-hidden bg-muted motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]">
-                  <img
-                    src={`/studio/styles/${key}.jpg`}
-                    alt=""
-                    className="size-full object-cover"
-                  />
-                  {key === style && (
-                    <Check
-                      aria-hidden
-                      className="selection-check absolute top-1.5 end-1.5 size-6 rounded-full bg-primary p-1 text-primary-foreground"
+      <div className="grid grid-cols-2 @[22rem]:grid-cols-4 gap-2">
+        {(Object.keys(styles) as (keyof typeof styles)[])
+          .filter((key) => key !== "model")
+          .map((key) => {
+            const label = styles[key]
+            return (
+              <div key={key} className="relative min-w-0">
+                <button
+                  type="button"
+                  aria-pressed={key === style}
+                  onClick={() => choose(key)}
+                  className="apple-press block w-full group relative min-w-0 cursor-pointer overflow-hidden rounded-[14px] border bg-background text-sm hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:ring-1 aria-pressed:ring-primary"
+                >
+                  <span className="relative block aspect-[4/3] overflow-hidden bg-muted motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]">
+                    <img
+                      src={`/studio/styles/${key}.jpg`}
+                      alt=""
+                      className="size-full object-cover"
                     />
-                  )}
-                </span>
-                <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/95 via-black/70 to-transparent px-1 pt-5 pb-2 text-center text-xs font-semibold text-white @sm:text-sm">
-                  {t(label)}
-                </span>
-              </button>
-              <ImagePreview iconOnly caption={t(label)}>
-                <img src={`/studio/styles/${key}.jpg`} alt={t(label)} />
-              </ImagePreview>
-            </div>
-          )
-        })}
+                    {key === style && (
+                      <Check
+                        aria-hidden
+                        className="selection-check absolute top-1.5 end-1.5 size-6 rounded-full bg-primary p-1 text-primary-foreground"
+                      />
+                    )}
+                  </span>
+                  <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/95 via-black/70 to-transparent px-1 pt-5 pb-2 text-center text-xs font-semibold text-white @sm:text-sm">
+                    {t(label)}
+                  </span>
+                </button>
+                <ImagePreview iconOnly caption={t(label)}>
+                  <img src={`/studio/styles/${key}.jpg`} alt={t(label)} />
+                </ImagePreview>
+              </div>
+            )
+          })}
       </div>
-      {needsCategory && (
-        <Select
-          value={piece ?? ""}
-          onValueChange={(v) => setPiece(v as SmartInput["category"])}
-        >
-          <SelectTrigger aria-label={t("Jewelry type")}>
-            <SelectValue placeholder={t("Choose a jewelry type")} />
-          </SelectTrigger>
-          <SelectContent>
-            {categories.map((id) => (
-              <SelectItem key={id} value={id}>
-                {t(id)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      )}
       <fieldset className="grid min-w-0 gap-2">
         <legend className="mb-2 text-sm font-bold">
           {t("Final image format")}
@@ -244,14 +210,7 @@ export function SmartPicker({
         )}
         <Button
           size="lg"
-          disabled={
-            invalid ||
-            !ready ||
-            disabled ||
-            !preview ||
-            !final ||
-            (needsCategory && !piece)
-          }
+          disabled={invalid || !ready || disabled || !preview || !final}
           onClick={() =>
             submit(
               {
@@ -259,7 +218,7 @@ export function SmartPicker({
                 style,
                 output_width: width,
                 output_height: height,
-                category: needsCategory ? piece : null,
+                category: null,
               },
               notes,
             )
@@ -270,11 +229,7 @@ export function SmartPicker({
         <p className="text-center text-xs leading-6 text-muted-foreground">
           {t("Create final image")} · {cost(final)} · {t("Free manual editing")}
           <br />
-          {style === "model"
-            ? t("On-model photos recreate the jewelry.")
-            : t(
-                "Auto-lock uses a transparent or plain light background. Otherwise the jewelry is recreated.",
-              )}
+          {t("Product lock is required. Only the background changes.")}
         </p>
       </div>
     </section>

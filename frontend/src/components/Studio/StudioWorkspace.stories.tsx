@@ -35,11 +35,11 @@ export const Compact = meta.story({
     ),
   ],
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "On model" }),
-    )
+    await userEvent.click(await canvas.findByRole("button", { name: "Luxury" }))
     await expect(
-      canvas.getByRole("combobox", { name: "Jewelry type" }),
-    ).toBeVisible()
+      canvas.getByRole("button", { name: "Luxury" }),
+    ).toHaveAttribute("aria-pressed", "true")
+    await expect(canvas.queryByRole("button", { name: "On model" })).toBeNull()
+    await expect(canvas.getByText(/Product lock is required/)).toBeVisible()
   },
 })

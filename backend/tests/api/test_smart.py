@@ -7,7 +7,7 @@ from sqlmodel import Session
 
 from app.core.db import engine
 from app.modules.brands.schemas import BrandKit
-from app.modules.generations import fidelity, photo, service, smart
+from app.modules.generations import cutout, fidelity, photo, service, smart
 from app.modules.products.models import ProductImage
 from tests.api.test_generations import _product
 from tests.api.test_standalone_generations import _brand, _standalone_image
@@ -79,13 +79,12 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
     def generate(prompt, sources, aspect):
         calls.append(sources)
         assert aspect == "1:1"
-        assert "Do not rotate the piece" in prompt
+        assert "Backgrounds only" in prompt
         assert ("Mandatory brand palette" in prompt) == branded
         for color in colors.values():
             assert (color in prompt) == branded
-        assert smart.SOURCE_PRIORITY in prompt
-        assert sources[0] == calls[0][0]
-        assert ("Never copy its jewelry" in prompt) == (len(sources) == 2)
+        assert "No jewelry" in prompt
+        assert len(sources) <= 1
         return sheet if "contact sheet" in prompt else fixture(1024)
 
     monkeypatch.setattr(service, "generate_image", generate)
@@ -107,13 +106,13 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
         return data
 
     first = post({"action": "start", "style": "luxury"}, **source)
-    assert len(calls) == 1 and len(calls[0]) == 1
+    assert calls == [[]]
     batch = first["id"]
     final = post({"action": "final", "batch_id": batch, "cell": 7}, 1)
     duplicate = post({"action": "final", "batch_id": batch, "cell": 7}, 1)
     assert duplicate["id"] == final["id"]
-    assert len(calls) == 2 and calls[1][0] == calls[0][0]
-    assert photo.decode(calls[1][1]).getchannel("R").getextrema() == (175, 175)
+    assert calls == [[], [smart.crop(sheet, 7)]]
+    assert photo.decode(calls[1][0]).getchannel("R").getextrema() == (175, 175)
     assert not final["parameters_json"].get("review_required")
     review = path + "/" + final["id"] + "/review?action="
     saved = client.post(review + "save", headers=h).json()["parameters_json"]
@@ -132,7 +131,8 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
     ).json()["parameters_json"]["saved"]
     post({"action": "more", "batch_id": batch})
     post({"action": "similar", "batch_id": batch, "cell": 3})
-    assert list(map(len, calls)) == [1, 2, 1, 2]
+    assert list(map(len, calls)) == [0, 1, 0, 1]
+    assert calls[-1] == [smart.crop(sheet, 3)]
     assert (
         client.get(
             path + "?smart_session=" + first["parameters_json"]["session_id"], headers=h
@@ -246,7 +246,7 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch, view
     retry(batch, 0)
     assert run(batch) == "completed"
     assert len(submitted) == 1
-    assert submitted[0][0] == "gpt-image-2-5-flare-image-to-image"
+    assert submitted[0][0] == "gpt-image-2-5-flare-text-to-image"
     assert submitted[0][3:] == ("1:1", "2K")
     final = create({"action": "final", "batch_id": batch, "cell": 4}, 6)
     assert run(final) == "processing"
@@ -255,13 +255,11 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch, view
     retry(final, 6)
     assert run(final) == "processing"
     assert run(final) == run(final) == "completed"
-    assert len(submitted[0][2]) == view_count
-    assert submitted[0][2] == submitted[-1][2][:view_count]
-    assert submitted[1][2] == submitted[-1][2]
-    assert f"Reference {view_count + 1} is a generated scene guide" in submitted[-1][1]
+    assert submitted[0][2] == []
+    assert submitted[1][2] == submitted[-1][2] == [smart.crop(fixture(2048), 4)]
     for submission in submitted:
         assert "Physical inventory" not in submission[1]
-        assert submission[1].endswith(smart.SOURCE_PRIORITY)
+        assert "Backgrounds only" in submission[1] and "No jewelry" in submission[1]
 
     def findings(job):
         return client.get(path + "/" + job, headers=h).json()["assets"][0][
@@ -270,7 +268,8 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch, view
 
     assert len(findings(batch)["cells"]) == 9
     assert all("expert" not in cell for cell in findings(batch)["cells"])
-    assert findings(final)["method"] == "visual_review"
+    assert findings(final)["method"] == "opaque_pixels"
+    assert findings(batch)["cells"] == [{"view": 0, "status": "preserved"}] * 9
     assert "expert" not in findings(final)
     assert (
         client.post(f"{path}/{batch}/review?action=recheck", headers=h).status_code
@@ -278,7 +277,7 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch, view
     )
     assert len(submitted) == 3
     assert submitted[-1][0] == "gpt-image-2-5-sunburst-image-to-image"
-    assert len(submitted[-1][2]) == view_count + 1
+    assert len(submitted[-1][2]) == 1
     assert submitted[-1][3:] == ("1:1", "1K")
     with Session(engine) as session:
         assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
@@ -600,12 +599,12 @@ def test_multiple_originals(
     assert not calls
     first = post(start if product else {**start, "additional_image_ids": ids[1:]})
     assert first["parameters_json"]["additional_image_ids"] == ids[1:]
-    assert len(calls[0][1]) == 5
+    assert calls[0][1] == []
     checks = first["assets"][0]["integrity_findings_json"]["fidelity"]["cells"]
-    assert [c["view"] for c in checks] == [0, 1, 2, 3, 4, 0, 1, 2, 3]
-    assert all(c["status"] == "inconclusive" for c in checks)
-    for i, shot in enumerate(calls[0][0].split("from top left: ")[1].split("; ")):
-        assert f"angle of original {1 + i % 5}" in shot
+    assert checks == [{"view": 0, "status": "preserved"}] * 9
+    shots = calls[0][0].split("From top left in row-major order: ")[1]
+    for i in range(1, 10):
+        assert f"{i}. " in shots
     for action in ("more", "similar", "final"):
         result = post(
             {
@@ -618,12 +617,8 @@ def test_multiple_originals(
             }
         )
         prompt, images = calls[-1]
-        assert images[:5] == calls[0][1]
-        assert "References 1 through 5" in prompt
-        assert len(images) == (5 if action == "more" else 6)
-        if action != "more":
-            assert "Reference 6 is a generated scene guide" in prompt
-            assert "reference 2" not in prompt.lower()
+        assert "Backgrounds only" in prompt and "No jewelry" in prompt
+        assert images == ([] if action == "more" else [smart.crop(fixture(2048), 1)])
     # The owner can edit an unconfirmed final.
     classic = {
         "mode": "edit",
@@ -638,10 +633,10 @@ def test_multiple_originals(
         == 200
     )
     post(classic)
-    assert calls[-1][0].endswith(service.PRODUCT_LOCK_PROMPT)
-    assert calls[-1][1][:5] == calls[0][1] and len(calls[-1][1]) == 6
+    assert "No objects, jewelry" in calls[-1][0]
+    assert calls[-1][1] == []
     post({**start, "additional_image_ids": []})
-    assert len(calls[-1][1]) == 1
+    assert calls[-1][1] == []
 
     if product:
         response = client.delete(f"{path}/{ids[1]}", headers=h)
@@ -711,7 +706,7 @@ def test_edit_versions(client, normal_user_token_headers, monkeypatch):
         return response.json()
 
     batch = submit(
-        {"action": "start", "style": "model", "category": "ring"},
+        {"action": "start", "style": "studio", "category": "ring"},
         2,
         source_image_id=original,
         additional_image_ids=[side],
@@ -747,8 +742,8 @@ def test_edit_versions(client, normal_user_token_headers, monkeypatch):
     assert len(calls) == 3
     prompt, refs, ratio = calls[-1]
     assert ratio == "4:5"
-    assert "نور را تغییر بده" in prompt and smart.SOURCE_PRIORITY in prompt
-    assert refs == [*calls[0][1], adjusted_bytes]
+    assert "نور را تغییر بده" in prompt and "Backgrounds only" in prompt
+    assert calls[0][1] == [] and len(refs) == 1 and refs[0] != adjusted_bytes
     assert submit(dict(cell, action="final"), 1)["id"] == first["id"]
     with Session(engine) as session:
         assert service.credit_usage(session, uuid.UUID(brand)) == (4, 0)
@@ -825,6 +820,7 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
     if opaque:
         original = Image.new("RGBA", ring.size, "white")
         original.alpha_composite(ring)
+    monkeypatch.setattr(cutout, "infer", lambda _: photo.png(ring.getchannel("A")))
     encoded = photo.png(original)
     source = client.post(
         root + "/images", files={"file": ("gold.png", encoded, "image/png")}, headers=h
@@ -878,7 +874,7 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
     )
     grid = pixels(batch)
     monkeypatch.setattr(
-        photo, "isolate_gold", lambda *_: pytest.fail("Cutout must be reused")
+        cutout, "infer", lambda *_: pytest.fail("Cutout must be reused")
     )
     for i in range(9):
         check(smart.crop(grid, i))
@@ -925,13 +921,19 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
     more = submit({"action": "more", "batch_id": batch["id"]}, 2)
     check(smart.crop(pixels(more), 0))
     assert calls[-1][1] == []
-    model = submit(
-        {"action": "start", "style": "model", "category": "ring"},
-        2,
-        source_image_id=source,
+    before = len(calls)
+    model = client.post(
+        root + "/generations",
+        headers=h,
+        json={
+            "smart": {"action": "start", "style": "model", "category": "ring"},
+            "quoted_units": 2,
+            "client_request_id": str(uuid.uuid4()),
+            "source_image_id": source,
+        },
     )
-    assert model["parameters_json"]["strategy"] == "creative"
-    assert calls[-1][1] == [encoded] and "9 of 9" in calls[-1][0]
+    assert model.status_code == 400 and "preserve product pixels" in model.text
+    assert len(calls) == before
 
 
 def test_mismatched_original_stops_before_provider(
@@ -973,7 +975,7 @@ def test_unverified_grid_fails_closed(monkeypatch):
         photo.preserve_grid(Image.new("RGBA", (32, 32)), Image.new("RGB", (1024, 1024)))
 
 
-def test_jpeg_chain_preserves_open_links_and_dark_motifs():
+def test_jpeg_chain_preserves_open_links_and_dark_motifs(monkeypatch):
     from io import BytesIO
 
     original = Image.new("RGB", (600, 1200), "#e4e2de")
@@ -989,8 +991,11 @@ def test_jpeg_chain_preserves_open_links_and_dark_motifs():
     raw = BytesIO()
     original.save(raw, "JPEG", quality=94)
     source = photo.decode(raw.getvalue())
-    alpha = photo.isolate_gold(source)
-    assert alpha is not None
+    matte = original.convert("L").point(lambda x: 255 if x < 210 else 0)
+    monkeypatch.setattr(cutout, "infer", lambda _: photo.png(matte))
+    cutout.apply(uuid.uuid4(), raw.getvalue(), source)
+    alpha = source.getchannel("A")
+    assert alpha.tobytes() == matte.tobytes()
     for i in range(11):
         assert alpha.getpixel((271, 92 + i * 100)) == 255
         assert alpha.getpixel((300, 92 + i * 100)) == 0
@@ -1000,19 +1005,53 @@ def test_jpeg_chain_preserves_open_links_and_dark_motifs():
         photo.verify_cutout(source, smart.tile(grid, i), 3)
 
 
-def test_auto_cutout_requires_one_complete_piece():
-    source = Image.new("RGBA", (512, 512), "ivory")
-    assert photo.isolate_gold(source) is None
+def test_auto_cutout_requires_complete_foreground(monkeypatch):
+    from app.providers.ai import AIProviderError
+
+    matte = Image.new("L", (512, 512))
+    monkeypatch.setattr(cutout, "infer", lambda _: photo.png(matte))
+
+    def apply():
+        source = Image.new("RGBA", matte.size, "ivory")
+        cutout.apply(uuid.uuid4(), photo.png(source), source)
+        return source.getchannel("A")
+
+    with pytest.raises(AIProviderError, match="incomplete"):
+        apply()
+    draw = ImageDraw.Draw(matte)
+    draw.ellipse((100, 150, 370, 355), outline=255, width=18)
+    alpha = apply()
+    assert alpha.getpixel((113, 252)) == 255 and alpha.getpixel((235, 252)) == 0
+    draw.ellipse((155, 15, 310, 130), outline=255, width=18)
+    assert apply().tobytes() == matte.tobytes()
+    draw.line((230, 340, 230, 512), fill=255, width=18)
+    with pytest.raises(AIProviderError, match="incomplete"):
+        apply()
+
+
+def test_transparent_cutout_requires_complete_piece(monkeypatch):
+    from app.providers.ai import AIProviderError
+
+    monkeypatch.setattr(
+        cutout, "infer", lambda _: pytest.fail("Never redraw transparent input")
+    )
+    source = Image.new("RGBA", (512, 512))
+    brand = uuid.uuid4()
+    with pytest.raises(AIProviderError, match="incomplete"):
+        cutout.apply(brand, photo.png(source), source)
     draw = ImageDraw.Draw(source)
     draw.ellipse((100, 150, 370, 355), outline="#ce912a", width=18)
-    alpha = photo.isolate_gold(source)
-    assert (
-        alpha and alpha.getpixel((113, 252)) == 255 and alpha.getpixel((235, 252)) == 0
-    )
+    before = source.tobytes()
+    key = cutout.apply(brand, photo.png(source), source)
+    assert source.tobytes() == before
+    alpha = source.getchannel("A")
+    assert alpha.getpixel((113, 252)) == 255 and alpha.getpixel((235, 252)) == 0
     draw.ellipse((155, 15, 310, 130), outline="#ce912a", width=18)
-    assert photo.isolate_gold(source) is None
+    with pytest.raises(AIProviderError, match="unavailable"):
+        cutout.apply(brand, photo.png(source), source, key)
     draw.line((230, 340, 230, 512), fill="#ce912a", width=18)
-    assert photo.isolate_gold(source) is None
+    with pytest.raises(AIProviderError, match="incomplete"):
+        cutout.apply(brand, photo.png(source), source)
 
 
 def test_tile_checks_geometry_and_pixel_tampering():
@@ -1046,11 +1085,15 @@ def test_suspect_cell_not_billable(client, normal_user_token_headers, monkeypatc
     path = f"/api/v1/brands/{brand}/generations"
     seen = []
 
-    def check(_, tile):
-        seen.append(tile.getpixel((0, 0))[0])
-        return {"status": "suspect" if len(seen) == 6 else "inconclusive"}
+    from app.modules.generations.models import GeneratedAsset
 
-    monkeypatch.setattr(fidelity, "compare_cell", check)
+    verify = photo.verify_cutout
+
+    def check(original, tile, inset):
+        verify(original, tile, inset)
+        seen.append(tile.getpixel((0, 0))[0])
+
+    monkeypatch.setattr(photo, "verify_cutout", check)
     monkeypatch.setattr(service, "generate_image", lambda *_: fixture(2048))
     result = client.post(
         path,
@@ -1063,6 +1106,17 @@ def test_suspect_cell_not_billable(client, normal_user_token_headers, monkeypatc
         },
     ).json()
     assert seen == [25 * i for i in range(9)]
+    # Historical suspect cells must remain blocked, even with the new verifier.
+    with Session(engine) as session:
+        asset = session.get(GeneratedAsset, uuid.UUID(result["assets"][0]["id"]))
+        findings = asset.integrity_findings_json
+        cells = list(findings["fidelity"]["cells"])
+        cells[5] = {"status": "suspect"}
+        asset.integrity_findings_json = {
+            **findings,
+            "fidelity": {**findings["fidelity"], "cells": cells},
+        }
+        session.commit()
     for action, cost in (("similar", 2), ("final", 1)):
         response = client.post(
             path,
@@ -1116,7 +1170,8 @@ def test_studio_output_size(
     def generate(prompt, sources, aspect):
         if frames:
             assert f"Compose for {aspect}" in prompt
-        assert sources
+        assert len(sources) == int(bool(frames))
+        assert "Backgrounds only" in prompt
         frames.append(aspect)
         return fixture(1024)
 

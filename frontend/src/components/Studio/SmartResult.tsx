@@ -62,11 +62,19 @@ export function SmartResult({
   const { t } = useI18n()
   const path = { brand_id, request_id: id }
   // Older saved requests can still contain inventory errors and expert findings.
-  const unclearProduct = data.error_message === "Product details not visible"
+  const incomplete = data.error_message === "Product cutout incomplete"
+  const lockError =
+    data.error_message === "Product lock required" ||
+    data.error_message === "Product cutout unavailable"
+  const unclearProduct =
+    incomplete || data.error_message === "Product details not visible"
   const missingPassport =
-    unclearProduct || data.error_message === "Product passport unavailable"
+    lockError ||
+    unclearProduct ||
+    data.error_message === "Product passport unavailable"
   const final = p.kind === "final"
   const locked = p.strategy === "lock"
+  const legacy = p.strategy === "creative"
   const asset = data.assets[0]
   const key = `smart-cell:${id}`
   const [selected, choose] = useState<number | null>(() => {
@@ -288,7 +296,7 @@ export function SmartResult({
     <Button
       variant="default"
       className="max-md:order-first"
-      disabled={busy || !amount || selected === null || rejected}
+      disabled={busy || !amount || selected === null || rejected || legacy}
       onClick={() => create.mutate("final")}
     >
       ساخت عکس نهایی · {zar(amount)}
@@ -363,9 +371,13 @@ export function SmartResult({
           {missingPassport ? (
             <>
               <p>
-                {unclearProduct
-                  ? "جزئیات محصول در عکس مرجع مشخص نیست. عکسی انتخاب کن که کل قطعه و اتصالاتش دیده شود."
-                  : "بررسی مشخصات محصول با خطای فنی روبه‌رو شد. نیازی به تغییر عکس نیست."}{" "}
+                {incomplete
+                  ? "دوربری کامل نشد. عکس واضحی با فاصله از لبه‌ها یا فایل شفاف انتخاب کن."
+                  : lockError
+                    ? "قفل محصول آماده نشد. برای حفظ جزئیات، ساخت عکس متوقف شد."
+                    : unclearProduct
+                      ? "جزئیات محصول در عکس مرجع مشخص نیست. عکسی انتخاب کن که کل قطعه و اتصالاتش دیده شود."
+                      : "بررسی مشخصات محصول با خطای فنی روبه‌رو شد. نیازی به تغییر عکس نیست."}{" "}
                 درخواست تولید عکس ارسال نشد.
               </p>
               <Button asChild variant="outline">
@@ -539,7 +551,12 @@ export function SmartResult({
                 <div className="grid gap-2 @[19rem]/tools:grid-cols-[auto_minmax(0,1fr)] [&_button]:min-w-0 [&_button]:whitespace-normal">
                   <Button
                     variant="secondary"
-                    disabled={create.isPending}
+                    disabled={create.isPending || legacy}
+                    title={
+                      legacy
+                        ? "برای ویرایش، از عکس اصلی یک مجموعه جدید بساز."
+                        : undefined
+                    }
                     onClick={() => {
                       create.reset()
                       setEditing(true)
@@ -614,19 +631,21 @@ export function SmartResult({
                   role="status"
                   className="text-sm leading-6 text-muted-foreground"
                 >
-                  {rejected
-                    ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
-                    : expert?.decision === "review"
-                      ? "مطابقت این پیشنهاد با محصول تأیید نشد. جزئیات را با مرجع مقایسه کن."
-                      : check?.status === "inconclusive"
-                        ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
-                        : check?.status === "similar"
-                          ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
-                          : locked
-                            ? "زاویه و رنگ قطعه از عکس اصلی حفظ شده است. لبه‌ها را با عکس مرجع مقایسه کن."
-                            : checks
-                              ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
-                              : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
+                  {legacy
+                    ? "این مجموعه قدیمی است. برای قفل محصول، پیشنهادهای بیشتر را با عکس اصلی بساز یا فایل با پس‌زمینه شفاف انتخاب کن."
+                    : rejected
+                      ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
+                      : expert?.decision === "review"
+                        ? "مطابقت این پیشنهاد با محصول تأیید نشد. جزئیات را با مرجع مقایسه کن."
+                        : check?.status === "inconclusive"
+                          ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
+                          : check?.status === "similar"
+                            ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
+                            : locked
+                              ? "زاویه و رنگ قطعه از عکس اصلی حفظ شده است. لبه‌ها را با عکس مرجع مقایسه کن."
+                              : checks
+                                ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
+                                : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
                 </p>
                 {selected !== null && url ? (
                   <div className="grid grid-cols-2 gap-2 text-center text-xs text-muted-foreground">
@@ -674,7 +693,9 @@ export function SmartResult({
                 {finalAction}
                 <Button
                   variant="outline"
-                  disabled={busy || !cost || selected === null || rejected}
+                  disabled={
+                    busy || !cost || selected === null || rejected || legacy
+                  }
                   onClick={() => create.mutate("similar")}
                 >
                   مشابه این بساز · {zar(cost)}

@@ -15,11 +15,9 @@ export const Unavailable = meta.story({ args: { ...args, disabled: true } })
 export const Ready = meta.story({
   args,
   play: async ({ canvas, userEvent, args }) => {
-    await expect(canvas.getByText(/قفل خودکار محصول/)).toBeVisible()
-    await userEvent.click(canvas.getByRole("button", { name: "روی مدل" }))
-    await expect(canvas.getByText(/طلا بازسازی می‌شود/)).toBeVisible()
-    await expect(canvas.getByRole("combobox")).toBeVisible()
-    await expect(canvas.getByRole("button", { name: /ساخت ۹/ })).toBeDisabled()
+    await expect(canvas.getByText(/قفل محصول همیشه فعال است/)).toBeVisible()
+    await expect(canvas.queryByRole("button", { name: "روی مدل" })).toBeNull()
+    await expect(canvas.queryByRole("combobox")).toBeNull()
     await userEvent.click(canvas.getByRole("button", { name: "لوکس" }))
     await userEvent.click(canvas.getByRole("button", { name: /ساخت ۹/ }))
     await expect(args.submit).toHaveBeenCalledWith(
@@ -39,12 +37,12 @@ export const EnglishPicker = meta.story({
   globals: { language: "en" },
   args,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "On model" }),
-    )
+    await expect(canvas.queryByRole("button", { name: "On model" })).toBeNull()
+    await expect(canvas.getByText(/Product lock is required/)).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "Luxury" }))
     await expect(
-      canvas.getByRole("combobox", { name: "Jewelry type" }),
-    ).toBeVisible()
+      canvas.getByRole("button", { name: "Luxury" }),
+    ).toHaveAttribute("aria-pressed", "true")
   },
 })
 

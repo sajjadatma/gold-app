@@ -101,7 +101,8 @@ for (const width of [375, 1440]) {
           expect(smart.cell).toBe(8)
           expect(smart.edit_from).toBe(smart.adjustments ? "batch3" : "batch4")
           if (smart.adjustments) expect(smart.adjustments.brightness).toBe(50)
-          else expect(req.postDataJSON().edit_instruction).toContain("مشکی")
+          else
+            expect(req.postDataJSON().edit_instruction).toContain("نور طبیعی")
         }
         if (smart.action === "start") {
           expect(smart.output_width).toBe(1080)
@@ -132,6 +133,7 @@ for (const width of [375, 1440]) {
             ...smart,
             smart_action: smart.action,
             smart_style: "luxury",
+            strategy: "lock",
             session_id: "session",
             source_image_id: "source",
             credits: quoted_units,
@@ -261,7 +263,8 @@ for (const width of [375, 1440]) {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width)
     await page.getByText("راهنمای زاویه‌ها").click()
-    await expect(page.locator('img[src*="/studio/styles/"]')).toHaveCount(9)
+    await expect(page.locator('img[src*="/studio/styles/"]')).toHaveCount(8)
+    await expect(button("روی مدل")).toHaveCount(0)
     await page
       .locator("fieldset label")
       .filter({ hasText: width === 375 ? "استوری" : "پست" })
@@ -492,7 +495,8 @@ for (const width of [375, 1440]) {
     await expect(page.getByText(/پیش از انتشار، جزئیات طلا/)).toBeVisible()
     await button("ویرایش عکس").click()
     await button("هوشمند").click()
-    await button("لباس مدل را مشکی کن").click()
+    await expect(button("لباس مدل را مشکی کن")).toHaveCount(0)
+    await button("نور طبیعی پنجره اضافه کن").click()
     await page.screenshot({
       path: info.outputPath("ai.png"),
       animations: "disabled",

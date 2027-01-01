@@ -20,7 +20,9 @@ def _png(color: tuple[int, int, int] = (170, 140, 100)) -> bytes:
     return buffer.getvalue()
 
 
-def _brand(client: TestClient, headers: dict[str, str], name: str = "Studio Brand") -> str:
+def _brand(
+    client: TestClient, headers: dict[str, str], name: str = "Studio Brand"
+) -> str:
     response = client.post(
         f"{settings.API_V1_STR}/brands", headers=headers, json={"name": name}
     )
@@ -28,7 +30,9 @@ def _brand(client: TestClient, headers: dict[str, str], name: str = "Studio Bran
     return response.json()["id"]
 
 
-def _activate_profile(client: TestClient, headers: dict[str, str], brand_id: str) -> None:
+def _activate_profile(
+    client: TestClient, headers: dict[str, str], brand_id: str
+) -> None:
     upload = client.post(
         f"{settings.API_V1_STR}/brands/{brand_id}/imports",
         headers=headers,
@@ -138,16 +142,13 @@ def test_on_model_requires_ready_model(
     assert missing.status_code == 400
 
     model_id = _ready_model(client, normal_user_token_headers, brand_id)
-    generation = _generate(
-        client,
-        normal_user_token_headers,
-        brand_id,
-        product_id,
-        mode="on_model",
-        model_id=model_id,
+    ready = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/generations",
+        headers=normal_user_token_headers,
+        json={"product_id": product_id, "mode": "on_model", "brand_model_id": model_id},
     )
-    assert generation["status"] == "completed"
-    assert generation["brand_model_id"] == model_id
+    assert ready.status_code == 400
+    assert "preserve product pixels" in ready.text
 
 
 def test_campaign_generation_completes(

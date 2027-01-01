@@ -1,3 +1,9 @@
+## Mandatory BiRefNet HR product lock — feature/terra-vision
+
+- Reuse a private mask per brand and identical primary photo bytes. The single worker serializes misses. Preserve supplied alpha or run pinned BiRefNet HR offline. See docs/studio-v2.md for runtime setup.
+- Generate only backgrounds. Composite the original locally across previews, finals and edits. Block on-model creation and unavailable masks. Keep historical results readable. Verify opaque pixels after proportional scaling and slicing. Manual inspection of thin edges, missing details and holes remains necessary.
+- Checked local inference on the bracelet, stored mask reuse, all nine tiles and three final formats with synthetic backgrounds. No paid provider calls. Backend regression suite 158 passed. Frontend 381 tests and 225 Storybook checks passed. Mocked Playwright flows passed at 375 and 1440 on 5175.
+
 ## Automatic product lock — feature/terra-vision
 
 - Prefer original transparent layers and locally isolate a single gold piece on light neutral backgrounds for non-model Smart jobs. Reuse the private mask through follow-ups, generate empty backgrounds only, add diffuse colour spill and contact shadows, and verify opaque pixels after compositing. Display the actual strategy and explain fallback before submission.
