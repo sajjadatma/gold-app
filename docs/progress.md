@@ -1,3 +1,8 @@
+## Notification panel — feature/quick-gold-pricing
+
+- Keep filters and read actions visible above a bounded list. Distinguish previews, failures and finished images. Reflow the toolbar on narrow screens.
+- Build, 219 Storybook tests and five Playwright scenarios with a simulated inbox passed on the feature checkout.
+
 ## Always-visible pricing breakdown — feature/quick-gold-pricing
 
 - Keep item calculations visible in the summary for current and saved quotes. Mobile summary scrolls with the page. TypeScript, eight Storybook checks and both responsive browser scenarios passed.

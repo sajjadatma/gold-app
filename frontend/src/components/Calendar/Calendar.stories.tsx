@@ -1,4 +1,4 @@
-import { expect, fn } from "storybook/test"
+import { expect, fn, screen, waitFor } from "storybook/test"
 import { tehranToday } from "@/lib/tehranDate"
 import { Fixture } from "../../../.storybook/Fixture"
 import preview from "../../../.storybook/preview"
@@ -33,6 +33,17 @@ export const Notifications = meta.story({
   ),
 })
 
+export const OpenInbox = meta.story({
+  render: () => (
+    <Fixture>
+      <Inbox />
+    </Fixture>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button"))
+    await waitFor(() => expect(screen.getByRole("menu")).toBeVisible())
+  },
+})
 const selectDay = fn()
 export const BusyWeek = meta.story({
   render: () => (

@@ -95,6 +95,13 @@ for (const [width, language] of [
               at: new Date().toISOString(),
               read,
             },
+            ...Array.from({ length: 20 }, (_, index) => ({
+              kind: index % 2 ? "grid" : "completed",
+              key: String(index),
+              generation_id: String(index),
+              at: new Date(Date.now() - index * 60000).toISOString(),
+              read: read || index === 0,
+            })),
           ],
           preferences: { generations: true, approvals: true, reminders: true },
         })
@@ -243,8 +250,12 @@ for (const [width, language] of [
       animations: "disabled",
       path: info.outputPath("inbox.png"),
     })
+    await expect(menu.locator("time")).toHaveCount(21)
+    await menu.getByText(fa ? "خوانده‌نشده" : "Unread").click()
+    await expect(menu.locator("time")).toHaveCount(20)
     await page.getByText(fa ? "خواندن همه" : "Mark all as read").click()
     await expect.poll(() => read).toBeTruthy()
+    await expect(menu.locator("time")).toHaveCount(0)
     await page.keyboard.press("Escape")
     await page.locator("section button[aria-pressed=false]").first().click()
     await expect(page.getByRole("article")).toHaveCount(0)

@@ -460,7 +460,7 @@ html:has(#workspace) {
 }
 
 /* Reflow the toolbar when the text size leaves too little room for the brand. */
-@container chrome (width < 19rem) {
+@container chrome (width < 22rem) {
   header.apple-glass {
     position: relative;
     top: 0;

@@ -1335,6 +1335,7 @@ export const fa: Record<string, string> = {
   // Products catalog
   "Search by name or SKU": "جستجو بر اساس نام یا کد محصول",
   "All categories": "همه دسته‌ها",
+  Unread: "خوانده‌نشده",
   All: "همه",
   Sort: "ترتیب",
   "Newest first": "جدیدترین",
