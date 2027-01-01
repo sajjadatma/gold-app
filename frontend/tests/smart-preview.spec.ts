@@ -146,7 +146,7 @@ for (const width of [375, 1440]) {
                   id: "sheet" + id,
                   integrity_findings_json: {
                     fidelity: {
-                      expert_available: true,
+                      expert_available: id !== "batch0",
                       cells: Array.from({ length: 9 }, (_, i) => ({
                         status:
                           i === 2
@@ -191,7 +191,9 @@ for (const width of [375, 1440]) {
         if (action === "review") {
           expect(url.searchParams.get("action")).not.toBe("confirm")
           expect(job.parameters_json.reviewed_asset_id).toBeUndefined()
-          job.parameters_json.saved = true
+          if (url.searchParams.get("action") === "recheck") {
+            job.assets[0].integrity_findings_json.fidelity.expert_available = true
+          } else job.parameters_json.saved = true
         }
         if (action === "retry") {
           job.status = "completed"
@@ -349,6 +351,11 @@ for (const width of [375, 1440]) {
       await page.keyboard.press("Escape")
       await expect(dialog).toHaveCount(0)
     }
+    await button("پیشنهاد ۱").click()
+    await expect(button("ساخت عکس نهایی · ۶ زر")).toBeEnabled()
+    await button("بررسی دوبارهٔ ۹ پیشنهاد").click()
+    await expect(button("بررسی دوبارهٔ ۹ پیشنهاد")).toHaveCount(0)
+    expect(calls).toEqual(["start"])
     for (let i = 0; i < 9; i++) {
       const cell = button("پیشنهاد " + (i + 1).toLocaleString("fa-IR"))
       await cell.click()
@@ -369,8 +376,8 @@ for (const width of [375, 1440]) {
         await expect(
           page.getByText(/مطابقت این پیشنهاد با محصول تأیید نشد/),
         ).toBeVisible()
-        await expect(button("ساخت عکس نهایی · ۶ زر")).toBeDisabled()
-        await expect(button("مشابه این بساز · ۱۰ زر")).toBeDisabled()
+        await expect(button("ساخت عکس نهایی · ۶ زر")).toBeEnabled()
+        await expect(button("مشابه این بساز · ۱۰ زر")).toBeEnabled()
       }
       if (i === 3) await expect(page.getByText(/شواهد کافی/)).toBeVisible()
       await expect(cell).toHaveCSS(

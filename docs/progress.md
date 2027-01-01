@@ -1,3 +1,10 @@
+## Terra review recovery — feature/terra-vision
+
+- Keep mandatory inventory and strict local validation. Send three native-resolution rows of three separate crops with explicit candidate order and a flat response schema. The historical HTTP 400 has no retained provider explanation. Live interoperability remains unverified.
+- Let users proceed with a warning on unavailable or uncertain reviews. Keep rejected and suspect choices blocked. Offer an explicit vision-only recheck of saved grids against owned originals without relying on cached counts. Serialize rechecks and reuse completed reviews. No automatic retries.
+- Inventory validation checks internal consistency, not independent physical counts. Existing cached inventories are unchanged.
+- Passed 166 backend tests, 379 frontend tests, 9 changed Storybook tests, build and 375/1440 Playwright flows on 5175 with mocked provider responses. Studio and API health returned 200. No paid requests.
+
 ## Terra v3 inventory and verified selection — feature/terra-vision
 
 - Cap vision inputs at 2048 px. Include two overlapping detail crops of large primary sources in the same inventory request. Require numbered link appearance and pattern records, validate their sequence, and isolate older cached inventories.

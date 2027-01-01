@@ -1,8 +1,10 @@
 import uuid
+from copy import deepcopy
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Response
+from sqlalchemy.exc import OperationalError
 from sqlmodel import Session, col, select
 from starlette.concurrency import run_in_threadpool
 
@@ -29,16 +31,18 @@ from app.modules.generations.schemas import (
 )
 from app.modules.generations.service import (
     STARTING_UNITS,
+    GenerationError,
+    _source_bytes,
     credit_usage,
 )
 from app.modules.products.models import Product, ProductImage, ProductStatus
 from app.modules.zarnegar.calendar import locked_entry, usable_result
 from app.providers import kie
 from app.providers.ai import image_model_name
-from app.providers.storage import get_storage
+from app.providers.storage import StorageError, get_storage
 from app.workers.tasks import enqueue_generation
 
-from . import smart
+from . import passport, photo, smart
 from .schemas import StudioChange, StudioPreferences
 from .styles import SCENES, VERSION
 
@@ -458,28 +462,16 @@ async def create_generation(
             if plan.action in ("final", "similar") and plan.cell is not None:
                 fidelity = grid.integrity_findings_json.get("fidelity", {})
                 checks = fidelity.get("cells")
-                if batch.provider == "kie" and (
-                    fidelity.get("expert_available") is not True
-                    or not isinstance(checks, list)
-                    or len(checks) != 9
-                    or not all(
-                        isinstance(c, dict)
-                        and isinstance(c.get("expert"), dict)
-                        and c["expert"].get("decision")
-                        in ("accept", "review", "reject")
-                        for c in checks
-                    )
-                    or checks[plan.cell]["expert"]["decision"] != "accept"
-                ):
-                    raise HTTPException(
-                        422, "Product verification required for this suggestion"
-                    )
                 if (
-                    batch.prompt_version in ("smart-grid-v7", smart.VERSION)
+                    batch.provider == "kie"
+                    or batch.prompt_version in ("smart-grid-v7", smart.VERSION)
                     or checks is not None
                 ) and (
                     not isinstance(checks, list)
                     or len(checks) != 9
+                    or not isinstance(checks[plan.cell], dict)
+                    or (checks[plan.cell].get("expert") or {}).get("decision")
+                    == "reject"
                     or checks[plan.cell].get("status")
                     not in ("similar", "inconclusive", "preserved")
                 ):
@@ -956,7 +948,7 @@ def review_smart(
     session: SessionDep,
     membership: BrandMembership,
     request_id: uuid.UUID,
-    action: Literal["save", "report", "confirm"],
+    action: Literal["save", "report", "confirm", "recheck"],
 ) -> GenerationDetail:
     request = smart.owned(
         session, membership.brand_id, str(membership.user_id), request_id
@@ -965,10 +957,58 @@ def review_smart(
         not request.parameters_json.get("smart_action")
         or request.status != "completed"
         or request.parameters_json.get("kind")
-        != ("grid" if action == "report" else "final")
+        != ("grid" if action in ("report", "recheck") else "final")
     ):
         raise HTTPException(422, "Invalid action")
     params = request.parameters_json
+    if action == "recheck":
+        if request.provider != "kie" or not settings.KIE_PRODUCT_REVIEW:
+            raise HTTPException(422, "Review unavailable")
+        # Serialize explicit rechecks so two tabs cannot pay for the same review.
+        try:
+            asset = session.exec(
+                select(GeneratedAsset)
+                .where(GeneratedAsset.generation_request_id == request.id)
+                .with_for_update(nowait=True)
+            ).one_or_none()
+        except OperationalError as exc:
+            if getattr(exc.orig, "sqlstate", None) != "55P03":
+                raise
+            raise HTTPException(409, "Review in progress") from exc
+        if not asset:
+            raise HTTPException(404, "Grid missing")
+        findings = deepcopy(asset.integrity_findings_json)
+        report = findings.get("fidelity", {})
+        if report.get("expert_available") is True:
+            return _detail(session, request)
+        if len(report.get("cells", [])) != 9:
+            raise HTTPException(422, "Invalid grid")
+        try:
+            originals = [
+                _source_bytes(session, request.brand_id, uuid.UUID(view))
+                for view in [
+                    params["source_image_id"],
+                    *params.get("additional_image_ids", []),
+                ]
+            ]
+            result = photo.decode(get_storage().read(asset.storage_key))
+        except (GenerationError, StorageError) as exc:
+            raise HTTPException(409, "Review images unavailable") from exc
+        # Recount directly from originals without anchoring on cached counts.
+        passport.verify(
+            report,
+            None,
+            originals,
+            result,
+            category=params.get("category"),
+            size=params.get("_direction", {}).get("size"),
+        )
+        if not report.get("expert_available"):
+            raise HTTPException(502, "Review unavailable")
+        asset.integrity_findings_json = findings
+        session.add(asset)
+        session.commit()
+        return _detail(session, request)
     if action == "confirm":
         asset = session.exec(
             select(GeneratedAsset).where(

@@ -286,13 +286,17 @@ export const IncompleteGridReview = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(
+      canvas.getByRole("button", { name: /بررسی دوباره/ }),
+    ).toBeEnabled()
+    await expect(canvas.getByText(/فقط تحلیل هزینه دارد/)).toBeVisible()
+    await expect(
       canvas.getByText(/بررسی اصالت این مجموعه کامل نشد/),
     ).toBeVisible()
     await expect(
       canvas.getByRole("button", { name: /ساخت عکس نهایی/ }),
-    ).toBeDisabled()
+    ).toBeEnabled()
     await expect(
       canvas.getByRole("button", { name: /مشابه این بساز/ }),
-    ).toBeDisabled()
+    ).toBeEnabled()
   },
 })

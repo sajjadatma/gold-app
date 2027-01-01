@@ -195,7 +195,7 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
     assert len(calls) == 4
 
 
-@pytest.mark.parametrize("review_failure", [False, True])
+@pytest.mark.parametrize("review_failure", ["none", "manual", "continue"])
 def test_kie_smart_recovery(
     client, normal_user_token_headers, monkeypatch, review_failure
 ):
@@ -225,7 +225,8 @@ def test_kie_smart_recovery(
         calls.append(len(images))
         if len(images) == 1:
             return INVENTORY
-        if review_failure:
+        assert "$ref" not in str(_schema)
+        if review_failure != "none" and len(calls) == 2:
             raise kie.KieError("unavailable")
         return review_json(
             [
@@ -235,7 +236,7 @@ def test_kie_smart_recovery(
                     "uncertain": False,
                     "changed": ["links"] if i == 1 else [],
                 }
-                for i in range(1, len(images))
+                for i in range(1, 10 if len(images) == 4 else 2)
             ]
         )
 
@@ -295,24 +296,29 @@ def test_kie_smart_recovery(
     assert len(submitted) == 1
     assert submitted[0][0] == "gpt-image-2-5-flare-image-to-image"
     assert submitted[0][3:] == ("1:1", "2K")
-    if review_failure:
-        for action, cost in [("final", 6), ("similar", 10)]:
-            blocked = client.post(
-                path,
-                headers=h,
-                json={
-                    "smart": {"action": action, "batch_id": batch, "cell": 4},
-                    "client_request_id": str(uuid.uuid4()),
-                    "quoted_units": cost,
-                },
-            )
-            assert (
-                blocked.status_code == 422 and "verification required" in blocked.text
-            )
-        assert len(submitted) == 1 and calls == [1, 10]
+    assert calls == [1, 4]
+    if review_failure == "continue":
+        assert create({"action": "final", "batch_id": batch, "cell": 4}, 6)
+        assert calls == [1, 4]
+        return
+    if review_failure == "manual":
+        for _ in range(2):
+            response = client.post(f"{path}/{batch}/review?action=recheck", headers=h)
+            assert response.status_code == 200, response.text
+        assert calls == [1, 4, 4] and len(submitted) == 1
         with Session(engine) as session:
             assert service.credit_usage(session, uuid.UUID(b)) == (10, 0)
-        return
+    for action, cost in [("final", 6), ("similar", 10)]:
+        blocked = client.post(
+            path,
+            headers=h,
+            json={
+                "smart": {"action": action, "batch_id": batch, "cell": 0},
+                "client_request_id": str(uuid.uuid4()),
+                "quoted_units": cost,
+            },
+        )
+        assert blocked.status_code == 422 and "mismatch" in blocked.text
     final = create({"action": "final", "batch_id": batch, "cell": 4}, 6)
     assert run(final) == "processing"
     with pytest.raises(service.GenerationError):
@@ -320,7 +326,7 @@ def test_kie_smart_recovery(
     retry(final, 6)
     assert run(final) == "processing"
     assert run(final) == run(final) == "completed"
-    assert calls == [1, 10, 2]
+    assert calls == ([1, 4, 4, 2] if review_failure == "manual" else [1, 4, 2])
     for submission in submitted:
         assert "Physical inventory" in submission[1]
         assert "amber rectangle" in submission[1]
@@ -1244,7 +1250,7 @@ def test_scale_mismatch_overrides_high_score(monkeypatch, count):
         assert (
             "gallery plinth" in prompt
             and "18 mm" in prompt
-            and len(images) == count + 1
+            and len(images) == (4 if count == 9 else 2)
         )
         return review_json(
             [

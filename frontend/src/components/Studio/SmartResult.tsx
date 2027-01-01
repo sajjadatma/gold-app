@@ -91,7 +91,6 @@ export function SmartResult({
     (fidelity?.expert_available !== true ||
       checks?.length !== 9 ||
       checks.some((item) => !item.expert?.decision))
-  const blocked = rejected || incompleteGrid || expert?.decision === "review"
   const reference = [
     p.source_image_id,
     ...(Array.isArray(p.additional_image_ids) ? p.additional_image_ids : []),
@@ -156,7 +155,8 @@ export function SmartResult({
     return () => URL.revokeObjectURL(src)
   }, [blob.data])
   const review = useMutation({
-    mutationFn: async (action: "save" | "report") =>
+    retry: false,
+    mutationFn: async (action: "save" | "report" | "recheck") =>
       (await GenerationsService.reviewSmart({ path, query: { action } })).data,
     onSuccess: (result) => {
       cache.setQueryData(["generation", brand_id, id], result)
@@ -226,6 +226,7 @@ export function SmartResult({
     },
   })
   const busy =
+    review.isPending ||
     plan.update.isPending ||
     create.isPending ||
     retrying ||
@@ -293,7 +294,7 @@ export function SmartResult({
     <Button
       variant="default"
       className="max-md:order-first"
-      disabled={busy || !amount || selected === null || blocked}
+      disabled={busy || !amount || selected === null || rejected}
       onClick={() => create.mutate("final")}
     >
       ساخت عکس نهایی · {zar(amount)}
@@ -621,12 +622,12 @@ export function SmartResult({
                   role="status"
                   className="text-sm leading-6 text-muted-foreground"
                 >
-                  {incompleteGrid
-                    ? "بررسی اصالت این مجموعه کامل نشد. ساخت عکس نهایی یا مشابه از این پیشنهادها غیرفعال است."
-                    : rejected
-                      ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
+                  {rejected
+                    ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
+                    : incompleteGrid
+                      ? "بررسی اصالت این مجموعه کامل نشد. قبل از ساخت، جزئیات را با عکس مرجع مقایسه کن."
                       : expert?.decision === "review"
-                        ? "مطابقت این پیشنهاد با محصول تأیید نشد. پیشنهاد دیگری انتخاب کن."
+                        ? "مطابقت این پیشنهاد با محصول تأیید نشد. جزئیات را با مرجع مقایسه کن."
                         : check?.status === "inconclusive"
                           ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
                           : check?.status === "similar"
@@ -680,10 +681,26 @@ export function SmartResult({
                     رایگان است.
                   </p>
                 )}
+                {incompleteGrid && (
+                  <div className="grid gap-2 text-center">
+                    <Button
+                      variant="outline"
+                      disabled={review.isPending || create.isPending}
+                      onClick={() => review.mutate("recheck")}
+                    >
+                      {review.isPending && review.variables === "recheck"
+                        ? "در حال بررسی…"
+                        : "بررسی دوبارهٔ ۹ پیشنهاد"}
+                    </Button>
+                    <p className="text-xs leading-5 text-muted-foreground">
+                      فقط تحلیل هزینه دارد. عکس‌ها دوباره ساخته نمی‌شوند.
+                    </p>
+                  </div>
+                )}
                 {finalAction}
                 <Button
                   variant="outline"
-                  disabled={busy || !cost || selected === null || blocked}
+                  disabled={busy || !cost || selected === null || rejected}
                   onClick={() => create.mutate("similar")}
                 >
                   مشابه این بساز · {zar(cost)}
@@ -712,7 +729,9 @@ export function SmartResult({
             {create.isPending && <p role="status">در حال ثبت درخواست…</p>}
             {(review.isError || create.isError || download.isError) && (
               <p role="alert">
-                درخواست انجام نشد. اتصال و موجودی را بررسی کن و دوباره تلاش کن.
+                {review.isError && review.variables === "recheck"
+                  ? "بررسی کامل نشد. پیشنهادهای قبلی همچنان در دسترس‌اند."
+                  : "درخواست انجام نشد. اتصال و موجودی را بررسی کن و دوباره تلاش کن."}
               </p>
             )}
           </div>
