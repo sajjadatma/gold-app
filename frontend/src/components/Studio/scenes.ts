@@ -42,23 +42,13 @@ const byCategory: Partial<Record<string, Scene[]>> = {
   set: ["campaign", "black", "silk"],
   pendant: ["silk", "macro", "model"],
 }
-const moods: Record<string, Scene> = {
-  minimal: "beige",
-  luxury: "black",
-  modern: "marble",
-  dramatic: "campaign",
-  classic: "silk",
-  natural: "stone",
-}
 export function suggestions(
   category?: string,
-  mood?: string,
   preferred?: Scene | null,
   ready = false,
 ) {
   const order = [
     preferred,
-    mood ? moods[mood] : null,
     ...(category ? (byCategory[category] ?? []) : []),
     "white",
     "black",

@@ -8,7 +8,6 @@ from sqlmodel import SQLModel
 from app.modules.brands.models import MemberRole
 
 Color = Annotated[str, Field(pattern=r"^#[0-9a-fA-F]{6}$")]
-VisualStyle = Literal["luxury", "minimal", "classic", "modern", "natural", "dramatic"]
 
 
 class BrandKit(SQLModel):
@@ -17,11 +16,11 @@ class BrandKit(SQLModel):
     background: Color = "#FAF6EF"
     persian_font: Literal["Arad", "Vazirmatn"] = "Arad"
     english_font: Literal["Fraunces Variable", "Manrope Variable"] = "Fraunces Variable"
-    visual_style: VisualStyle = "minimal"
     logo_id: uuid.UUID | None = None
 
 
 class KitInput(BrandKit):
+    model_config = {"extra": "forbid"}
     logo: str | None = Field(default=None, max_length=2800000)
 
 

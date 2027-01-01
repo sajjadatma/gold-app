@@ -13,14 +13,14 @@ from tests.api.test_generations import _brand, _png, _product
 def test_scene_prompts():
     for key, scene in SCENES.items():
         prompt = scene_prompt(
-            key, "source", False, {"primary": "#123456"}, "modern", "4:5", "ring", ""
+            key, "source", False, {"primary": "#123456"}, "4:5", "ring", ""
         )
         assert scene.surface in prompt and scene.light in prompt
         assert ("#123456" in prompt) == (key != "white")
         assert "stone count" in prompt
         if key == "model":
             assert "finger" in prompt
-    plate = scene_prompt("black", "draw a ring", True, {}, "minimal", "1:1", "ring", "")
+    plate = scene_prompt("black", "draw a ring", True, {}, "1:1", "ring", "")
     assert "draw a ring" not in plate and "empty" in plate and "slate" in plate
 
 

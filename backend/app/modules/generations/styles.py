@@ -66,14 +66,6 @@ SCENES = {
         "campaign",
     ),
 }
-MOOD = {
-    "minimal": "restrained, clean lines",
-    "classic": "timeless symmetry",
-    "luxury": "precise premium finish",
-    "modern": "crisp geometry",
-    "natural": "organic softness",
-    "dramatic": "bold tonal separation",
-}
 PLACEMENT = {
     "ring": "finger",
     "necklace": "neck",
@@ -89,7 +81,6 @@ def scene_prompt(
     base: str,
     locked: bool,
     kit: dict,
-    mood: str,
     ratio: str,
     category: str,
     notes: str,
@@ -112,7 +103,7 @@ def scene_prompt(
         accent = f" Compatible brand colors for {area}: {palette}. Never recolor metal or stones."
     return (
         f"{base} Frame {ratio}. Surface: {recipe.surface}. Lighting: {recipe.light}."
-        f" Compatible mood only: {MOOD.get(mood, 'balanced')}.{accent}"
+        f"{accent}"
         " Prioritize original product geometry, stone count, color and engraving over any styling or extra instructions. No text, logos or prices."
     )
 

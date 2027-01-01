@@ -21,6 +21,7 @@ export const Start = meta.story({
     await expect(
       await canvas.findByRole("button", { name: /ساخت ۹/ }),
     ).toBeDisabled()
+    await expect(canvas.getByRole("button", { name: "لوکس" })).toBeVisible()
     await expect(canvas.getByRole("heading", { level: 1 })).toBeVisible()
   },
 })

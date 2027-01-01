@@ -88,34 +88,13 @@ def brand_direction(data: dict[str, Any]) -> str:
 
 def build_prompt(
     mode: str,
-    profile_json: dict[str, Any],
+    _profile_json: dict[str, Any],
     product: Product | None,
     model: BrandModel | None,
     style_notes: str,
 ) -> str:
-    identity = profile_json.get("identity", {})
-    photography = profile_json.get("photography", {})
-    graphic = profile_json.get("graphic_system", {})
+    # The worker applies the brand palette after selecting the Studio scene.
     sections: list[str] = []
-    # Apply the palette after scene selection. Typeset text and logo at export.
-    if "kit" in profile_json:
-        identity = {}
-        photography = {}
-        graphic = {}
-    if identity or photography:
-        camera = (
-            f"Photography rules: lighting={photography.get('lighting', [])}, "
-            f"backgrounds={photography.get('backgrounds', [])}, "
-            f"composition={photography.get('composition', [])}, "
-            f"contrast={photography.get('contrast', '')}, "
-            f"avoid={photography.get('prohibited_styles', [])}."
-        )
-        sections.append(
-            f"Brand: {identity.get('brand_name', '')}. "
-            f"Tagline: {identity.get('tagline', '')}. "
-            f"Positioning: {identity.get('positioning', '')}. "
-            f"Colors: {profile_json.get('colors', [])}. {camera}"
-        )
     if product is not None:
         product_text = (
             f"Product: {product.name}. Category: {product.category}. "
@@ -135,8 +114,7 @@ def build_prompt(
             "Keep the model's canonical appearance consistent."
         ),
         GenerationMode.CAMPAIGN.value: (
-            "Create a branded campaign advertising image featuring this exact jewelry piece. "
-            f"Use the brand graphic system: {graphic}."
+            "Create a branded campaign advertising image featuring this exact jewelry piece."
         ),
     }.get(mode, "Create a professional jewelry image.")
     sections.append(mode_text)
@@ -314,10 +292,6 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     sources.append(get_storage().read(references[0].storage_key))
 
             direction = str(parameters.get("style_notes", ""))
-            if parameters.get("visual_style") and not parameters.get("scene"):
-                direction = (
-                    f"{parameters['visual_style']} jewelry photography. {direction}"
-                )
             prompt = build_prompt(
                 request.mode,
                 profile.profile_json if profile else {},
@@ -371,7 +345,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         ):
             job["mask"] = photo.store_mask(request.brand_id, source_bytes, alpha)
         if locked and not smart_action:
-            prompt = f"Empty seamless tabletop backdrop, soft overhead light, flat surface for the existing viewpoint, clear center. Style: {parameters.get('visual_style', '')}. {notes}. No objects, jewelry, text or shadows."
+            prompt = f"Empty seamless tabletop backdrop, soft overhead light, flat surface for the existing viewpoint, clear center. {notes}. No objects, jewelry, text or shadows."
             sources = []
         palette = brand_direction(profile.profile_json) if profile else ""
         kit = profile.profile_json.get("kit", {}) if profile else {}
@@ -383,7 +357,6 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 prompt,
                 locked,
                 kit,
-                parameters.get("visual_style", ""),
                 request.aspect_ratio,
                 product.category if product else "",
                 notes,

@@ -10,7 +10,7 @@ from app.api.deps import CurrentUser, SessionDep
 from app.core.config import settings
 from app.modules.brand_models.models import BrandModel, BrandModelStatus
 from app.modules.brands.deps import BrandMembership
-from app.modules.brands.kit import active_profile, read_kit
+from app.modules.brands.kit import active_profile
 from app.modules.brands.models import Brand
 from app.modules.content.models import ContentDraft
 from app.modules.generations.models import (
@@ -512,7 +512,6 @@ async def create_generation(
     if request_in.scene and SCENES[request_in.scene].mode != request_in.mode:
         raise HTTPException(422, "Incompatible scene and photography mode")
     profile = active_profile(session, membership.brand_id)
-    visual_style = request_in.visual_style or read_kit(profile).visual_style
 
     product: Product | None = None
     if request_in.product_id:
@@ -578,7 +577,6 @@ async def create_generation(
                 )
         parameters = {
             "source_image_id": str(request_in.source_image_id or ""),
-            "visual_style": visual_style,
             "style_notes": request_in.style_notes[:500],
         }
 
@@ -650,9 +648,6 @@ async def create_generation(
             batch.parameters_json["_direction"]
             if batch
             else {
-                "brand": smart.visual_profile(
-                    read_kit(profile), profile.profile_json if profile else {}
-                ),
                 "size": product.size if product else None,
                 "product": f"{category or 'jewelry'} "
                 + (

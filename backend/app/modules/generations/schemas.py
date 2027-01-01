@@ -5,8 +5,6 @@ from typing import Annotated, Any, Literal
 from pydantic import Field
 from sqlmodel import SQLModel
 
-from app.modules.brands.schemas import VisualStyle
-
 from .styles import Scene
 
 
@@ -62,7 +60,6 @@ class GenerationCreate(SQLModel):
     concept_id: uuid.UUID | None = None
     resolution: Literal["1K", "2K", "4K"] = "1K"
     quoted_units: int | None = None
-    visual_style: VisualStyle | None = None
     # Optional: Quick Studio generates from a standalone upload with no
     # product. Product flows pass product_id and get the full validation.
     product_id: uuid.UUID | None = None

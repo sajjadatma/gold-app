@@ -12,7 +12,8 @@ export const Create = meta.story({
       canvas.getByRole("textbox", { name: "نام برند" }),
       "زرنگار",
     )
-    await userEvent.click(canvas.getByText("لوکس"))
+    await expect(canvas.queryByText("سبک بصری")).not.toBeInTheDocument()
+    await expect(canvas.queryAllByRole("radio")).toHaveLength(0)
     await userEvent.click(canvas.getByRole("button", { name: "استوری" }))
     await expect(canvas.getByTestId("kit-preview")).toHaveTextContent("زرنگار")
     await expect(
@@ -21,7 +22,7 @@ export const Create = meta.story({
     await userEvent.click(canvas.getByRole("button", { name: "ایجاد برند" }))
     await expect(args.onSave).toHaveBeenCalledWith(
       "زرنگار",
-      expect.objectContaining({ visual_style: "luxury" }),
+      expect.not.objectContaining({ visual_style: expect.anything() }),
     )
   },
 })
@@ -29,7 +30,7 @@ export const Existing = meta.story({
   args: {
     initialName: "زرنگار",
     existing: true,
-    initial: { visual_style: "luxury", persian_font: "Vazirmatn" },
+    initial: { persian_font: "Vazirmatn" },
   },
 })
 export const Mobile = meta.story({

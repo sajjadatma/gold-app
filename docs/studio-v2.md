@@ -32,6 +32,10 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 این استاندارد داخلی از نسخهٔ `smart-grid-v7` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
 
+### سبک عکاسی و هویت برند
+
+سبک عکاسی را در استودیو انتخاب کنید. در حالت کلاسیک، پیشنهادها از صحنهٔ پیش‌فرض استودیو و نوع محصول می‌آیند. رنگ‌های برند روی محیط، وسایل و لباس اعمال می‌شوند. لوگو و فونت‌ها برای خروجی امضادار باقی می‌مانند. سبک ذخیره‌شده در پروفایل‌های قدیمی روی عکس‌های جدید اثری ندارد.
+
 ### انتخاب عکس مرجع
 
 - نمای اصلی باید واضح باشد و تمام بخش‌های قابل مشاهدهٔ قطعه را نشان دهد. برای حفظ دقیق‌تر، از PNG یا WebP شفاف با دوربری تمیز، حاشیهٔ خالی در چهار طرف و بخش‌های کاملاً مات استفاده کنید. برای نمایش روی بدن، اندازهٔ واقعی محصول را در یکی از نماها نشان دهید.
@@ -80,7 +84,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 ## Smart preview workflow · smart-grid-v7
 
-The default Studio now starts from an existing product reference or a standalone upload. Advanced settings retain the classic flow. The six visual styles and nine directions per style live in backend/app/modules/generations/smart.py. The product, photography cues and palette are snapshotted at submission. Branding applies to the set only. Logos remain in the export workflow.
+The default Studio now starts from an existing product reference or a standalone upload. Advanced settings retain the classic flow. The six visual styles and nine directions per style live in backend/app/modules/generations/smart.py. Studio controls photography via the selected Smart style or Classic scene. The active profile supplies colors only for the set. Legacy style and lighting fields are ignored, including those in older session directions. The brand kit and generation request no longer accept a visual style field. Branding applies to the set only. Logos remain in the export workflow.
 
 No migration. GenerationRequest.parameters_json stores the session, action, variation, optional batch and cell, private owner and direction, and the existing job ledger. A batch is one GeneratedAsset in managed storage. Its physical dimensions are read after EXIF normalization. A CSS grid reuses one authenticated blob. The worker crops one cell in memory for similar or final work, after checking brand and user. Saving marks a final as visible in the library without copying the image. Grid reports set a flag on the request for manual review. The worker checks nine fixed crops in row-major order and stores the reference index and status in integrity_findings_json.fidelity.cells. Local checks alone require no provider call. This does not detect misplaced grid boundaries or guarantee reconstructed identity.
 

@@ -469,8 +469,8 @@ export const fa: Record<string, string> = {
   "Virtual models use reference-based generation. Real models require reference photos and a consent record.":
     "مدل‌های مجازی از تولید مبتنی بر مرجع استفاده می‌کنند. مدل‌های واقعی به عکس مرجع و رضایت‌نامه نیاز دارند.",
   "Model basics": "مشخصات پایه مدل",
-  "The active brand profile guides the style.":
-    "پروفایل فعال برند سبک را هدایت می‌کند.",
+  "Choose the photography style in Studio.":
+    "سبک عکاسی را در استودیو انتخاب کنید.",
   Type: "نوع",
   "Virtual model": "مدل مجازی",
   "Real model": "مدل واقعی",
@@ -1265,8 +1265,8 @@ export const fa: Record<string, string> = {
     "برای فعال‌شدن عکاسی هوش مصنوعی و اولین پیش‌نویس محتوا این مراحل را کامل کنید.",
   "{done} of {total} steps complete": "{done} از {total} مرحله کامل شد",
   "Set up your brand profile": "راه‌اندازی پروفایل برند",
-  "Add your logo, colors and photography style so images match your brand.":
-    "لوگو، رنگ‌ها و سبک عکاسی برند را اضافه کنید تا تصاویر با هویت برند هماهنگ شوند.",
+  "Set your brand logo, colors and fonts.":
+    "لوگو، رنگ‌ها و فونت‌های برندتان را تنظیم کنید.",
   "Add your first product": "افزودن اولین محصول",
   "Add a jewelry piece with a clear source photo for AI photography.":
     "یک قطعه جواهر با عکس منبع واضح برای عکاسی هوش مصنوعی اضافه کنید.",

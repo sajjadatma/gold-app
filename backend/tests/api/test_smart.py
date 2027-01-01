@@ -37,9 +37,6 @@ def test_crop(size):
 
 
 def test_styles():
-    assert smart.visual_profile(BrandKit(), {}) != smart.visual_profile(
-        BrandKit(primary="#FFFFFF"), {}
-    )
     for style, scenes in smart.SCENES.items():
         assert len(set(scenes.split("|"))) == 9
         text = smart.prompt(
@@ -47,13 +44,14 @@ def test_styles():
                 "smart_style": style,
                 "smart_action": "start",
                 "category": "ring",
-                "_direction": {"brand": "emerald", "product": "gold"},
+                "_direction": {"brand": "legacy emerald mood", "product": "gold"},
                 "style_notes": "",
                 "variation": 1,
             }
         )
         assert all(scene in text for scene in scenes.split("|"))
-        assert "emerald" in text and "gold" in text
+        assert "legacy emerald mood" not in text and "gold" in text
+        assert f"Style {style}." in text
 
 
 @pytest.mark.parametrize("standalone", [True, False])

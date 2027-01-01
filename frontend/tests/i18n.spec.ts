@@ -122,9 +122,9 @@ test.describe("Persian mobile", () => {
     await expect(
       page.getByRole("button", { name: "تولید تصویر" }),
     ).toBeEnabled()
-    await expect(
-      page.getByRole("combobox", { name: "سبک بصری" }),
-    ).toContainText("مینیمال")
+    await expect(page.getByRole("combobox", { name: "سبک بصری" })).toHaveCount(
+      0,
+    )
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(375)

@@ -74,9 +74,7 @@ function Dashboard() {
     {
       key: "profile",
       title: t("Brand Profile"),
-      description: t(
-        "Add your logo, colors and photography style so images match your brand.",
-      ),
+      description: t("Set your brand logo, colors and fonts."),
       done: profile.data?.status === "active",
       to: "/brand/profile",
       action: t("Set up brand profile"),

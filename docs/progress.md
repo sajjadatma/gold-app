@@ -1,3 +1,8 @@
+## Studio owns photography style — feat/product-passport
+
+- Removed the Brand Kit style selector, style metadata in the API and client, and brand influence on scene ranking, lighting and prompt style. Legacy profile versions remain intact. Smart styles, Classic scene preferences, brand palette, signature export and product safeguards remain independent.
+- Passed 432 isolated backend tests, 365 frontend tests, 213 Storybook checks, TypeScript and build. Verified mocked Studio and brand form saves at 375px and 1440px. Confirmed the live 5175 OpenAPI schemas and both routes. No paid render or integration into dev.
+
 ## Realistic jewelry scale — feat/product-passport
 
 - Anchor product generation to wearable size, prefer macro framing and remove room-scale staging cues. Smart sessions snapshot catalog size when present. Existing visual review checks same-depth proportions per crop and final. A clear scale mismatch blocks the suggestion regardless of score and warns on the final.

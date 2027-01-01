@@ -257,7 +257,6 @@ export function StudioWorkspace({
     ""
   const recommended = suggestions(
     selectedProduct?.category,
-    kit?.visual_style,
     prefs.data?.default_scene,
     !!modelId,
   )

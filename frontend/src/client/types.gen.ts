@@ -316,10 +316,6 @@ export type BrandKit = {
      */
     english_font?: 'Fraunces Variable' | 'Manrope Variable';
     /**
-     * Visual Style
-     */
-    visual_style?: 'luxury' | 'minimal' | 'classic' | 'modern' | 'natural' | 'dramatic';
-    /**
      * Logo Id
      */
     logo_id?: string | null;
@@ -1024,10 +1020,6 @@ export type GenerationCreate = {
      */
     quoted_units?: number | null;
     /**
-     * Visual Style
-     */
-    visual_style?: 'luxury' | 'minimal' | 'classic' | 'modern' | 'natural' | 'dramatic' | null;
-    /**
      * Product Id
      */
     product_id?: string | null;
@@ -1375,10 +1367,6 @@ export type KitInput = {
      * English Font
      */
     english_font?: 'Fraunces Variable' | 'Manrope Variable';
-    /**
-     * Visual Style
-     */
-    visual_style?: 'luxury' | 'minimal' | 'classic' | 'modern' | 'natural' | 'dramatic';
     /**
      * Logo Id
      */

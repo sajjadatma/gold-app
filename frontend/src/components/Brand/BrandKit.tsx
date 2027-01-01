@@ -1,4 +1,4 @@
-import { Check, Palette, RotateCcw, Upload, X } from "lucide-react"
+import { Palette, RotateCcw, Upload, X } from "lucide-react"
 import { useRef, useState } from "react"
 import type { BrandKit, KitInput } from "@/client"
 import { PageHeader } from "@/components/Shell/PageHeader"
@@ -13,15 +13,12 @@ import {
 } from "@/components/ui/select"
 import "./brandKit.css"
 
-import { styles } from "./styles"
-
 const defaults = {
   primary: "#40332A",
   secondary: "#B18B51",
   background: "#FAF6EF",
   persian_font: "Arad",
   english_font: "Fraunces Variable",
-  visual_style: "minimal",
 } satisfies BrandKit
 const colors = {
   primary: "رنگ اصلی",
@@ -119,8 +116,6 @@ export function BrandKitForm({
   const [error, setError] = useState("")
   const [logo, setLogo] = useState(initialLogo)
   const picker = useRef<HTMLInputElement>(null)
-  const index = Object.keys(styles).indexOf(kit.visual_style ?? "minimal")
-  const position = `${(index % 3) * 50}% ${index > 2 ? 100 : 0}%`
   const invalid = Object.keys(colors).some(
     (key) => !hex.test(kit[key as keyof typeof colors] ?? ""),
   )
@@ -150,7 +145,7 @@ export function BrandKitForm({
       <PageHeader
         icon={Palette}
         title="هویت برند"
-        subtitle="ظاهر برندتان را یک‌بار تنظیم کنید تا در تمام محتواهایتان هماهنگ باشد."
+        subtitle="لوگو، رنگ‌ها و فونت‌های برند را اینجا تنظیم کنید. سبک عکاسی را در استودیو انتخاب کنید."
         actions={
           <>
             <div aria-hidden className="flex gap-1">
@@ -380,42 +375,6 @@ export function BrandKitForm({
                 ))}
               </div>
             </section>
-            <fieldset>
-              <legend>سبک بصری</legend>
-              <div className="grid grid-cols-3 gap-3">
-                {Object.entries(styles).map(([key, label], i) => (
-                  <label
-                    key={key}
-                    className="relative min-w-0 cursor-pointer text-center"
-                  >
-                    <input
-                      type="radio"
-                      name="visual-style"
-                      className="peer absolute inset-0 size-full cursor-pointer opacity-0"
-                      value={key}
-                      checked={key === kit.visual_style}
-                      onChange={() =>
-                        update({
-                          visual_style: key as KitInput["visual_style"],
-                        })
-                      }
-                    />
-                    <span
-                      className="kit-photo mb-2 block aspect-square rounded-xl peer-checked:ring-2 peer-checked:ring-primary peer-checked:ring-offset-2 peer-checked:ring-offset-card peer-focus-visible:outline-4"
-                      style={{
-                        backgroundPosition: `${(i % 3) * 50}% ${i > 2 ? 100 : 0}%`,
-                      }}
-                    />
-                    {kit.visual_style === key && (
-                      <span className="pointer-events-none selection-check absolute end-1 top-1 grid size-6 place-items-center rounded-full bg-primary text-primary-foreground">
-                        <Check size={15} />
-                      </span>
-                    )}
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
           </fieldset>
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t pt-4">
             {readOnly ? (
@@ -489,7 +448,7 @@ export function BrandKitForm({
             <div
               className="kit-photo aspect-square shrink-0 rounded-[4cqw]"
               style={{
-                backgroundPosition: position,
+                backgroundPosition: "50% 0%",
                 width: story ? "88%" : logo ? "75%" : "83%",
               }}
             />

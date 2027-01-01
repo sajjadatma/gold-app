@@ -112,7 +112,7 @@ function NewModelPage() {
           <CardHeader>
             <CardTitle>{t("Model basics")}</CardTitle>
             <CardDescription>
-              {t("The active brand profile guides the style.")}
+              {t("Choose the photography style in Studio.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4">

@@ -8,7 +8,6 @@ from PIL import Image
 from sqlmodel import Session, select
 
 from app.core.config import settings
-from app.modules.brands.schemas import BrandKit
 from app.providers.storage import get_storage
 
 from . import photo
@@ -124,19 +123,6 @@ def model(final: bool) -> str:
     return (
         settings.KIE_FINAL_MODEL if final else settings.KIE_PREVIEW_MODEL
     ) or settings.KIE_MODEL
-
-
-def visual_profile(kit: BrandKit, data: dict[str, Any]) -> str:
-    color = kit.primary
-    dark = sum(bytes.fromhex(color[1:])) < 360
-    warm = color[1:3].lower() >= color[-2:].lower()
-    return (
-        f"Set only: {color}, accents {kit.secondary}, base {kit.background}. "
-        f"{kit.visual_style}, {'dramatic contrast, rich textiles, side key' if dark else 'airy soft contrast, matte finishes, overhead key'}, "
-        f"{'warm' if warm else 'cool'} background light, restrained decor. "
-        f"Mood {str(data.get('identity', {}).get('positioning', ''))[:100]}. "
-        f"Photography cues {str(data.get('photography', {}))[:280]}."
-    )
 
 
 def view_direction(count: int) -> str:
@@ -264,7 +250,6 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         f"{scene}. Preserve the exact piece and visible angle of original {1 + i % count}"
         for i, scene in enumerate(scenes)
     ]
-    accents = "" if branded else f"Optional brand accents only: {context['brand']} "
     return base + (
         "One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows, nine independent edge-to-edge photos each 1/9 of canvas. "
         "No gutters, borders, dividers, margins, labels, numbers or overlap. "
@@ -273,7 +258,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
             if placement
             else "Keep complete jewelry within central 80% of each cell. "
         )
-        + f"Style {style}. {accents}Optional notes: {p['style_notes']}. "
+        + f"Style {style}. Optional notes: {p['style_notes']}. "
         "Each cell must copy its assigned original view without interpolation. Adapt pose, setting and framing to that view, never the jewelry. Never tint jewelry or skin. "
         "No repeated composition, single color wash or near-duplicate crops. Each tile must be distinguishable at thumbnail size. "
         + SOURCE_PRIORITY
@@ -293,12 +278,11 @@ def backdrop_prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     else:
         similar = action == "similar"
         shots = directions(p["smart_style"], p["variation"], similar, False, branded)
-        accents = "brand palette" if branded else p["_direction"]["brand"]
         brief = (
             "One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows. "
             "Nine independent empty backgrounds, edge to edge without gaps or dividers. "
             + ("Use the supplied surface as a guide. " if similar else "")
-            + f"Scene accents: {accents}. Notes: {p['style_notes']}. "
+            + f"Notes: {p['style_notes']}. "
             + "From top left in row-major order: "
             + "; ".join(f"{i}. {shot}" for i, shot in enumerate(shots, 1))
         )

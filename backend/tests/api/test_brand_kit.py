@@ -20,7 +20,7 @@ def test_brand_kit_round_trip(
     headers = normal_user_token_headers
     url = _brand_url(_create_brand(client, headers)["id"])
     initial = client.get(url + "/kit", headers=headers).json()
-    assert initial["visual_style"] == "minimal"
+    assert "visual_style" not in initial
     assert initial["logo_id"] is None
     values = {
         **initial,
@@ -29,7 +29,6 @@ def test_brand_kit_round_trip(
         "background": "#FFFEEE",
         "persian_font": "Vazirmatn",
         "english_font": "Manrope Variable",
-        "visual_style": "classic",
     }
     created = client.post(
         f"{settings.API_V1_STR}/brands",
@@ -129,7 +128,7 @@ def test_reject_invalid_kit(
     assert client.get(url, headers=headers).json()["name"] != "changed"
 
 
-def test_studio_inheritance(
+def test_studio_style_is_independent_of_kit(
     client: TestClient, normal_user_token_headers: dict[str, str]
 ) -> None:
     headers = normal_user_token_headers
@@ -139,23 +138,23 @@ def test_studio_inheritance(
     url = _brand_url(brand_id)
     image = _standalone_image(client, headers, brand_id)
     frozen = None
-    for expected in ["minimal", "luxury", "dramatic"]:
+    for expected in ["initial", "branded", "dramatic"]:
         payload = {"source_image_id": image}
-        if expected == "luxury":
+        if expected == "branded":
             assert (
                 client.patch(
                     url,
                     headers=headers,
-                    json={"name": "زر", "kit": {"visual_style": "luxury"}},
+                    json={"name": "زر", "kit": {"primary": "#AABBCC"}},
                 ).status_code
                 == 200
             )
         if expected == "dramatic":
-            payload["visual_style"] = expected
+            payload["style_notes"] = expected
         result = _generate(client, headers, brand_id, payload)
         assert result.status_code == 200, result.text[:300]
-        assert result.json()["parameters_json"]["visual_style"] == expected
-        if expected == "luxury":
+        assert "visual_style" not in result.json()["parameters_json"]
+        if expected == "branded":
             frozen = result.json()["brand_profile_id"]
             assert frozen
             assert (
@@ -177,4 +176,24 @@ def test_studio_inheritance(
         if expected == "dramatic":
             assert result.json()["brand_profile_id"] != frozen
             assert expected in result.json()["parameters_json"]["prompt"]
-    assert client.get(url + "/kit", headers=headers).json()["visual_style"] == "luxury"
+            assert "#012345" in result.json()["parameters_json"]["prompt"]
+    assert "visual_style" not in client.get(url + "/kit", headers=headers).json()
+
+
+def test_legacy_brand_cannot_direct_photography():
+    from app.modules.brands.schemas import BrandKit
+    from app.modules.generations.service import brand_direction, build_prompt
+
+    kit = {"primary": "#AB1234", "visual_style": "dramatic"}
+    assert "visual_style" not in BrandKit.model_validate(kit).model_dump()
+    for profile in [
+        {"kit": kit},
+        {
+            "photography": {"lighting": ["dramatic"]},
+            "graphic_system": {"mood": "dramatic"},
+            "colors": [{"hex": "#AB1234"}],
+        },
+    ]:
+        prompt = build_prompt("campaign", profile, None, None, "soft silk")
+        assert "dramatic" not in prompt and "soft silk" in prompt
+        assert "#AB1234" in brand_direction(profile)
