@@ -440,10 +440,6 @@ html[dir="rtl"] .font-heading {
 #workspace:focus {
   outline: none;
 }
-#workspace :is(input, textarea, [data-slot="select-trigger"]):focus-visible {
-  outline-offset: 1px;
-  box-shadow: none;
-}
 
 html:has(#workspace) {
   scroll-padding-block-start: 6.5rem;
@@ -598,7 +594,7 @@ html:has(#workspace) {
     prefers-reduced-motion: no-preference
   ) {
   .apple-card-hover:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow: var(--card-ring), var(--card-shadow-hover);
   }
 }
@@ -628,7 +624,7 @@ button[aria-pressed],
     :disabled,
     [aria-disabled="true"]
   ):active {
-    scale: 0.97;
+    scale: 0.985;
     transition-duration: 70ms;
   }
 
@@ -803,8 +799,10 @@ button[aria-pressed],
   font-size: 13px;
   transition: background 0.15s ease;
 }
-.gen-row:hover {
-  background: var(--fill);
+@media (hover: hover) and (pointer: fine) {
+  .gen-row:hover {
+    background: var(--fill);
+  }
 }
 
 /* Gold top-light on cards — a soft bloom falling from the top edge, clipped
@@ -934,8 +932,43 @@ details[open] > summary::after {
   }
 }
 :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
+  /* One visible keyboard cue, without stacking utility rings on top. */
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+  outline: 2px solid color-mix(in srgb, var(--ring) 80%, var(--foreground));
+  outline-offset: 2px;
+}
+:is(input, textarea, select, [data-slot="select-trigger"]):focus-visible {
+  outline-offset: 0;
+}
+
+[role="menu"]:focus,
+[role="listbox"]:focus {
+  outline: none;
+}
+
+/* Radix moves DOM focus on pointer hover. Keep feedback inside the row. */
+:is([role^="menuitem"], [role="option"]):not([aria-disabled="true"], [data-variant="destructive"]):focus {
+  background-color: color-mix(in srgb, var(--foreground) 7%, var(--popover));
+}
+:is([role^="menuitem"], [role="option"]):focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  box-shadow: inset 3px 0 var(--ring);
+}
+:is([role^="menuitem"], [role="option"]):dir(rtl):focus-visible {
+  box-shadow: inset -3px 0 var(--ring);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is([role^="menuitem"], [role="option"]) {
+    transition: background-color 140ms ease-out, color 140ms ease-out;
+  }
+}
+@media (forced-colors: active) {
+  :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible,
+  :is([role^="menuitem"], [role="option"]):dir(rtl):focus-visible {
+    outline-color: Highlight;
+  }
 }
 .choice {
   display: grid;
@@ -953,8 +986,10 @@ details[open] > summary::after {
     background 0.18s,
     border-color 0.18s;
 }
-.choice:hover {
-  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+@media (hover: hover) and (pointer: fine) {
+  .choice:enabled:hover {
+    border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+  }
 }
 .choice[aria-pressed="true"] {
   border-color: var(--primary);

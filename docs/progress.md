@@ -1,3 +1,8 @@
+## Shared interaction feedback — feature/quick-gold-pricing
+
+- Use a subtle row fill for menu focus and an inline marker for keyboard navigation. Use a single outline on controls and lighter press and hover movement. Respect forced colors and reduced motion.
+- Build, 97 Storybook checks and five browser scenarios passed on 5175, including pointer hover and arrow navigation in the inbox.
+
 ## Notification panel — feature/quick-gold-pricing
 
 - Keep filters and read actions visible above a bounded list. Distinguish previews, failures and finished images. Reflow the toolbar on narrow screens.

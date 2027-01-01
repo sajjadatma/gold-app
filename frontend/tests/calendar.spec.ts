@@ -250,6 +250,16 @@ for (const [width, language] of [
       animations: "disabled",
       path: info.outputPath("inbox.png"),
     })
+    const markAll = menu.getByText(fa ? "خواندن همه" : "Mark all as read")
+    await markAll.hover()
+    await expect(markAll).toBeFocused()
+    await expect(markAll).not.toHaveCSS("outline-offset", "3px")
+    await page.keyboard.press("ArrowDown")
+    await expect(menu.getByRole("menuitemradio").first()).toBeFocused()
+    await expect(menu.getByRole("menuitemradio").first()).toHaveCSS(
+      "outline-offset",
+      "-2px",
+    )
     await expect(menu.locator("time")).toHaveCount(21)
     await menu.getByText(fa ? "خوانده‌نشده" : "Unread").click()
     await expect(menu.locator("time")).toHaveCount(20)
