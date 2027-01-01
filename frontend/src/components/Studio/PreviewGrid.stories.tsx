@@ -9,6 +9,9 @@ export const Selected = meta.story({ args: { ...args, selected: 3 } })
 export const Ready = meta.story({
   args,
   play: async ({ canvas, userEvent, args }) => {
+    await expect(
+      canvas.getAllByRole("button", { name: /پیش‌نمایش تصویر|Image preview/ }),
+    ).toHaveLength(9)
     await userEvent.click(canvas.getByRole("button", { name: "پیشنهاد ۹" }))
     await expect(args.choose).toHaveBeenCalledWith(8)
   },

@@ -1,6 +1,7 @@
 import { Check } from "lucide-react"
 import { useState } from "react"
 import type { SmartInput } from "@/client"
+import { ImagePreview } from "@/components/Library/ImagePreview"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -94,30 +95,34 @@ export function SmartPicker({
         {(Object.keys(styles) as (keyof typeof styles)[]).map((key) => {
           const label = styles[key]
           return (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={key === style}
-              onClick={() => choose(key)}
-              className="apple-press group relative min-w-0 cursor-pointer overflow-hidden rounded-[14px] border bg-background text-sm hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:ring-1 aria-pressed:ring-primary"
-            >
-              <span className="relative block aspect-[4/3] overflow-hidden bg-muted motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]">
-                <img
-                  src={`/studio/styles/${key}.jpg`}
-                  alt=""
-                  className="size-full object-cover"
-                />
-                {key === style && (
-                  <Check
-                    aria-hidden
-                    className="selection-check absolute top-1.5 end-1.5 size-6 rounded-full bg-primary p-1 text-primary-foreground"
+            <div key={key} className="relative min-w-0">
+              <button
+                type="button"
+                aria-pressed={key === style}
+                onClick={() => choose(key)}
+                className="apple-press block w-full group relative min-w-0 cursor-pointer overflow-hidden rounded-[14px] border bg-background text-sm hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:ring-1 aria-pressed:ring-primary"
+              >
+                <span className="relative block aspect-[4/3] overflow-hidden bg-muted motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]">
+                  <img
+                    src={`/studio/styles/${key}.jpg`}
+                    alt=""
+                    className="size-full object-cover"
                   />
-                )}
-              </span>
-              <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/95 via-black/70 to-transparent px-1 pt-5 pb-2 text-center text-xs font-semibold text-white @sm:text-sm">
-                {t(label)}
-              </span>
-            </button>
+                  {key === style && (
+                    <Check
+                      aria-hidden
+                      className="selection-check absolute top-1.5 end-1.5 size-6 rounded-full bg-primary p-1 text-primary-foreground"
+                    />
+                  )}
+                </span>
+                <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/95 via-black/70 to-transparent px-1 pt-5 pb-2 text-center text-xs font-semibold text-white @sm:text-sm">
+                  {t(label)}
+                </span>
+              </button>
+              <ImagePreview iconOnly caption={t(label)}>
+                <img src={`/studio/styles/${key}.jpg`} alt={t(label)} />
+              </ImagePreview>
+            </div>
           )
         })}
       </div>

@@ -17,6 +17,7 @@ import { AddPlan } from "@/components/Calendar/QuickPlan"
 import { usePlan, useResume } from "@/components/Calendar/workflow"
 import { Compare } from "@/components/Generations/Compare"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
+import { ImagePreview } from "@/components/Library/ImagePreview"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { Button } from "@/components/ui/button"
@@ -393,22 +394,26 @@ export function SmartResult({
                   }}
                   className="relative mx-auto max-h-[62dvh] w-full overflow-hidden rounded-2xl bg-muted"
                 >
-                  <GeneratedImage
-                    brandId={brand_id}
-                    assetId={asset.id}
-                    alt="عکس نهایی"
-                  />
+                  <ImagePreview caption="عکس نهایی">
+                    <GeneratedImage
+                      brandId={brand_id}
+                      assetId={asset.id}
+                      alt="عکس نهایی"
+                    />
+                  </ImagePreview>
                   {previous && (
                     <>
                       <div
                         className="absolute inset-0 bg-muted"
                         hidden={!showPrevious}
                       >
-                        <GeneratedImage
-                          brandId={brand_id}
-                          assetId={previous.id}
-                          alt="قبل از ویرایش"
-                        />
+                        <ImagePreview caption="قبل از ویرایش">
+                          <GeneratedImage
+                            brandId={brand_id}
+                            assetId={previous.id}
+                            alt="قبل از ویرایش"
+                          />
+                        </ImagePreview>
                       </div>
                       <Button
                         variant="outline"
@@ -492,10 +497,14 @@ export function SmartResult({
               <>
                 <div className="flex items-center gap-3">
                   {url && (
-                    <div
-                      className="size-14 shrink-0 rounded-xl"
-                      style={cellStyle(url, Number(p.cell))}
-                    />
+                    <div className="size-14 shrink-0 overflow-hidden rounded-xl">
+                      <ImagePreview square caption="پیشنهاد انتخاب‌شده">
+                        <div
+                          className="size-full"
+                          style={cellStyle(url, Number(p.cell))}
+                        />
+                      </ImagePreview>
+                    </div>
                   )}
                   <div className="space-y-1">
                     <p className="text-sm font-bold">
@@ -601,24 +610,35 @@ export function SmartResult({
                     <div className="space-y-2">
                       <div className="aspect-square overflow-hidden rounded-xl bg-muted">
                         {typeof reference === "string" && (
-                          <ProductImage
-                            key={reference}
-                            brandId={brand_id}
-                            imageId={reference}
-                            alt="عکس مرجع"
-                            className="size-full object-contain"
-                          />
+                          <ImagePreview caption="عکس مرجع">
+                            <ProductImage
+                              key={reference}
+                              brandId={brand_id}
+                              imageId={reference}
+                              alt="عکس مرجع"
+                              className="size-full object-contain"
+                            />
+                          </ImagePreview>
                         )}
                       </div>
                       <p>عکس مرجع</p>
                     </div>
                     <div className="space-y-2">
-                      <div
-                        className="aspect-square rounded-xl bg-muted"
-                        aria-label="نمای بزرگ پیشنهاد"
-                        role="img"
-                        style={cellStyle(url, selected)}
-                      />
+                      <div className="aspect-square overflow-hidden rounded-xl">
+                        <ImagePreview
+                          square
+                          caption={
+                            "نمای بزرگ پیشنهاد " + toPersianDigits(selected + 1)
+                          }
+                        >
+                          <div
+                            className="size-full bg-muted"
+                            aria-label="نمای بزرگ پیشنهاد"
+                            role="img"
+                            style={cellStyle(url, selected)}
+                          />
+                        </ImagePreview>
+                      </div>
                       <p>پیشنهاد {toPersianDigits(selected + 1)}</p>
                     </div>
                   </div>

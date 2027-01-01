@@ -1,4 +1,5 @@
 import { Check, CircleHelp, TriangleAlert } from "lucide-react"
+import { ImagePreview } from "@/components/Library/ImagePreview"
 import { Skeleton } from "@/components/ui/skeleton"
 import { toPersianDigits } from "@/lib/persianNumber"
 
@@ -31,44 +32,57 @@ export function PreviewGrid({
     <div dir="ltr" className="grid grid-cols-3 gap-1" aria-busy={!url}>
       {Array.from({ length: 9 }, (_, i) =>
         url ? (
-          <button
-            key={i}
-            type="button"
-            aria-label={"پیشنهاد " + toPersianDigits(i + 1)}
-            aria-description={
-              checks?.[i]?.status === "suspect"
-                ? "احتمال تغییر محصول"
-                : checks?.[i]?.status === "inconclusive"
-                  ? "شواهد ناکافی"
-                  : undefined
-            }
-            aria-pressed={i === selected}
-            onClick={() => choose(i)}
-            style={cellStyle(url, i)}
-            className="apple-press relative aspect-square cursor-pointer rounded-[12px] bg-muted transition-shadow hover:ring-2 hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-4 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset"
-          >
-            {checks?.[i]?.status === "suspect" ? (
-              <span
-                className="absolute bottom-1 left-1 rounded-full bg-red-950 p-1 text-red-100"
-                title="احتمال تغییر محصول"
-              >
-                <TriangleAlert aria-hidden className="size-4" />
-              </span>
-            ) : checks?.[i]?.status === "inconclusive" ? (
-              <span
-                className="absolute bottom-1 left-1 rounded-full bg-black/75 p-1 text-amber-200"
-                title="شواهد ناکافی"
-              >
-                <CircleHelp aria-hidden className="size-4" />
-              </span>
-            ) : null}
-            {selected === i && (
-              <Check
-                aria-hidden
-                className="selection-check absolute right-1 top-1 size-5 rounded-full bg-primary p-1 text-primary-foreground"
+          <div key={i} className="relative aspect-square">
+            <button
+              type="button"
+              aria-label={"پیشنهاد " + toPersianDigits(i + 1)}
+              aria-description={
+                checks?.[i]?.status === "suspect"
+                  ? "احتمال تغییر محصول"
+                  : checks?.[i]?.status === "inconclusive"
+                    ? "شواهد ناکافی"
+                    : undefined
+              }
+              aria-pressed={i === selected}
+              onClick={() => choose(i)}
+              style={cellStyle(url, i)}
+              className="apple-press block size-full relative aspect-square cursor-pointer rounded-[12px] bg-muted transition-shadow hover:ring-2 hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-4 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset"
+            >
+              {checks?.[i]?.status === "suspect" ? (
+                <span
+                  className="absolute bottom-1 left-1 rounded-full bg-red-950 p-1 text-red-100"
+                  title="احتمال تغییر محصول"
+                >
+                  <TriangleAlert aria-hidden className="size-4" />
+                </span>
+              ) : checks?.[i]?.status === "inconclusive" ? (
+                <span
+                  className="absolute bottom-1 left-1 rounded-full bg-black/75 p-1 text-amber-200"
+                  title="شواهد ناکافی"
+                >
+                  <CircleHelp aria-hidden className="size-4" />
+                </span>
+              ) : null}
+              {selected === i && (
+                <Check
+                  aria-hidden
+                  className="selection-check absolute right-1 top-1 size-5 rounded-full bg-primary p-1 text-primary-foreground"
+                />
+              )}
+            </button>
+            <ImagePreview
+              iconOnly
+              square
+              caption={"پیشنهاد " + toPersianDigits(i + 1)}
+            >
+              <div
+                role="img"
+                aria-label={"پیشنهاد " + toPersianDigits(i + 1)}
+                className="size-full"
+                style={cellStyle(url, i)}
               />
-            )}
-          </button>
+            </ImagePreview>
+          </div>
         ) : (
           <Skeleton key={i} className="aspect-square rounded-[12px]" />
         ),

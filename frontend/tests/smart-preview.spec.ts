@@ -300,12 +300,61 @@ for (const width of [375, 1440]) {
     await button("مشاهده").click()
     await page.waitForURL("**/batch0")
     await page.reload()
+    const zoom = async (title: string, index?: number) => {
+      await button("پیش‌نمایش تصویر · " + title).click()
+      const dialog = page.getByRole("dialog")
+      await expect(dialog).toBeVisible()
+      if (index !== undefined) {
+        const tile = dialog.getByRole("img")
+        await expect(tile).toHaveCSS(
+          "background-position",
+          (index % 3) * 50 + "% " + Math.floor(index / 3) * 50 + "%",
+        )
+        const box = await tile.evaluate((el) => [
+          el.clientWidth,
+          el.clientHeight,
+        ])
+        expect(box[0]).toBeGreaterThan(0)
+        expect(box[0]).toBe(box[1])
+      }
+      await button("بزرگ‌تر").click()
+      await expect(dialog).toContainText("۱۵۰%")
+      const viewport = dialog.locator('[data-enlarged="true"]')
+      await expect
+        .poll(() => viewport.evaluate((el) => el.scrollWidth / el.clientWidth))
+        .toBeCloseTo(1.5, 1)
+      if (index === 2) {
+        const initial = await viewport.evaluate((el) => el.scrollLeft)
+        await viewport.hover()
+        await page.mouse.down()
+        const box = await viewport.boundingBox()
+        if (box)
+          await page.mouse.move(
+            box.x + box.width / 2 - 35,
+            box.y + box.height / 2,
+            { steps: 4 },
+          )
+        await page.mouse.up()
+        expect(await viewport.evaluate((el) => el.scrollLeft)).toBeGreaterThan(
+          initial,
+        )
+      }
+      await button("نمایش کامل عکس").click()
+      await expect(dialog).toContainText("۱۰۰%")
+      if (title === "پیشنهاد ۳")
+        await page.screenshot({ path: info.outputPath("zoom.png") })
+      await page.keyboard.press("Escape")
+      await expect(dialog).toHaveCount(0)
+    }
     for (let i = 0; i < 9; i++) {
       const cell = button("پیشنهاد " + (i + 1).toLocaleString("fa-IR"))
       await cell.click()
       await expect(cell).toHaveAttribute("aria-pressed", "true")
       await expect(page.getByRole("img", { name: "عکس مرجع" })).toBeVisible()
+      await zoom("پیشنهاد " + (i + 1).toLocaleString("fa-IR"), i)
       if (i === 2) {
+        await zoom("عکس مرجع")
+        await expect(cell).toHaveAttribute("aria-pressed", "true")
         await expect(page.getByText(/اختلاف در سنگ‌ها/)).toBeVisible()
         await expect(
           page.getByText(/احتمال تغییر محصول وجود دارد/),
@@ -403,6 +452,7 @@ for (const width of [375, 1440]) {
     await page.getByRole("link", { name: "مشاهده عکس نهایی" }).click()
     await page.waitForURL("**/batch3")
     await expect(page.getByRole("img", { name: "عکس نهایی" })).toBeVisible()
+    await zoom("عکس نهایی")
     await page.screenshot({
       path: info.outputPath("result.png"),
       animations: "disabled",

@@ -20,6 +20,7 @@ import {
 import { usePlan } from "@/components/Calendar/workflow"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
 import { GeneratingNotice } from "@/components/Generations/GeneratingNotice"
+import { ImagePreview } from "@/components/Library/ImagePreview"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { PageHeader } from "@/components/Shell/PageHeader"
 import { AttachToProductDialog } from "@/components/Studio/AttachToProductDialog"
@@ -395,7 +396,7 @@ export function StudioWorkspace({
                             : [...views, id],
                         )
                       return (
-                        <div key={id} className="w-[4.5rem]">
+                        <div key={id} className="relative w-[4.5rem]">
                           <button
                             type="button"
                             aria-label={`عکس ${formatNumber(index + 1)}`}
@@ -421,6 +422,12 @@ export function StudioWorkspace({
                           >
                             {thumb}
                           </button>
+                          <ImagePreview
+                            iconOnly
+                            caption={`عکس ${formatNumber(index + 1)}`}
+                          >
+                            {thumb}
+                          </ImagePreview>
                           {main ? (
                             <span className="flex h-11 items-center justify-center text-xs font-bold text-primary">
                               اصلی
@@ -511,14 +518,16 @@ export function StudioWorkspace({
                         "))",
                     }}
                   >
-                    <ProductImage
-                      key={photoId}
-                      brandId={brand.id}
-                      productId={selectedProduct?.id ?? null}
-                      imageId={photoId}
-                      alt={selectedProduct?.name ?? t("Source photo")}
-                      className="size-full rounded-xl bg-muted object-contain"
-                    />
+                    <ImagePreview caption={t("Source photo")}>
+                      <ProductImage
+                        key={photoId}
+                        brandId={brand.id}
+                        productId={selectedProduct?.id ?? null}
+                        imageId={photoId}
+                        alt={selectedProduct?.name ?? t("Source photo")}
+                        className="size-full rounded-xl bg-muted object-contain"
+                      />
+                    </ImagePreview>
                   </div>
                 </div>
               ) : null}

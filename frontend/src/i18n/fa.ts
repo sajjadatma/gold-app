@@ -1,4 +1,7 @@
 export const fa: Record<string, string> = {
+  "Zoom in": "بزرگ‌تر",
+  "Zoom out": "کوچک‌تر",
+  "Fit image": "نمایش کامل عکس",
   "Image preview": "پیش‌نمایش تصویر",
   "Add plan": "افزودن برنامه",
   "Edit plan": "ویرایش برنامه",

@@ -1,3 +1,9 @@
+## Studio image viewer — feature/studio-formats
+
+- Use the library viewer for Studio sources, style examples, all nine preview cells, the selected suggestion, reference and final images. Opening a preview does not change selection or bypass fidelity checks.
+- Show the whole image first, zoom up to 400%, scroll or drag to inspect details, and reset to fit. Keep contact sheet cells square on wide and tall screens.
+- Browser coverage checks nine crop positions and zoom, mouse drag, reset and Escape on 375px and 1440px layouts with simulated generations.
+
 ## Studio formats and reusable uploads — feature/studio-formats
 
 - The main Studio uses the nine-preview workflow exclusively. Added editorial, velvet and flat lay sets with nine directions each. Existing generations remain accessible.
