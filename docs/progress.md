@@ -1,3 +1,9 @@
+## Terra product vision — feature/terra-vision
+
+- Smart Studio uses GPT-6.1 Terra through Kie Responses with medium reasoning for the required inventory, one nine-crop review and the independent final check. Separate cached inventories by brand, model and ordered source digests.
+- Keep geometric and pixel checks. Skip DINOv3 in Smart Studio. Reject incomplete or refused model replies without retrying paid work.
+- Verified 148 backend tests, frontend build, two fixture previews on 5175 (375 and 1440 px), API health and worker status. No paid live request.
+
 ## Required product passport — feature/studio-formats
 
 - Smart grid v8 requires a validated v2 inventory before new Kie image submissions. Cache by brand and ordered source contents. Stop on unavailable or inconsistent inventory, release the reservation, and offer source replacement without automatic retries.

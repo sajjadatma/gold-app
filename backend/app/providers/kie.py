@@ -25,7 +25,8 @@ class Busy(KieError):
     pass
 
 
-VISION = "/gemini-3-7-flash-openai/v1/chat/completions"
+VISION = "/codex/v1/responses"
+VISION_MODEL = "gpt-6-1-terra"
 
 
 def call(path: str, **kwargs: Any) -> Any:
@@ -184,23 +185,34 @@ def _read_balance() -> dict[str, Any]:
 
 
 def vision(instruction: str, images: list[bytes]) -> str:
-    content: list[dict[str, Any]] = [{"type": "text", "text": instruction}]
+    content = [{"type": "input_text", "text": instruction}]
     for i, raw in enumerate(images, 1):
         content.extend(
             [
-                {"type": "text", "text": f"Image {i}"},
-                {"type": "image_url", "image_url": {"url": upload(raw)}},
+                {"type": "input_text", "text": f"Image {i}"},
+                {"type": "input_image", "image_url": upload(raw)},
             ]
         )
     body = call(
         VISION,
-        json={"messages": [{"role": "user", "content": content}], "stream": False},
+        json={
+            "model": VISION_MODEL,
+            "stream": False,
+            "input": [{"role": "user", "content": content}],
+            "reasoning": {"effort": "medium"},
+        },
     )
     try:
-        choice = body["choices"][0]
-        if choice.get("finish_reason") != "stop":
+        if body["status"] != "completed":
             raise KieError("incomplete review")
-        answer: str = choice["message"]["content"]
-        return answer.strip().removeprefix("```json").removesuffix("```").strip()
-    except KeyError, TypeError, IndexError, AttributeError:
+        (message,) = [item for item in body["output"] if item["type"] == "message"]
+        (part,) = message["content"]
+        if (
+            message.get("status") != "completed"
+            or part["type"] != "output_text"
+            or not isinstance(part["text"], str)
+        ):
+            raise KieError("invalid review")
+        return part["text"].strip().removeprefix("```json").removesuffix("```").strip()
+    except KeyError, TypeError, ValueError, AttributeError:
         raise KieError("invalid review") from None

@@ -90,7 +90,7 @@ def identify(brand: uuid.UUID, originals: list[bytes]) -> Passport:
     digest = hashlib.sha256(
         b"".join(hashlib.sha256(x).digest() for x in originals)
     ).hexdigest()
-    key = f"brands/{brand}/passports/v2-{digest}.json"
+    key = f"brands/{brand}/passports/v2-{kie.VISION_MODEL}-{digest}.json"
     with _locks[hash(key) % len(_locks)]:
         return _load_or_create(key, originals)
 
@@ -164,6 +164,7 @@ def review(
             elif decision == "review":
                 row["status"] = "inconclusive"
     report["expert_available"] = True
+    report["expert_model"] = kie.VISION_MODEL
 
 
 def prepare(brand: uuid.UUID, originals: list[bytes]) -> str | None:

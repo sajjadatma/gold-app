@@ -610,6 +610,13 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     "available": True,
                     "method": "opaque_pixels",
                 }
+            elif smart_action:
+                report = {
+                    "status": "needs_review",
+                    "available": False,
+                    "findings": [],
+                    "method": "visual_review",
+                }
             else:
                 originals = parameters.get("original_image_ids")
                 original = (
@@ -627,6 +634,8 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     category=parameters.get("category"),
                     size=parameters["_direction"].get("size"),
                 )
+                if not grid and not locked:
+                    report["available"] = report["expert_available"]
             asset = GeneratedAsset(
                 generation_request_id=request.id,
                 product_id=request.product_id,

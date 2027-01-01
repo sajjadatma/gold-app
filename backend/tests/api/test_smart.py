@@ -224,6 +224,9 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
         )
 
     monkeypatch.setattr(kie, "vision", inspect)
+    monkeypatch.setattr(
+        fidelity, "compare", lambda *_: pytest.fail("Smart Studio must use Terra only")
+    )
     submitted = []
     monkeypatch.setattr(
         kie,
@@ -295,6 +298,9 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
         ]["fidelity"]
 
     assert findings(batch)["cells"][0]["status"] == "suspect"
+    assert findings(batch)["expert_model"] == "gpt-6-1-terra"
+    assert findings(batch)["cells"][1]["expert"]["decision"] == "accept"
+    assert findings(final)["expert_model"] == "gpt-6-1-terra"
     assert findings(final)["expert"]["decision"] == "reject"
     assert len(submitted) == 3
     assert submitted[-1][0] == "gpt-image-2-5-sunburst-image-to-image"
@@ -1106,32 +1112,40 @@ def test_kie_visual_review_transport(monkeypatch):
 
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "upload", lambda _: "https://example.org/fixture")
+    message = {
+        "type": "message",
+        "status": "completed",
+        "content": [{"type": "output_text", "text": "[]"}],
+    }
     responses = iter(
         [
+            {"status": "completed", "output": [{"type": "reasoning"}, message]},
+            {"status": "incomplete", "output": [message]},
             {
-                "choices": [
-                    {
-                        "finish_reason": "stop",
-                        "message": {"content": "```json\n[]\n```"},
-                    }
-                ]
+                "status": "completed",
+                "output": [{"type": "message", "content": [{"type": "refusal"}]}],
             },
             {"code": 500},
         ]
     )
 
     def request(method, url, **kwargs):
-        assert method == "POST" and url.endswith(
-            "/gemini-3-7-flash-openai/v1/chat/completions"
-        )
-        content = kwargs["json"]["messages"][0]["content"]
-        assert content[-1]["image_url"]["url"] == "https://example.org/fixture"
+        assert method == "POST" and url.endswith("/codex/v1/responses")
+        body = kwargs["json"]
+        assert body["model"] == "gpt-6-1-terra" and body["stream"] is False
+        content = body["input"][0]["content"]
+        assert content[0]["type"] == "input_text"
+        assert content[-1] == {
+            "type": "input_image",
+            "image_url": "https://example.org/fixture",
+        }
         return httpx.Response(200, json=next(responses))
 
     monkeypatch.setattr(httpx, "request", request)
     assert kie.vision("compare", [b"test"]) == "[]"
-    with pytest.raises(kie.KieError):
-        kie.vision("compare", [b"test"])
+    for _ in range(3):
+        with pytest.raises(kie.KieError):
+            kie.vision("compare", [b"test"])
 
 
 def test_expert_cannot_override_local_veto(monkeypatch):
