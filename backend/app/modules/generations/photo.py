@@ -67,6 +67,22 @@ def preserve(source: Image.Image, background: Image.Image) -> tuple[Image.Image,
     )
 
 
+def preserve_grid(source: Image.Image, background: Image.Image) -> Image.Image:
+    """Composite separately using the same rounded thirds as the Smart picker."""
+    if background.width != background.height:
+        raise ValueError("Invalid grid")
+    result = background.convert("RGBA")
+    edges = [round(i * result.width / 3) for i in range(4)]
+    for row in range(3):
+        for col in range(3):
+            box = (edges[col], edges[row], edges[col + 1], edges[row + 1])
+            tile, verified = preserve(source, background.crop(box))
+            if not verified:
+                raise ValueError("Product pixels changed")
+            result.paste(tile, box)
+    return result
+
+
 def store_mask(brand: uuid.UUID, raw: bytes, alpha: Image.Image) -> str:
     key = f"brands/{brand}/masks/{hashlib.sha256(raw).hexdigest()}.png"
     get_storage().save(key, png(alpha), "image/png")

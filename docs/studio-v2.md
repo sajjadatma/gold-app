@@ -28,7 +28,33 @@ DINOv3 is optional. Review https://github.com/facebookresearch/dinov3/blob/main/
 
 From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on authorized data. With no paths this uses a synthetic 1024px ring. It compares an unchanged and a partially erased sample and times the local path. Collect labeled real examples and benchmark each device before production. Exercise live Redis recovery, storage lifecycle for auxiliary masks and backgrounds, provider billing and download restrictions before enabling paid traffic.
 
-## Smart preview workflow · smart-grid-v1
+## استاندارد حفظ هویت محصول طلا در زرنگار
+
+این استاندارد داخلی از نسخهٔ `smart-grid-v6` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
+
+### انتخاب عکس مرجع
+
+- نمای اصلی باید واضح باشد و تمام بخش‌های قابل مشاهدهٔ قطعه را نشان دهد. برای حفظ دقیق‌تر، از PNG یا WebP شفاف با دوربری تمیز، حاشیهٔ خالی در چهار طرف و بخش‌های کاملاً مات استفاده کنید. برای نمایش روی بدن، اندازهٔ واقعی محصول را در یکی از نماها نشان دهید.
+- تا چهار عکس دیگر از همان قطعه به تشخیص پهلو، پشت، قفل و محل اتصال سنگ‌ها کمک می‌کنند. عکس اصلی مرجع نهایی است. نمای متفاوت محصول دیگری را اضافه نکنید. اگر فایل ذخیره‌شده با اثر انگشت موجود برای آن همخوان نباشد، پردازش پیش از ارسال آن متوقف می‌شود.
+- تصویر پیشنهادی و نسخهٔ ویرایش‌شده فقط برای صحنه راهنما هستند. نور و رنگ محیط، متن کاربر، اطلاعات برند و ژست نباید طرح قطعه را تغییر دهند. نمایش جزئیات نامعلوم یا اضافه کردن تزئینات مجاز نیست.
+
+### مرز تضمین فنی
+
+- **عکس دوربری‌شدهٔ مناسب در سبک‌های بدون مدل** از همان لایهٔ محصول در هر ۹ پیشنهاد و عکس نهایی استفاده می‌کند. سرویس تولید فقط پس‌زمینه می‌سازد. برای عکس نهایی، برش پس‌زمینهٔ خالی پیشنهاد انتخابی به سرویس می‌رود. در این مسیر ویرایش دستی و هوشمند روی پس‌زمینه اعمال می‌شود و لایهٔ اصلی دوباره در مرکز کادر قرار می‌گیرد. پیش‌نمایش ویرایش دستی تقریبی است.
+- کوچک‌سازی متناسب برای جا شدن در قاب مجاز است. پیکسل‌های کاملاً مات پس از ترکیب باید با لایهٔ مرجع هم‌اندازه برابر باشند. اگر تطابق برقرار نباشد، خروجی ذخیره نمی‌شود. این آزمون کیفیت دوربری، پیکسل‌های نیمه‌شفاف، طبیعی بودن سایه و وجود اشیای اضافه در محیط را تضمین نمی‌کند.
+- **عکس معمولی، سبک روی مدل و ادامهٔ مجموعه‌های قبلی بدون پس‌زمینهٔ مجزا** به بازسازی نیاز دارند. شباهت کامل در این مسیر تضمین‌پذیر نیست. دستورات حفظ محصول در تولید پیشنهاد، ساخت نسخهٔ مشابه، خروجی نهایی و ویرایش هوشمند اعمال می‌شوند. تنظیمات دستی در عکس بدون لایهٔ مجزا می‌توانند رنگ خود طلا را هم تغییر دهند.
+
+### پذیرش هر نسخه
+
+در «مقایسه با عکس اصلی» مرز تصویر را جابه‌جا کنید، بزرگ‌نمایی کنید و در صورت وجود، نماهای کمکی را هم ببینید. فقط پس از بررسی این سه گروه، «تأیید مطابقت محصول» را بزنید.
+
+1. فرم، ابعاد نسبی، ضخامت، تقارن یا نامتقارن بودن، اتصال‌ها، حلقه‌ها و قفل
+2. رنگ هر بخش فلزی، بافت، پرداخت، خط‌وخش و حکاکی
+3. تعداد، اندازه، تراش، رنگ و جای سنگ‌ها، پایه‌ها و چنگ‌ها، همچنین خالی ماندن بخش‌های بدون سنگ
+
+اگر حتی در یک مورد اختلاف یا ابهام وجود دارد، عکس را تأیید نکنید. به پیشنهادها برگردید یا مرجع مناسب‌تری انتخاب کنید. مقایسه و تأیید زر مصرف نمی‌کند. تأیید فقط به همان نسخه تعلق دارد و جای تأیید انتشار محتوا توسط مالک را نمی‌گیرد.
+
+## Smart preview workflow · smart-grid-v6
 
 The default Studio now starts from an existing product reference or a standalone upload. Advanced settings retain the classic flow. The six visual styles and nine directions per style live in backend/app/modules/generations/smart.py. The product, photography cues and palette are snapshotted at submission. Branding applies to the set only. Logos remain in the export workflow.
 
@@ -37,10 +63,10 @@ No migration. GenerationRequest.parameters_json stores the session, action, vari
 Under /api/v1/brands/{brand_id}/generations
 
 - POST accepts smart.action start with style and optional category, more with batch_id, similar or final with batch_id and cell 0–8. Pass client_request_id and quoted_units from GET /pricing (smart_preview or smart_final). Retransmit the same client ID after a lost response.
-- GET with smart_session lists the caller's batches and finals. GET /{request_id} retains the original status polling contract. POST /{request_id}/review?action=save or report is idempotent.
+- GET with smart_session lists the caller's batches and finals. GET /{request_id} retains the original status polling contract. POST /{request_id}/review supports report for grids, confirm for new finals and save for reviewed finals. Confirmation records the creator, time and asset identity. Pending finals cannot be saved to the library, used in a draft or added as an asset to a calendar entry. The Studio download button also waits for confirmation. The authenticated image endpoint still serves the preview needed for comparison. Existing results without review_required keep their previous behavior.
 - Kie uses createTask and recordInfo polling. Duplicate completed deliveries are ignored. Download errors keep the task for re-polling. An explicit terminal failure requires a confirmed retry and a new quote at the recorded rate. Unknown submission blocks resubmission.
 
-Keep the original API and worker configuration above. Optional KIE_PREVIEW_MODEL and KIE_FINAL_MODEL each default to KIE_MODEL. STUDIO_GRID_INSET defaults to 0 pixels per edge. For GPT Image 2.5 Sunburst and Flare, use the image-to-image endpoint with input_urls, aspect_ratio 1:1, resolution 2K for one grid and 1K for one final. Original first, selected scene second where needed. Published rates are 10 and 6 credits at https://kie.ai/gpt-image-2-5?model=gpt-image-2-5-sunburst-image-to-image . Check the live card and configured overrides before paid validation. See https://docs.kie.ai/market/common/get-task-detail for polling. A resolution label does not guarantee exact dimensions.
+Keep the original API and worker configuration above. Optional KIE_PREVIEW_MODEL and KIE_FINAL_MODEL each default to KIE_MODEL. STUDIO_GRID_INSET defaults to 0 pixels per edge. For GPT Image 2.5 Sunburst and Flare, use the image-to-image endpoint with input_urls, aspect_ratio 1:1, resolution 2K for one grid and 1K for one final. For creative shots, send the primary original, then additional originals, then the scene guide when applicable. Locked shots use empty backgrounds only. Published rates are 10 and 6 credits at https://kie.ai/gpt-image-2-5?model=gpt-image-2-5-sunburst-image-to-image . Check the live card and configured overrides before paid validation. See https://docs.kie.ai/market/common/get-task-detail for polling. A resolution label does not guarantee exact dimensions.
 
 ### Manual validation · pending explicit paid approval
 

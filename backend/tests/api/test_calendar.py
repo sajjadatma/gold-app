@@ -163,6 +163,16 @@ def test_resume_to_manual_publication(client, normal_user_token_headers, monkeyp
             root + "/inbox", headers=h, json={"read": [n["key"] for n in items]}
         ).json()["items"]
     )
+    blocked = client.post(
+        root + "/drafts", headers=h, json={**link(), "generated_asset_id": asset}
+    )
+    assert blocked.status_code == 404
+    assert (
+        client.post(
+            root + "/generations/" + final["id"] + "/review?action=confirm", headers=h
+        ).status_code
+        == 200
+    )
     draft = client.post(
         root + "/drafts", headers=h, json={**link(), "generated_asset_id": asset}
     ).json()

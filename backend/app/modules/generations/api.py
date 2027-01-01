@@ -114,7 +114,11 @@ def _owned_edit_source(
     asset = session.get(GeneratedAsset, source_asset_id)
     if asset:
         request = session.get(GenerationRequest, asset.generation_request_id)
-        return bool(request and request.brand_id == brand_id)
+        return bool(
+            request
+            and request.brand_id == brand_id
+            and not request.parameters_json.get("review_required")
+        )
     return False
 
 
@@ -677,8 +681,15 @@ async def create_generation(
             % 9
             if batch
             else 0,
-            strategy="creative",
         )
+        # The worker can isolate a new cutout. Follow-up shots need their
+        # parent's clean background, never a rendered piece as a new source.
+        if batch and plan.action != "more":
+            parameters["strategy"] = (edit or batch).parameters_json.get(
+                "strategy", "creative"
+            )
+        if final:
+            parameters["review_required"] = True
     output_ratio: str = request_in.aspect_ratio
     if edit:
         parameters["edit_from"] = str(edit.id)
@@ -898,19 +909,57 @@ def review_smart(
     session: SessionDep,
     membership: BrandMembership,
     request_id: uuid.UUID,
-    action: Literal["save", "report"],
+    action: Literal["save", "report", "confirm"],
 ) -> GenerationDetail:
     request = smart.owned(
         session, membership.brand_id, str(membership.user_id), request_id
     )
-    if request.status != "completed" or request.parameters_json["kind"] != (
-        "final" if action == "save" else "grid"
+    if (
+        not request.parameters_json.get("smart_action")
+        or request.status != "completed"
+        or request.parameters_json.get("kind")
+        != ("grid" if action == "report" else "final")
     ):
         raise HTTPException(422, "Invalid action")
-    request.parameters_json = {
-        **request.parameters_json,
-        "saved" if action == "save" else "reported": True,
-    }
+    params = request.parameters_json
+    if action == "confirm":
+        asset = session.exec(
+            select(GeneratedAsset).where(
+                GeneratedAsset.generation_request_id == request.id
+            )
+        ).one_or_none()
+        if (
+            not asset
+            or "review_required" not in params
+            or asset.integrity_status not in ("needs_review", "passed")
+        ):
+            raise HTTPException(422, "Cannot confirm this image")
+        if params["review_required"]:
+            findings = asset.integrity_findings_json
+            quality = findings.get("quality", {})
+            if quality.get("status") == "passed" and not findings.get(
+                "fidelity", {}
+            ).get("findings"):
+                asset.integrity_status = "passed"
+            asset.integrity_findings_json = {
+                **findings,
+                "summary": "Manually compared with the original by the creator.",
+                "manual_match": True,
+            }
+            request.parameters_json = {
+                **params,
+                "review_required": False,
+                "reviewed_asset_id": str(asset.id),
+                "_reviewed_at": datetime.now(UTC).isoformat(),
+                "_reviewed_by": str(membership.user_id),
+            }
+    else:
+        if action == "save" and params.get("review_required"):
+            raise HTTPException(409, "Compare the final image with the original first")
+        request.parameters_json = {
+            **params,
+            "saved" if action == "save" else "reported": True,
+        }
     session.add(request)
     session.commit()
     return _detail(session, request)
@@ -934,6 +983,13 @@ def delete_generated_asset(
             status_code=400,
             detail="This image is used by a content draft and cannot be deleted.",
         )
+    background = (
+        request.parameters_json.get("_job", {})
+        .get("backgrounds", {})
+        .get(str(asset.id))
+    )
+    if background:
+        get_storage().delete(background)
     get_storage().delete(asset.storage_key)
     session.delete(asset)
     session.commit()

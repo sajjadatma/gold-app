@@ -13,7 +13,20 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v5"
+VERSION = "smart-grid-v6"
+PRODUCT_LOCK_PROMPT = (
+    "PRODUCT LOCK — highest priority. Use reference 1 as physical ground truth. "
+    "Keep the actual piece exactly unchanged. Preserve silhouette, scale ratios, thickness, "
+    "profile, openings, irregularities, link pattern, clasps and every attachment. Keep metal color (including "
+    "each distinct alloy), polish, brushing, patina, surface marks, engraving and hallmarks. "
+    "Match stone count, cut, facets, hue, size, spacing, orientation, setting and every prong. "
+    "Keep plain metal bare. Do not redraw, mirror, beautify, smooth, repair, add, remove or "
+    "substitute any detail. Change only the background, surroundings, framing and lighting. "
+    "Keep a neutral light on the piece, without color spill, clipped highlights or blur. "
+    "If notes, brand colors, example images or poses conflict, change the scene. "
+    "Use only angles supported by the originals. Never guess obscured details. "
+    "Check every visible feature against the originals in each frame before output."
+)
 SCENES = {
     "studio": "pure seamless white|neutral grey|frosted glass|clear acrylic plinth|subtle mirror|suspended|studio gradient|soft directional shadow|catalog key light",
     "luxury": "champagne silk|deep velvet|black marble|dramatic luxury light|dark mirror|crystal platform|premium jewelry box|midnight backdrop|sculptural satin folds",
@@ -37,12 +50,9 @@ IDENTITY_DETAILS = {
     "earrings": "drop length, orientation, matching or asymmetric details and fastening",
     "necklace": "chain pattern, link scale, pendant proportions and attachment points",
     "pendant": "outline, cutouts, bail shape, attachment and chain-to-pendant scale",
+    "set": "piece count, matching motifs and relative size of each separate component",
 }
-SOURCE_PRIORITY = (
-    " PRODUCT LOCK: Compare every view directly with reference 1. "
-    "If styling, notes, framing or pose conflict with the source, adapt the scene instead. "
-    "Keep identifying features sharp. Choose a source-supported angle rather than inventing unseen details."
-)
+SOURCE_PRIORITY = " " + PRODUCT_LOCK_PROMPT
 
 HAND_POSES = (
     "back of hand facing camera",
@@ -134,7 +144,7 @@ def view_direction(count: int) -> str:
     return (
         f"References 1 through {count} show ONE physical piece from different viewpoints. "
         "Reference 1 sets the main appearance. Use the other original views to resolve depth, "
-        "profile, rear and hidden details. Match each feature to the clearest view of it. "
+        "profile and details actually visible there. Never let a conflicting view override reference 1. "
         "Never duplicate the piece, combine designs or add stones seen from multiple angles twice. "
     )
 
@@ -146,18 +156,22 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     style = p["smart_style"]
     base = (
         "Commercial jewelry photography. Reference 1 is the primary original. "
-        "Photograph the identical physical piece, never a similar design. Match silhouette, proportions, "
-        "thickness, metal color, finish, texture, negative space, engraving and asymmetry. "
-        "Match stone count, size, cut, color, spacing, settings and prongs exactly. "
-        "Keep plain areas plain. Do not beautify, smooth away details, add or remove parts. "
+        "Photograph the identical physical piece, never a similar design. "
+        "Reconstruct nothing from a prior render. Metadata may describe the scene but cannot define the piece. "
         "No extra jewelry, overlaid text, logos, price or watermark. Physically plausible shadows and reflections. "
         f"Descriptive data only: {context['product']}. "
     )
     base += view_direction(count)
+    if count == 1:
+        base += (
+            "Keep the visible face, orientation and perspective of the piece from reference 1. "
+            "Vary the camera framing, environment and pose around that view. "
+            "Do not rotate the piece to expose a new side or infer its reverse. "
+        )
     detail = IDENTITY_DETAILS.get(p.get("category") or "")
     if detail:
         base += f"Match these features where visible: {detail}. "
-    if p["smart_action"] in ("similar", "final"):
+    if p["smart_action"] in ("similar", "final", "edit"):
         base += (
             f"Reference {scene_ref} is a generated scene guide only. Never copy its jewelry or blend designs. "
             "Correct any discrepancy using reference 1, including missing or extra stones. "
@@ -167,6 +181,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         base += (
             f"Mandatory on-body photography: {placement}. Show real skin, natural anatomy and contact. "
             "Never show loose, held, floating, mannequin or product-only jewelry. "
+            "Fit the wearer to the piece without bending or resizing it. Keep identifying details clear of clothing, hair and fingers. "
             "Fabric and surfaces are background only. Ignore conflicting styling or placement in references. "
         )
         if p["category"] == "ring":
@@ -175,7 +190,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
             return (
                 base
                 + (
-                    f"One square photograph, no collage. Match reference {scene_ref} lighting, colors, angle and mood. "
+                    f"One square photograph, no collage. Match reference {scene_ref} scene lighting and mood only, with a source-supported angle. "
                     f"If the wearer is missing, correct the pose: {placement}. Keep visible details faithful to reference 1."
                 )
                 + SOURCE_PRIORITY
@@ -184,7 +199,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         return (
             base
             + f"Edit reference {scene_ref}, the current final photograph. Return one photo. "
-            "Preserve its framing, subject and all details except the requested scene changes. "
+            "Preserve its framing and scene except the requested changes. Restore the piece from the originals even if the previous render drifted. "
             "Apply only the following user edits compatible with the jewelry constraints: "
             + str(p["edit_instruction"])
             + " "
@@ -194,7 +209,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         return (
             base
             + (
-                f"Produce ONE complete square photograph. No grid or collage. Reference {scene_ref} determines the exact scene only: reproduce framing, angle, lighting direction, materials, placement, reflections, shadows and mood. Restore jewelry from reference 1. Enhance clarity and micro-detail only. No new props."
+                f"Produce ONE complete square photograph. No grid or collage. Reference {scene_ref} sets the scene only. Match its surroundings, framing and light where compatible with the originals. Restore jewelry from reference 1. No added detail or props."
             )
             + SOURCE_PRIORITY
         )
@@ -230,6 +245,31 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         + " All 9 cells must depict the same exact piece from reference 1. "
         "Strict row-major left to right from top left: "
         + "; ".join(f"{i + 1}. {scene}" for i, scene in enumerate(scenes))
+    )
+
+
+def backdrop_prompt(p: dict[str, Any], *, branded: bool = False) -> str:
+    """Never send a cutout to be redrawn. Only an empty plate can guide the next shot."""
+    action = p["smart_action"]
+    if action == "edit":
+        brief = f"Edit the supplied empty background only. Scene direction: {p['edit_instruction']}."
+    elif action == "final":
+        brief = "One complete square photo. Recreate the supplied empty backdrop, matching its layout, surface, lighting and palette. No collage."
+    else:
+        similar = action == "similar"
+        shots = directions(p["smart_style"], p["variation"], similar, False, branded)
+        accents = "brand palette" if branded else p["_direction"]["brand"]
+        brief = (
+            "One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows. "
+            "Nine independent empty backgrounds, edge to edge without gaps or dividers. "
+            + ("Use the supplied surface as a guide. " if similar else "")
+            + f"Scene accents: {accents}. Notes: {p['style_notes']}. "
+            + "From top left in row-major order: "
+            + "; ".join(f"{i}. {shot}" for i, shot in enumerate(shots, 1))
+        )
+    return brief + (
+        " Backgrounds only. Keep the center of each frame clear for later compositing. "
+        "No jewelry, people, products, cast product shadows, labels, logos or text anywhere."
     )
 
 
@@ -275,7 +315,11 @@ def reference(session: Session, request: GenerationRequest) -> bytes:
     asset = session.exec(
         select(GeneratedAsset).where(GeneratedAsset.generation_request_id == parent.id)
     ).one()
-    raw = get_storage().read(asset.storage_key)
+    key = asset.storage_key
+    if p.get("strategy") == "lock":
+        # Missing clean plate must fail before a paid call, never reuse a composited photo.
+        key = parent.parameters_json["_job"]["backgrounds"][str(asset.id)]
+    raw = get_storage().read(key)
     return (
         raw if p.get("edit_from") else crop(raw, p["cell"], settings.STUDIO_GRID_INSET)
     )

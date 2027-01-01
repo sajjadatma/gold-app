@@ -13,37 +13,71 @@ const meta = preview.meta({
     ),
   ],
 })
-export const FailedPreview = meta.story({
-  args: {
-    retry: fn(),
-    retrying: false,
-    data: {
-      id: "example",
-      brand_id: "sample",
-      product_id: null,
-      brand_profile_id: null,
-      brand_model_id: null,
-      mode: "studio",
-      aspect_ratio: "1:1",
-      status: "failed",
-      provider: "fake",
-      model: null,
-      prompt_version: "example",
-      parameters_json: {
-        kind: "grid",
-        session_id: "demo",
-        smart_style: "luxury",
-        retry_zar: 10,
-      },
-      error_message: null,
-      created_at: "2026-12-20T10:00:00Z",
-      updated_at: "2026-12-20T10:00:00Z",
-      assets: [],
+const args = {
+  retry: fn(),
+  retrying: false,
+  data: {
+    id: "example",
+    brand_id: "sample",
+    product_id: null,
+    brand_profile_id: null,
+    brand_model_id: null,
+    mode: "studio",
+    aspect_ratio: "1:1",
+    status: "failed",
+    provider: "fake",
+    model: null,
+    prompt_version: "example",
+    parameters_json: {
+      kind: "grid",
+      session_id: "demo",
+      smart_style: "luxury",
+      retry_zar: 10,
     },
+    error_message: null,
+    created_at: "2026-12-20T10:00:00Z",
+    updated_at: "2026-12-20T10:00:00Z",
+    assets: [],
   },
+} as const
+export const FailedPreview = meta.story({
+  args: { ...args, data: { ...args.data, assets: [] } },
   play: async ({ canvas, userEvent, args }) => {
     await expect(canvas.getByRole("alert")).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: /تلاش دوباره/ }))
     await expect(args.retry).toHaveBeenCalledTimes(1)
+  },
+})
+
+export const ProtectedBackgrounds = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      assets: [],
+      status: "completed",
+      parameters_json: { ...args.data.parameters_json, strategy: "lock" },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/زاویه و رنگ قطعه/)).toBeVisible()
+    await expect(
+      canvas.getByRole("button", { name: /ساخت عکس نهایی/ }),
+    ).toBeDisabled()
+  },
+})
+
+export const ReconstructedProduct = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      assets: [],
+      status: "completed",
+      parameters_json: { ...args.data.parameters_json, strategy: "creative" },
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/پس‌زمینه شفاف/)).toBeVisible()
   },
 })

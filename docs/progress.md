@@ -1,3 +1,9 @@
+## Product fidelity in branded Smart sessions — feat/brand-signature
+
+- Integrated the original-layer and per-version comparison safeguards from 0274dbc with the mandatory brand palette. New eligible non-model cutouts use the source layer over empty backgrounds. Grid cells, final and edited versions check fully opaque pixels against the proportionally scaled layer. Missing backing scenes or failed pixel checks stop the protected path.
+- For single-view reconstruction, explicitly preserve orientation and do not invent hidden surfaces. Explain reconstruction risk before final generation. Require creator comparison before Studio downloads (including branded PNG), saving, planning and drafting. The underlying preview remains accessible for comparison. See [the limits of image preservation](studio-v2.md#استاندارد-حفظ-هویت-محصول-طلا-در-زرنگار).
+- Regenerated the API client. Passed 413 isolated backend tests, 363 frontend tests, 212 Storybook component checks, build and type checks. Mocked Smart flows passed at 375px and 1440px. Verified 5175 API, worker and UI. No paid generation or merge into dev.
+
 ## Studio brand signature — feat/brand-signature
 
 - Added mandatory scene colors from the generation's saved profile at the provider boundary, including Smart grids, finals, AI edits and classic photography. Branded grids vary composition instead of assigning unrelated palettes. Unconfigured brands keep the existing style choices. Manual pixel adjustments do not invoke a provider.
