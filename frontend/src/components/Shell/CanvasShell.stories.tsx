@@ -8,7 +8,7 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
-import { expect, waitFor } from "storybook/test"
+import { expect, waitFor, within } from "storybook/test"
 import { BrandProvider } from "@/hooks/useBrand"
 import { CanvasShell } from "./CanvasShell"
 
@@ -22,6 +22,18 @@ function ShellStory({ working = false }: { working?: boolean }) {
       data: [{ id: "brand", name: "زرگر", role: "owner" }],
       count: 1,
     })
+    query.setQueryData(["pricing-settings", "brand"], {
+      purity: "750",
+      fee_type: "percentage",
+      fee: "0",
+      profit: "0",
+      tax: "0",
+      deduction_type: "fixed",
+      deduction: "0",
+      minutes: 10,
+      purchases: {},
+    })
+    query.setQueryData(["gold-rate", "brand"], null)
     query.setQueryData(["watch-generations", "brand"], ["active"])
     query.setQueryData(["generation", "brand", "active"], {
       status: "processing",
@@ -81,5 +93,19 @@ export const SkipNavigation: Story = {
     await userEvent.tab()
     await expect(skip).toHaveFocus()
     await expect(skip).toHaveAttribute("href", "#workspace")
+  },
+}
+
+export const QuickPricing: Story = {
+  args: { working: true },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const trigger = await canvas.findByRole("button", { name: "استعلام سریع" })
+    await userEvent.click(trigger)
+    const dialog = within(
+      await within(canvasElement.ownerDocument.body).findByRole("dialog"),
+    )
+    await userEvent.click(await dialog.findByText("تعویض"))
+    await expect(dialog.getAllByLabelText("وزن کل (گرم)")).toHaveLength(2)
+    await expect(dialog.getByText("کپی قیمت")).toBeDisabled()
   },
 }

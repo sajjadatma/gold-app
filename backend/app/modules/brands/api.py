@@ -15,6 +15,14 @@ from app.modules.brands.models import (
     Membership,
     utcnow,
 )
+from app.modules.brands.pricing import (
+    GoldQuote,
+    GoldRate,
+    PricingPreferences,
+    QuoteInput,
+    market_rate,
+    quote,
+)
 from app.modules.brands.schemas import (
     BrandCreate,
     BrandKit,
@@ -285,3 +293,69 @@ def _ensure_not_last_owner(
         raise HTTPException(
             status_code=400, detail="A brand must keep at least one owner"
         )
+
+
+@router.get("/{brand_id}/pricing")
+def read_pricing(
+    session: SessionDep, membership: BrandMembership
+) -> PricingPreferences:
+    brand = session.get_one(Brand, membership.brand_id)
+    if brand.pricing_preferences:
+        return PricingPreferences.model_validate(brand.pricing_preferences)
+    return PricingPreferences(
+        purity="750",
+        fee_type="percentage",
+        fee="0",
+        profit="0",
+        tax="0",
+        deduction_type="percentage",
+        deduction="0",
+        purchases={},
+        minutes=10,
+    )
+
+
+@router.put("/{brand_id}/pricing")
+def update_pricing(
+    session: SessionDep, membership: BrandOwner, data: PricingPreferences
+) -> PricingPreferences:
+    brand = session.get_one(Brand, membership.brand_id)
+    brand.pricing_preferences = data.model_dump()
+    session.commit()
+    return data
+
+
+@router.get("/{brand_id}/pricing/rate")
+def read_gold_rate(_membership: BrandMembership) -> GoldRate | None:
+    return market_rate()
+
+
+@router.get("/{brand_id}/pricing/history")
+def pricing_history(membership: BrandMembership) -> list[GoldQuote]:
+    return [GoldQuote.model_validate(row) for row in membership.pricing_history or []]
+
+
+@router.post("/{brand_id}/pricing/quote")
+def price_gold(
+    session: SessionDep,
+    membership: BrandMembership,
+    data: QuoteInput,
+    save: bool = False,
+) -> GoldQuote:
+    brand = session.get_one(Brand, membership.brand_id)
+    try:
+        result = quote(data, brand.name)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    if save:
+        session.refresh(membership, with_for_update=True)
+        history = membership.pricing_history or []
+        if (
+            history
+            and history[0]["inputs"] == data.model_dump()
+            and history[0]["brand"] == brand.name
+        ):
+            return GoldQuote.model_validate(history[0])
+        membership.pricing_history = [result.model_dump(mode="json"), *history[:19]]
+        session.commit()
+    return result

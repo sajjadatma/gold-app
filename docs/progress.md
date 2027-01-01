@@ -1,3 +1,8 @@
+## Quick Gold Pricing — feature/quick-gold-pricing
+
+- Added sell, buy and exchange quotes in the header and product detail, optional product purity, owner defaults, rate refresh/manual entry and per-membership history. See [pricing setup and rounding](quick-pricing.md).
+- Applied additive revision 6a17bcd002af on the isolated preview. Passed 453 backend tests, 372 frontend unit tests, 117 changed Storybook checks, two Chromium scenarios (375 and 1440), TypeScript, build, scoped mypy, Ruff and Biome. Browser scenarios use fixtures. No live Navasan credentials or device sharing verification.
+
 ## Studio owns photography style — feat/product-passport
 
 - Removed the Brand Kit style selector, style metadata in the API and client, and brand influence on scene ranking, lighting and prompt style. Legacy profile versions remain intact. Smart styles, Classic scene preferences, brand palette, signature export and product safeguards remain independent.

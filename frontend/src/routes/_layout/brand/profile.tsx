@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { toast } from "sonner"
 import { BrandsService } from "@/client"
 import { BrandKitForm } from "@/components/Brand/BrandKit"
+import { PricingSettings } from "@/components/Pricing/Settings"
 import { Button } from "@/components/ui/button"
 import { useBrand } from "@/hooks/useBrand"
 import { fetchPrivateFile } from "@/lib/privateFiles"
@@ -82,6 +83,9 @@ function BrandKitPage() {
           )
         }}
       />
+      {brand?.role === "owner" && (
+        <PricingSettings key={brand.id} id={brand.id} />
+      )}
     </>
   )
 }

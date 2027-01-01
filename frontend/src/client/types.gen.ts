@@ -1220,6 +1220,63 @@ export type GenerationsPublic = {
 };
 
 /**
+ * GoldQuote
+ */
+export type GoldQuote = {
+    /**
+     * Brand
+     */
+    brand: string;
+    /**
+     * Created
+     */
+    created: string;
+    inputs: QuoteInput;
+    /**
+     * Sell
+     */
+    sell: Array<Line>;
+    /**
+     * Buy
+     */
+    buy: Array<Line>;
+    /**
+     * Sell Total
+     */
+    sell_total: string;
+    /**
+     * Buy Total
+     */
+    buy_total: string;
+    /**
+     * Weight
+     */
+    weight: string;
+    /**
+     * Total
+     */
+    total: string;
+    /**
+     * Direction
+     */
+    direction: 'customer' | 'store' | 'settled';
+};
+
+/**
+ * GoldRate
+ */
+export type GoldRate = {
+    /**
+     * Rate
+     */
+    rate: string;
+    /**
+     * Updated
+     */
+    updated: string;
+};
+
+/**
  * HTTPValidationError
  */
 export type HTTPValidationError = {
@@ -1441,6 +1498,44 @@ export type LibraryAssetsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * Line
+ */
+export type Line = {
+    /**
+     * Net
+     */
+    net: string;
+    /**
+     * Gram
+     */
+    gram: string;
+    /**
+     * Gold
+     */
+    gold: string;
+    /**
+     * Fee
+     */
+    fee: string;
+    /**
+     * Profit
+     */
+    profit: string;
+    /**
+     * Tax
+     */
+    tax: string;
+    /**
+     * Deduction
+     */
+    deduction: string;
+    /**
+     * Total
+     */
+    total: string;
 };
 
 /**
@@ -1845,6 +1940,104 @@ export type Preferences = {
      * Approvals
      */
     approvals?: boolean;
+};
+
+/**
+ * PricingItem
+ */
+export type PricingItem = {
+    /**
+     * Purity
+     */
+    purity: string;
+    /**
+     * Fee Type
+     */
+    fee_type: 'percentage' | 'fixed' | 'per_gram';
+    /**
+     * Fee
+     */
+    fee: string;
+    /**
+     * Profit
+     */
+    profit: string;
+    /**
+     * Tax
+     */
+    tax: string;
+    /**
+     * Deduction Type
+     */
+    deduction_type: 'percentage' | 'fixed';
+    /**
+     * Deduction
+     */
+    deduction: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Gross
+     */
+    gross: string;
+    /**
+     * Accessory
+     */
+    accessory: string;
+    /**
+     * Purchase
+     */
+    purchase: string;
+    /**
+     * Discount
+     */
+    discount: string;
+};
+
+/**
+ * PricingPreferences
+ */
+export type PricingPreferences = {
+    /**
+     * Purity
+     */
+    purity: string;
+    /**
+     * Fee Type
+     */
+    fee_type: 'percentage' | 'fixed' | 'per_gram';
+    /**
+     * Fee
+     */
+    fee: string;
+    /**
+     * Profit
+     */
+    profit: string;
+    /**
+     * Tax
+     */
+    tax: string;
+    /**
+     * Deduction Type
+     */
+    deduction_type: 'percentage' | 'fixed';
+    /**
+     * Deduction
+     */
+    deduction: string;
+    /**
+     * Purchases
+     */
+    purchases: {
+        [key: string]: unknown | string;
+    };
+    /**
+     * Minutes
+     */
+    minutes: number;
 };
 
 /**
@@ -2339,6 +2532,32 @@ export type PublishJobsPublic = {
      * Count
      */
     count: number;
+};
+
+/**
+ * QuoteInput
+ */
+export type QuoteInput = {
+    /**
+     * Mode
+     */
+    mode: 'sell' | 'buy' | 'exchange';
+    /**
+     * Rate
+     */
+    rate: string;
+    /**
+     * Minutes
+     */
+    minutes: number;
+    /**
+     * Sell
+     */
+    sell: Array<PricingItem>;
+    /**
+     * Buy
+     */
+    buy: Array<PricingItem>;
 };
 
 /**
@@ -3657,6 +3876,165 @@ export type brandsUpdateMemberResponses = {
 };
 
 export type brandsUpdateMemberResponse = brandsUpdateMemberResponses[keyof brandsUpdateMemberResponses];
+
+export type brandsReadPricingData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/pricing';
+};
+
+export type brandsReadPricingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type brandsReadPricingError = brandsReadPricingErrors[keyof brandsReadPricingErrors];
+
+export type brandsReadPricingResponses = {
+    /**
+     * Successful Response
+     */
+    200: PricingPreferences;
+};
+
+export type brandsReadPricingResponse = brandsReadPricingResponses[keyof brandsReadPricingResponses];
+
+export type brandsUpdatePricingData = {
+    body: PricingPreferences;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/pricing';
+};
+
+export type brandsUpdatePricingErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type brandsUpdatePricingError = brandsUpdatePricingErrors[keyof brandsUpdatePricingErrors];
+
+export type brandsUpdatePricingResponses = {
+    /**
+     * Successful Response
+     */
+    200: PricingPreferences;
+};
+
+export type brandsUpdatePricingResponse = brandsUpdatePricingResponses[keyof brandsUpdatePricingResponses];
+
+export type brandsReadGoldRateData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/pricing/rate';
+};
+
+export type brandsReadGoldRateErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type brandsReadGoldRateError = brandsReadGoldRateErrors[keyof brandsReadGoldRateErrors];
+
+export type brandsReadGoldRateResponses = {
+    /**
+     * Response Brands-Read Gold Rate
+     *
+     * Successful Response
+     */
+    200: GoldRate | null;
+};
+
+export type brandsReadGoldRateResponse = brandsReadGoldRateResponses[keyof brandsReadGoldRateResponses];
+
+export type brandsPricingHistoryData = {
+    body?: never;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: never;
+    url: '/api/v1/brands/{brand_id}/pricing/history';
+};
+
+export type brandsPricingHistoryErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type brandsPricingHistoryError = brandsPricingHistoryErrors[keyof brandsPricingHistoryErrors];
+
+export type brandsPricingHistoryResponses = {
+    /**
+     * Response Brands-Pricing History
+     *
+     * Successful Response
+     */
+    200: Array<GoldQuote>;
+};
+
+export type brandsPricingHistoryResponse = brandsPricingHistoryResponses[keyof brandsPricingHistoryResponses];
+
+export type brandsPriceGoldData = {
+    body: QuoteInput;
+    path: {
+        /**
+         * Brand Id
+         */
+        brand_id: string;
+    };
+    query?: {
+        /**
+         * Save
+         */
+        save?: boolean;
+    };
+    url: '/api/v1/brands/{brand_id}/pricing/quote';
+};
+
+export type brandsPriceGoldErrors = {
+    /**
+     * Validation Error
+     */
+    422: HTTPValidationError;
+};
+
+export type brandsPriceGoldError = brandsPriceGoldErrors[keyof brandsPriceGoldErrors];
+
+export type brandsPriceGoldResponses = {
+    /**
+     * Successful Response
+     */
+    200: GoldQuote;
+};
+
+export type brandsPriceGoldResponse = brandsPriceGoldResponses[keyof brandsPriceGoldResponses];
 
 export type brandImportReadImportsData = {
     body?: never;

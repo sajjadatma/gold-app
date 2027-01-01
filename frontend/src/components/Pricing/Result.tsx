@@ -1,0 +1,157 @@
+import { Copy, Share2 } from "lucide-react"
+import { toast } from "sonner"
+import type { GoldQuote } from "@/client"
+import { Button } from "@/components/ui/button"
+import { directions, fa, message, modes, toman } from "./values"
+
+export function Breakdown({ quote: q }: { quote: GoldQuote }) {
+  return (
+    <details className="border-t text-sm">
+      <summary className="cursor-pointer py-3 font-bold">ریز محاسبات</summary>
+      {(["buy", "sell"] as const).map((side) =>
+        q[side].map((line, i) => {
+          const item = q.inputs[side][i]
+          const rows = [
+            ["وزن کل", fa(item.gross) + " گرم"],
+            ["سنگ و متعلقات", fa(item.accessory) + " گرم"],
+            ["وزن خالص", fa(line.net) + " گرم"],
+            ["عیار", fa(item.purity)],
+            ...(side === "buy" ? [["مبنای خرید", fa(item.purchase)]] : []),
+            ["هر گرم", toman(line.gram)],
+            ["ارزش طلا", toman(line.gold)],
+            ...(side === "buy"
+              ? [
+                  [
+                    "کسورات · " +
+                      (item.deduction_type === "percentage"
+                        ? fa(item.deduction) + "٪"
+                        : "ثابت"),
+                    toman(line.deduction),
+                  ],
+                ]
+              : [
+                  [
+                    "اجرت · " +
+                      (item.fee_type === "percentage"
+                        ? fa(item.fee) + "٪"
+                        : item.fee_type === "fixed"
+                          ? "ثابت"
+                          : toman(item.fee) + " گرمی"),
+                    toman(line.fee),
+                  ],
+                  ["سود · " + fa(item.profit) + "٪", toman(line.profit)],
+                  ["مالیات · " + fa(item.tax) + "٪", toman(line.tax)],
+                  ["تخفیف", toman(item.discount)],
+                ]),
+            ["مبلغ قطعه", toman(line.total)],
+          ]
+          return (
+            <div
+              key={side + i}
+              className="mb-3 grid gap-2 rounded-xl bg-muted/50 p-3"
+            >
+              <strong className="break-words">
+                {modes[side]} · {item.name || "قطعه " + fa(i + 1)}
+              </strong>
+              {rows.map(([k, v]) => (
+                <div key={k} className="flex flex-wrap justify-between gap-1">
+                  <span className="text-muted-foreground">{k}</span>
+                  <span>{v}</span>
+                </div>
+              ))}
+            </div>
+          )
+        }),
+      )}
+    </details>
+  )
+}
+
+async function transfer(text: string, share: boolean) {
+  if (share && navigator.share) {
+    try {
+      await navigator.share({ text })
+      return true
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return false
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(text)
+  } catch {
+    const el = document.createElement("textarea")
+    el.value = text
+    document.querySelector('[role="dialog"]')?.append(el)
+    el.select()
+    try {
+      if (!document.execCommand("copy")) throw Error()
+    } finally {
+      el.remove()
+    }
+  }
+  toast.success("قیمت کپی شد.", { position: "top-center", duration: 1500 })
+  return true
+}
+
+export function Result({
+  quote: q,
+  status,
+  save,
+  reuse,
+}: {
+  quote?: GoldQuote
+  status?: string
+  save?: (q: GoldQuote) => void
+  reuse?: () => void
+}) {
+  async function send(share: boolean) {
+    if (!q) return
+    try {
+      if (await transfer(message(q), share)) save?.(q)
+    } catch {
+      toast.error("کپی قیمت ممکن نشد. دسترسی مرورگر را بررسی کنید.")
+    }
+  }
+  return (
+    <div className="grid gap-3 border-t bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <div aria-live="polite" className="grid gap-1">
+        {q ? (
+          <>
+            {q.inputs.mode === "exchange" && (
+              <div className="flex flex-wrap justify-between gap-1 text-xs">
+                <span>خرید {toman(q.buy_total)}</span>
+                <span>فروش {toman(q.sell_total)}</span>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted-foreground">
+              <span>{directions[q.direction]}</span>
+              <span>
+                خالص {fa(q.weight)} گرم · اعتبار {fa(q.inputs.minutes)} دقیقه
+              </span>
+            </div>
+            <strong className="break-words text-2xl tabular-nums sm:text-3xl">
+              {toman(q.total)}
+            </strong>
+          </>
+        ) : (
+          <p className="text-sm">{status}</p>
+        )}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button disabled={!q} onClick={() => send(false)}>
+          <Copy />
+          کپی قیمت
+        </Button>
+        <Button disabled={!q} variant="outline" onClick={() => send(true)}>
+          <Share2 />
+          اشتراک‌گذاری
+        </Button>
+      </div>
+      {reuse && (
+        <Button variant="secondary" onClick={reuse}>
+          استفاده با نرخ فعلی
+        </Button>
+      )}
+    </div>
+  )
+}

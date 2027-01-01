@@ -12,6 +12,7 @@ import { PlanContext } from "@/components/Calendar/PlanContext"
 import { Appearance } from "@/components/Common/Appearance"
 import { LanguageSwitcher } from "@/components/Common/LanguageSwitcher"
 import { MaterialSymbol } from "@/components/Common/MaterialSymbol"
+import { QuickPricing } from "@/components/Pricing/QuickPricing"
 import { GlassSidebar } from "@/components/Shell/GlassSidebar"
 import { HeaderCredit } from "@/components/Shell/HeaderCredit"
 import { HeaderDateTime } from "@/components/Shell/HeaderDateTime"
@@ -171,6 +172,7 @@ export function CanvasShell() {
             <div className="brand-control min-w-0 flex-1">
               <BrandSwitcher />
             </div>
+            <QuickPricing />
             {brand && <Inbox />}
             {brand && <GenerationActivity key={brand.id} brandId={brand.id} />}
             {balance && (

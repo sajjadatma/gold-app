@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     FASTAPI_ENV: Literal["development"] | None = None
 
     PROJECT_NAME: str
+    NAVASAN_API_KEY: str | None = None
+    NAVASAN_UNIT: Literal["IRR", "IRT"] | None = None
     SENTRY_DSN: HttpUrl | None = None
     DATABASE_URL: PostgresDsn
 

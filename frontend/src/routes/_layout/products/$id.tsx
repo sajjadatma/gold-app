@@ -25,6 +25,7 @@ import {
 import { AddPlan } from "@/components/Calendar/QuickPlan"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
+import { QuickPricing } from "@/components/Pricing/QuickPricing"
 import { ProductCreativeHistory } from "@/components/Products/ProductCreativeHistory"
 import { ProductDetailTabsList } from "@/components/Products/ProductDetailTabsList"
 import {
@@ -550,6 +551,7 @@ function ProductDetailPage() {
           }
           actions={
             <div className="grid max-w-full grid-cols-2 gap-2 @[38rem]:flex @[38rem]:flex-wrap">
+              {data.status === "active" && <QuickPricing product={data} />}
               {data.status === "active" &&
                 hasActiveImage &&
                 usual &&

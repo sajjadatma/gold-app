@@ -185,6 +185,7 @@ export function ProductFormFields({
             }
           />
         </div>
+        {text("metal_purity", t("Metal purity / karat"), t("e.g. 18K"))}
         <div className="grid min-w-0 content-start gap-2">
           <Label htmlFor={`${idPrefix}-price`}>{t("Final price")}</Label>
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,auto)] items-start gap-2">
@@ -338,7 +339,6 @@ export function ProductFormFields({
               onChange={(event) => onChange({ sku: event.target.value })}
             />
           </div>
-          {text("metal_purity", t("Metal purity / karat"), t("e.g. 18K"))}
           {text("metal_type", t("Metal type"), t("e.g. 18k gold"))}
           {text("metal_color", t("Metal color"), t("e.g. yellow gold"))}
           {text("stone_type", t("Stone type"), t("e.g. diamond"))}

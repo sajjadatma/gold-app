@@ -105,3 +105,10 @@ export const MoreDetailsToggle: Story = {
     await expect(sku).toHaveValue("ZN-42")
   },
 }
+
+export const QuickPurity: Story = {
+  args: { initial: { weight_grams: "3.25", metal_purity: "18K" } },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByDisplayValue("18K")).toBeVisible()
+  },
+}
