@@ -13,9 +13,13 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v7"
+VERSION = "smart-grid-v8"
 PRODUCT_LOCK_PROMPT = (
     "PRODUCT LOCK — highest priority. Use reference 1 as physical ground truth. "
+    "Preserve the physical layout of reference 1 in EVERY shot, including the final. "
+    "A straight chain must stay straight. Never bend, coil, stretch, close, open, wrap or rearrange the piece. "
+    "Trace each link in order, matching its material, shape, orientation and neighbors from clasp to endpoint. "
+    "Fit the box, support, wearer and crop to the unchanged piece. Discard any conflicting scene, pose, style or palette. "
     "Keep the actual piece exactly unchanged. Preserve silhouette, scale ratios, thickness, "
     "profile, openings, irregularities, link pattern, clasps and every attachment. Keep metal color (including "
     "each distinct alloy), polish, brushing, patina, surface marks, engraving and hallmarks. "
@@ -186,7 +190,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     if count == 1:
         base += (
             "Keep the visible face, orientation and perspective of the piece from reference 1. "
-            "Vary the camera framing, environment and pose around that view. "
+            "Vary only the framing and environment around that fixed view. "
             "Do not rotate the piece to expose a new side or infer its reverse. "
         )
     if p["smart_action"] in ("final", "edit") and p.get("cell") is not None:
@@ -247,7 +251,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     elif similar:
         base += f"Use reference {scene_ref} for the core setting and material only. Re-stage it with distinct surfaces, textures and lighting. "
     else:
-        base += "Nine independent campaign shoots. Only the jewelry and chosen genre are constant. Ignore the reference background, pose, lighting and color grade. "
+        base += "Nine independent campaign shoots. Only the jewelry and chosen genre are constant. Ignore only the reference background and lighting, never the product layout. "
     if placement:
         base += "All 9 of 9 cells must show the wearer, including close-ups. Show enough wardrobe and surroundings to distinguish each setting. "
         scenes = [f"{placement}, {scene}" for scene in scenes]
@@ -265,8 +269,8 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
             else "Keep complete jewelry within central 80% of each cell. "
         )
         + f"Style {style}. Optional notes: {p['style_notes']}. "
-        "Each cell must copy its assigned original view without interpolation. Adapt pose, setting and framing to that view, never the jewelry. Never tint jewelry or skin. "
-        "No repeated composition, single color wash or near-duplicate crops. Each tile must be distinguishable at thumbnail size. "
+        "Every cell must retain the same physical layout from original 1. Copy its assigned original view without interpolation only if compatible. Adapt pose, setting and framing to that view, never the jewelry. Never tint jewelry or skin. "
+        "Differentiate surroundings only, even if all product poses and crops must repeat. Each tile must be distinguishable at thumbnail size. "
         + SOURCE_PRIORITY
         + " All 9 cells must depict the same exact piece from reference 1. "
         "Strict row-major left to right from top left: "

@@ -270,7 +270,7 @@ export function SmartPicker({
         <p className="text-center text-xs leading-6 text-muted-foreground">
           {t("Create final image")} · {cost(final)} · {t("Free manual editing")}
           <br />
-          {t("When enabled, visual checks use additional provider credits.")}
+          {t("Visual checks cost extra.")}
         </p>
       </div>
     </section>

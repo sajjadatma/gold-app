@@ -30,7 +30,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 ## استاندارد حفظ هویت محصول طلا در زرنگار
 
-این استاندارد داخلی از نسخهٔ `smart-grid-v7` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
+این استاندارد داخلی از نسخهٔ `smart-grid-v8` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
 
 ### سبک عکاسی و هویت برند
 
@@ -66,9 +66,9 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 پس از تولید، ۹ برش جدا در یک درخواست همراه با مرجع‌ها بررسی می‌شوند. عکس نهایی و ویرایش هوشمند نیز هر بار مستقیماً با اصل مقایسه می‌شوند. امتیاز ۹۸ به بالا بدون ابهام قابل قبول است. امتیاز ۹۵ تا ۹۷ یا ابهام به بررسی نیاز دارد. امتیاز کمتر از ۹۵ یا اختلاف قطعی، پیشنهاد را حتی در صورت امتیاز بالا رد می‌کند. تشخیص مشکوک محلی پابرجاست. امتیاز مدل احتمال آماری نیست و روی دادهٔ واقعی کالیبره نشده است. اختلاف عکس نهایی هشدار دارد و دانلود یا ذخیره را قفل نمی‌کند.
 
-اگر شناسنامه در دسترس نباشد، بررسی مستقیماً از روی عکس‌ها انجام می‌شود. اگر پاسخ بررسی ناقص باشد، نتیجهٔ تخصصی ناموجود نشان داده می‌شود و کنترل‌های محلی پابرجا می‌مانند. هیچ عکس پولی خودکار تکرار نمی‌شود.
+شناسنامهٔ معتبر پیش از ارسال هر درخواست جدید تولید الزامی است. شناسنامهٔ نسخهٔ دوم حالت فیزیکی، تعداد و ترتیب حلقه‌های اصلی را ثبت می‌کند. زنجیر مستقیم باید مستقیم بماند، حتی اگر سبک انتخابی به چیدمان دیگری نیاز داشته باشد. اگر شناسنامه آماده نشود یا تعداد حلقه‌ها نامشخص باشد، تولید متوقف و رزرو داخلی آزاد می‌شود. اگر پاسخ بررسی ناقص باشد، نتیجهٔ تخصصی ناموجود نشان داده می‌شود و کنترل‌های محلی پابرجا می‌مانند. هیچ عکس پولی خودکار تکرار نمی‌شود.
 
-`KIE_PRODUCT_REVIEW` defaults to true for Smart Kie jobs. Set it to false on the worker to retain only local checks. The [Kie vision endpoint](https://docs.kie.ai/market/gemini/gemini-3-7-flash-openai) receives originals (including transparent cutouts) and rendered candidates at up to 1280px. Vision calls consume additional provider credits outside the image quote. Manual adjustments remain local. No migration. The tenant-scoped storage path is `brands/{brand}/passports/v1-{digest}.json`. Look for `expert_available` and `expert` on the final fidelity report, or `cells[i].expert` on a grid. The legacy geometric flags and opaque-pixel checks are independent.
+`KIE_PRODUCT_REVIEW` defaults to true for Smart Kie jobs. Disabling it prevents new Smart Kie image dispatch. Existing provider tasks may still finish. The [Kie vision endpoint](https://docs.kie.ai/market/gemini/gemini-3-7-flash-openai) receives originals (including transparent cutouts) and rendered candidates at up to 1280px. Vision calls consume additional provider credits outside the image quote. Manual adjustments remain local. No migration. The tenant-scoped storage path is `brands/{brand}/passports/v2-{digest}.json`. Look for `expert_available` and `expert` on the final fidelity report, or `cells[i].expert` on a grid. The legacy geometric flags and opaque-pixel checks are independent.
 
 ### مقایسهٔ اختیاری هر نسخه
 
@@ -82,7 +82,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 در صورت اختلاف، به پیشنهادها برگردید یا مرجع مناسب‌تری انتخاب کنید. مقایسه رایگان است. امتیازها داخلی هستند و در رابط فقط هشدار اختلاف نمایش داده می‌شود. از صفحهٔ نهایی می‌توانید عکس را ویرایش کنید یا به پیشنهادها برگردید. انتخاب مجدد همان پیشنهاد، عکس قبلی را باز می‌کند. موجودی زر در سربرگ و صفحهٔ اعتبار به پایین گرد می‌شود و محاسبهٔ هزینه تغییری نمی‌کند.
 
-## Smart preview workflow · smart-grid-v7
+## Smart preview workflow · smart-grid-v8
 
 The default Studio now starts from an existing product reference or a standalone upload. Advanced settings retain the classic flow. The six visual styles and nine directions per style live in backend/app/modules/generations/smart.py. Studio controls photography via the selected Smart style or Classic scene. The active profile supplies colors only for the set. Legacy style and lighting fields are ignored, including those in older session directions. The brand kit and generation request no longer accept a visual style field. Branding applies to the set only. Logos remain in the export workflow.
 

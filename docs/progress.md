@@ -1,3 +1,9 @@
+## Required product passport — feature/studio-formats
+
+- Smart grid v8 requires a validated v2 inventory before new Kie image submissions. Cache by brand and ordered source contents. Stop on unavailable or inconsistent inventory, release the reservation, and offer source replacement without automatic retries.
+- Preserve physical layout and link sequence across all nine cells and finals, ahead of style, setting and crop. Retain individual crop reviews and final comparison. Local adjustments remain local.
+- Verified with 110 Smart API tests, 377 frontend unit tests, 221 Storybook tests and two Playwright previews (375 and 1440 px) with fixtures. No live paid generation.
+
 ## Studio image viewer — feature/studio-formats
 
 - Use the library viewer for Studio sources, style examples, all nine preview cells, the selected suggestion, reference and final images. Opening a preview does not change selection or bypass fidelity checks.

@@ -651,15 +651,15 @@ export const fa: Record<string, string> = {
   "Custom size": "اندازه دلخواه",
   "Width (px)": "عرض (پیکسل)",
   "Height (px)": "ارتفاع (پیکسل)",
-  "320–2048 px per side. Aspect ratio from 9:16 to 16:9.": "هر ضلع ۳۲۰ تا ۲۰۴۸ پیکسل، نسبت تصویر بین ۹:۱۶ و ۱۶:۹.",
+  "320–2048 px per side. Aspect ratio from 9:16 to 16:9.":
+    "هر ضلع ۳۲۰ تا ۲۰۴۸ پیکسل، نسبت تصویر بین ۹:۱۶ و ۱۶:۹.",
   "Choose a photo or product to begin.":
     "برای شروع، عکس یا محصول را انتخاب کن.",
   "Image generation is currently unavailable.":
     "در حال حاضر امکان تولید عکس نیست.",
   "Create 9 previews": "ساخت ۹ پیشنهاد",
   "Create final image": "ساخت عکس نهایی",
-  "When enabled, visual checks use additional provider credits.":
-    "بررسی تخصصی در صورت فعال بودن، هزینهٔ جدا دارد.",
+  "Visual checks cost extra.": "بررسی تخصصی هزینهٔ جدا دارد.",
   "Free manual editing": "ویرایش دستی رایگان",
   Trash: "سطل زباله",
   "Back to products": "بازگشت به محصولات",

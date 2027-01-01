@@ -200,3 +200,25 @@ export const ExpertMismatch = meta.story({
     ).toBeEnabled()
   },
 })
+
+export const PassportUnavailable = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      error_message: "Product passport unavailable",
+      assets: [],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("alert")).toHaveTextContent(
+      "درخواست تولید عکس ارسال نشد",
+    )
+    await expect(
+      canvas.queryByRole("button", { name: /تلاش دوباره/ }),
+    ).toBeNull()
+    await expect(
+      canvas.getByRole("link", { name: "انتخاب عکس مرجع دیگر" }),
+    ).toBeVisible()
+  },
+})

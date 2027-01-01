@@ -1,3 +1,4 @@
+import json
 import uuid
 
 import numpy as np
@@ -11,6 +12,31 @@ from app.modules.generations import fidelity, photo, service, smart
 from app.modules.products.models import ProductImage
 from tests.api.test_generations import _product
 from tests.api.test_standalone_generations import _brand, _standalone_image
+
+INVENTORY = json.dumps(
+    {
+        "shape": "straight rectangular chain",
+        "pose": "vertical, clasp open at bottom",
+        "metal": "polished gold",
+        "stones": "none",
+        "markings": "unknown",
+        "links": "two rectangular links",
+        "link_count": 2,
+        "link_order": ["gold rectangle", "amber rectangle"],
+        "clasp": "lobster",
+    }
+)
+
+
+@pytest.fixture
+def mock_inventory(monkeypatch):
+    from app.core.config import settings
+    from app.providers import kie
+
+    monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", True)
+    monkeypatch.setattr(
+        kie, "vision", lambda _prompt, images: INVENTORY if len(images) == 1 else "[]"
+    )
 
 
 def fixture(size):
@@ -177,7 +203,6 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "TASKS_EAGER", False)
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
-    import json
 
     monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", True)
     calls = []
@@ -185,12 +210,7 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     def inspect(_prompt, images):
         calls.append(len(images))
         if len(images) == 1:
-            return json.dumps(
-                dict.fromkeys(
-                    ("shape", "stones", "links", "metal", "clasp", "markings"),
-                    "unknown",
-                )
-            )
+            return INVENTORY
         return json.dumps(
             [
                 {
@@ -264,7 +284,10 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert run(final) == "processing"
     assert run(final) == run(final) == "completed"
     assert calls == [1, 10, 2]
-    assert "Physical inventory" in submitted[0][1]
+    for submission in submitted:
+        assert "Physical inventory" in submission[1]
+        assert "amber rectangle" in submission[1]
+        assert submission[1].endswith(smart.SOURCE_PRIORITY)
 
     def findings(job):
         return client.get(path + "/" + job, headers=h).json()["assets"][0][
@@ -297,6 +320,7 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
         assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
 
 
+@pytest.mark.usefixtures("mock_inventory")
 @pytest.mark.parametrize("sent", [False, True])
 def test_removed_cancel_and_progress(
     client, normal_user_token_headers, monkeypatch, sent
@@ -368,6 +392,7 @@ def test_removed_cancel_and_progress(
     assert len(submissions) == 1
 
 
+@pytest.mark.usefixtures("mock_inventory")
 @pytest.mark.parametrize("phase", ["upload", "dispatch", "poll"])
 def test_cancel_during_provider_io(
     client, normal_user_token_headers, monkeypatch, phase
@@ -493,6 +518,8 @@ def test_diverse_shoots(style, action):
     }
     first = smart.prompt(params)
     assert first.count("visible angle of original 1") == 9
+    assert "A straight chain must stay straight" in first
+    assert "Ignore the reference background, pose" not in first
     assert "low side profile" not in first and "45 degree" not in first
     assert "All 9 cells must depict the same exact piece from reference 1" in first
     assert first.index(smart.SOURCE_PRIORITY) > first.index("Optional notes")
@@ -1021,7 +1048,6 @@ def test_suspect_cell_not_billable(client, normal_user_token_headers, monkeypatc
 
 
 def test_passport_isolation_and_unavailable(monkeypatch):
-    import json
 
     from app.modules.generations import passport
     from app.providers import kie
@@ -1030,7 +1056,7 @@ def test_passport_isolation_and_unavailable(monkeypatch):
 
     def inspect(_prompt, images):
         calls.append(len(images))
-        return json.dumps(dict.fromkeys(passport.Passport.model_fields, "unknown"))
+        return INVENTORY
 
     monkeypatch.setattr(kie, "vision", inspect)
     brand = uuid.uuid4()
@@ -1109,7 +1135,6 @@ def test_kie_visual_review_transport(monkeypatch):
 
 
 def test_expert_cannot_override_local_veto(monkeypatch):
-    import json
 
     from app.modules.generations import passport
     from app.providers import kie
@@ -1154,7 +1179,6 @@ def test_scale_applies_to_every_smart_frame(action):
 
 @pytest.mark.parametrize("count", [1, 9])
 def test_scale_mismatch_overrides_high_score(monkeypatch, count):
-    import json
 
     from app.modules.generations import passport
     from app.providers import kie
@@ -1261,3 +1285,71 @@ def test_studio_output_size(
     )
     updated = edited["assets"][0]
     assert (updated["width"], updated["height"]) == (width, height)
+
+
+@pytest.mark.parametrize(
+    "failure", ["unavailable", "invalid", "inconsistent", "unknown", "disabled"]
+)
+def test_passport_failure_stops_before_generation(
+    client, normal_user_token_headers, monkeypatch, failure
+):
+    from app.core.config import settings
+    from app.modules.generations.models import GenerationRequest
+    from app.providers import kie
+
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    source = _standalone_image(client, h, b)
+
+    async def queued(_):
+        pass
+
+    calls = []
+
+    def inspect(_prompt, images):
+        calls.append(len(images))
+        if failure == "unavailable":
+            raise kie.KieError("unavailable")
+        if failure == "invalid":
+            return "{}"
+        record = json.loads(INVENTORY)
+        if failure == "inconsistent":
+            record["link_count"] = 5
+        else:
+            record["pose"] = "unknown"
+        return json.dumps(record)
+
+    monkeypatch.setattr("app.modules.generations.api.enqueue_generation", queued)
+    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
+    monkeypatch.setattr(settings, "TASKS_EAGER", False)
+    monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", failure != "disabled")
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(kie, "vision", inspect)
+    monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
+    monkeypatch.setattr(
+        kie, "submit", lambda *a, **kw: pytest.fail("Generation must not be submitted")
+    )
+    path = f"/api/v1/brands/{b}/generations"
+    payload = {
+        "source_image_id": source,
+        "client_request_id": str(uuid.uuid4()),
+        "quoted_units": 10,
+        "smart": {"action": "start", "style": "velvet"},
+    }
+    response = client.post(path, json=payload, headers=h)
+    rid = uuid.UUID(response.json()["id"])
+    with Session(engine) as session:
+        with pytest.raises(
+            service.GenerationError, match="Product passport unavailable"
+        ):
+            service.run_generation(session, rid)
+        assert service.run_generation(session, rid).status == "failed"
+        assert (
+            not session.get(GenerationRequest, rid).parameters_json["_job"].get("sent")
+        )
+        assert service.credit_usage(session, uuid.UUID(b)) == (0, 0)
+    assert calls == ([] if failure == "disabled" else [1])
+    assert (
+        client.get(f"{path}/{rid}", headers=h).json()["error_message"]
+        == "Product passport unavailable"
+    )

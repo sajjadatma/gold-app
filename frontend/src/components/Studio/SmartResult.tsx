@@ -61,6 +61,7 @@ export function SmartResult({
   const resume = useResume(brand_id)
   const { t } = useI18n()
   const path = { brand_id, request_id: id }
+  const missingPassport = data.error_message === "Product passport unavailable"
   const final = p.kind === "final"
   const locked = p.strategy === "lock"
   const asset = data.assets[0]
@@ -353,8 +354,17 @@ export function SmartResult({
           role="alert"
           className="apple-card grid justify-items-start gap-4 rounded-[22px] bg-card p-5"
         >
-          <p>ساخت عکس انجام نشد. پیشنهادهای قبلی همچنان در دسترس‌اند.</p>
-          {p.retry_zar !== null && (
+          {missingPassport ? (
+            <>
+              <p>شناسنامهٔ محصول آماده نشد. درخواست تولید عکس ارسال نشد.</p>
+              <Button asChild variant="outline">
+                <Link to="/studio">انتخاب عکس مرجع دیگر</Link>
+              </Button>
+            </>
+          ) : (
+            <p>ساخت عکس انجام نشد. پیشنهادهای قبلی همچنان در دسترس‌اند.</p>
+          )}
+          {!missingPassport && p.retry_zar !== null && (
             <Button
               disabled={
                 retrying || (Number(p.retry_zar ?? p.credits) > 0 && busy)
@@ -364,7 +374,7 @@ export function SmartResult({
               تلاش دوباره · {zar(Number(p.retry_zar ?? p.credits))}
             </Button>
           )}
-          {p.retry_zar === null && (
+          {!missingPassport && p.retry_zar === null && (
             <p>
               وضعیت هزینه مشخص نیست. برای جلوگیری از هزینهٔ تکراری، درخواست
               دوباره ارسال نشد.

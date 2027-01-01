@@ -457,7 +457,10 @@ async def create_generation(
                         return _detail(session, item)
             if plan.action in ("final", "similar") and plan.cell is not None:
                 checks = grid.integrity_findings_json.get("fidelity", {}).get("cells")
-                if (batch.prompt_version == smart.VERSION or checks is not None) and (
+                if (
+                    batch.prompt_version in ("smart-grid-v7", smart.VERSION)
+                    or checks is not None
+                ) and (
                     not isinstance(checks, list)
                     or len(checks) != 9
                     or checks[plan.cell].get("status")
