@@ -54,10 +54,8 @@ export const PendingCalculation: Story = {
       </div>
     )
   },
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     await expect(canvas.getByText("کپی قیمت")).toBeDisabled()
-    await expect(canvas.getByText("وزن کل")).not.toBeVisible()
-    await userEvent.click(canvas.getByText("ریز محاسبات"))
     await expect(canvas.getByText("وزن کل")).toBeVisible()
   },
 }

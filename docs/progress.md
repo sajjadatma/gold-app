@@ -1,3 +1,7 @@
+## Always-visible pricing breakdown — feature/quick-gold-pricing
+
+- Keep item calculations visible in the summary for current and saved quotes. Mobile summary scrolls with the page. TypeScript, eight Storybook checks and both responsive browser scenarios passed.
+
 ## Unified quote summary — feature/quick-gold-pricing
 
 - Moved the per-piece breakdown into the current and saved quote card. The keyboard-accessible toggle keeps amounts and actions above the details. Expanded mobile cards scroll with the page.

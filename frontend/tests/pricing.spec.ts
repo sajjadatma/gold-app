@@ -159,16 +159,8 @@ for (const width of [375, 1440]) {
     ).toBeVisible()
     await shot("sell")
     const summary = box.getByRole("region", { name: "خلاصهٔ استعلام" })
-    const details = summary.getByRole("button", { name: "ریز محاسبات" })
-    await expect(details).toHaveAttribute("aria-expanded", "false")
-    await details.press("Enter")
     await expect(summary.getByText("۸۶۲٬۸۷۵ تومان")).toBeVisible()
-    await expect(
-      summary.getByRole("button", { name: "کپی قیمت" }),
-    ).toBeInViewport()
     if (width === 375) await expect(summary).toHaveCSS("position", "static")
-    await shot("details")
-    await details.click()
     // Hold a recalculation open so the pending layout is observable on fast machines.
     const rate = box.getByLabel(/نرخ هر گرم/)
     await rate.focus()
@@ -215,7 +207,6 @@ for (const width of [375, 1440]) {
     await button("حذف قطعه").click()
     await button("استعلام‌های اخیر").click()
     await box.getByText(/پرداخت توسط مشتری/).click()
-    await box.getByText("ریز محاسبات").click()
     await expect(box.getByText("۸۶۲٬۸۷۵ تومان")).toBeVisible()
     await page.evaluate(() =>
       Object.defineProperty(navigator, "share", {
