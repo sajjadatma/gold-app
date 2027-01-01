@@ -2,7 +2,7 @@ import { expect, fn } from "storybook/test"
 import { tehranToday } from "@/lib/tehranDate"
 import { Fixture } from "../../../.storybook/Fixture"
 import preview from "../../../.storybook/preview"
-import { Week } from "./Calendar"
+import { DayProgress, Week } from "./Calendar"
 import { Inbox, Preferences } from "./Inbox"
 import { AddPlan, QuickPlan } from "./QuickPlan"
 
@@ -81,5 +81,48 @@ export const PreferencesPanel = meta.story({
     await expect(controls).toHaveLength(3)
     await expect(controls[0]).toBeChecked()
     await expect(controls[2]).not.toBeChecked()
+  },
+})
+
+export const Today = meta.story({
+  render: () => <DayProgress published={1} total={3} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("progressbar")).toHaveAttribute("value", "1")
+  },
+})
+export const Complete = meta.story({
+  render: () => <DayProgress published={3} total={3} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("status")).toHaveTextContent(
+      /انجام شد|complete/,
+    )
+  },
+})
+export const EmptyDay = meta.story({
+  render: () => <DayProgress published={0} total={0} />,
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("progressbar")).toBeNull()
+  },
+})
+const closePlan = fn()
+export const StoryFromProduct = meta.story({
+  render: () => (
+    <Fixture>
+      <QuickPlan
+        day={tehranToday()}
+        initialKind="story"
+        title="انگشتر طلا"
+        source={{ product_id: "ring" }}
+        close={closePlan}
+      />
+    </Fixture>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const dialog = canvasElement.ownerDocument.querySelector('[role="dialog"]')!
+    await expect(
+      dialog.querySelector('[aria-pressed="true"]'),
+    ).toHaveTextContent(/استوری|Story/)
+    await userEvent.keyboard("{Escape}")
+    await expect(closePlan).toHaveBeenCalled()
   },
 })

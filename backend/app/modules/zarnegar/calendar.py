@@ -87,6 +87,43 @@ def validate_source(session: Session, entry: PlannerEntry, user_id: uuid.UUID) -
                 .order_by(col(ContentDraft.created_at), col(ContentDraft.id))
             ).first()
 
+    if entry.draft_id:
+        # A reused draft starts with the same approved copy, but subsequent edits
+        # and publishing decisions belong to one calendar entry only.
+        draft = session.get(
+            ContentDraft, entry.draft_id, with_for_update=True, populate_existing=True
+        )
+        if not draft or draft.brand_id != entry.brand_id:
+            raise HTTPException(404, "Content draft not found")
+        linked = session.exec(
+            select(PlannerEntry.id).where(
+                PlannerEntry.brand_id == entry.brand_id,
+                PlannerEntry.draft_id == draft.id,
+                PlannerEntry.id != entry.id,
+            )
+        ).first()
+        if linked:
+            copy = ContentDraft(
+                brand_id=entry.brand_id,
+                created_by=user_id,
+                product_id=draft.product_id,
+                generated_asset_id=draft.generated_asset_id,
+                caption=draft.caption,
+                hashtags=draft.hashtags,
+                cta=draft.cta,
+            )
+            if (
+                draft.approved_at
+                and draft.approved_by
+                and draft.status in ("approved", "published", "publish_failed")
+            ):
+                copy.status = "approved"
+                copy.approved_at = draft.approved_at
+                copy.approved_by = draft.approved_by
+            session.add(copy)
+            session.flush([copy])
+            entry.draft_id = copy.id
+
 
 def ready(status: str | None, integrity: str | None) -> bool:
     return status in ("approved", "published", "publish_failed") and integrity in (

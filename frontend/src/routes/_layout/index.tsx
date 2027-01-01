@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { CheckCircle2, ChevronRight } from "lucide-react"
+import { CheckCircle2 } from "lucide-react"
 import { useState } from "react"
 import {
   BrandImportService,
@@ -242,18 +242,7 @@ function Dashboard() {
       )}
       <div className="grid min-w-0 items-start gap-6 @[56rem]:has-[[data-dashboard-recent]]:grid-cols-[minmax(0,1.65fr)_minmax(20rem,1fr)]">
         <div className="min-w-0">
-          <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-2">
-            <h2 className="text-lg font-bold @sm:text-xl">
-              {t("Content calendar")}
-            </h2>
-            <Button asChild variant="ghost" className="px-2 text-primary">
-              <Link to="/planner">
-                {t("Full calendar")}
-                <ChevronRight className="rtl:rotate-180" aria-hidden />
-              </Link>
-            </Button>
-          </div>
-          <Calendar key={brand.id} brandId={brand.id} />
+          <Calendar key={brand.id} brandId={brand.id} todayOnly />
         </div>
         <ZarnegarOverview
           brandId={brand.id}
