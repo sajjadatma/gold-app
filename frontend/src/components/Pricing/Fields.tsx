@@ -11,12 +11,18 @@ import {
 import { toPersianDigits } from "@/lib/persianNumber"
 import { amountOK, fa, karats, numeric, percentOK, purityOK } from "./values"
 
+function displayNumber(value: string, group: boolean) {
+  return group && /^\d{1,15}(\.\d*)?$/.test(value)
+    ? fa(value)
+    : toPersianDigits(value).replace(".", "٫")
+}
+
 export function Field({
   label,
   value,
   onChange,
   check = amountOK,
-  group = false,
+  group = check === amountOK,
 }: {
   label: string
   value: string
@@ -25,8 +31,39 @@ export function Field({
   group?: boolean
 }) {
   const id = useId()
-  const [editing, setEditing] = useState(false)
-  const invalid = !check(value) && (!!value || !editing)
+  const invalid = !!value && !check(value)
+  const display = displayNumber(value, group)
+  function edit(event: React.ChangeEvent<HTMLInputElement>) {
+    const field = event.currentTarget
+    let caret = field.selectionStart ?? field.value.length
+    const input = event.nativeEvent as InputEvent
+    // Only discard grouping already supplied by this field. Validate pasted groups.
+    const pasted =
+      input.inputType === "insertFromPaste" ||
+      input.inputType === "insertFromDrop" ||
+      input.data?.includes("٬")
+    // Mobile keyboards can remove a separator without dispatching keydown.
+    if (
+      input.inputType === "deleteContentBackward" &&
+      caret > 0 &&
+      display[caret] === "٬" &&
+      display.length === field.value.length + 1
+    ) {
+      field.value = field.value.slice(0, caret - 1) + field.value.slice(caret)
+      caret--
+    }
+    const raw = numeric(pasted ? field.value : field.value.replace(/٬/g, ""))
+    const formatted = displayNumber(raw, group)
+    // Count digits to the right, so inserting a separator never moves the caret past a digit.
+    const tail = field.value.slice(caret).replace(/٬/g, "").length
+    let pos = formatted.length
+    for (let n = tail; n > 0 && pos > 0; ) {
+      if (formatted[--pos] !== "٬") n--
+    }
+    field.value = formatted
+    field.setSelectionRange(pos, pos)
+    onChange(raw)
+  }
   return (
     <label htmlFor={id} className="grid min-w-0 content-start gap-1 text-sm">
       {label}
@@ -37,23 +74,22 @@ export function Field({
         dir="ltr"
         inputMode={check === purityOK ? "numeric" : "decimal"}
         placeholder="۰"
-        value={
-          !editing && amountOK(value)
-            ? group
-              ? fa(value)
-              : toPersianDigits(value).replace(".", "٫")
-            : value
-        }
-        onChange={(e) => onChange(numeric(e.target.value))}
-        onFocus={(e) => {
-          setEditing(true)
-          e.target.select()
+        value={display}
+        onChange={edit}
+        onFocus={(e) => e.target.select()}
+        onKeyDown={(event) => {
+          const el = event.currentTarget
+          const pos = el.selectionStart
+          if (!group || pos == null || pos !== el.selectionEnd) return
+          if (event.key === "Backspace" && display[pos - 1] === "٬")
+            el.setSelectionRange(pos - 1, pos - 1)
+          if (event.key === "Delete" && display[pos] === "٬")
+            el.setSelectionRange(pos + 1, pos + 1)
         }}
-        onBlur={() => setEditing(false)}
-        aria-invalid={invalid && !!value}
+        aria-invalid={invalid}
         aria-describedby={invalid && value ? id + "-error" : undefined}
       />
-      {invalid && value && (
+      {invalid && (
         <span id={id + "-error"} className="text-xs text-destructive">
           {check === purityOK
             ? "۱ تا ۱۰۰۰"

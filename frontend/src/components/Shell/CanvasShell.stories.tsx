@@ -8,7 +8,8 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router"
-import { expect, waitFor, within } from "storybook/test"
+import { expect, waitFor } from "storybook/test"
+import { PricingPage } from "@/components/Pricing/QuickPricing"
 import { BrandProvider } from "@/hooks/useBrand"
 import { CanvasShell } from "./CanvasShell"
 
@@ -46,13 +47,18 @@ function ShellStory({ working = false }: { working?: boolean }) {
     path: "/",
     component: CanvasShell,
   })
+  const pricing = createRoute({
+    getParentRoute: () => root,
+    path: "/pricing",
+    component: () => <PricingPage />,
+  })
   return (
     <QueryClientProvider client={query}>
       <BrandProvider>
         <RouterProvider
           router={createRouter({
             history: createMemoryHistory({ initialEntries: ["/"] }),
-            routeTree: root.addChildren([index]),
+            routeTree: root.addChildren([index, pricing]),
           })}
         />
       </BrandProvider>
@@ -98,14 +104,12 @@ export const SkipNavigation: Story = {
 
 export const QuickPricing: Story = {
   args: { working: true },
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const trigger = await canvas.findByRole("button", { name: "استعلام سریع" })
+  play: async ({ canvas, userEvent }) => {
+    const trigger = await canvas.findByRole("link", { name: "استعلام سریع" })
     await userEvent.click(trigger)
-    const dialog = within(
-      await within(canvasElement.ownerDocument.body).findByRole("dialog"),
-    )
-    await userEvent.click(await dialog.findByText("تعویض"))
-    await expect(dialog.getAllByLabelText("وزن کل (گرم)")).toHaveLength(2)
-    await expect(dialog.getByText("کپی قیمت")).toBeDisabled()
+    await userEvent.click(await canvas.findByText("تعویض"))
+    await expect(canvas.getAllByLabelText("وزن کل (گرم)")).toHaveLength(2)
+    await expect(canvas.getByText("کپی قیمت")).toBeDisabled()
+    await expect(canvas.queryByRole("dialog")).toBeNull()
   },
 }

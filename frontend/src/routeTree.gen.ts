@@ -20,6 +20,7 @@ import { Route as LayoutBrandRouteImport } from './routes/_layout/brand'
 import { Route as LayoutCreditsRouteImport } from './routes/_layout/credits'
 import { Route as LayoutItemsRouteImport } from './routes/_layout/items'
 import { Route as LayoutPlannerRouteImport } from './routes/_layout/planner'
+import { Route as LayoutPricingRouteImport } from './routes/_layout/pricing'
 import { Route as LayoutSettingsRouteImport } from './routes/_layout/settings'
 import { Route as LayoutTeamRouteImport } from './routes/_layout/team'
 import { Route as LayoutBrandAssetsRouteImport } from './routes/_layout/brand/assets'
@@ -92,6 +93,11 @@ const LayoutItemsRoute = LayoutItemsRouteImport.update({
 const LayoutPlannerRoute = LayoutPlannerRouteImport.update({
   id: '/planner',
   path: '/planner',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutPricingRoute = LayoutPricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutSettingsRoute = LayoutSettingsRouteImport.update({
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/credits': typeof LayoutCreditsRoute
   '/items': typeof LayoutItemsRoute
   '/planner': typeof LayoutPlannerRoute
+  '/pricing': typeof LayoutPricingRoute
   '/settings': typeof LayoutSettingsRoute
   '/team': typeof LayoutTeamRoute
   '/brand/assets': typeof LayoutBrandAssetsRoute
@@ -232,6 +239,7 @@ export interface FileRoutesByTo {
   '/credits': typeof LayoutCreditsRoute
   '/items': typeof LayoutItemsRoute
   '/planner': typeof LayoutPlannerRoute
+  '/pricing': typeof LayoutPricingRoute
   '/settings': typeof LayoutSettingsRoute
   '/team': typeof LayoutTeamRoute
   '/': typeof LayoutIndexRoute
@@ -265,6 +273,7 @@ export interface FileRoutesById {
   '/_layout/credits': typeof LayoutCreditsRoute
   '/_layout/items': typeof LayoutItemsRoute
   '/_layout/planner': typeof LayoutPlannerRoute
+  '/_layout/pricing': typeof LayoutPricingRoute
   '/_layout/settings': typeof LayoutSettingsRoute
   '/_layout/team': typeof LayoutTeamRoute
   '/_layout/': typeof LayoutIndexRoute
@@ -299,6 +308,7 @@ export interface FileRouteTypes {
     | '/credits'
     | '/items'
     | '/planner'
+    | '/pricing'
     | '/settings'
     | '/team'
     | '/brand/assets'
@@ -329,6 +339,7 @@ export interface FileRouteTypes {
     | '/credits'
     | '/items'
     | '/planner'
+    | '/pricing'
     | '/settings'
     | '/team'
     | '/'
@@ -361,6 +372,7 @@ export interface FileRouteTypes {
     | '/_layout/credits'
     | '/_layout/items'
     | '/_layout/planner'
+    | '/_layout/pricing'
     | '/_layout/settings'
     | '/_layout/team'
     | '/_layout/'
@@ -468,6 +480,13 @@ declare module '@tanstack/react-router' {
       path: '/planner'
       fullPath: '/planner'
       preLoaderRoute: typeof LayoutPlannerRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/pricing': {
+      id: '/_layout/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof LayoutPricingRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/settings': {
@@ -630,6 +649,7 @@ interface LayoutRouteChildren {
   LayoutCreditsRoute: typeof LayoutCreditsRoute
   LayoutItemsRoute: typeof LayoutItemsRoute
   LayoutPlannerRoute: typeof LayoutPlannerRoute
+  LayoutPricingRoute: typeof LayoutPricingRoute
   LayoutSettingsRoute: typeof LayoutSettingsRoute
   LayoutTeamRoute: typeof LayoutTeamRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
@@ -654,6 +674,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutCreditsRoute: LayoutCreditsRoute,
   LayoutItemsRoute: LayoutItemsRoute,
   LayoutPlannerRoute: LayoutPlannerRoute,
+  LayoutPricingRoute: LayoutPricingRoute,
   LayoutSettingsRoute: LayoutSettingsRoute,
   LayoutTeamRoute: LayoutTeamRoute,
   LayoutIndexRoute: LayoutIndexRoute,

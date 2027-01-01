@@ -1,3 +1,8 @@
+## Dedicated pricing page — feature/quick-gold-pricing
+
+- Moved the header and product shortcuts to /pricing with optional product search parameter. The responsive summary stays alongside the form on desktop and above it on mobile. Formatted Persian numbers update during editing while the API keeps canonical strings.
+- Passed 373 frontend tests, eight changed Storybook checks, TypeScript, production build and two fixture-backed Chromium flows on 5175 at 375 and 1440 pixels. Covered keyboard access, middle-of-number edits, decimals, history, product links and delayed responses. No backend or database change.
+
 ## Stable quote entry — feature/quick-gold-pricing
 
 - Keep the breakdown mounted and reserve the pending total height during recalculation. Calculated values clear until the new response arrives. Copy and share remain unavailable while pending.

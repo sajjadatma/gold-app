@@ -12,7 +12,7 @@ export function Breakdown({
   quote?: GoldQuote
 }) {
   return (
-    <details className="border-t text-sm">
+    <details className="text-sm">
       <summary className="cursor-pointer py-3 font-bold">ریز محاسبات</summary>
       {(["buy", "sell"] as const).map((side) =>
         input[side].map((item, i) => {
@@ -93,7 +93,7 @@ async function transfer(text: string, share: boolean) {
   } catch {
     const el = document.createElement("textarea")
     el.value = text
-    document.querySelector('[role="dialog"]')?.append(el)
+    document.body.append(el)
     el.select()
     try {
       if (!document.execCommand("copy")) throw Error()
@@ -127,7 +127,10 @@ export function Result({
     }
   }
   return (
-    <div className="grid gap-3 border-t bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div className="apple-card sticky top-20 z-10 order-first grid min-w-0 self-start gap-3 rounded-[22px] border border-primary/25 bg-card p-3 shadow-lg md:top-28 @[50rem]:order-none @[50rem]:gap-5 @[50rem]:p-5 [@media(max-height:560px)]:static">
+      <h2 className="hidden border-b pb-4 text-lg font-bold @[50rem]:block">
+        خلاصهٔ استعلام
+      </h2>
       <div
         aria-live="polite"
         className={
@@ -150,7 +153,7 @@ export function Result({
                 خالص {fa(q.weight)} گرم · اعتبار {fa(q.inputs.minutes)} دقیقه
               </span>
             </div>
-            <strong className="break-words text-2xl tabular-nums sm:text-3xl">
+            <strong className="break-words text-2xl text-primary tabular-nums sm:text-3xl">
               {toman(q.total)}
             </strong>
           </>

@@ -107,23 +107,29 @@ for (const width of [375, 1440]) {
       return json({ data: [], count: 0 })
     })
     await page.goto("/products")
-    await page.getByRole("button", { name: "استعلام سریع" }).first().click()
-    const box = page.getByRole("dialog")
+    const trigger = page.getByRole("link", { name: "استعلام سریع" }).first()
+    await trigger.focus()
+    await trigger.press("Enter")
+    await expect(page).toHaveURL(/\/pricing$/)
+    await expect(page.getByRole("dialog")).toHaveCount(0)
+    const box = page.getByRole("main")
     const button = (name: string) =>
       box.getByRole("button", { name, exact: true }).first()
     const shot = async (mode: string) => {
       await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(() =>
+        window.scrollTo({ top: 0, behavior: "instant" }),
+      )
       await box.evaluate(async (el) => {
         await Promise.allSettled(
-          el.getAnimations().map((animation) => animation.finished),
+          el.ownerDocument
+            .getAnimations()
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+            .map((animation) => animation.finished),
         )
       })
       expect(
-        await box.evaluate(
-          (el) =>
-            el.scrollWidth <= el.clientWidth &&
-            el.getBoundingClientRect().bottom <= innerHeight + 1,
-        ),
+        await box.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBeTruthy()
       await expect(button("کپی قیمت")).toBeInViewport()
       await page.screenshot({
@@ -131,9 +137,21 @@ for (const width of [375, 1440]) {
         animations: "disabled",
       })
     }
-    await box.getByLabel(/نرخ هر گرم/).fill("۱۵٬۰۰۰٬۰۰۰")
+    const field = box.getByLabel(/نرخ هر گرم/)
+    await field.pressSequentially("15000000")
+    await expect(field).toHaveValue("۱۵٬۰۰۰٬۰۰۰")
+    await field.evaluate((el: HTMLInputElement) => el.setSelectionRange(3, 3))
+    await field.press("Backspace")
+    await expect(field).toHaveValue("۱٬۰۰۰٬۰۰۰")
+    await field.press("5")
+    await expect(field).toHaveValue("۱۵٬۰۰۰٬۰۰۰")
+    await field.fill("۱۶۵۵۵۵۵۵")
+    await expect(field).toHaveValue("۱۶٬۵۵۵٬۵۵۵")
+    await field.fill("۱۵٬۰۰۰٬۰۰۰")
     await expect(button("کپی قیمت")).toBeDisabled()
-    await box.getByLabel("وزن کل (گرم)").fill("۳٫۲۵")
+    const weight = box.getByLabel("وزن کل (گرم)")
+    await weight.pressSequentially("3.25")
+    await expect(weight).toHaveValue("۳٫۲۵")
     await box.getByLabel("نام قطعه").fill("انگشتر")
     await button("فروش").focus()
     await expect(
@@ -213,5 +231,8 @@ for (const width of [375, 1440]) {
     await page.getByRole("dialog").last().getByText("النگوی نمونه").click()
     await expect(box.getByLabel("وزن کل (گرم)").last()).toHaveValue("۴٫۵")
     await expect(box.getByLabel("نام قطعه").last()).toHaveValue("النگوی نمونه")
+    await page.goto("/pricing?product=gold")
+    await expect(box.getByLabel("نام قطعه")).toHaveValue("النگوی نمونه")
+    await expect(box.getByLabel("وزن کل (گرم)")).toHaveValue("۴٫۵")
   })
 }
