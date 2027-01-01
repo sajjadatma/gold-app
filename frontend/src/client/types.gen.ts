@@ -5064,7 +5064,7 @@ export type generationsReviewSmartData = {
         /**
          * Action
          */
-        action: 'save' | 'report' | 'confirm' | 'recheck';
+        action: 'save' | 'report' | 'confirm';
     };
     url: '/api/v1/brands/{brand_id}/generations/{request_id}/review';
 };

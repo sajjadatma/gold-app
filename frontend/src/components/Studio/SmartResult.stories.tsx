@@ -251,16 +251,16 @@ export const InsufficientProductDetail = meta.story({
   },
 })
 
-export const IncompleteGridReview = meta.story({
+export const DirectGeneration = meta.story({
   beforeEach: () => {
-    sessionStorage.setItem("smart-cell:incomplete-grid", "0")
-    return () => sessionStorage.removeItem("smart-cell:incomplete-grid")
+    sessionStorage.setItem("smart-cell:direct-grid", "0")
+    return () => sessionStorage.removeItem("smart-cell:direct-grid")
   },
   args: {
     ...args,
     data: {
       ...args.data,
-      id: "incomplete-grid",
+      id: "direct-grid",
       provider: "kie",
       status: "completed",
       assets: [
@@ -273,7 +273,6 @@ export const IncompleteGridReview = meta.story({
           created_at: args.data.created_at,
           integrity_findings_json: {
             fidelity: {
-              expert_available: false,
               cells: Array.from({ length: 9 }, () => ({
                 status: "inconclusive",
                 view: 0,
@@ -286,12 +285,9 @@ export const IncompleteGridReview = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("button", { name: /بررسی دوباره/ }),
-    ).toBeEnabled()
-    await expect(canvas.getByText(/فقط تحلیل هزینه دارد/)).toBeVisible()
-    await expect(
-      canvas.getByText(/بررسی اصالت این مجموعه کامل نشد/),
-    ).toBeVisible()
+      canvas.queryByRole("button", { name: /بررسی دوباره/ }),
+    ).toBeNull()
+    await expect(canvas.getByText(/شواهد کافی/)).toBeVisible()
     await expect(
       canvas.getByRole("button", { name: /ساخت عکس نهایی/ }),
     ).toBeEnabled()

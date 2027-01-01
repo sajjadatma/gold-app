@@ -61,6 +61,7 @@ export function SmartResult({
   const resume = useResume(brand_id)
   const { t } = useI18n()
   const path = { brand_id, request_id: id }
+  // Older saved requests can still contain inventory errors and expert findings.
   const unclearProduct = data.error_message === "Product details not visible"
   const missingPassport =
     unclearProduct || data.error_message === "Product passport unavailable"
@@ -77,7 +78,6 @@ export function SmartResult({
     | {
         cells?: (CellCheck & { expert?: Expert })[]
         expert?: Expert
-        expert_available?: boolean
       }
     | undefined
   const checks = fidelity?.cells
@@ -85,12 +85,6 @@ export function SmartResult({
   const suspect = check?.status === "suspect"
   const expert = final ? fidelity?.expert : check?.expert
   const rejected = suspect || expert?.decision === "reject"
-  const incompleteGrid =
-    !final &&
-    data.provider === "kie" &&
-    (fidelity?.expert_available !== true ||
-      checks?.length !== 9 ||
-      checks.some((item) => !item.expert?.decision))
   const reference = [
     p.source_image_id,
     ...(Array.isArray(p.additional_image_ids) ? p.additional_image_ids : []),
@@ -156,7 +150,7 @@ export function SmartResult({
   }, [blob.data])
   const review = useMutation({
     retry: false,
-    mutationFn: async (action: "save" | "report" | "recheck") =>
+    mutationFn: async (action: "save" | "report") =>
       (await GenerationsService.reviewSmart({ path, query: { action } })).data,
     onSuccess: (result) => {
       cache.setQueryData(["generation", brand_id, id], result)
@@ -504,11 +498,7 @@ export function SmartResult({
             />
           )}
           <div className="apple-card @container/tools grid min-w-0 gap-3 rounded-[22px] bg-card p-4 @[790px]:p-5">
-            {final && fidelity?.expert_available === false ? (
-              <p role="status" className="text-sm text-muted-foreground">
-                بررسی تخصصی کامل نشد. جزئیات را با عکس اصلی مقایسه کن.
-              </p>
-            ) : expert && rejected ? (
+            {expert && rejected ? (
               <div
                 role="status"
                 className="rounded-xl bg-[var(--bad-bg)] p-3 text-sm leading-6 text-[var(--bad)]"
@@ -624,19 +614,17 @@ export function SmartResult({
                 >
                   {rejected
                     ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
-                    : incompleteGrid
-                      ? "بررسی اصالت این مجموعه کامل نشد. قبل از ساخت، جزئیات را با عکس مرجع مقایسه کن."
-                      : expert?.decision === "review"
-                        ? "مطابقت این پیشنهاد با محصول تأیید نشد. جزئیات را با مرجع مقایسه کن."
-                        : check?.status === "inconclusive"
-                          ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
-                          : check?.status === "similar"
-                            ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
-                            : locked
-                              ? "زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب کن."
-                              : checks
-                                ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
-                                : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
+                    : expert?.decision === "review"
+                      ? "مطابقت این پیشنهاد با محصول تأیید نشد. جزئیات را با مرجع مقایسه کن."
+                      : check?.status === "inconclusive"
+                        ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
+                        : check?.status === "similar"
+                          ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
+                          : locked
+                            ? "زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب کن."
+                            : checks
+                              ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
+                              : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
                 </p>
                 {selected !== null && url ? (
                   <div className="grid grid-cols-2 gap-2 text-center text-xs text-muted-foreground">
@@ -681,22 +669,6 @@ export function SmartResult({
                     رایگان است.
                   </p>
                 )}
-                {incompleteGrid && (
-                  <div className="grid gap-2 text-center">
-                    <Button
-                      variant="outline"
-                      disabled={review.isPending || create.isPending}
-                      onClick={() => review.mutate("recheck")}
-                    >
-                      {review.isPending && review.variables === "recheck"
-                        ? "در حال بررسی…"
-                        : "بررسی دوبارهٔ ۹ پیشنهاد"}
-                    </Button>
-                    <p className="text-xs leading-5 text-muted-foreground">
-                      فقط تحلیل هزینه دارد. عکس‌ها دوباره ساخته نمی‌شوند.
-                    </p>
-                  </div>
-                )}
                 {finalAction}
                 <Button
                   variant="outline"
@@ -729,9 +701,7 @@ export function SmartResult({
             {create.isPending && <p role="status">در حال ثبت درخواست…</p>}
             {(review.isError || create.isError || download.isError) && (
               <p role="alert">
-                {review.isError && review.variables === "recheck"
-                  ? "بررسی کامل نشد. پیشنهادهای قبلی همچنان در دسترس‌اند."
-                  : "درخواست انجام نشد. اتصال و موجودی را بررسی کن و دوباره تلاش کن."}
+                درخواست انجام نشد. اتصال و موجودی را بررسی کن و دوباره تلاش کن.
               </p>
             )}
           </div>

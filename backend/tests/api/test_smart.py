@@ -1,4 +1,3 @@
-import json
 import uuid
 
 import numpy as np
@@ -12,42 +11,6 @@ from app.modules.generations import fidelity, photo, service, smart
 from app.modules.products.models import ProductImage
 from tests.api.test_generations import _product
 from tests.api.test_standalone_generations import _brand, _standalone_image
-
-INVENTORY = json.dumps(
-    {
-        "shape": "straight rectangular chain",
-        "pose": "vertical, clasp open at bottom",
-        "metal": "polished gold",
-        "stones": "none",
-        "markings": "unknown",
-        "links": "two rectangular links",
-        "link_count": 2,
-        "link_order": [
-            {"index": 1, "appearance": "gold rectangle", "pattern": "plain"},
-            {"index": 2, "appearance": "amber rectangle", "pattern": "brown spots"},
-        ],
-        "clasp": "lobster",
-    }
-)
-
-
-def review_json(checks):
-    return json.dumps({"checks": checks})
-
-
-@pytest.fixture
-def mock_inventory(monkeypatch):
-    from app.core.config import settings
-    from app.providers import kie
-
-    monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", True)
-    monkeypatch.setattr(
-        kie,
-        "vision",
-        lambda _prompt, images, _schema: (
-            INVENTORY if len(images) == 1 else review_json([])
-        ),
-    )
 
 
 def fixture(size):
@@ -195,17 +158,26 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
     assert len(calls) == 4
 
 
-@pytest.mark.parametrize("review_failure", ["none", "manual", "continue"])
-def test_kie_smart_recovery(
-    client, normal_user_token_headers, monkeypatch, review_failure
-):
+@pytest.mark.parametrize("view_count", [1, 2, 5])
+def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch, view_count):
     from app.core.config import settings
     from app.providers import kie
+    from tests.api.test_generations import _png
 
     h = normal_user_token_headers
     b = _brand(client, h)
     source = _standalone_image(client, h, b)
     path = f"/api/v1/brands/{b}/generations"
+
+    extra = []
+    for i in range(1, view_count):
+        uploaded = client.post(
+            f"/api/v1/brands/{b}/images",
+            headers=h,
+            files={"file": ("view.png", _png((35 + i, 100, 150)), "image/png")},
+        )
+        assert uploaded.status_code == 200
+        extra.append(uploaded.json()["id"])
 
     async def enqueue(_):
         pass
@@ -218,31 +190,9 @@ def test_kie_smart_recovery(
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
 
-    monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", True)
-    calls = []
-
-    def inspect(_prompt, images, _schema):
-        calls.append(len(images))
-        if len(images) == 1:
-            return INVENTORY
-        assert "$ref" not in str(_schema)
-        if review_failure != "none" and len(calls) == 2:
-            raise kie.KieError("unavailable")
-        return review_json(
-            [
-                {
-                    "index": i,
-                    "score": 99,
-                    "uncertain": False,
-                    "changed": ["links"] if i == 1 else [],
-                }
-                for i in range(1, 10 if len(images) == 4 else 2)
-            ]
-        )
-
-    monkeypatch.setattr(kie, "vision", inspect)
+    # Only submit/poll are stubbed. Any separate analysis request must fail.
     monkeypatch.setattr(
-        fidelity, "compare", lambda *_: pytest.fail("Smart Studio must use Terra only")
+        kie, "call", lambda *a, **kw: pytest.fail("Unexpected provider call")
     )
     submitted = []
     monkeypatch.setattr(
@@ -271,6 +221,8 @@ def test_kie_smart_recovery(
             "source_image_id": source,
             "quoted_units": cost,
         }
+        if plan["action"] == "start":
+            payload["additional_image_ids"] = extra
         response = client.post(path, headers=h, json=payload)
         assert response.status_code == 200, response.text
         return response.json()["id"]
@@ -296,29 +248,6 @@ def test_kie_smart_recovery(
     assert len(submitted) == 1
     assert submitted[0][0] == "gpt-image-2-5-flare-image-to-image"
     assert submitted[0][3:] == ("1:1", "2K")
-    assert calls == [1, 4]
-    if review_failure == "continue":
-        assert create({"action": "final", "batch_id": batch, "cell": 4}, 6)
-        assert calls == [1, 4]
-        return
-    if review_failure == "manual":
-        for _ in range(2):
-            response = client.post(f"{path}/{batch}/review?action=recheck", headers=h)
-            assert response.status_code == 200, response.text
-        assert calls == [1, 4, 4] and len(submitted) == 1
-        with Session(engine) as session:
-            assert service.credit_usage(session, uuid.UUID(b)) == (10, 0)
-    for action, cost in [("final", 6), ("similar", 10)]:
-        blocked = client.post(
-            path,
-            headers=h,
-            json={
-                "smart": {"action": action, "batch_id": batch, "cell": 0},
-                "client_request_id": str(uuid.uuid4()),
-                "quoted_units": cost,
-            },
-        )
-        assert blocked.status_code == 422 and "mismatch" in blocked.text
     final = create({"action": "final", "batch_id": batch, "cell": 4}, 6)
     assert run(final) == "processing"
     with pytest.raises(service.GenerationError):
@@ -326,10 +255,12 @@ def test_kie_smart_recovery(
     retry(final, 6)
     assert run(final) == "processing"
     assert run(final) == run(final) == "completed"
-    assert calls == ([1, 4, 4, 2] if review_failure == "manual" else [1, 4, 2])
+    assert len(submitted[0][2]) == view_count
+    assert submitted[0][2] == submitted[-1][2][:view_count]
+    assert submitted[1][2] == submitted[-1][2]
+    assert f"Reference {view_count + 1} is a generated scene guide" in submitted[-1][1]
     for submission in submitted:
-        assert "Physical inventory" in submission[1]
-        assert "amber rectangle" in submission[1]
+        assert "Physical inventory" not in submission[1]
         assert submission[1].endswith(smart.SOURCE_PRIORITY)
 
     def findings(job):
@@ -337,14 +268,17 @@ def test_kie_smart_recovery(
             "integrity_findings_json"
         ]["fidelity"]
 
-    assert findings(batch)["cells"][0]["status"] == "suspect"
-    assert findings(batch)["expert_model"] == "gpt-6-1-terra"
-    assert findings(batch)["cells"][1]["expert"]["decision"] == "accept"
-    assert findings(final)["expert_model"] == "gpt-6-1-terra"
-    assert findings(final)["expert"]["decision"] == "reject"
+    assert len(findings(batch)["cells"]) == 9
+    assert all("expert" not in cell for cell in findings(batch)["cells"])
+    assert findings(final)["method"] == "visual_review"
+    assert "expert" not in findings(final)
+    assert (
+        client.post(f"{path}/{batch}/review?action=recheck", headers=h).status_code
+        == 422
+    )
     assert len(submitted) == 3
     assert submitted[-1][0] == "gpt-image-2-5-sunburst-image-to-image"
-    assert len(submitted[-1][2]) == 2
+    assert len(submitted[-1][2]) == view_count + 1
     assert submitted[-1][3:] == ("1:1", "1K")
     with Session(engine) as session:
         assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
@@ -366,7 +300,6 @@ def test_kie_smart_recovery(
         assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
 
 
-@pytest.mark.usefixtures("mock_inventory")
 @pytest.mark.parametrize("sent", [False, True])
 def test_removed_cancel_and_progress(
     client, normal_user_token_headers, monkeypatch, sent
@@ -438,7 +371,6 @@ def test_removed_cancel_and_progress(
     assert len(submissions) == 1
 
 
-@pytest.mark.usefixtures("mock_inventory")
 @pytest.mark.parametrize("phase", ["upload", "dispatch", "poll"])
 def test_cancel_during_provider_io(
     client, normal_user_token_headers, monkeypatch, phase
@@ -1093,136 +1025,6 @@ def test_suspect_cell_not_billable(client, normal_user_token_headers, monkeypatc
         assert service.credit_usage(session, uuid.UUID(brand)) == (2, 0)
 
 
-def test_passport_isolation_and_unavailable(monkeypatch):
-
-    from app.modules.generations import passport
-    from app.providers import kie
-
-    calls = []
-
-    def inspect(_prompt, images, _schema):
-        calls.append(len(images))
-        return INVENTORY
-
-    monkeypatch.setattr(kie, "vision", inspect)
-    brand = uuid.uuid4()
-    raw = fixture(512)
-    data = passport.prepare(brand, [raw])
-    assert data and data == passport.prepare(brand, [raw])
-    assert passport.prepare(uuid.uuid4(), [raw])
-    assert passport.prepare(brand, [raw, fixture(256)])
-    assert calls == [1, 1, 2]
-    report = {"status": "passed", "cells": [{"status": "preserved"} for _ in range(9)]}
-    monkeypatch.setattr(
-        kie,
-        "vision",
-        lambda *_: (
-            '{"checks":[{"index":1,"score":100,"uncertain":false,"changed":[]}]}'
-        ),
-    )
-    passport.verify(report, data, [raw], photo.decode(raw))
-    assert not report["expert_available"] and report["status"] == "needs_review"
-    assert all("expert" not in row for row in report["cells"])
-    assert not passport.prepare(uuid.uuid4(), [raw])
-
-
-@pytest.mark.parametrize(
-    "score,uncertain,changed,expected",
-    [
-        (98, False, [], "accept"),
-        (97, False, [], "review"),
-        (95, False, [], "review"),
-        (94, False, [], "reject"),
-        (100, True, [], "review"),
-        (100, False, ["stones"], "reject"),
-    ],
-)
-def test_expert_thresholds(score, uncertain, changed, expected):
-    from app.modules.generations.passport import Check
-
-    assert (
-        Check(index=1, score=score, uncertain=uncertain, changed=changed).decision()
-        == expected
-    )
-
-
-def test_kie_visual_review_transport(monkeypatch):
-    import httpx
-
-    from app.core.config import settings
-    from app.modules.generations.passport import INVENTORY_SCHEMA
-    from app.providers import kie
-
-    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
-    monkeypatch.setattr(kie, "upload", lambda _: "https://example.org/fixture")
-    message = {
-        "type": "message",
-        "status": "completed",
-        "content": [{"type": "output_text", "text": "[]"}],
-    }
-    responses = iter(
-        [
-            {"status": "completed", "output": [{"type": "reasoning"}, message]},
-            {"status": "incomplete", "output": [message]},
-            {
-                "status": "completed",
-                "output": [{"type": "message", "content": [{"type": "refusal"}]}],
-            },
-            {"code": 500},
-        ]
-    )
-
-    def request(method, url, **kwargs):
-        assert method == "POST" and url.endswith("/codex/v1/responses")
-        body = kwargs["json"]
-        assert body["model"] == "gpt-6-1-terra" and body["stream"] is False
-        fmt = body["text"]["format"]
-        assert fmt["strict"] and fmt["type"] == "json_schema"
-        assert (
-            fmt["schema"] == INVENTORY_SCHEMA
-            and "link_count" in fmt["schema"]["required"]
-        )
-        content = body["input"][0]["content"]
-        assert content[0]["type"] == "input_text"
-        assert content[-1] == {
-            "type": "input_image",
-            "image_url": "https://example.org/fixture",
-        }
-        return httpx.Response(200, json=next(responses))
-
-    monkeypatch.setattr(httpx, "request", request)
-    assert kie.vision("compare", [b"test"], INVENTORY_SCHEMA) == "[]"
-    for _ in range(3):
-        with pytest.raises(kie.KieError):
-            kie.vision("compare", [b"test"], INVENTORY_SCHEMA)
-
-
-def test_expert_cannot_override_local_veto(monkeypatch):
-
-    from app.modules.generations import passport
-    from app.providers import kie
-
-    monkeypatch.setattr(
-        kie,
-        "vision",
-        lambda *_: review_json(
-            [
-                {"index": i, "score": 100, "changed": [], "uncertain": False}
-                for i in range(1, 10)
-            ]
-        ),
-    )
-    raw = fixture(512)
-    report = {
-        "status": "needs_review",
-        "cells": [{"status": "suspect"} for _ in range(9)],
-    }
-    passport.verify(report, None, [raw], photo.decode(raw))
-    assert report["expert_available"] and all(
-        row["status"] == "suspect" for row in report["cells"]
-    )
-
-
 @pytest.mark.parametrize("action", ["start", "more", "similar", "final", "edit"])
 def test_scale_applies_to_every_smart_frame(action):
     params = {
@@ -1238,46 +1040,6 @@ def test_scale_applies_to_every_smart_frame(action):
         assert "ring opening fits ONE finger" in text and "18 mm" in text
         assert "macro framing" in text and "travertine pedestal" not in text
     assert "Empty macro surface only" in smart.backdrop_prompt(params)
-
-
-@pytest.mark.parametrize("count", [1, 9])
-def test_scale_mismatch_overrides_high_score(monkeypatch, count):
-
-    from app.modules.generations import passport
-    from app.providers import kie
-
-    def inspect(prompt, images, _schema):
-        assert (
-            "gallery plinth" in prompt
-            and "18 mm" in prompt
-            and len(images) == (4 if count == 9 else 2)
-        )
-        return review_json(
-            [
-                {
-                    "index": i,
-                    "score": 100,
-                    "uncertain": False,
-                    "changed": ["scale"] if i == 1 else [],
-                }
-                for i in range(1, count + 1)
-            ]
-        )
-
-    monkeypatch.setattr(kie, "vision", inspect)
-    raw = fixture(512)
-    report = {"status": "passed"}
-    if count == 9:
-        report["cells"] = [{"status": "preserved"} for _ in range(count)]
-    passport.verify(
-        report, None, [raw], photo.decode(raw), category="ring", size="18 mm"
-    )
-    assert report["status"] == "needs_review"
-    if count == 9:
-        assert report["cells"][0]["status"] == "suspect"
-        assert all(c["status"] == "preserved" for c in report["cells"][1:])
-    else:
-        assert report["expert"]["decision"] == "reject"
 
 
 @pytest.mark.parametrize(
@@ -1348,162 +1110,3 @@ def test_studio_output_size(
     )
     updated = edited["assets"][0]
     assert (updated["width"], updated["height"]) == (width, height)
-
-
-@pytest.mark.parametrize(
-    "failure",
-    ["unavailable", "invalid", "inconsistent", "unknown", "uncountable", "disabled"],
-)
-def test_passport_failure_stops_before_generation(
-    client, normal_user_token_headers, monkeypatch, failure, caplog
-):
-    from app.core.config import settings
-    from app.modules.generations.models import GenerationRequest
-    from app.providers import kie
-
-    h = normal_user_token_headers
-    b = _brand(client, h)
-    source = _standalone_image(client, h, b)
-
-    async def queued(_):
-        pass
-
-    calls = []
-
-    def inspect(_prompt, images, _schema):
-        calls.append(len(images))
-        if failure == "unavailable":
-            raise kie.KieError("unavailable")
-        if failure == "invalid":
-            return "{}"
-        record = json.loads(INVENTORY)
-        if failure == "inconsistent":
-            record["link_count"] = 5
-        elif failure == "uncountable":
-            record.update(link_count=None, link_order=[])
-        else:
-            record["pose"] = "unknown"
-        return json.dumps(record)
-
-    monkeypatch.setattr("app.modules.generations.api.enqueue_generation", queued)
-    monkeypatch.setattr(settings, "IMAGE_PROVIDER", "kie")
-    monkeypatch.setattr(settings, "TASKS_EAGER", False)
-    monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", failure != "disabled")
-    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
-    monkeypatch.setattr(kie, "vision", inspect)
-    monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
-    monkeypatch.setattr(
-        kie, "submit", lambda *a, **kw: pytest.fail("Generation must not be submitted")
-    )
-    path = f"/api/v1/brands/{b}/generations"
-    payload = {
-        "source_image_id": source,
-        "client_request_id": str(uuid.uuid4()),
-        "quoted_units": 10,
-        "smart": {"action": "start", "style": "velvet"},
-    }
-    response = client.post(path, json=payload, headers=h)
-    rid = uuid.UUID(response.json()["id"])
-    expected = (
-        "Product details not visible"
-        if failure in ("unknown", "uncountable")
-        else "Product passport unavailable"
-    )
-    with Session(engine) as session:
-        with pytest.raises(service.GenerationError, match=expected):
-            service.run_generation(session, rid)
-        assert service.run_generation(session, rid).status == "failed"
-        assert (
-            not session.get(GenerationRequest, rid).parameters_json["_job"].get("sent")
-        )
-        assert service.credit_usage(session, uuid.UUID(b)) == (0, 0)
-    assert calls == ([] if failure == "disabled" else [1])
-    assert client.get(f"{path}/{rid}", headers=h).json()["error_message"] == expected
-    if failure == "inconsistent":
-        assert "link_count/links/link_order code=link_mismatch" in caplog.text
-    if failure == "unknown":
-        assert "field=pose code=unobservable" in caplog.text
-    assert "amber rectangle" not in caplog.text
-
-
-def test_terra_inventory_format_only():
-    from app.modules.generations.passport import Passport
-
-    data = json.loads(INVENTORY)
-    data.update(
-        shape="engraved " * 32,
-        link_count="۲",
-        link_order=[
-            dict(data["link_order"][0], appearance="gold rectangle " * 5),
-            data["link_order"][1],
-        ],
-        markings=None,
-        extra_note="ignored",
-    )
-    record = Passport.model_validate(data)
-    assert record.link_count == 2 and record.markings == "unknown"
-    assert (
-        record.shape == data["shape"].strip()
-        and len(record.link_order[0].appearance) > 60
-    )
-    assert "extra_note" not in record.model_dump()
-    del data["markings"]
-    assert Passport.model_validate(data).markings == "unknown"
-    assert Passport.model_validate(dict(data, link_count=2.0)).link_count == 2
-
-
-@pytest.mark.parametrize(
-    "changes",
-    [
-        {"link_count": True},
-        {"link_count": 2.1},
-        {"link_count": "2 or 3"},
-        {"link_count": "3"},
-        {"shape": "unknown"},
-        {"metal": " "},
-        {"pose": "unclear"},
-        {"link_order": ["gold", "unknown"]},
-        {"links": "none"},
-        {"link_count": None},
-    ],
-)
-def test_terra_never_invents_details(changes):
-    from app.modules.generations.passport import Passport
-
-    with pytest.raises(ValueError):
-        Passport.model_validate(json.loads(INVENTORY) | changes)
-
-
-def test_inventory_zoom_and_cache(monkeypatch):
-    from app.modules.generations import passport
-    from app.providers import kie
-
-    brand = uuid.uuid4()
-    raw = photo.png(Image.new("RGB", (2100, 3000), "white"))
-    calls = []
-
-    def inspect(prompt, images, schema):
-        calls.append([photo.decode(im).size for im in images])
-        assert (
-            "overlap" in prompt
-            and "pattern" in schema["properties"]["link_order"]["items"]["required"]
-        )
-        return INVENTORY
-
-    monkeypatch.setattr(kie, "vision", inspect)
-    assert passport.prepare(brand, [raw]) and passport.prepare(brand, [raw])
-    assert len(calls) == 1 and len(calls[0]) == 3
-    full, first, last = calls[0]
-    assert full[1] == 2048 and first == last and first[1] > 1500 and first[0] < full[0]
-
-
-@pytest.mark.parametrize(
-    "bad", [{"index": 1}, {"pattern": "unknown"}, {"appearance": "unclear"}]
-)
-def test_no_duplicate_or_unidentified_links(bad):
-    from app.modules.generations.passport import Passport
-
-    record = json.loads(INVENTORY)
-    record["link_order"][1].update(bad)
-    with pytest.raises(ValueError):
-        Passport.model_validate(record)

@@ -28,25 +28,18 @@ class Busy(KieError):
 
 logger = logging.getLogger(__name__)
 
-VISION = "/codex/v1/responses"
-VISION_MODEL = "gpt-6-1-terra"
-
 
 def call(path: str, **kwargs: Any) -> Any:
     if not settings.KIE_API_KEY:
         raise KieError("credentials")
     base = "https://kieai.redpandaai.co" if "files" in kwargs else "https://api.kie.ai"
-    stage = "vision" if path == VISION else "upload" if "files" in kwargs else "market"
+    stage = "upload" if "files" in kwargs else "market"
     try:
         response = httpx.request(
             "POST" if "json" in kwargs or "files" in kwargs else "GET",
             base + path,
             headers={"Authorization": f"Bearer {settings.KIE_API_KEY}"},
-            timeout=90
-            if path == VISION
-            else 5
-            if path == "/api/v1/chat/credit"
-            else 25,
+            timeout=5 if path == "/api/v1/chat/credit" else 25,
             follow_redirects=False,
             **kwargs,
         )
@@ -64,8 +57,6 @@ def call(path: str, **kwargs: Any) -> Any:
             )
         if body.get("code") == 429:
             raise Busy()
-        if path == VISION and response.is_success and body.get("code", 200) == 200:
-            return body.get("data", body)
         if not response.is_success or body.get("code") != 200:
             raise KieError("rejected")
         return body["data"]
@@ -196,52 +187,3 @@ def _read_balance() -> dict[str, Any]:
             _cache.update(available=False)
         _cache["until"] = time.monotonic() + (30 if _cache["available"] else 5)
     return {k: v for k, v in _cache.items() if k != "until"}
-
-
-def vision(instruction: str, images: list[bytes], schema: dict[str, Any]) -> str:
-    content = [{"type": "input_text", "text": instruction}]
-    for i, raw in enumerate(images, 1):
-        content.extend(
-            [
-                {"type": "input_text", "text": f"Image {i}"},
-                {"type": "input_image", "image_url": upload(raw)},
-            ]
-        )
-    body = call(
-        VISION,
-        json={
-            "model": VISION_MODEL,
-            "text": {
-                "format": {
-                    "type": "json_schema",
-                    "name": "product_vision",
-                    "strict": True,
-                    "schema": schema,
-                }
-            },
-            "stream": False,
-            "input": [{"role": "user", "content": content}],
-            "reasoning": {"effort": "medium"},
-        },
-    )
-    try:
-        if body["status"] != "completed":
-            logger.warning("Terra response incomplete images=%d", len(images))
-            raise KieError("incomplete review")
-        (message,) = [item for item in body["output"] if item["type"] == "message"]
-        (part,) = message["content"]
-        if (
-            message.get("status") != "completed"
-            or part["type"] != "output_text"
-            or not isinstance(part["text"], str)
-        ):
-            logger.warning("Terra response invalid message images=%d", len(images))
-            raise KieError("invalid review")
-        return part["text"].strip().removeprefix("```json").removesuffix("```").strip()
-    except (KeyError, TypeError, ValueError, AttributeError) as exc:
-        logger.warning(
-            "Terra response structure error=%s images=%d",
-            type(exc).__name__,
-            len(images),
-        )
-        raise KieError("invalid review") from None

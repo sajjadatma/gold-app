@@ -1,3 +1,10 @@
+## Direct reference generation — feature/terra-vision
+
+- Removed Terra inventory, verification and manual rechecks from Studio, including the vision adapter and configuration. Regenerated the client. Prior reports remain available for older assets.
+- Generate with ordered originals and optional scene guide. Keep product identity and scale instructions, brand palette, geometric checks, pixel protection and manual comparison. No new analysis fees or automatic requests.
+- Replaced retired Terra-specific tests with direct submission checks for one, two and five original views, recovery, reference order and absence of separate provider calls.
+- Passed 143 backend tests, 379 frontend tests, 9 Storybook tests, build and both mocked Playwright flows on 5175 (375 and 1440 px). Studio and API health returned 200. Live output fidelity was not measured. No paid requests.
+
 ## Terra review recovery — feature/terra-vision
 
 - Keep mandatory inventory and strict local validation. Send three native-resolution rows of three separate crops with explicit candidate order and a flat response schema. The historical HTTP 400 has no retained provider explanation. Live interoperability remains unverified.

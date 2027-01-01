@@ -5,7 +5,6 @@ from collections.abc import Generator
 # local .env (which may point AI_PROVIDER at mflux/openai).
 os.environ["AI_PROVIDER"] = "fake"
 os.environ["IMAGE_PROVIDER"] = "default"
-os.environ["KIE_PRODUCT_REVIEW"] = "false"
 os.environ["DINO_DIRECTORY"] = ""
 
 # Keep the in-process login throttle from tripping across the suite; the
