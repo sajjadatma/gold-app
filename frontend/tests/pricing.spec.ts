@@ -6,6 +6,7 @@ for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: width < 500 ? 812 : 940 })
     await context.grantPermissions(["clipboard-read", "clipboard-write"])
     let rateCalls = 0
+    let pendingQuote: Promise<void> | undefined
     let saved: GoldQuote | undefined
     await page.route("**/api/v1/**", async (route) => {
       const req = route.request()
@@ -61,6 +62,7 @@ for (const width of [375, 1440]) {
       if (path.endsWith("/products/gold")) return json(product)
       if (path.endsWith("/pricing/history")) return json(saved ? [saved] : [])
       if (path.endsWith("/pricing/quote")) {
+        await pendingQuote
         const inputs: QuoteInput = req.postDataJSON()
         const sell = inputs.sell.length > 0
         const buy = inputs.buy.length > 0
@@ -138,6 +140,25 @@ for (const width of [375, 1440]) {
       box.locator("[aria-live]").getByText("۵۸٬۲۴۱٬۶۲۵ تومان", { exact: true }),
     ).toBeVisible()
     await shot("sell")
+    // Hold a recalculation open so the pending layout is observable on fast machines.
+    const rate = box.getByLabel(/نرخ هر گرم/)
+    await rate.focus()
+    const top = () => rate.evaluate((el) => el.getBoundingClientRect().top)
+    const initialTop = await top()
+    let release!: () => void
+    pendingQuote = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await rate.fill("1500000")
+    await expect(button("کپی قیمت")).toBeDisabled()
+    await expect(box.getByText("ریز محاسبات")).toBeVisible()
+    expect(await top()).toBe(initialTop)
+    release()
+    await expect(button("کپی قیمت")).toBeEnabled()
+    expect(await top()).toBe(initialTop)
+    await rate.press("0")
+    await expect(button("کپی قیمت")).toBeEnabled()
+    expect(await top()).toBe(initialTop)
     await button("کپی قیمت").click()
     await expect.poll(() => saved?.inputs.rate).toBe("15000000")
     expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(

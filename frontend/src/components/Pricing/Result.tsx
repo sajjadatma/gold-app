@@ -1,24 +1,30 @@
 import { Copy, Share2 } from "lucide-react"
 import { toast } from "sonner"
-import type { GoldQuote } from "@/client"
+import type { GoldQuote, QuoteInput } from "@/client"
 import { Button } from "@/components/ui/button"
 import { directions, fa, message, modes, toman } from "./values"
 
-export function Breakdown({ quote: q }: { quote: GoldQuote }) {
+export function Breakdown({
+  input,
+  quote,
+}: {
+  input: QuoteInput
+  quote?: GoldQuote
+}) {
   return (
     <details className="border-t text-sm">
       <summary className="cursor-pointer py-3 font-bold">ریز محاسبات</summary>
       {(["buy", "sell"] as const).map((side) =>
-        q[side].map((line, i) => {
-          const item = q.inputs[side][i]
+        input[side].map((item, i) => {
+          const line = quote?.[side][i]
           const rows = [
             ["وزن کل", fa(item.gross) + " گرم"],
             ["سنگ و متعلقات", fa(item.accessory) + " گرم"],
-            ["وزن خالص", fa(line.net) + " گرم"],
+            ["وزن خالص", line ? fa(line.net) + " گرم" : "—"],
             ["عیار", fa(item.purity)],
             ...(side === "buy" ? [["مبنای خرید", fa(item.purchase)]] : []),
-            ["هر گرم", toman(line.gram)],
-            ["ارزش طلا", toman(line.gold)],
+            ["هر گرم", line ? toman(line.gram) : "—"],
+            ["ارزش طلا", line ? toman(line.gold) : "—"],
             ...(side === "buy"
               ? [
                   [
@@ -26,7 +32,7 @@ export function Breakdown({ quote: q }: { quote: GoldQuote }) {
                       (item.deduction_type === "percentage"
                         ? fa(item.deduction) + "٪"
                         : "ثابت"),
-                    toman(line.deduction),
+                    line ? toman(line.deduction) : "—",
                   ],
                 ]
               : [
@@ -37,13 +43,19 @@ export function Breakdown({ quote: q }: { quote: GoldQuote }) {
                         : item.fee_type === "fixed"
                           ? "ثابت"
                           : toman(item.fee) + " گرمی"),
-                    toman(line.fee),
+                    line ? toman(line.fee) : "—",
                   ],
-                  ["سود · " + fa(item.profit) + "٪", toman(line.profit)],
-                  ["مالیات · " + fa(item.tax) + "٪", toman(line.tax)],
+                  [
+                    "سود · " + fa(item.profit) + "٪",
+                    line ? toman(line.profit) : "—",
+                  ],
+                  [
+                    "مالیات · " + fa(item.tax) + "٪",
+                    line ? toman(line.tax) : "—",
+                  ],
                   ["تخفیف", toman(item.discount)],
                 ]),
-            ["مبلغ قطعه", toman(line.total)],
+            ["مبلغ قطعه", line ? toman(line.total) : "—"],
           ]
           return (
             <div
@@ -95,11 +107,13 @@ async function transfer(text: string, share: boolean) {
 
 export function Result({
   quote: q,
+  mode = q?.inputs.mode,
   status,
   save,
   reuse,
 }: {
   quote?: GoldQuote
+  mode?: QuoteInput["mode"]
   status?: string
   save?: (q: GoldQuote) => void
   reuse?: () => void
@@ -114,7 +128,14 @@ export function Result({
   }
   return (
     <div className="grid gap-3 border-t bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-      <div aria-live="polite" className="grid gap-1">
+      <div
+        aria-live="polite"
+        className={
+          mode === "exchange"
+            ? "grid min-h-20 content-center gap-1"
+            : "grid min-h-14 content-center gap-1"
+        }
+      >
         {q ? (
           <>
             {q.inputs.mode === "exchange" && (

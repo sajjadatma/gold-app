@@ -1,3 +1,8 @@
+## Stable quote entry — feature/quick-gold-pricing
+
+- Keep the breakdown mounted and reserve the pending total height during recalculation. Calculated values clear until the new response arrives. Copy and share remain unavailable while pending.
+- With 600 ms fixture latency, repeated rate-entry shifts dropped from 73 px at 375 and 58.5 px at 1440 to zero. Added regression checks for input coordinates during a held request. Passed both browser scenarios, 373 frontend tests, eight changed Storybook checks, TypeScript and production build.
+
 ## Quick Gold Pricing — feature/quick-gold-pricing
 
 - Added sell, buy and exchange quotes in the header and product detail, optional product purity, owner defaults, rate refresh/manual entry and per-membership history. See [pricing setup and rounding](quick-pricing.md).

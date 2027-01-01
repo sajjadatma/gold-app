@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
 import { expect, fn } from "storybook/test"
+import type { QuoteInput } from "@/client"
+import { Breakdown, Result } from "./Result"
 import { PreferencesForm } from "./Settings"
+import { newItem } from "./values"
 
 const meta = {
   component: PreferencesForm,
@@ -33,5 +36,28 @@ export const InvalidMapping: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByText("افزودن مبنای خرید"))
     await expect(canvas.getByText("ذخیره تنظیمات قیمت‌گذاری")).toBeDisabled()
+  },
+}
+
+export const PendingCalculation: Story = {
+  render: ({ initial }) => {
+    const input: QuoteInput = {
+      mode: "sell",
+      rate: "15000000",
+      buy: [],
+      sell: [{ ...newItem(initial), gross: "3.25" }],
+      minutes: 10,
+    }
+    return (
+      <div dir="rtl">
+        <Breakdown input={input} />
+        <Result mode={input.mode} status="در حال محاسبه…" />
+      </div>
+    )
+  },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText("کپی قیمت")).toBeDisabled()
+    await userEvent.click(canvas.getByText("ریز محاسبات"))
+    await expect(canvas.getByText("وزن کل")).toBeVisible()
   },
 }

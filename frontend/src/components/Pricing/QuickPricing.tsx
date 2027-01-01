@@ -209,7 +209,7 @@ function CalculatorBody({
                   {modes[saved.inputs.mode]} · {dateLabel(saved.created)}
                 </strong>
                 <p>نرخ ثبت‌شده {toman(saved.inputs.rate)}</p>
-                <Breakdown quote={saved} />
+                <Breakdown input={saved.inputs} quote={saved} />
               </div>
               <Result quote={saved} reuse={() => reuse(saved)} />
             </>
@@ -374,10 +374,11 @@ function CalculatorBody({
                   </section>
                 ),
             )}
-            {q && <Breakdown quote={q} />}
+            <Breakdown input={input} quote={q} />
           </div>
           <Result
             quote={q}
+            mode={mode}
             status={status}
             save={(entry) => save.mutate(entry.inputs)}
           />
