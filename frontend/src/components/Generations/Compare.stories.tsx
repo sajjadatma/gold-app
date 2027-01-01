@@ -1,4 +1,4 @@
-import { expect, fn } from "storybook/test"
+import { expect } from "storybook/test"
 import { Fixture } from "../../../.storybook/Fixture"
 import preview from "../../../.storybook/preview"
 import { Compare } from "./Compare"
@@ -16,14 +16,13 @@ const meta = preview.meta({
 const args = { brandId: "sample", assetId: "example", imageId: "example" }
 export const Default = meta.story({ args })
 export const Portrait = meta.story({ args: { ...args, ratio: 0.8 } })
-export const OptionalReview = meta.story({
+export const MultipleViews = meta.story({
   args: {
     ...args,
     additionalImageIds: ["side", "back"],
-    review: { pending: false, failed: false, confirm: fn() },
   },
-  play: async ({ canvas, args }) => {
+  play: async ({ canvas }) => {
     await expect(canvas.getByRole("button")).toBeEnabled()
-    await expect(args.review?.confirm).not.toHaveBeenCalled()
+    await expect(canvas.queryByRole("checkbox")).not.toBeInTheDocument()
   },
 })

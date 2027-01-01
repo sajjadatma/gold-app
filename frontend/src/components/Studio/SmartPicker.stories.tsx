@@ -61,3 +61,13 @@ export const CompactSelection = meta.story({
     )
   },
 })
+
+export const FractionalCredits = meta.story({
+  args: { ...args, preview: 10.99, final: 6.75 },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("button", { name: /ساخت ۹/ }),
+    ).toHaveTextContent(/۱۰ زر/)
+    await expect(canvas.getByText(/۶ زر/)).toBeVisible()
+  },
+})

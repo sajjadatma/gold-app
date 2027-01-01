@@ -184,13 +184,9 @@ for (const width of [375, 1440]) {
             assets: [],
           })
         if (action === "review") {
-          if (url.searchParams.get("action") === "confirm") {
-            job.parameters_json.review_required = false
-            job.parameters_json.reviewed_asset_id = job.assets[0].id
-          } else {
-            expect(job.parameters_json.reviewed_asset_id).toBeUndefined()
-            job.parameters_json.saved = true
-          }
+          expect(url.searchParams.get("action")).not.toBe("confirm")
+          expect(job.parameters_json.reviewed_asset_id).toBeUndefined()
+          job.parameters_json.saved = true
         }
         if (action === "retry") {
           job.status = "completed"
@@ -330,7 +326,9 @@ for (const width of [375, 1440]) {
       .click()
     await button("ساخت عکس نهایی · ۶ زر").click()
     await button("تلاش دوباره · ۶ زر").click()
-    await expect(page.getByText(/امتیاز مدل ۹۶ از ۱۰۰/)).toBeVisible()
+    await expect(
+      page.getByText(/امتیاز مدل|از ۱۰۰|ساخت نسخه دیگر/),
+    ).toHaveCount(0)
     await button("مقایسه با عکس اصلی").click()
     const slider = page.getByRole("slider", { name: "مرز مقایسه" })
     await slider.press("End")
@@ -377,28 +375,22 @@ for (const width of [375, 1440]) {
     originalMissing = true
     await button("مقایسه با عکس اصلی").click()
     await expect(page.getByRole("dialog").getByText("—")).toBeVisible()
-    await expect(button("نمای کمکی 1")).toBeDisabled()
-    await expect(button("تأیید مطابقت محصول")).toBeDisabled()
+    await expect(button("نمای کمکی 1")).toBeEnabled()
+    await expect(button("تأیید مطابقت محصول")).toHaveCount(0)
     await page.keyboard.press("Escape")
     originalMissing = false
     await button("مقایسه با عکس اصلی").click()
     await button("نمای کمکی 1").click()
-    const confirm = button("تأیید مطابقت محصول")
-    const checks = page.getByRole("dialog").getByRole("checkbox")
-    await expect(checks).toHaveCount(3)
-    for (let i = 0; i < 3; i++) {
-      await expect(confirm).toBeDisabled()
-      await checks.nth(i).click()
-    }
-    await expect(confirm).toBeEnabled()
+    await expect(button("نمای کمکی 1")).toHaveAttribute("aria-pressed", "true")
+    await expect(page.getByRole("dialog").getByRole("checkbox")).toHaveCount(0)
+    await expect(button("تأیید مطابقت محصول")).toHaveCount(0)
     await expect(page.getByText("تولید دوباره شروع شد")).toHaveCount(0)
     await page.screenshot({
       path: info.outputPath("review.png"),
       animations: "disabled",
     })
-    await confirm.click()
+    await page.keyboard.press("Escape")
     await expect(page.getByRole("dialog")).toHaveCount(0)
-    await expect(page.getByText("مطابقت این نسخه را تأیید کردی.")).toBeVisible()
     await page.getByText("بازگشت به پیشنهادها").click()
     await expect(button("پیشنهاد ۹")).toHaveAttribute("aria-pressed", "true")
     await page.getByRole("link", { name: "مشاهده عکس نهایی" }).click()

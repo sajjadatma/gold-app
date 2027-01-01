@@ -74,7 +74,7 @@ function Credits({ brandId }: { brandId: string }) {
                 ? "…"
                 : kie.value === undefined
                   ? t("Balance unavailable")
-                  : formatNumber(kie.value) +
+                  : formatNumber(Math.floor(kie.value)) +
                     (language === "fa" ? " زر" : " Zar")}
             </span>
           </CardContent>

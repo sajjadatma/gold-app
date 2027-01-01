@@ -102,16 +102,6 @@ export const fa: Record<string, string> = {
   "Advanced settings": "تنظیمات پیشرفته",
   "One credit per successful image": "هزینهٔ هر تصویر موفق ۱ اعتبار",
   "Compare details": "مقایسه با عکس اصلی",
-  "Shape, proportions and clasp": "فرم، تناسب و قفل",
-  "Metal color, finish and engraving": "رنگ فلز، بافت و حکاکی",
-  "Stones, placement and prongs": "تعداد و جای سنگ‌ها و چنگ‌ها",
-  "Only confirm details you can verify against the original.":
-    "هر مورد را با اصل تطبیق بده. اگر مطمئن نیستی، تأیید نکن.",
-  "Could not record your review. Try again.": "تأیید ثبت نشد. دوباره تلاش کن.",
-  "Saving review…": "در حال ثبت تأیید…",
-  "Confirm product match": "تأیید مطابقت محصول",
-  "Both images must load before you can confirm.":
-    "برای تأیید، هر دو عکس باید بارگیری شده باشند.",
   "Reference view": "نمای کمکی",
   "Zoom level": "بزرگ‌نمایی",
   "Comparison divider": "مرز مقایسه",

@@ -13,7 +13,11 @@ export function HeaderCredit({
 }) {
   const { t, formatNumber } = useI18n()
   const label = kie ? "زر" : t("Available credits")
-  const amount = loading ? "…" : value === undefined ? "—" : formatNumber(value)
+  const amount = loading
+    ? "…"
+    : value === undefined
+      ? "—"
+      : formatNumber(Math.floor(value))
   const unavailable = loading || value === undefined
   return (
     <Link

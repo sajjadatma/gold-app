@@ -1,3 +1,8 @@
+## Simplified Studio results — feat/product-passport
+
+- Kept automatic checks and qualitative warnings. Removed numeric scores, comparison confirmation and the extra paid version action. Preserved editing, prior results, download and save. Floor displayed shared balances and Smart quotes while retaining original request values.
+- Passed 364 frontend tests, 213 Storybook tests, TypeScript and build. Mocked browser flows passed on 5175 at 375px and 1440px, including alternate references, closing comparison without a submission and reopening the existing final.
+
 ## Product passports and expert checks — feat/product-passport
 
 - Based on approved dev bf7b7bd. Added validated, tenant-scoped visual inventories keyed by ordered original image content. Kie Smart generation retains the previous opaque pixel and geometry checks. A single vision request assesses nine individual crops, with a fresh comparison for finals and AI edits. Confirmed differences override scores. Incomplete checks do not certify outputs. Manual edits remain free and download/save remain optional-review actions.

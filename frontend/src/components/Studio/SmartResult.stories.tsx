@@ -109,6 +109,7 @@ export const OptionalComparison = meta.story({
     },
   },
   play: async ({ canvas }) => {
+    await expect(canvas.queryByText(/ساخت نسخه دیگر/)).not.toBeInTheDocument()
     await expect(canvas.getByText(/پیش از انتشار، جزئیات طلا/)).toBeVisible()
     for (const name of [
       "دانلود عکس",
@@ -186,6 +187,9 @@ export const ExpertMismatch = meta.story({
     },
   },
   play: async ({ canvas }) => {
+    await expect(
+      canvas.queryByText(/امتیاز مدل|از ۱۰۰/),
+    ).not.toBeInTheDocument()
     await expect(
       canvas.getByText(/اختلاف در حلقه‌ها و اتصالات، قفل/),
     ).toBeVisible()

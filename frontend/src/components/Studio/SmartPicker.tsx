@@ -30,7 +30,7 @@ const categories = [
   "earrings",
 ]
 export function zar(n?: number) {
-  return n == null ? "…" : toPersianDigits(String(n)) + " زر"
+  return n == null ? "…" : toPersianDigits(String(Math.floor(n))) + " زر"
 }
 
 export function SmartPicker({
@@ -56,7 +56,7 @@ export function SmartPicker({
       ? zar(amount)
       : amount == null
         ? "…"
-        : formatNumber(amount) + " Zar"
+        : formatNumber(Math.floor(amount)) + " Zar"
   const [style, choose] = useState<keyof typeof styles>("studio")
   const [piece, setPiece] = useState<SmartInput["category"]>()
   const [notes, setNotes] = useState("")

@@ -62,6 +62,6 @@ export const LargeBalance: Story = {
   args: { value: 123456789.5, kie: true },
   play: async ({ canvas }) => {
     const link = await canvas.findByRole("link")
-    await expect(link).toHaveAccessibleName(/زر .*([5۵])/)
+    await expect(link).toHaveAccessibleName(/زر .*[9۹]$/)
   },
 }

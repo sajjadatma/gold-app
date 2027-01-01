@@ -39,7 +39,6 @@ const features = {
   markings: "حکاکی و نشانه‌ها",
 }
 type Expert = {
-  score: number
   decision: "accept" | "review" | "reject"
   changed: (keyof typeof features)[]
 }
@@ -63,7 +62,6 @@ export function SmartResult({
   const final = p.kind === "final"
   const locked = p.strategy === "lock"
   const asset = data.assets[0]
-  const reviewed = !!asset && p.reviewed_asset_id === asset.id
   const key = "smart-cell:" + id
   const [selected, choose] = useState<number | null>(() => {
     if (plan.entry?.generation_id === id) return plan.entry.selected_cell
@@ -146,7 +144,7 @@ export function SmartResult({
     return () => URL.revokeObjectURL(src)
   }, [blob.data])
   const review = useMutation({
-    mutationFn: async (action: "save" | "report" | "confirm") =>
+    mutationFn: async (action: "save" | "report") =>
       (await GenerationsService.reviewSmart({ path, query: { action } })).data,
     onSuccess: (result) => {
       cache.setQueryData(["generation", brand_id, id], result)
@@ -204,7 +202,6 @@ export function SmartResult({
             adjustments: manual,
             batch_id,
             cell,
-            new_version: final && action === "final",
           },
         },
       })
@@ -249,7 +246,7 @@ export function SmartResult({
           g.status === "queued" ||
           (g.status === "completed" && g.assets?.length)),
     )
-  const again = existing ? (
+  const finalAction = existing ? (
     <Button className="max-md:order-first" asChild>
       <Link
         search={plan.search}
@@ -283,12 +280,12 @@ export function SmartResult({
     </Button>
   ) : (
     <Button
-      variant={final ? "outline" : "default"}
-      className={final ? undefined : "max-md:order-first"}
-      disabled={busy || !amount || (!final && (selected === null || suspect))}
+      variant="default"
+      className="max-md:order-first"
+      disabled={busy || !amount || selected === null || suspect}
       onClick={() => create.mutate("final")}
     >
-      {final ? "ساخت نسخه دیگر" : "ساخت عکس نهایی"} · {zar(amount)}
+      ساخت عکس نهایی · {zar(amount)}
     </Button>
   )
 
@@ -466,24 +463,12 @@ export function SmartResult({
               <p role="status" className="text-sm text-muted-foreground">
                 بررسی تخصصی کامل نشد. جزئیات را با عکس اصلی مقایسه کن.
               </p>
-            ) : expert ? (
+            ) : expert && rejected ? (
               <div
                 role="status"
-                className={
-                  rejected
-                    ? "rounded-xl bg-[var(--bad-bg)] p-3 text-sm leading-6 text-[var(--bad)]"
-                    : "text-sm leading-6 text-muted-foreground"
-                }
+                className="rounded-xl bg-[var(--bad-bg)] p-3 text-sm leading-6 text-[var(--bad)]"
               >
-                <p className="font-medium">
-                  {rejected
-                    ? "احتمال تغییر محصول"
-                    : expert.decision === "review" ||
-                        check?.status === "inconclusive"
-                      ? "نیازمند بررسی"
-                      : "بررسی تخصصی انجام شد"}{" "}
-                  · امتیاز مدل {toPersianDigits(expert.score)} از ۱۰۰
-                </p>
+                <p className="font-medium">احتمال تغییر محصول</p>
                 {expert.changed.length > 0 && (
                   <p>
                     اختلاف در{" "}
@@ -506,9 +491,7 @@ export function SmartResult({
                       پیشنهاد انتخاب‌شده · {toPersianDigits(Number(p.cell) + 1)}
                     </p>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      {reviewed
-                        ? "مطابقت این نسخه را تأیید کردی."
-                        : "پیش از انتشار، جزئیات طلا را با عکس اصلی مقایسه کن."}
+                      پیش از انتشار، جزئیات طلا را با عکس اصلی مقایسه کن.
                     </p>
                   </div>
                 </div>
@@ -534,17 +517,6 @@ export function SmartResult({
                         : []
                     }
                     assetId={asset.id}
-                    review={
-                      !reviewed && asset.integrity_status !== "failed"
-                        ? {
-                            pending: review.isPending,
-                            failed:
-                              review.isError && review.variables === "confirm",
-                            confirm: (close) =>
-                              review.mutate("confirm", { onSuccess: close }),
-                          }
-                        : undefined
-                    }
                     ratio={(asset.width || 1) / (asset.height || 1)}
                   />
                 </div>
@@ -593,10 +565,7 @@ export function SmartResult({
                     generatedAssetIds: [asset.id],
                   }}
                 />
-                <div className="grid gap-2 border-t pt-3">
-                  {again}
-                  {back}
-                </div>
+                <div className="grid gap-2 border-t pt-3">{back}</div>
               </>
             ) : (
               <>
@@ -648,7 +617,7 @@ export function SmartResult({
                     رایگان است.
                   </p>
                 )}
-                {again}
+                {finalAction}
                 <Button
                   variant="outline"
                   disabled={busy || !cost || selected === null || suspect}
@@ -678,9 +647,7 @@ export function SmartResult({
               </Button>
             )}
             {create.isPending && <p role="status">در حال ثبت درخواست…</p>}
-            {((review.isError && review.variables !== "confirm") ||
-              create.isError ||
-              download.isError) && (
+            {(review.isError || create.isError || download.isError) && (
               <p role="alert">
                 درخواست انجام نشد. اتصال و موجودی را بررسی کن و دوباره تلاش کن.
               </p>
