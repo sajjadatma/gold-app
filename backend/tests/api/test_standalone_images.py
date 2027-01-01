@@ -155,3 +155,16 @@ def test_retired_standalone_image_hidden_from_library(
         headers=normal_user_token_headers,
     )
     assert download.status_code == 200
+
+
+def test_reuse_studio_upload(client, normal_user_token_headers):
+    headers = normal_user_token_headers
+    brand = _brand(client, headers)
+    original = _upload(client, headers, brand, _png()).json()
+    reused = client.post(
+        f"{settings.API_V1_STR}/brands/{brand}/images?reuse_existing=true",
+        headers=headers,
+        files={"file": ("again.png", _png(), "image/png")},
+    )
+    assert reused.status_code == 200
+    assert reused.json()["id"] == original["id"]

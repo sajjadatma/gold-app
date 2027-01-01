@@ -1,3 +1,10 @@
+## Studio formats and reusable uploads — feature/studio-formats
+
+- The main Studio uses the nine-preview workflow exclusively. Added editorial, velvet and flat lay sets with nine directions each. Existing generations remain accessible.
+- Square previews preserve tile boundaries. Product 1080×1080, post 1080×1350, story 1080×1920 and custom dimensions (320–2048 per side, ratios 9:16 to 16:9) are export sizes. The nearest supported provider frame is fitted locally at the existing 1K tariff, before compositing protected pixels. AI edits inherit dimensions until the user crops manually.
+- Repeated uploads opt into reusing active originals in the same brand or product. Other clients keep their duplicate conflict behavior.
+- Verified build, 376 frontend tests, 220 Storybook tests, 122 isolated API and image tests, and browser workflows at 375 and 1440 on 5175. Tested generation with fakes only.
+
 ## Menu hover refinement
 
 - Removed the inset stripe that curved around pill ends. Use a muted fill for pointer hover and a neutral inset outline for keyboard focus away from the pointer.

@@ -36,12 +36,25 @@ class PhotoAdjustments(SQLModel):
 
 
 class SmartInput(SQLModel):
+    output_width: int | None = Field(default=None, ge=320, le=2048, strict=True)
+    output_height: int | None = Field(default=None, ge=320, le=2048, strict=True)
     edit_from: uuid.UUID | None = None
     adjustments: PhotoAdjustments | None = None
     new_version: bool = False
     action: Literal["start", "more", "similar", "final", "edit"]
     style: (
-        Literal["studio", "luxury", "minimal", "nature", "creative", "model"] | None
+        Literal[
+            "studio",
+            "luxury",
+            "minimal",
+            "nature",
+            "creative",
+            "model",
+            "editorial",
+            "velvet",
+            "flatlay",
+        ]
+        | None
     ) = None
     category: (
         Literal["ring", "bracelet", "bangle", "necklace", "earrings", "pendant"] | None

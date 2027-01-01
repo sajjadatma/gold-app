@@ -99,6 +99,13 @@ def test_product_images_primary_without_scoring(
         files=[("file", ("ring-copy.png", _png(), "image/png"))],
     )
     assert duplicate.status_code == 409
+    reused = client.post(
+        f"{settings.API_V1_STR}/brands/{brand_id}/products/{product['id']}/images?reuse_existing=true",
+        headers=normal_user_token_headers,
+        files=[("file", ("ring-copy.png", _png(), "image/png"))],
+    )
+    assert reused.headers["X-Image-Id"] == images[0]["id"]
+    assert reused.json()["images"] == images
 
     second = client.post(
         f"{settings.API_V1_STR}/brands/{brand_id}/products/{product['id']}/images",

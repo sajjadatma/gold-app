@@ -428,10 +428,12 @@ def permanently_delete_product(
 
 @router.post("/{product_id}/images", response_model=ProductPublic)
 async def upload_product_image(
+    response: Response,
     session: SessionDep,
     membership: BrandMembership,
     product_id: uuid.UUID,
     file: UploadFile = File(...),
+    reuse_existing: bool = False,
 ) -> ProductPublic:
     product = get_product_or_404(session, membership.brand_id, product_id)
     require_available_product(product)
@@ -452,6 +454,9 @@ async def upload_product_image(
     content_hash = image_content_hash(validated.data)
     duplicate = find_duplicate_hash(session, product_id, content_hash)
     if duplicate is not None:
+        if reuse_existing:
+            response.headers["X-Image-Id"] = str(duplicate.id)
+            return _product_public(session, product)
         raise HTTPException(
             status_code=409, detail="This image already exists on the product"
         )
@@ -481,6 +486,8 @@ async def upload_product_image(
     session.add(product)
     session.commit()
     session.refresh(product)
+    if reuse_existing:
+        response.headers["X-Image-Id"] = str(image.id)
     return _product_public(session, product)
 
 
@@ -640,6 +647,7 @@ async def upload_brand_image(
     session: SessionDep,
     membership: BrandMembership,
     file: UploadFile = File(...),
+    reuse_existing: bool = False,
 ) -> ProductImagePublic:
     """Upload a brand-owned original photo without registering a product."""
     data = await file.read(settings.MAX_IMAGE_BYTES + 1)
@@ -657,10 +665,10 @@ async def upload_brand_image(
         )
     width, height = _image_dimensions(validated.data)
     content_hash = image_content_hash(validated.data)
-    if (
-        find_standalone_duplicate(session, membership.brand_id, content_hash)
-        is not None
-    ):
+    duplicate = find_standalone_duplicate(session, membership.brand_id, content_hash)
+    if duplicate is not None:
+        if reuse_existing:
+            return _image_public(duplicate)
         raise HTTPException(
             status_code=409, detail="This image already exists in your library"
         )

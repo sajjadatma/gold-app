@@ -1191,3 +1191,73 @@ def test_scale_mismatch_overrides_high_score(monkeypatch, count):
         assert all(c["status"] == "preserved" for c in report["cells"][1:])
     else:
         assert report["expert"]["decision"] == "reject"
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "ratio"),
+    [
+        (1080, 1920, "9:16"),
+        (1080, 1350, "4:5"),
+        (1080, 1080, "1:1"),
+        (1200, 800, "16:9"),
+    ],
+)
+def test_studio_output_size(
+    client, normal_user_token_headers, monkeypatch, width, height, ratio
+):
+    h = normal_user_token_headers
+    b = _brand(client, h)
+    path = f"/api/v1/brands/{b}/generations"
+    source = _standalone_image(client, h, b)
+    frames = []
+
+    def generate(prompt, sources, aspect):
+        if frames:
+            assert f"Compose for {aspect}" in prompt
+        assert sources
+        frames.append(aspect)
+        return fixture(1024)
+
+    monkeypatch.setattr(service, "generate_image", generate)
+
+    def submit(plan, units, **fields):
+        response = client.post(
+            path,
+            headers=h,
+            json={
+                "client_request_id": str(uuid.uuid4()),
+                "smart": plan,
+                **fields,
+                "quoted_units": units,
+                "source_image_id": source,
+            },
+        )
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    grid = submit(
+        {
+            "action": "start",
+            "style": "velvet",
+            "output_width": width,
+            "output_height": height,
+        },
+        2,
+    )
+    result = submit({"action": "final", "batch_id": grid["id"], "cell": 0}, 1)
+    assert frames == ["1:1", ratio]
+    asset = result["assets"][0]
+    assert (asset["width"], asset["height"]) == (width, height)
+
+    edited = submit(
+        {
+            "action": "edit",
+            "batch_id": grid["id"],
+            "cell": 0,
+            "edit_from": result["id"],
+        },
+        1,
+        edit_instruction="نور گرم‌تر",
+    )
+    updated = edited["assets"][0]
+    assert (updated["width"], updated["height"]) == (width, height)

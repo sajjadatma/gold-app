@@ -2,6 +2,7 @@ import { Check } from "lucide-react"
 import { useState } from "react"
 import type { SmartInput } from "@/client"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import {
   Select,
   SelectContent,
@@ -11,15 +12,24 @@ import {
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
 import { useI18n } from "@/i18n"
-import { toPersianDigits } from "@/lib/persianNumber"
+import { toLatinDigits, toPersianDigits } from "@/lib/persianNumber"
 
 export const styles = {
-  studio: ["Studio light", 0],
-  luxury: ["Luxury", 1],
-  minimal: ["Minimal", 2],
-  nature: ["Nature", 5],
-  creative: ["Advertising", 8],
-  model: ["On model", 6],
+  studio: "Studio light",
+  luxury: "Luxury",
+  minimal: "Minimal",
+  nature: "Nature",
+  creative: "Advertising",
+  model: "On model",
+  editorial: "Editorial still life",
+  velvet: "Box and velvet",
+  flatlay: "Flat lay",
+} as const
+const formats = {
+  product: ["Product", 1080, 1080, "1:1"],
+  post: ["Post", 1080, 1350, "4:5"],
+  story: ["Story", 1080, 1920, "9:16"],
+  custom: ["Custom size", 0, 0, "px"],
 } as const
 const categories = [
   "ring",
@@ -30,7 +40,7 @@ const categories = [
   "earrings",
 ]
 export function zar(n?: number) {
-  return n == null ? "…" : toPersianDigits(String(Math.floor(n))) + " زر"
+  return n == null ? "…" : `${toPersianDigits(String(Math.floor(n)))} زر`
 }
 
 export function SmartPicker({
@@ -40,7 +50,7 @@ export function SmartPicker({
   final,
   disabled,
   submit,
-  classic,
+  defaultFormat = "product",
 }: {
   ready: boolean
   category?: string
@@ -48,7 +58,7 @@ export function SmartPicker({
   final?: number
   disabled: boolean
   submit: (plan: SmartInput, notes: string) => void
-  classic: () => void
+  defaultFormat?: keyof typeof formats
 }) {
   const { t, language, formatNumber } = useI18n()
   const cost = (amount?: number) =>
@@ -56,7 +66,15 @@ export function SmartPicker({
       ? zar(amount)
       : amount == null
         ? "…"
-        : formatNumber(Math.floor(amount)) + " Zar"
+        : `${formatNumber(Math.floor(amount))} Zar`
+  const [format, setFormat] = useState<keyof typeof formats>(defaultFormat)
+  const [size, setSize] = useState(["1200", "800"])
+  const width = format === "custom" ? Number(size[0]) : formats[format][1]
+  const height = format === "custom" ? Number(size[1]) : formats[format][2]
+  const invalid =
+    Math.min(width, height) < 320 ||
+    Math.max(width, height) > 2048 ||
+    Math.max(width, height) * 9 > Math.min(width, height) * 16
   const [style, choose] = useState<keyof typeof styles>("studio")
   const [piece, setPiece] = useState<SmartInput["category"]>()
   const [notes, setNotes] = useState("")
@@ -74,7 +92,7 @@ export function SmartPicker({
       </div>
       <div className="grid grid-cols-3 gap-2">
         {(Object.keys(styles) as (keyof typeof styles)[]).map((key) => {
-          const [label, i] = styles[key]
+          const label = styles[key]
           return (
             <button
               type="button"
@@ -83,22 +101,12 @@ export function SmartPicker({
               onClick={() => choose(key)}
               className="apple-press group relative min-w-0 cursor-pointer overflow-hidden rounded-[14px] border bg-background text-sm hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:ring-1 aria-pressed:ring-primary"
             >
-              <span
-                className="relative block aspect-square overflow-hidden bg-muted motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
-                style={{
-                  backgroundImage:
-                    "url(/studio/" +
-                    (i === 8 ? "campaign" : i < 4 ? "surfaces" : "details") +
-                    ".webp)",
-                  backgroundSize: i === 8 ? "cover" : "202% 202%",
-                  backgroundPosition:
-                    i === 8
-                      ? "center"
-                      : (i % 2 ? "right" : "left") +
-                        " " +
-                        (i % 4 >= 2 ? "bottom" : "top"),
-                }}
-              >
+              <span className="relative block aspect-[4/3] overflow-hidden bg-muted motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]">
+                <img
+                  src={`/studio/styles/${key}.jpg`}
+                  alt=""
+                  className="size-full object-cover"
+                />
                 {key === style && (
                   <Check
                     aria-hidden
@@ -130,6 +138,78 @@ export function SmartPicker({
           </SelectContent>
         </Select>
       )}
+      <fieldset className="grid min-w-0 gap-2">
+        <legend className="mb-2 text-sm font-bold">
+          {t("Final image format")}
+        </legend>
+        <div className="grid grid-cols-2 gap-2">
+          {(Object.keys(formats) as (keyof typeof formats)[]).map((key) => (
+            <label
+              key={key}
+              className="flex cursor-pointer items-center justify-between gap-1 rounded-xl border px-3 min-h-12 text-xs font-semibold has-checked:border-primary has-checked:bg-primary/10 has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-ring"
+            >
+              <input
+                className="sr-only"
+                type="radio"
+                name="studio-format"
+                checked={format === key}
+                onChange={() => setFormat(key)}
+              />
+              {t(formats[key][0])}
+              <bdi dir="ltr" className="font-normal">
+                {formats[key][3]}
+              </bdi>
+            </label>
+          ))}
+        </div>
+        {format === "custom" ? (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              {["Width (px)", "Height (px)"].map((label, i) => (
+                <label
+                  htmlFor={`studio-size-${i}`}
+                  key={label}
+                  className="grid gap-1 text-xs"
+                >
+                  {t(label)}
+                  <Input
+                    id={`studio-size-${i}`}
+                    dir="ltr"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={size[i]}
+                    onChange={(e) => {
+                      const next = [...size]
+                      next[i] = toLatinDigits(e.target.value).replace(
+                        /[^0-9]/g,
+                        "",
+                      )
+                      setSize(next)
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+            <p
+              role="status"
+              className={
+                invalid
+                  ? "text-sm text-destructive"
+                  : "text-xs text-muted-foreground"
+              }
+            >
+              {t("320–2048 px per side. Aspect ratio from 9:16 to 16:9.")}
+            </p>
+          </>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            {t("Final image")} ·{" "}
+            <bdi dir="ltr">
+              {width} × {height} px
+            </bdi>
+          </p>
+        )}
+      </fieldset>
       <details className="border-y">
         <summary className="cursor-pointer py-3 pe-8 text-sm font-semibold">
           {t("Advanced settings")}
@@ -142,9 +222,6 @@ export function SmartPicker({
           placeholder={t("For example, warmer lighting")}
           onChange={(e) => setNotes(e.target.value)}
         />
-        <Button variant="ghost" onClick={classic} className="mb-3">
-          {t("Classic studio")}
-        </Button>
       </details>
       <div className="grid gap-2">
         {!ready && (
@@ -163,6 +240,7 @@ export function SmartPicker({
         <Button
           size="lg"
           disabled={
+            invalid ||
             !ready ||
             disabled ||
             !preview ||
@@ -174,6 +252,8 @@ export function SmartPicker({
               {
                 action: "start",
                 style,
+                output_width: width,
+                output_height: height,
                 category: needsCategory ? piece : null,
               },
               notes,

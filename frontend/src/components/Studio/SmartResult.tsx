@@ -63,7 +63,7 @@ export function SmartResult({
   const final = p.kind === "final"
   const locked = p.strategy === "lock"
   const asset = data.assets[0]
-  const key = "smart-cell:" + id
+  const key = `smart-cell:${id}`
   const [selected, choose] = useState<number | null>(() => {
     if (plan.entry?.generation_id === id) return plan.entry.selected_cell
     const saved = sessionStorage.getItem(key)
@@ -153,8 +153,7 @@ export function SmartResult({
     },
   })
   const download = useMutation({
-    mutationFn: () =>
-      downloadPrivateFile(file(asset.id), "zarnegar-" + id + ".png"),
+    mutationFn: () => downloadPrivateFile(file(asset.id), `zarnegar-${id}.png`),
   })
   const create = useMutation({
     mutationFn: async (input: Exclude<SmartInput["action"], "edit"> | Edit) => {
@@ -329,8 +328,14 @@ export function SmartResult({
         title={final ? "عکس نهایی" : "یک پیشنهاد را انتخاب کن"}
         subtitle={
           <>
-            {t(styles[p.smart_style as keyof typeof styles]?.[0] ?? "")} ·{" "}
+            {t(styles[p.smart_style as keyof typeof styles] ?? "")} ·{" "}
             {final ? "عکس نهایی" : "۹ پیشنهاد"}
+            {final && asset?.width && asset.height ? (
+              <bdi dir="ltr">
+                {" "}
+                · {asset.width} × {asset.height} px
+              </bdi>
+            ) : null}
           </>
         }
         actions={
@@ -382,7 +387,12 @@ export function SmartResult({
           {final ? (
             asset ? (
               <div className="grid min-w-0 gap-3">
-                <div className="relative aspect-square max-h-[62dvh] w-full overflow-hidden rounded-2xl bg-muted">
+                <div
+                  style={{
+                    aspectRatio: (asset.width || 1) / (asset.height || 1),
+                  }}
+                  className="relative mx-auto max-h-[62dvh] w-full overflow-hidden rounded-2xl bg-muted"
+                >
                   <GeneratedImage
                     brandId={brand_id}
                     assetId={asset.id}
@@ -433,7 +443,7 @@ export function SmartResult({
                         />
                         {i === 0
                           ? "نسخه اول"
-                          : "نسخه " + toPersianDigits(i + 1)}
+                          : `نسخه ${toPersianDigits(i + 1)}`}
                       </Link>
                     ))}
                   </nav>

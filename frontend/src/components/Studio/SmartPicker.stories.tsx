@@ -9,21 +9,26 @@ const args = {
   preview: 10,
   final: 6,
   submit: fn(),
-  classic: fn(),
 }
 export const Empty = meta.story({ args: { ...args, ready: false } })
 export const Unavailable = meta.story({ args: { ...args, disabled: true } })
 export const Ready = meta.story({
   args,
   play: async ({ canvas, userEvent, args }) => {
-    await expect(canvas.getByText(/هزینهٔ آن جداگانه/)).toBeVisible()
+    await expect(canvas.getByText(/بررسی تخصصی/)).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "روی مدل" }))
     await expect(canvas.getByRole("combobox")).toBeVisible()
     await expect(canvas.getByRole("button", { name: /ساخت ۹/ })).toBeDisabled()
     await userEvent.click(canvas.getByRole("button", { name: "لوکس" }))
     await userEvent.click(canvas.getByRole("button", { name: /ساخت ۹/ }))
     await expect(args.submit).toHaveBeenCalledWith(
-      { action: "start", style: "luxury", category: null },
+      {
+        action: "start",
+        style: "luxury",
+        category: null,
+        output_width: 1080,
+        output_height: 1080,
+      },
       "",
     )
   },
@@ -69,5 +74,17 @@ export const FractionalCredits = meta.story({
       canvas.getByRole("button", { name: /ساخت ۹/ }),
     ).toHaveTextContent(/۱۰ زر/)
     await expect(canvas.getByText(/۶ زر/)).toBeVisible()
+  },
+})
+
+export const CustomFrame = meta.story({
+  args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByText("اندازه دلخواه"))
+    const width = canvas.getByLabelText("عرض (پیکسل)")
+    await userEvent.clear(width)
+    await expect(canvas.getByRole("button", { name: /ساخت ۹/ })).toBeDisabled()
+    await userEvent.type(width, "۱۲۰۰")
+    await expect(width).toHaveValue("1200")
   },
 })

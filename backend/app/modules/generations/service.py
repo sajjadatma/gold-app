@@ -466,6 +466,10 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     + job["passport"]
                     + smart.SOURCE_PRIORITY
                 )
+            if parameters["kind"] == "final" and parameters.get("output_size"):
+                prompt += f" Compose for {request.aspect_ratio}. Extend the backdrop to fill the frame without stretching."
+                if not locked:
+                    prompt += " Keep the whole piece centered in the middle 70% with clear margins."
             sources = [] if locked else sources[: 1 + len(views)]
             if parameters["cell"] is not None and not job.get("task"):
                 sources.append(smart.reference(session, request))
@@ -504,6 +508,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             if (
                 parameters.get("smart_action")
                 and not parameters.get("edit_from")
+                and request.aspect_ratio == "1:1"
                 and image.width != image.height
             ):
                 raise ValueError("Non-square result")
@@ -534,6 +539,10 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     (image.width, round(image.width * 5 / 4)),
                     method=Image.Resampling.LANCZOS,
                 )
+        if smart_action in ("final", "edit") and parameters.get("output_size"):
+            image = ImageOps.fit(
+                image, tuple(parameters["output_size"]), method=Image.Resampling.LANCZOS
+            )
         if resolution != "1K" and (locked or request.provider == "fake"):
             size = int(resolution[0]) * 1024
             image = image.resize(

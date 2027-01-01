@@ -104,6 +104,8 @@ for (const width of [375, 1440]) {
           else expect(req.postDataJSON().edit_instruction).toContain("مشکی")
         }
         if (smart.action === "start") {
+          expect(smart.output_width).toBe(1080)
+          expect(smart.output_height).toBe(width === 375 ? 1920 : 1350)
           expect(req.postDataJSON().additional_image_ids).toEqual(
             width === 375 ? ["side"] : ["one"],
           )
@@ -256,6 +258,11 @@ for (const width of [375, 1440]) {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width)
     await page.getByText("راهنمای زاویه‌ها").click()
+    await expect(page.locator('img[src*="/studio/styles/"]')).toHaveCount(9)
+    await page
+      .locator("fieldset label")
+      .filter({ hasText: width === 375 ? "استوری" : "پست" })
+      .click()
     await button("لوکس").click()
     await page.screenshot({ path: info.outputPath("start.png") })
     await button("ساخت ۹ پیشنهاد · ۱۰ زر").click()

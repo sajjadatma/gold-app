@@ -2593,6 +2593,14 @@ export type SignupRequest = {
  */
 export type SmartInput = {
     /**
+     * Output Width
+     */
+    output_width?: number | null;
+    /**
+     * Output Height
+     */
+    output_height?: number | null;
+    /**
      * Edit From
      */
     edit_from?: string | null;
@@ -2608,7 +2616,7 @@ export type SmartInput = {
     /**
      * Style
      */
-    style?: 'studio' | 'luxury' | 'minimal' | 'nature' | 'creative' | 'model' | null;
+    style?: 'studio' | 'luxury' | 'minimal' | 'nature' | 'creative' | 'model' | 'editorial' | 'velvet' | 'flatlay' | null;
     /**
      * Category
      */
@@ -5947,7 +5955,12 @@ export type productsUploadProductImageData = {
          */
         brand_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Reuse Existing
+         */
+        reuse_existing?: boolean;
+    };
     url: '/api/v1/brands/{brand_id}/products/{product_id}/images';
 };
 
@@ -6164,7 +6177,12 @@ export type imagesUploadBrandImageData = {
          */
         brand_id: string;
     };
-    query?: never;
+    query?: {
+        /**
+         * Reuse Existing
+         */
+        reuse_existing?: boolean;
+    };
     url: '/api/v1/brands/{brand_id}/images';
 };
 

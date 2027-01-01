@@ -28,6 +28,9 @@ PRODUCT_LOCK_PROMPT = (
     "Check every visible feature against the originals in each frame before output."
 )
 SCENES = {
+    "editorial": "magazine edge|linen journal|fashion print|gallery catalogue|folded newspaper|photo proof|paper collage|art book|open sketchbook",
+    "velvet": "velvet jewelry tray|suede box|padded velvet cushion|silk lined case|velour folds|luxury gift box|satin pouch|brushed felt|soft suede roll",
+    "flatlay": "overhead linen|top down travertine|overhead paper|flat lay on silk|birds eye marble|top view matte ceramic|overhead museum board|flat lay on plaster|top down polished wood",
     "studio": "pure seamless white|neutral grey|frosted glass|clear acrylic sheet|subtle mirror|suspended|studio gradient|soft directional shadow|catalog key light",
     "luxury": "champagne silk|deep velvet|black marble|dramatic luxury light|dark mirror|faceted crystal surface|premium jewelry box|midnight backdrop|sculptural satin folds",
     "minimal": "warm beige|fine travertine grain|white paper relief|matte pastels|geometric light bands|soft window shadows|monochrome|curved plaster|clean negative space",
@@ -68,6 +71,9 @@ HAND_POSES = (
 # Separate the set from the camera and color so another batch can re-style
 # each scene without changing the physical product or spending extra calls.
 PALETTES = {
+    "editorial": "ivory|ink|clay|olive|linen|silver|blue|rose|charcoal",
+    "velvet": "pearl|navy|plum|champagne|burgundy|graphite|cream|emerald|rose",
+    "flatlay": "cream|ash|pink|pearl|teal|sand|coral|sage|warm white",
     "studio": "white|pearl grey|ice blue|coral|graphite|lavender|teal|cream|navy",
     "luxury": "champagne|emerald|onyx|ruby|indigo|icy silver|ivory|midnight blue|plum",
     "minimal": "sand|sage|white|blush|slate|apricot|lilac|mint|ink blue",
@@ -207,7 +213,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
             return (
                 base
                 + (
-                    f"One square photograph, no collage. Match reference {scene_ref} scene lighting and mood only, with a source-supported angle. "
+                    f"One photograph, no collage. Match reference {scene_ref} scene lighting and mood only, with a source-supported angle. "
                     f"If the wearer is missing, correct the pose: {placement}. Keep visible details faithful to reference 1."
                 )
                 + SOURCE_PRIORITY
@@ -226,7 +232,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         return (
             base
             + (
-                f"Produce ONE complete square photograph. No grid or collage. Reference {scene_ref} sets the scene only. Match its surroundings, framing and light where compatible with the originals. Restore jewelry from reference 1. No added detail or props."
+                f"Produce ONE complete photograph. No grid or collage. Reference {scene_ref} sets the scene only. Match its surroundings, framing and light where compatible with the originals. Restore jewelry from reference 1. No added detail or props."
             )
             + SOURCE_PRIORITY
         )
@@ -274,7 +280,7 @@ def backdrop_prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     if action == "edit":
         brief = f"Edit the supplied empty background only. Scene direction: {p['edit_instruction']}."
     elif action == "final":
-        brief = "One complete square photo. Recreate the supplied empty backdrop, matching its layout, surface, lighting and palette. No collage."
+        brief = "One complete photo. Recreate the supplied empty backdrop, matching its layout, surface, lighting and palette. No collage."
     else:
         similar = action == "similar"
         shots = directions(p["smart_style"], p["variation"], similar, False, branded)

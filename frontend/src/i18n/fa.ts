@@ -641,7 +641,14 @@ export const fa: Record<string, string> = {
   "Choose a jewelry type": "نوع زیورآلات را انتخاب کن",
   "Style notes": "یادداشت سبک",
   "For example, warmer lighting": "مثلاً نور گرم‌تر باشد",
-  "Classic studio": "استودیوی کلاسیک",
+  "Editorial still life": "مجله‌ای",
+  "Box and velvet": "جعبه و مخمل",
+  "Flat lay": "چیدمان از بالا",
+  "Final image format": "قالب عکس نهایی",
+  "Custom size": "اندازه دلخواه",
+  "Width (px)": "عرض (پیکسل)",
+  "Height (px)": "ارتفاع (پیکسل)",
+  "320–2048 px per side. Aspect ratio from 9:16 to 16:9.": "هر ضلع ۳۲۰ تا ۲۰۴۸ پیکسل، نسبت تصویر بین ۹:۱۶ و ۱۶:۹.",
   "Choose a photo or product to begin.":
     "برای شروع، عکس یا محصول را انتخاب کن.",
   "Image generation is currently unavailable.":
@@ -649,7 +656,7 @@ export const fa: Record<string, string> = {
   "Create 9 previews": "ساخت ۹ پیشنهاد",
   "Create final image": "ساخت عکس نهایی",
   "When enabled, visual checks use additional provider credits.":
-    "در صورت فعال بودن بررسی تخصصی، هزینهٔ آن جداگانه از موجودی سرویس کم می‌شود.",
+    "بررسی تخصصی در صورت فعال بودن، هزینهٔ جدا دارد.",
   "Free manual editing": "ویرایش دستی رایگان",
   Trash: "سطل زباله",
   "Back to products": "بازگشت به محصولات",

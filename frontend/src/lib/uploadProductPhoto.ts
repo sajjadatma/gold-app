@@ -27,7 +27,10 @@ export function uploadBrandImage(
 > {
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest()
-    xhr.open("POST", `${baseUrl}/api/v1/brands/${brandId}/images`)
+    xhr.open(
+      "POST",
+      `${baseUrl}/api/v1/brands/${brandId}/images?reuse_existing=true`,
+    )
     xhr.responseType = "json"
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) {

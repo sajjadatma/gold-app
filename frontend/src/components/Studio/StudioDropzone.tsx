@@ -58,7 +58,7 @@ export function StudioDropzone({
         showErrorToast(message)
         continue
       }
-      ids.push(outcome.image.id)
+      if (!ids.includes(outcome.image.id)) ids.push(outcome.image.id)
     }
     setProgress(null)
     if (ids.length === files.length) showSuccessToast(t("Photo uploaded"))

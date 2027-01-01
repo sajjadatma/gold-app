@@ -367,7 +367,17 @@ async def create_generation(
     edit = None
     instruction = (request_in.edit_instruction or "").strip()
     adjustments = plan.adjustments if plan else None
+    output_size = None
     if plan:
+        if plan.output_width is not None or plan.output_height is not None:
+            if (
+                plan.action != "start"
+                or not plan.output_width
+                or not plan.output_height
+                or not 9 / 16 <= plan.output_width / plan.output_height <= 16 / 9
+            ):
+                raise HTTPException(422, "Invalid output dimensions")
+            output_size = [plan.output_width, plan.output_height]
         if not request_in.client_request_id or request_in.quoted_units is None:
             raise HTTPException(422, "Missing quote or request identity")
         if plan.action == "edit":
@@ -406,6 +416,7 @@ async def create_generation(
                 session, membership.brand_id, str(membership.user_id), plan.batch_id
             )
             params = batch.parameters_json
+            output_size = params.get("output_size")
             grid = session.exec(
                 select(GeneratedAsset).where(
                     GeneratedAsset.generation_request_id == batch.id
@@ -462,6 +473,18 @@ async def create_generation(
             plan.category = params["category"]
         elif not plan.style or plan.batch_id:
             raise HTTPException(422, "Invalid style")
+        if edit:
+            # A manual crop sets its own size. Continue AI edits in the last saved frame.
+            output_size = (
+                None if adjustments else edit.parameters_json.get("output_size")
+            )
+        frame = "1:1"
+        if final and output_size:
+            ratio = output_size[0] / output_size[1]
+            frame = min(
+                {"1:1": 1, "9:16": 9 / 16, "4:5": 4 / 5, "16:9": 16 / 9}.items(),
+                key=lambda item: max(ratio / item[1], item[1] / ratio),
+            )[0]
         request_in = GenerationCreate(
             smart=plan,
             product_id=request_in.product_id,
@@ -470,7 +493,7 @@ async def create_generation(
             if batch
             else request_in.additional_image_ids,
             style_notes=request_in.style_notes,
-            aspect_ratio="1:1",
+            aspect_ratio=frame,
             resolution="1K" if final else "2K",
             client_request_id=request_in.client_request_id,
             quoted_units=request_in.quoted_units,
@@ -670,6 +693,7 @@ async def create_generation(
         )
         parameters.update(
             _direction=direction,
+            output_size=output_size,
             smart_style=plan.style,
             smart_action=plan.action,
             category=category,
