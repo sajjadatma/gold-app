@@ -76,6 +76,29 @@ for (const { width, language, theme } of matrix) {
         name: fa ? "انگشتر طرح ماه" : "Moonlight ring",
         created_at: "2026-12-01T08:00:00Z",
       }
+      if (path.endsWith("/users/")) {
+        return json({
+          count: 1,
+          data: [
+            {
+              id: "u",
+              is_active: true,
+              is_superuser: true,
+              full_name: "Nika",
+              email: "nika.studio.management@example.com",
+            },
+          ],
+        })
+      }
+      if (path.endsWith("/library") && theme === "light") {
+        return json({
+          count: 1,
+          data: [{ ...sample, kind: "original", product_id: "example" }],
+        })
+      }
+      if (path.endsWith("/images/example/download")) {
+        return route.fulfill({ path: "public/studio/campaign.webp" })
+      }
       if (path.endsWith("/products/example"))
         return json({
           ...sample,
@@ -249,6 +272,27 @@ for (const { width, language, theme } of matrix) {
       expect.soft(state.error, path).toBe(false)
       expect.soft(state.dark, path).toBe(theme === "dark")
       expect.soft(state.clippedHeader, path).toBe(false)
+      if (path === "/content" && theme === "light") {
+        const preview = page.getByRole("button", {
+          name: fa ? /پیش‌نمایش تصویر/ : /Image preview/,
+        })
+        await preview.click()
+        const dialog = page.getByRole("dialog")
+        await expect(dialog).toBeVisible()
+        await expect(dialog.getByRole("img")).toBeVisible()
+        await page.keyboard.press("Escape")
+        await expect(preview).toBeFocused()
+      }
+      if (path === "/admin") {
+        const table = page.locator('[data-slot="table-container"]')
+        await expect(table).toContainText("nika.studio.management@example.com")
+        expect
+          .soft(
+            await table.evaluate((el) => el.scrollWidth - el.clientWidth),
+            path,
+          )
+          .toBeLessThanOrEqual(1)
+      }
       if (path === "/settings") {
         const tabs = page.getByRole("tab")
         await tabs.first().focus()

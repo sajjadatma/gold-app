@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { Camera, Check, ImagePlus, Package, Plus, Trash2 } from "lucide-react"
+import {
+  Aperture,
+  Camera,
+  Check,
+  ImagePlus,
+  Package,
+  Plus,
+  Trash2,
+} from "lucide-react"
 import { useRef, useState } from "react"
 import {
   BrandModelsService,
@@ -349,8 +357,9 @@ export function StudioWorkspace({
     )
 
   return (
-    <div className="space-y-6">
+    <div className="@container mx-auto w-full max-w-[90rem] space-y-6">
       <PageHeader
+        icon={Aperture}
         title={t("AI photography studio")}
         actions={
           previous ? (
@@ -368,7 +377,7 @@ export function StudioWorkspace({
           ) : undefined
         }
       />
-      <div className="grid min-w-0 items-start gap-5 @[50rem]:grid-cols-[minmax(0,1fr)_minmax(21rem,39%)]">
+      <div className="grid min-w-0 items-start gap-6 @[50rem]:grid-cols-[minmax(0,1.15fr)_minmax(21rem,1fr)]">
         <section
           className={
             children
@@ -890,7 +899,7 @@ export function StudioWorkspace({
           ) : null}
         </Card>
       </div>
-      <section className="min-w-0 space-y-3 border-t pt-4">
+      <section className="min-w-0 space-y-4 border-t pt-6">
         <h2 className="text-lg font-semibold">{t("Recent generations")}</h2>
         {!generations?.data.length ? (
           <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
@@ -903,9 +912,9 @@ export function StudioWorkspace({
                 key={generation.id}
                 to="/studio/generations/$id"
                 params={{ id: generation.id }}
-                className="group flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-2 transition-colors hover:border-primary sm:flex-row sm:items-center"
+                className="apple-card apple-card-hover group flex min-w-0 flex-col gap-3 rounded-[18px] bg-card p-2.5 sm:flex-row sm:items-center"
               >
-                <div className="grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-muted sm:size-16">
+                <div className="grid aspect-square shrink-0 place-items-center overflow-hidden rounded-xl bg-muted sm:size-20">
                   {generation.assets?.[0] ? (
                     <GeneratedImage
                       brandId={brand.id}

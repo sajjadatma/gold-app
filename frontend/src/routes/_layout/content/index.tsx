@@ -24,6 +24,7 @@ import { AddPlan } from "@/components/Calendar/QuickPlan"
 import { NoBrand } from "@/components/Common/NoBrand"
 import { QueryError } from "@/components/Common/QueryError"
 import { GeneratedImage } from "@/components/Generations/GeneratedImage"
+import { ImagePreview } from "@/components/Library/ImagePreview"
 import { LibraryNavigation } from "@/components/Library/LibraryNavigation"
 import { ProductImage } from "@/components/Products/ProductImage"
 import { EmptyState } from "@/components/Shell/EmptyState"
@@ -109,15 +110,21 @@ function LibraryPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[112rem] space-y-6">
       <PageHeader
+        cover="library"
         title={t("Content library")}
         subtitle={t("Every creative asset: originals, generations and drafts.")}
-      />
-      <LibraryNavigation
-        value={tab}
-        onChange={(next) =>
-          void navigate({ to: "/content", search: { ...search, tab: next } })
+        actions={
+          <LibraryNavigation
+            value={tab}
+            onChange={(next) =>
+              void navigate({
+                to: "/content",
+                search: { ...search, tab: next },
+              })
+            }
+          />
         }
       />
 
@@ -223,17 +230,20 @@ export function LibraryImages({
       : key === filters.kind || key === filters.association
 
   return (
-    <div className="space-y-4">
+    <div className="grid min-w-0 grid-cols-1 items-start gap-5 @[60rem]:grid-cols-[13rem_minmax(0,1fr)]">
       <fieldset
-        className="flex flex-wrap items-center gap-2 apple-card rounded-[22px] bg-card p-3 @2xl:p-4"
+        className="apple-card flex min-w-0 flex-wrap items-center gap-1 rounded-[22px] bg-card p-2 @[60rem]:sticky @[60rem]:top-24 @[60rem]:flex-col @[60rem]:items-stretch @[60rem]:p-3"
         aria-label={t("Image filters")}
       >
+        <span aria-hidden className="hidden px-3 py-2 font-bold @[60rem]:block">
+          {t("Image filters")}
+        </span>
         {FILTERS.map((filter) => (
           <button
             key={filter.key}
             type="button"
             aria-pressed={isFilterActive(filter.key)}
-            className="min-h-11 grow rounded-[14px] border border-transparent px-3 text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-secondary aria-pressed:text-secondary-foreground @3xl:grow-0"
+            className="min-h-11 grow rounded-[14px] border border-transparent px-3 text-sm font-medium text-muted-foreground hover:bg-muted focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-secondary aria-pressed:text-secondary-foreground @[60rem]:grow-0 @[60rem]:text-start"
             onClick={() =>
               filter.key === "original" || filter.key === "generated"
                 ? onFilters({ kind: filter.key, association: "all" })
@@ -244,7 +254,7 @@ export function LibraryImages({
           </button>
         ))}
         <p
-          className="w-full text-sm text-muted-foreground sm:ms-auto sm:w-auto"
+          className="w-full px-3 py-2 text-sm text-muted-foreground @[60rem]:mt-2 @[60rem]:border-t @[60rem]:pt-4"
           aria-live="polite"
         >
           {data
@@ -259,7 +269,7 @@ export function LibraryImages({
       </fieldset>
 
       {isLoading ? (
-        <div className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-4 @[58rem]:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
+        <div className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-4">
           {Array.from({ length: 8 }).map((_item, index) => (
             <Skeleton key={index} className="aspect-square rounded-xl" />
           ))}
@@ -295,7 +305,7 @@ export function LibraryImages({
           }
         />
       ) : (
-        <ul className="grid grid-cols-2 gap-3 @xl:grid-cols-3 @xl:gap-4 @[58rem]:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">
+        <ul className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,15.5rem),1fr))] gap-4">
           {items.map((item) => (
             <li
               key={item.id}
@@ -305,21 +315,36 @@ export function LibraryImages({
               )}
             >
               <div className="relative aspect-square bg-muted">
-                {item.kind === "original" ? (
-                  <ProductImage
-                    brandId={brand.id}
-                    imageId={item.id}
-                    alt={t("Source photo")}
-                    className="size-full object-contain"
-                  />
-                ) : (
-                  <GeneratedImage brandId={brand.id} assetId={item.id} />
-                )}
-                <span className="absolute top-2 flex gap-1 ltr:right-2 rtl:left-2">
+                <ImagePreview
+                  caption={
+                    t(
+                      item.kind === "original" ? "Source photo" : "Final image",
+                    ) +
+                    " · " +
+                    formatDate(item.created_at, {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })
+                  }
+                >
+                  {item.kind === "original" ? (
+                    <ProductImage
+                      brandId={brand.id}
+                      imageId={item.id}
+                      alt={t("Source photo")}
+                      className="size-full object-contain"
+                    />
+                  ) : (
+                    <GeneratedImage brandId={brand.id} assetId={item.id} />
+                  )}
+                </ImagePreview>
+                <span className="pointer-events-none absolute top-2 start-2 flex gap-1">
                   {item.kind === "original" ? (
                     <Badge variant="secondary">{t("Original")}</Badge>
                   ) : (
-                    <Badge variant="outline">{t("Generated")}</Badge>
+                    <Badge variant="outline" className="bg-card">
+                      {t("Generated")}
+                    </Badge>
                   )}
                 </span>
               </div>
@@ -340,7 +365,7 @@ export function LibraryImages({
                     item.kind === "original" ? "Source photo" : "Final image",
                   )}
                 />
-                <div className="flex flex-wrap items-center gap-1">
+                <div className="flex flex-wrap items-center justify-between gap-1 border-t pt-2">
                   <Button
                     variant="ghost"
                     size="sm"

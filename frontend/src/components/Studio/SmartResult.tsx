@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowLeft, Bookmark, Download, SlidersHorizontal } from "lucide-react"
+import {
+  Aperture,
+  ArrowLeft,
+  Bookmark,
+  Download,
+  SlidersHorizontal,
+} from "lucide-react"
 import { useEffect, useState } from "react"
 import {
   type GenerationDetail,
@@ -284,21 +290,29 @@ export function SmartResult({
       lang="fa"
       className="@container mx-auto grid w-full max-w-5xl min-w-0 gap-5"
     >
-      <header className="flex items-center justify-between gap-3 border-b pb-3">
-        <Button variant="ghost" asChild>
-          <Link to="/studio">
-            <ArrowLeft className="rtl:rotate-180" />
-            استودیو
-          </Link>
-        </Button>
-        <span className="text-sm text-muted-foreground">
-          {t(styles[p.smart_style as keyof typeof styles]?.[0] ?? "")} ·{" "}
-          {final ? "عکس نهایی" : "۹ پیشنهاد"}
-        </span>
-      </header>
-      <PageHeader title={final ? "عکس نهایی" : "یک پیشنهاد را انتخاب کن"} />
+      <PageHeader
+        icon={Aperture}
+        title={final ? "عکس نهایی" : "یک پیشنهاد را انتخاب کن"}
+        subtitle={
+          <>
+            {t(styles[p.smart_style as keyof typeof styles]?.[0] ?? "")} ·{" "}
+            {final ? "عکس نهایی" : "۹ پیشنهاد"}
+          </>
+        }
+        actions={
+          <Button variant="outline" asChild>
+            <Link to="/studio">
+              <ArrowLeft className="rtl:rotate-180" />
+              استودیو
+            </Link>
+          </Button>
+        }
+      />
       {status === "failed" ? (
-        <div role="alert" className="grid justify-items-start gap-4">
+        <div
+          role="alert"
+          className="apple-card grid justify-items-start gap-4 rounded-[22px] bg-card p-5"
+        >
           <p>ساخت عکس انجام نشد. پیشنهادهای قبلی همچنان در دسترس‌اند.</p>
           {p.retry_zar !== null && (
             <Button

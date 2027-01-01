@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card"
 import { useBrand } from "@/hooks/useBrand"
 import { pageTitle, useI18n } from "@/i18n"
+import { getInitials } from "@/utils"
 
 export const Route = createFileRoute("/_layout/models/")({
   component: ModelsPage,
@@ -50,8 +51,9 @@ function ModelsPage() {
   if (isError) return <QueryError onRetry={() => refetch()} />
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[112rem] space-y-6">
       <PageHeader
+        cover="models"
         title={t("Brand models")}
         subtitle={t("Real or virtual people who wear the jewelry.")}
         actions={
@@ -79,11 +81,16 @@ function ModelsPage() {
         <div className="grid gap-4 @xl:grid-cols-2 @[54rem]:grid-cols-3 @[1360px]:grid-cols-4">
           {data.data.map((model) => (
             <Link key={model.id} to="/models/$id" params={{ id: model.id }}>
-              <Card className="apple-card-hover h-full">
+              <Card className="apple-card-hover h-full justify-between gap-5">
                 <CardHeader>
-                  <div className="flex items-center justify-between gap-2">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <UserRound className="h-4 w-4" />
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <CardTitle className="grid min-w-0 gap-3 text-lg [overflow-wrap:anywhere]">
+                      <span
+                        aria-hidden
+                        className="grid size-14 place-items-center rounded-full bg-secondary text-primary"
+                      >
+                        {getInitials(model.name)}
+                      </span>
                       {model.name}
                     </CardTitle>
                     {model.is_default ? <Badge>{t("Default")}</Badge> : null}
@@ -92,7 +99,7 @@ function ModelsPage() {
                     {t(model.type)} · {t(model.status)}
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="text-xs text-muted-foreground">
+                <CardContent className="border-t pt-4 text-xs text-muted-foreground">
                   {t("Updated {date}", {
                     date: formatDate(model.updated_at),
                   })}

@@ -27,10 +27,10 @@ export function EmptyState({
         className,
       )}
     >
-      <span className="mb-2 grid size-14 place-items-center rounded-[18px] bg-secondary text-primary">
+      <span className="mb-4 grid size-14 place-items-center rounded-[18px] bg-secondary text-primary ring-8 ring-secondary/35">
         <Icon className="size-6" aria-hidden />
       </span>
-      <Heading className="font-heading text-lg font-bold text-balance text-foreground">
+      <Heading className="font-heading text-lg font-bold text-balance text-foreground @xl:text-xl">
         {title}
       </Heading>
       {hint ? (

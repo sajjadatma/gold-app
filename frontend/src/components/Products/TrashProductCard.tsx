@@ -67,7 +67,7 @@ export function TrashProductCard({
             )}
           </p>
           {remaining !== null && (
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-2 w-fit rounded-xl bg-secondary px-2 py-1 text-xs font-semibold text-secondary-foreground">
               {t("Days left to restore: {count}", {
                 count: formatNumber(remaining),
               })}
@@ -75,7 +75,7 @@ export function TrashProductCard({
           )}
         </div>
       </div>
-      <div className="mt-auto grid grid-cols-1 gap-2 @[19rem]/trash:grid-cols-[1fr_1.5fr] [&_button]:h-auto [&_button]:whitespace-normal [&_button]:px-3">
+      <div className="mt-auto grid grid-cols-1 gap-2 border-t pt-3 @[19rem]/trash:grid-cols-[1fr_1.5fr] [&_button]:h-auto [&_button]:whitespace-normal [&_button]:px-3">
         <LoadingButton
           onClick={onRestore}
           loading={restoring}
@@ -88,7 +88,7 @@ export function TrashProductCard({
           variant="outline"
           onClick={onDelete}
           disabled={pending}
-          className="min-h-11 text-destructive hover:text-destructive"
+          className="min-h-11 border-destructive/30 text-destructive hover:text-destructive"
         >
           <Trash2 aria-hidden="true" className="size-4" />{" "}
           {t("Delete permanently")}

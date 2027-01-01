@@ -81,10 +81,10 @@ export function SmartPicker({
               key={key}
               aria-pressed={key === style}
               onClick={() => choose(key)}
-              className="apple-press group min-w-0 cursor-pointer overflow-hidden rounded-[14px] border bg-background text-sm hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:ring-1 aria-pressed:ring-primary"
+              className="apple-press group relative min-w-0 cursor-pointer overflow-hidden rounded-[14px] border bg-background text-sm hover:border-primary focus-visible:ring-2 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:ring-1 aria-pressed:ring-primary"
             >
               <span
-                className="relative block aspect-square overflow-hidden bg-muted"
+                className="relative block aspect-square overflow-hidden bg-muted motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-[1.035]"
                 style={{
                   backgroundImage:
                     "url(/studio/" +
@@ -106,7 +106,9 @@ export function SmartPicker({
                   />
                 )}
               </span>
-              <span className="block py-2">{t(label)}</span>
+              <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/95 via-black/70 to-transparent px-1 pt-5 pb-2 text-center text-xs font-semibold text-white @sm:text-sm">
+                {t(label)}
+              </span>
             </button>
           )
         })}

@@ -4,7 +4,7 @@ import { useI18n } from "@/i18n"
 export function ProductDetailTabsList() {
   const { t } = useI18n()
   return (
-    <TabsList className="h-auto w-full max-w-4xl justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-0">
+    <TabsList className="grid h-auto w-full max-w-2xl grid-cols-3 gap-1 rounded-[18px] bg-muted p-1">
       {(
         [
           ["overview", "Overview"],
@@ -15,7 +15,7 @@ export function ProductDetailTabsList() {
         <TabsTrigger
           key={value}
           value={value}
-          className="h-12 flex-none rounded-none border-x-0 border-t-0 border-b-2 px-4 data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
+          className="h-auto min-h-11 min-w-0 rounded-[14px] px-1 text-xs whitespace-normal data-[state=active]:text-primary @sm:px-3 @sm:text-sm"
         >
           {t(label)}
         </TabsTrigger>

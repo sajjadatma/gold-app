@@ -16,17 +16,20 @@ function ProductThumb({
   brandId,
   productId,
   imageId,
+  name,
 }: {
   brandId: string
   productId: string
   imageId: string
+  name: string
 }) {
   return (
-    <div className="relative mx-3 mt-3 aspect-square overflow-hidden rounded-[14px] border border-border/70 bg-muted">
+    <div className="relative aspect-square overflow-hidden bg-muted">
       <ProductImage
         brandId={brandId}
         productId={productId}
         imageId={imageId}
+        alt={name}
         className="h-full w-full object-contain"
       />
     </div>
@@ -74,11 +77,12 @@ export function ProductCard({
             brandId={brandId}
             productId={item.id}
             imageId={item.primary_image.id}
+            name={item.name}
           />
         ) : (
-          <div className="relative mx-3 mt-3 flex aspect-square items-center justify-center overflow-hidden rounded-[14px] border border-border/70 bg-muted">
+          <div className="relative flex aspect-[16/9] items-center justify-center overflow-hidden bg-linear-to-br from-secondary to-muted">
             <Gem
-              className="h-9 w-9 text-muted-foreground/60"
+              className="size-14 rounded-full border border-primary/25 p-3.5 text-primary"
               aria-hidden="true"
             />
           </div>
@@ -89,7 +93,7 @@ export function ProductCard({
           asChild
           size="icon"
           variant="secondary"
-          className="absolute top-5 z-10 rounded-full opacity-95 shadow-sm ltr:right-5 rtl:left-5"
+          className="absolute end-3 top-3 z-10 rounded-full bg-card text-foreground shadow-sm hover:bg-secondary"
           aria-label={t("Open in Studio")}
         >
           <Link to="/studio" search={{ product: item.id }}>
@@ -103,7 +107,7 @@ export function ProductCard({
           <Link
             to="/products/$id"
             params={{ id: item.id }}
-            className="min-w-0 truncate font-heading text-base font-bold text-foreground hover:underline"
+            className="min-w-0 line-clamp-2 text-start font-heading text-base font-bold text-foreground wrap-anywhere hover:underline"
           >
             {item.name}
           </Link>
@@ -111,7 +115,7 @@ export function ProductCard({
             {t(item.category)}
           </Badge>
         </div>
-        <p className="text-xs text-muted-foreground">
+        <p className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
           {item.sku ? (
             <span dir="ltr" className="font-mono">
               {item.sku}
@@ -139,17 +143,17 @@ export function ProductCard({
             item.image_count === 1
               ? "{count} source image"
               : "{count} source images",
-            { count: item.image_count },
+            { count: formatNumber(item.image_count) },
           )}
           {" · "}
           {t(
             item.generated_count === 1
               ? "{count} generated image"
               : "{count} generated images",
-            { count: item.generated_count },
+            { count: formatNumber(item.generated_count) },
           )}
         </p>
-        <div className="mt-auto flex flex-col gap-2 pt-1">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           {deleted ? (
             <Badge variant="secondary">{t("Trash")}</Badge>
           ) : archived ? (
@@ -163,7 +167,8 @@ export function ProductCard({
           <Button
             asChild
             size="sm"
-            variant={config.variant === "default" ? "default" : "secondary"}
+            className="min-h-11 max-w-full whitespace-normal px-3"
+            variant="secondary"
           >
             <Link {...actionTarget}>
               {deleted || archived ? t("View and restore") : config.action}
@@ -186,11 +191,11 @@ export function ProductListRow({
   const { t, formatDate, formatNumber } = useI18n()
   const image = item.primary_image
   return (
-    <article className="apple-card anim flex min-w-0 items-center gap-3 rounded-[18px] bg-card p-2 sm:gap-4 sm:p-3">
+    <article className="apple-card apple-card-hover anim flex min-w-0 flex-wrap items-center gap-3 rounded-[22px] bg-card p-3 @xl:gap-4">
       <Link
         to="/products/$id"
         params={{ id: item.id }}
-        className="size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-secondary sm:size-16"
+        className="size-16 shrink-0 overflow-hidden rounded-[14px] bg-secondary @xl:size-20"
         aria-label={t("{name} details", { name: item.name })}
       >
         {image ? (
@@ -215,7 +220,7 @@ export function ProductListRow({
           <Link
             to="/products/$id"
             params={{ id: item.id }}
-            className="min-w-0 truncate font-heading text-base font-bold text-foreground hover:underline"
+            className="min-w-0 line-clamp-2 text-start font-heading text-base font-bold text-foreground wrap-anywhere hover:underline"
           >
             {item.name}
           </Link>
@@ -256,25 +261,25 @@ export function ProductListRow({
           item.image_count === 1
             ? "{count} source image"
             : "{count} source images",
-          { count: item.image_count },
+          { count: formatNumber(item.image_count) },
         )}
         {" · "}
         {t(
           item.generated_count === 1
             ? "{count} generated image"
             : "{count} generated images",
-          { count: item.generated_count },
+          { count: formatNumber(item.generated_count) },
         )}
       </p>
       <p className="hidden shrink-0 text-xs text-muted-foreground lg:block">
         {formatDate(item.updated_at, { dateStyle: "short" })}
       </p>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="ms-auto flex items-center gap-2">
         {item.status === "active" && (
           <Button
             asChild
             size="icon"
-            variant="ghost"
+            variant="secondary"
             aria-label={t("Open in Studio")}
           >
             <Link to="/studio" search={{ product: item.id }}>

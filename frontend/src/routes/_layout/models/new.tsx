@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { UserRoundPlus } from "lucide-react"
 import { useState } from "react"
 import { BrandModelsService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
@@ -91,8 +92,9 @@ function NewModelPage() {
   )
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <PageHeader
+        icon={UserRoundPlus}
         title={t("New brand model")}
         subtitle={t(
           "Virtual models use reference-based generation. Real models require reference photos and a consent record.",
@@ -100,6 +102,7 @@ function NewModelPage() {
       />
 
       <form
+        className="grid grid-cols-1 items-start gap-5 @[50rem]:grid-cols-[minmax(16rem,35%)_minmax(0,1fr)]"
         onSubmit={(event) => {
           event.preventDefault()
           if (name.trim()) mutation.mutate()
@@ -137,7 +140,17 @@ function NewModelPage() {
                 placeholder={t("e.g. Aria")}
               />
             </div>
-
+          </CardContent>
+        </Card>
+        <Card className="panel-in" key={type}>
+          <CardHeader>
+            <CardTitle>
+              {type === "virtual"
+                ? t("Visual direction")
+                : t("Real model references and consent")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-5">
             {type === "virtual" ? (
               <div className="grid gap-4 md:grid-cols-2">
                 {field("gender_presentation", t("Gender presentation"))}
@@ -160,7 +173,7 @@ function NewModelPage() {
                 </div>
               </div>
             ) : (
-              <p className="rounded-md border border-dashed p-4 text-sm text-muted-foreground">
+              <p className="rounded-2xl bg-secondary/40 p-4 text-sm text-muted-foreground">
                 {t(
                   "Create the model first, then upload reference photos and record the model's consent on the detail page.",
                 )}

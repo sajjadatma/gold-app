@@ -103,3 +103,19 @@ export const SplitPreview = meta.story({
     ),
   ],
 })
+
+export const PalettePreview = meta.story({
+  args: { initialName: "زرگر", existing: true },
+  play: async ({ canvas, userEvent }) => {
+    const primary = canvas.getByRole("textbox", { name: "رنگ اصلی" })
+    await userEvent.clear(primary)
+    await userEvent.type(primary, "#123456")
+    await expect(canvas.getByTestId("kit-preview")).toHaveStyle({
+      color: "rgb(18, 52, 86)",
+    })
+    await userEvent.click(
+      canvas.getByRole("button", { name: "بازنشانی رنگ اصلی" }),
+    )
+    await expect(primary).toHaveValue("#40332A")
+  },
+})

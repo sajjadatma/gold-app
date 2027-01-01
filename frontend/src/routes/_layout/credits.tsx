@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { Aperture, ReceiptText, Wallet } from "lucide-react"
 import { useState } from "react"
 import { ZarnegarService } from "@/client"
 import { NoBrand } from "@/components/Common/NoBrand"
@@ -36,13 +37,22 @@ function Credits({ brandId }: { brandId: string }) {
   })
   const data = credits.data
   return (
-    <div className="space-y-5">
+    <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
+        icon={Wallet}
+        actions={
+          <Button asChild variant="outline">
+            <Link to="/studio">
+              <Aperture />
+              {t("Open the Studio")}
+            </Link>
+          </Button>
+        }
         title={t("Studio credits")}
         subtitle={t("The cost depends on image count and resolution.")}
       />
       {kie.enabled && (
-        <Card>
+        <Card className="bg-linear-to-br from-secondary/80 to-card">
           <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <strong>
@@ -58,13 +68,14 @@ function Credits({ brandId }: { brandId: string }) {
             </div>
             <span
               role="status"
-              className="text-3xl font-extrabold tabular-nums text-primary"
+              className="text-3xl font-extrabold tabular-nums text-primary [overflow-wrap:anywhere] @xl:text-5xl"
             >
               {kie.loading
                 ? "…"
                 : kie.value === undefined
                   ? t("Balance unavailable")
-                  : formatNumber(kie.value) + " زر"}
+                  : formatNumber(kie.value) +
+                    (language === "fa" ? " زر" : " Zar")}
             </span>
           </CardContent>
         </Card>
@@ -117,7 +128,10 @@ function Credits({ brandId }: { brandId: string }) {
           )}
           <Card>
             <CardHeader>
-              <CardTitle>{t("Credit activity")}</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <ReceiptText aria-hidden className="size-5 text-primary" />
+                {t("Credit activity")}
+              </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               {data.activity.length === 0 ? (
@@ -133,7 +147,7 @@ function Credits({ brandId }: { brandId: string }) {
                   >
                     <div>
                       <Link
-                        className="font-medium underline"
+                        className="font-semibold text-primary underline-offset-4 hover:underline"
                         to="/studio/generations/$id"
                         params={{ id: row.generation_id }}
                       >

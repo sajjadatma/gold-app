@@ -95,29 +95,32 @@ function AssetsPage() {
   const isOwner = brand.role === "owner"
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[112rem] space-y-6">
       <PageHeader
+        cover="assets"
         title={t("Brand assets")}
         subtitle={t(
           "Originals are preserved. Removing an asset only takes it out of active use.",
         )}
+        actions={
+          <div className="grid w-56 max-w-full gap-2">
+            <Label htmlFor="asset-filter">{t("Filter by type")}</Label>
+            <Select value={filter} onValueChange={setFilter}>
+              <SelectTrigger id="asset-filter">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">{t("All types")}</SelectItem>
+                {assetTypes.map((type) => (
+                  <SelectItem key={type} value={type}>
+                    {t(type.replace(/_/g, " "))}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        }
       />
-      <div className="grid w-56 max-w-full gap-2">
-        <Label htmlFor="asset-filter">{t("Filter by type")}</Label>
-        <Select value={filter} onValueChange={setFilter}>
-          <SelectTrigger id="asset-filter">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("All types")}</SelectItem>
-            {assetTypes.map((type) => (
-              <SelectItem key={type} value={type}>
-                {t(type.replace(/_/g, " "))}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
 
       {isLoading ? (
         <p role="status" className="text-sm text-muted-foreground">
@@ -127,7 +130,18 @@ function AssetsPage() {
         <EmptyState
           icon={Images}
           title={t("No brand assets")}
-          hint={t("No assets yet. Import brand material to get started.")}
+          hint={
+            filter === "all"
+              ? t("No assets yet. Import brand material to get started.")
+              : undefined
+          }
+          action={
+            filter !== "all" ? (
+              <Button variant="outline" onClick={() => setFilter("all")}>
+                {t("All types")}
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="grid gap-4 @lg:grid-cols-2 @[50rem]:grid-cols-3 @[68rem]:grid-cols-4 @[1440px]:grid-cols-5 @[1760px]:grid-cols-6">

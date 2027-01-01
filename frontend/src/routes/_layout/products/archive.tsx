@@ -45,7 +45,7 @@ export function ProductArchivePage() {
   const currentPage = data?.page ?? page
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[100rem] space-y-6">
       <Button variant="ghost" size="sm" asChild className="-ms-2 min-h-11">
         <Link to="/products">
           <ArrowLeft
@@ -56,6 +56,7 @@ export function ProductArchivePage() {
         </Link>
       </Button>
       <PageHeader
+        icon={Archive}
         title={t("Product archive")}
         subtitle={t("You can restore archived products at any time.")}
       />

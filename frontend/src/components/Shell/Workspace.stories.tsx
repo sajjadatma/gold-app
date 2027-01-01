@@ -1,5 +1,9 @@
-import { Gem, Plus } from "lucide-react"
+import { Gem, Plus, ShieldCheck } from "lucide-react"
 import { expect, fn } from "storybook/test"
+import { getColumns } from "@/components/Admin/columns"
+import { DataTable } from "@/components/Common/DataTable"
+import { Fixture, sampleUser } from "../../../.storybook/Fixture"
+import "@/components/Admin/users.css"
 import { LibraryNavigation } from "@/components/Library/LibraryNavigation"
 import { ProductFilters } from "@/components/Products/ProductFilters"
 import { Button } from "@/components/ui/button"
@@ -26,6 +30,7 @@ function Catalog() {
   return (
     <div className="@container mx-auto max-w-5xl space-y-6">
       <PageHeader
+        cover="catalog"
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
@@ -77,9 +82,12 @@ export const Narrow = meta.story({
 })
 export const Library = meta.story({
   render: () => (
-    <div className="mx-auto max-w-xl space-y-5">
-      <PageHeader title="کتابخانهٔ محتوا" />
-      <LibraryNavigation value="images" onChange={fn()} />
+    <div className="@container mx-auto max-w-5xl space-y-5">
+      <PageHeader
+        title="کتابخانهٔ محتوا"
+        cover="library"
+        actions={<LibraryNavigation value="images" onChange={fn()} />}
+      />
       <EmptyState
         icon={Gem}
         title="هنوز تصویری وجود ندارد"
@@ -88,4 +96,38 @@ export const Library = meta.story({
       />
     </div>
   ),
+})
+
+function Users() {
+  const { t } = useI18n()
+  return (
+    <div className="@container mx-auto max-w-sm">
+      <div className="admin-users space-y-4">
+        <PageHeader title={t("Users")} icon={ShieldCheck} />
+        <DataTable
+          columns={getColumns(t)}
+          data={[
+            {
+              ...sampleUser,
+              isCurrentUser: false,
+              email: "member@example.com",
+            },
+          ]}
+        />
+      </div>
+    </div>
+  )
+}
+
+export const CompactUsers = meta.story({
+  render: () => (
+    <Fixture>
+      <Users />
+    </Fixture>
+  ),
+  play: async ({ canvas }) => {
+    const table = canvas.getByRole("table")
+    await expect(canvas.getByText("member@example.com")).toBeVisible()
+    await expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth + 1)
+  },
 })

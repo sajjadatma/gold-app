@@ -211,8 +211,9 @@ function TeamPage() {
   const members: MemberPublic[] = data?.data ?? []
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <PageHeader
+        icon={Users}
         title={t("Team")}
         subtitle={t("People with access to {name}.", { name: brand.name })}
         actions={
@@ -229,7 +230,7 @@ function TeamPage() {
       ) : !members.length ? (
         <EmptyState icon={Users} title={t("No team members")} />
       ) : (
-        <ul className="grid gap-3">
+        <ul className="grid grid-cols-1 gap-4 @[42rem]:grid-cols-2 @[64rem]:grid-cols-3">
           {members.map((member, index) => (
             <li
               key={member.id}
@@ -237,21 +238,21 @@ function TeamPage() {
                 leavingId === member.id
                   ? "anim-out pointer-events-none"
                   : "anim"
-              } apple-card flex min-w-0 flex-wrap items-center gap-4 rounded-[22px] bg-card p-4`}
+              } apple-card flex min-w-0 flex-wrap items-center gap-3 rounded-[22px] bg-card p-4 @sm:p-5`}
               style={
                 leavingId === member.id
                   ? undefined
                   : { animationDelay: `${Math.min(index, 4) * 0.03}s` }
               }
             >
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary font-heading text-sm font-semibold text-secondary-foreground">
+              <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-secondary font-heading text-sm font-semibold text-secondary-foreground">
                 {getInitials(member.full_name || member.email)}
               </span>
-              <div className="min-w-0 flex-1 basis-[calc(100%-3.75rem)] sm:basis-auto">
-                <p className="truncate text-sm font-medium text-foreground">
+              <div className="min-w-0 flex-1 basis-[calc(100%-4rem)] space-y-1">
+                <p className="truncate font-semibold text-foreground">
                   {member.full_name || t("No name yet")}
                 </p>
-                <p className="truncate text-xs text-muted-foreground">
+                <p className="truncate text-sm text-muted-foreground">
                   {member.email}
                 </p>
               </div>
@@ -269,7 +270,10 @@ function TeamPage() {
                     })
                   }
                 >
-                  <SelectTrigger className="w-40" aria-label={t("Member role")}>
+                  <SelectTrigger
+                    className="min-w-0 flex-1"
+                    aria-label={t("Member role")}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

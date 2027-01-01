@@ -142,14 +142,18 @@ for (const [width, language] of [
           ),
         )
       }
-      if (path.endsWith("/download"))
+      if (path.endsWith("/download")) {
+        const asset = path.match(
+          /assets\/(campaign|details|surfaces)\/download$/,
+        )
         return route.fulfill({
-          path: path.match(/assets\/(campaign|details|surfaces)\/download$/)
-            ? `public/studio/${path.split("/").at(-2)}.webp`
+          path: asset
+            ? `public/studio/${asset[1]}.webp`
             : path.includes("generations")
               ? "public/studio/details.webp"
               : "public/studio/campaign.webp",
         })
+      }
       if (path.endsWith("/generations") && request.method() === "POST") paid++
       if (path.endsWith("/styles")) return json({ favorites: [] })
       if (path.endsWith("/pricing"))

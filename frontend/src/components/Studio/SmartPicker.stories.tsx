@@ -40,3 +40,23 @@ export const EnglishPicker = meta.story({
     ).toBeVisible()
   },
 })
+
+export const CompactSelection = meta.story({
+  args,
+  globals: { theme: "dark", language: "fa" },
+  decorators: [
+    (Story) => (
+      <div className="@container max-w-[18rem]">
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    const style = canvas.getByRole("button", { name: "لوکس" })
+    await userEvent.click(style)
+    await expect(style).toHaveAttribute("aria-pressed", "true")
+    await expect(canvas.getAllByRole("button", { pressed: true })).toHaveLength(
+      1,
+    )
+  },
+})

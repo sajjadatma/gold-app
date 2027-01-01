@@ -2,6 +2,13 @@ import useMediaQuery from "@mui/material/useMediaQuery"
 import { useQueryClient } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { AxiosError } from "axios"
+import {
+  Languages,
+  LockKeyhole,
+  Settings2,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react"
 import { useEffect } from "react"
 import { z } from "zod"
 import { UsersService } from "@/client"
@@ -15,12 +22,33 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import useAuth from "@/hooks/useAuth"
 import useCustomToast from "@/hooks/useCustomToast"
 import { pageTitle, useI18n } from "@/i18n"
+import { getInitials } from "@/utils"
 
 const tabsConfig = (t: (key: string) => string) => [
-  { value: "my-profile", title: t("My profile"), component: UserInformation },
-  { value: "locale", title: t("Language & region"), component: LocaleSettings },
-  { value: "password", title: t("Password"), component: ChangePassword },
-  { value: "danger-zone", title: t("Danger zone"), component: DeleteAccount },
+  {
+    value: "my-profile",
+    title: t("My profile"),
+    icon: UserRound,
+    component: UserInformation,
+  },
+  {
+    value: "locale",
+    title: t("Language & region"),
+    icon: Languages,
+    component: LocaleSettings,
+  },
+  {
+    value: "password",
+    title: t("Password"),
+    icon: LockKeyhole,
+    component: ChangePassword,
+  },
+  {
+    value: "danger-zone",
+    title: t("Danger zone"),
+    icon: TriangleAlert,
+    component: DeleteAccount,
+  },
 ]
 
 export const Route = createFileRoute("/_layout/settings")({
@@ -75,9 +103,26 @@ function UserSettings() {
   }
 
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <EmailConfirmFromLink />
       <PageHeader
+        icon={Settings2}
+        actions={
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary font-semibold text-primary"
+              aria-hidden
+            >
+              {getInitials(currentUser.full_name || currentUser.email)}
+            </span>
+            <div className="min-w-0 text-sm">
+              <p className="truncate font-bold">{currentUser.full_name}</p>
+              <p dir="ltr" className="truncate text-muted-foreground">
+                {currentUser.email}
+              </p>
+            </div>
+          </div>
+        }
         title={t("User Settings")}
         subtitle={t("Manage your account settings and preferences")}
       />
@@ -89,14 +134,15 @@ function UserSettings() {
       >
         <TabsList
           aria-label={t("User Settings")}
-          className="grid h-auto w-full grid-cols-2 gap-1 rounded-[22px] p-1 md:grid-cols-4 xl:grid-cols-1 xl:items-stretch"
+          className="apple-card grid h-auto w-full grid-cols-2 gap-1 rounded-[22px] bg-card p-2 md:grid-cols-4 xl:grid-cols-1 xl:items-stretch"
         >
           {tabs.map((tab) => (
             <TabsTrigger
               key={tab.value}
               value={tab.value}
-              className="min-h-11 justify-start px-3 text-start whitespace-normal"
+              className="min-h-11 min-w-0 justify-start gap-2 rounded-[14px] px-2 text-start text-xs whitespace-normal hover:bg-muted data-[state=active]:bg-secondary data-[state=active]:text-secondary-foreground @sm:text-sm xl:px-3"
             >
+              <tab.icon aria-hidden className="hidden shrink-0 @xs:block" />
               {tab.title}
             </TabsTrigger>
           ))}

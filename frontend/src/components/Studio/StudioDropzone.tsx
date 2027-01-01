@@ -70,7 +70,7 @@ export function StudioDropzone({
   }
 
   return (
-    <div className="apple-card @container/source grid min-w-0 grid-cols-1 grid-rows-[1fr_auto] gap-3 rounded-[22px] bg-card p-3 @[50rem]:min-h-[28rem]">
+    <div className="apple-card @container/source grid min-w-0 grid-cols-1 grid-rows-[1fr_auto] gap-3 rounded-[22px] bg-card p-3 @[50rem]:min-h-[32rem]">
       <input
         ref={fileInputRef}
         multiple
@@ -104,7 +104,7 @@ export function StudioDropzone({
         <button
           type="button"
           data-dragging={dragActive}
-          className="group flex min-h-48 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-[16px] border border-dashed border-input bg-background px-4 py-6 transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[dragging=true]:border-primary data-[dragging=true]:bg-secondary"
+          className="group flex min-h-48 w-full cursor-pointer flex-col items-center justify-center gap-3 rounded-[16px] border border-dashed border-input bg-background bg-radial-[at_50%_35%] from-primary/10 to-transparent to-70% px-4 py-8 transition-colors hover:border-primary hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[dragging=true]:border-primary data-[dragging=true]:bg-secondary"
           onClick={() => fileInputRef.current?.click()}
           onDragOver={(event) => {
             event.preventDefault()
@@ -117,11 +117,28 @@ export function StudioDropzone({
             handleFiles(event.dataTransfer.files)
           }}
         >
-          <ImagePlus
-            className="pointer-events-none size-14 rounded-[18px] bg-secondary p-3.5 text-primary motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[var(--damped)] motion-safe:group-hover:-translate-y-1 motion-safe:group-data-[dragging=true]:scale-110"
-            aria-hidden="true"
-          />
-          <span className="pointer-events-none font-heading text-lg font-bold text-primary">
+          <span
+            aria-hidden
+            className="pointer-events-none relative mb-4 flex w-44 max-w-full justify-center @[24rem]/source:w-56 [&_img]:aspect-[4/5] [&_img]:w-[48%] [&_img]:rounded-xl [&_img]:border-[3px] [&_img]:border-card [&_img]:object-cover [&_img]:shadow-lg motion-safe:[&_img]:transition-transform motion-safe:[&_img]:duration-300 motion-safe:[&_img]:ease-[var(--damped)]"
+          >
+            <img
+              alt=""
+              src="/assets/images/login-jewelry-dark.jpg"
+              className="absolute top-2 left-0 -rotate-12 motion-safe:group-hover:-rotate-[17deg]"
+            />
+            <img
+              alt=""
+              src="/assets/images/zarnegar-hero.jpg"
+              className="absolute top-2 right-0 rotate-12 motion-safe:group-hover:rotate-[17deg]"
+            />
+            <img
+              alt=""
+              src="/studio/campaign.webp"
+              className="relative motion-safe:group-hover:-translate-y-2 motion-safe:group-data-[dragging=true]:-translate-y-2"
+            />
+          </span>
+          <span className="pointer-events-none inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground">
+            <ImagePlus className="size-5" aria-hidden />
             {dragActive ? t("Drop the photo here") : t("Upload photo")}
           </span>
           <span className="pointer-events-none max-w-xs text-balance text-sm leading-relaxed text-muted-foreground">
@@ -157,7 +174,7 @@ export function StudioDropzone({
           )}
         </div>
       )}
-      <div className="grid min-w-0 grid-cols-3 items-stretch gap-1 [&_button]:h-auto [&_button]:min-w-0 [&_button]:flex-col [&_button]:gap-2 [&_button]:rounded-[14px] [&_button]:px-1 [&_button]:py-3 [&_button]:text-xs [&_button]:whitespace-normal @[26rem]/source:[&_button]:text-sm">
+      <div className="grid min-w-0 grid-cols-3 items-stretch gap-2 [&_button]:border [&_button]:bg-background [&_button:hover]:bg-secondary [&_button]:h-auto [&_button]:min-w-0 [&_button]:flex-col [&_button]:gap-2 [&_button]:rounded-[14px] [&_button]:px-1 [&_button]:py-3 [&_button]:text-xs [&_button]:whitespace-normal @[26rem]/source:[&_button]:text-sm">
         <Button
           type="button"
           variant="ghost"

@@ -6,6 +6,7 @@ import {
   Loader2,
   RefreshCw,
   Upload,
+  UserRound,
 } from "lucide-react"
 import { useEffect, useState } from "react"
 import { BrandModelsService, type ModelReferencePublic } from "@/client"
@@ -227,7 +228,7 @@ function ModelDetailPage() {
   )
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <Button variant="ghost" size="sm" asChild className="-ms-2">
         <Link to="/models">
           <ArrowLeft className="me-2 h-4 w-4 rtl:rotate-180" />{" "}
@@ -236,6 +237,7 @@ function ModelDetailPage() {
       </Button>
 
       <PageHeader
+        icon={UserRound}
         title={data.name}
         subtitle={
           <span className="mt-2 flex flex-wrap items-center gap-2">

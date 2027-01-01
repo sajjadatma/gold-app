@@ -26,7 +26,11 @@
 }
 .kit input[type="color"]::-webkit-color-swatch {
   border: 1px solid var(--border);
-  border-radius: 50%;
+  border-radius: 12px;
+}
+.kit input[type="color"]::-moz-color-swatch {
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
 .kit :disabled {
   cursor: not-allowed;

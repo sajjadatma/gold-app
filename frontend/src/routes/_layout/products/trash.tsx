@@ -104,7 +104,7 @@ export function ProductTrashPage() {
   const currentPage = data?.page ?? page
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[100rem] space-y-6">
       <Button variant="ghost" size="sm" asChild className="-ms-2 min-h-11">
         <Link to="/products">
           <ArrowLeft
@@ -115,6 +115,7 @@ export function ProductTrashPage() {
         </Link>
       </Button>
       <PageHeader
+        icon={Trash2}
         title={t("Trash")}
         subtitle={t("Deleted products can be restored for 30 days.")}
       />

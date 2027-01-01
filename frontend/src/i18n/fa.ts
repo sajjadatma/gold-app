@@ -1,4 +1,5 @@
 export const fa: Record<string, string> = {
+  "Image preview": "پیش‌نمایش تصویر",
   "Add plan": "افزودن برنامه",
   "Edit plan": "ویرایش برنامه",
   "Add to calendar": "افزودن به تقویم",

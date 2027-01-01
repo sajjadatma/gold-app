@@ -1,4 +1,4 @@
-import { Check, RotateCcw, Upload, X } from "lucide-react"
+import { Check, Palette, RotateCcw, Upload, X } from "lucide-react"
 import { useRef, useState } from "react"
 import type { BrandKit, KitInput } from "@/client"
 import { PageHeader } from "@/components/Shell/PageHeader"
@@ -142,18 +142,38 @@ export function BrandKitForm({
     }
   }
   return (
-    <div dir="rtl" lang="fa" className="kit w-full space-y-6">
+    <div
+      dir="rtl"
+      lang="fa"
+      className="kit mx-auto w-full max-w-[80rem] space-y-6"
+    >
       <PageHeader
+        icon={Palette}
         title="هویت برند"
         subtitle="ظاهر برندتان را یک‌بار تنظیم کنید تا در تمام محتواهایتان هماهنگ باشد."
         actions={
-          <Button
-            variant="outline"
-            asChild
-            className="min-h-11 @[54rem]:hidden"
-          >
-            <a href="#kit-preview">پیش‌نمایش زنده</a>
-          </Button>
+          <>
+            <div aria-hidden className="flex gap-1">
+              {(Object.keys(colors) as (keyof typeof colors)[]).map((key) => (
+                <span
+                  key={key}
+                  className="size-10 rounded-full border-[3px] border-card shadow-sm transition-colors"
+                  style={{
+                    backgroundColor: hex.test(kit[key] ?? "")
+                      ? kit[key]
+                      : defaults[key],
+                  }}
+                />
+              ))}
+            </div>
+            <Button
+              variant="outline"
+              asChild
+              className="min-h-11 @[54rem]:hidden"
+            >
+              <a href="#kit-preview">پیش‌نمایش زنده</a>
+            </Button>
+          </>
         }
       />
       <div className="grid min-w-0 items-start gap-6 @[54rem]:grid-cols-[minmax(0,1.35fr)_minmax(290px,1fr)]">
@@ -275,11 +295,11 @@ export function BrandKitForm({
                       <label htmlFor={key}>{colors[key]}</label>
                       <div
                         dir="ltr"
-                        className="mt-2 flex items-center gap-1 rounded-xl border bg-background px-2"
+                        className="mt-2 flex flex-wrap items-center gap-1 rounded-2xl border bg-background p-1"
                       >
                         <input
                           type="color"
-                          className="size-10 shrink-0 cursor-pointer"
+                          className="size-12 shrink-0 cursor-pointer @[26rem]/kit:h-16 @[26rem]/kit:w-full"
                           aria-label={`انتخاب ${colors[key]}`}
                           value={ok ? value : defaults[key]}
                           onChange={(e) =>
@@ -287,7 +307,7 @@ export function BrandKitForm({
                           }
                         />
                         <input
-                          className="h-11 min-w-0 flex-1 font-mono text-sm"
+                          className="h-11 min-w-0 flex-1 ps-1 font-mono text-sm"
                           id={key}
                           maxLength={7}
                           value={value}
@@ -301,7 +321,7 @@ export function BrandKitForm({
                         />
                         <button
                           type="button"
-                          className="grid size-9 place-items-center text-muted-foreground"
+                          className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-secondary"
                           title="بازنشانی"
                           aria-label={`بازنشانی ${colors[key]}`}
                           onClick={() => update({ [key]: defaults[key] })}
@@ -435,7 +455,7 @@ export function BrandKitForm({
                 <button
                   key={label}
                   type="button"
-                  className="min-h-10 rounded-full px-4 aria-pressed:bg-card aria-pressed:shadow-sm"
+                  className="min-h-11 rounded-full px-4 aria-pressed:bg-card aria-pressed:shadow-sm"
                   aria-pressed={story === Boolean(i)}
                   onClick={() => setStory(Boolean(i))}
                 >
@@ -467,7 +487,7 @@ export function BrandKitForm({
               />
             )}
             <div
-              className="kit-photo aspect-square shrink-0"
+              className="kit-photo aspect-square shrink-0 rounded-[4cqw]"
               style={{
                 backgroundPosition: position,
                 width: story ? "88%" : logo ? "75%" : "83%",

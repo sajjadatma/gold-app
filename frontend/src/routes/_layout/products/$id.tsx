@@ -462,7 +462,7 @@ function ProductDetailPage() {
 
   if (data.status === "deleted") {
     return (
-      <div className="space-y-6">
+      <div className="mx-auto max-w-5xl space-y-6">
         <Button variant="ghost" size="sm" asChild>
           <Link to="/products/trash">بازگشت به سطل زباله</Link>
         </Button>
@@ -523,7 +523,7 @@ function ProductDetailPage() {
   const activeTab = search.tab ?? "overview"
   const hasActiveImage = !!primaryImageId
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[90rem] space-y-5">
       <Button variant="ghost" size="sm" asChild className="-ms-2 min-h-11">
         <Link
           to={data.status === "archived" ? "/products/archive" : "/products"}
@@ -535,25 +535,28 @@ function ProductDetailPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageHeader
-          className="min-w-0 w-full"
+          className="apple-card min-w-0 w-full rounded-[22px] bg-card p-4 @xl:p-6"
           title={data.name}
           subtitle={
             <span className="mt-1 flex flex-wrap items-center gap-2">
+              {data.sku && (
+                <bdi dir="ltr" className="font-mono text-sm">
+                  {data.sku}
+                </bdi>
+              )}
               <Badge variant="outline">{t(data.category)}</Badge>
               <Badge variant="secondary">{t(data.status)}</Badge>
             </span>
           }
           actions={
-            <>
-              {data.status === "active" && (
-                <AddPlan source={{ product_id: id }} title={data.name} />
-              )}
+            <div className="grid max-w-full grid-cols-2 gap-2 @[38rem]:flex @[38rem]:flex-wrap">
               {data.status === "active" &&
                 hasActiveImage &&
                 usual &&
                 (usual !== "model" || quickModel) &&
                 !!units && (
                   <Button
+                    className="col-span-2"
                     disabled={blocked || quick.isPending}
                     onClick={() => quick.mutate()}
                     variant="outline"
@@ -564,14 +567,14 @@ function ProductDetailPage() {
                 )}
               {data.status === "active" &&
                 (hasActiveImage ? (
-                  <Button asChild>
+                  <Button asChild className="col-span-2">
                     <Link to="/studio" search={{ product: id }}>
                       <Camera className="mr-2 h-4 w-4" />{" "}
                       {t("Generate photos in Studio")}
                     </Link>
                   </Button>
                 ) : (
-                  <Button asChild variant="secondary">
+                  <Button asChild className="col-span-2" variant="secondary">
                     <Link
                       to="/products/$id"
                       params={{ id }}
@@ -581,6 +584,11 @@ function ProductDetailPage() {
                     </Link>
                   </Button>
                 ))}
+              {data.status === "active" && (
+                <div className="col-span-2 [&_button]:w-full">
+                  <AddPlan source={{ product_id: id }} title={data.name} />
+                </div>
+              )}
               {data.status === "archived" ? (
                 <LoadingButton
                   variant="outline"
@@ -608,10 +616,14 @@ function ProductDetailPage() {
                   <Archive className="mr-2 h-4 w-4" /> {t("Archive")}
                 </LoadingButton>
               )}
-              <Button variant="outline" onClick={() => setDeleteOpen(true)}>
+              <Button
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => setDeleteOpen(true)}
+              >
                 حذف محصول
               </Button>
-            </>
+            </div>
           }
         />
       </div>
@@ -628,7 +640,34 @@ function ProductDetailPage() {
       >
         <ProductDetailTabsList />
 
-        <TabsContent value="overview">
+        <TabsContent
+          value="overview"
+          className="mt-3 grid min-w-0 items-start gap-5 @[56rem]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]"
+        >
+          <Link
+            to="/products/$id"
+            params={{ id }}
+            search={{ tab: "photos" }}
+            className="apple-card apple-card-hover grid min-w-0 overflow-hidden rounded-[22px] bg-card"
+          >
+            <div className="grid h-40 place-items-center bg-muted @sm:h-56 @[56rem]:aspect-square @[56rem]:h-auto">
+              {primaryImageId ? (
+                <ProductImage
+                  brandId={brand.id}
+                  productId={id}
+                  imageId={primaryImageId}
+                  alt={data.name}
+                  className="size-full min-h-0 min-w-0 object-contain"
+                />
+              ) : (
+                <ImagePlus aria-hidden className="size-10 text-primary" />
+              )}
+            </div>
+            <span className="flex min-h-14 items-center justify-between gap-2 px-4 text-sm font-semibold text-primary">
+              {t("Source photos")}
+              <ArrowLeft aria-hidden className="size-4 ltr:rotate-180" />
+            </span>
+          </Link>
           <Card>
             <CardHeader>
               <CardTitle>{t("Product details")}</CardTitle>

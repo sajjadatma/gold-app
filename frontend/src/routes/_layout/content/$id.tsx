@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Copy,
   Download,
+  FileText,
   Megaphone,
   Send,
   Sparkles,
@@ -263,15 +264,16 @@ function ContentDetailPage() {
     generate.isPending && Boolean(generate.variables?.instruction)
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="mx-auto max-w-[80rem] space-y-6 pb-8">
       <Button variant="ghost" size="sm" asChild className="-ms-2">
-        <Link to="/content">
+        <Link to="/content" search={{ tab: "content" }}>
           <ArrowLeft className="rtl-flip me-2 h-4 w-4" /> {t("All content")}
         </Link>
       </Button>
 
       <CreationSteps step={canExport && !hasUnsavedCopy ? 5 : 4} />
       <PageHeader
+        icon={FileText}
         title={data.product_name || plan.entry?.title || t("Content draft")}
         subtitle={[
           data.brand_profile_version
@@ -318,13 +320,13 @@ function ContentDetailPage() {
           assetId={data.generated_asset_id}
         />
       )}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-5 @[44rem]:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>{t("Source jewelry")}</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="aspect-square overflow-hidden rounded-md bg-muted">
+            <div className="aspect-square max-h-[48dvh] w-full overflow-hidden rounded-2xl bg-muted">
               {sourceImage ? (
                 <ProductImage
                   brandId={brand.id}
@@ -345,7 +347,7 @@ function ContentDetailPage() {
             <CardTitle>{t("Generated image")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="aspect-square overflow-hidden rounded-md bg-muted">
+            <div className="aspect-square max-h-[48dvh] w-full overflow-hidden rounded-2xl bg-muted">
               <GeneratedImage
                 brandId={brand.id}
                 assetId={data.generated_asset_id}

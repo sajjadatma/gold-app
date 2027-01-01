@@ -362,10 +362,10 @@ function NewProductPage() {
         if (!open) closeRegistration()
       }}
     >
-      <DialogContent className="top-auto bottom-0 left-1/2 max-h-[92dvh] w-full max-w-none translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-b-none rounded-t-[26px] p-0 sm:top-1/2 sm:bottom-auto sm:max-w-2xl sm:-translate-y-1/2 sm:rounded-[26px]">
-        <DialogHeader className="gap-1 border-b px-4 py-4 pe-16 text-start sm:ps-6">
+      <DialogContent className="top-auto bottom-0 left-1/2 max-h-[92dvh] w-full max-w-none translate-y-0 grid-rows-[auto_minmax(0,1fr)] gap-0 overflow-hidden rounded-b-none rounded-t-[26px] p-0 sm:top-1/2 sm:bottom-auto sm:max-w-3xl sm:-translate-y-1/2 sm:rounded-[26px]">
+        <DialogHeader className="gap-1 border-b bg-linear-to-r rtl:bg-linear-to-l from-secondary/70 to-card px-4 py-4 pe-16 text-start sm:ps-6">
           <DialogTitle asChild>
-            <h1>{t("New product")}</h1>
+            <h1 className="text-2xl font-extrabold">{t("New product")}</h1>
           </DialogTitle>
           <DialogDescription>
             {t("Only name and category are required.")}
@@ -393,7 +393,7 @@ function NewProductPage() {
                 event.target.value = ""
               }}
             />
-            <div className="col-span-full flex items-center gap-2 rounded-xl border border-dashed bg-muted/40 p-2 sm:gap-4 sm:p-3">
+            <div className="col-span-full flex flex-wrap items-center gap-2 rounded-[18px] border border-dashed border-input bg-muted/40 p-2 sm:gap-4 sm:p-4">
               <button
                 type="button"
                 aria-describedby="product-photo-hint"
@@ -414,7 +414,7 @@ function NewProductPage() {
                 }}
               >
                 <ImagePlus
-                  className="size-5 shrink-0 text-primary"
+                  className="size-10 shrink-0 rounded-xl bg-secondary p-2 text-primary"
                   aria-hidden="true"
                 />
                 <span className="grid gap-1">
@@ -442,7 +442,7 @@ function NewProductPage() {
             </div>
             <p
               id="product-photo-hint"
-              className="col-span-full -mt-2 hidden text-xs text-muted-foreground sm:block"
+              className="col-span-full -mt-2 text-sm text-muted-foreground"
             >
               {t("You can also save without a photo and add one later.")}
             </p>

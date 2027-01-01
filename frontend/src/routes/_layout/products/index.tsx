@@ -145,26 +145,27 @@ function ProductsPage() {
     filters.status !== "active"
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-[112rem] space-y-6">
       <PageHeader
+        cover="catalog"
         title={t("Products")}
         subtitle={t("Jewelry pieces available for photography.")}
         actions={
-          <div className="flex max-w-full flex-wrap items-center gap-2">
-            <Button variant="ghost" size="sm" asChild>
+          <div className="grid w-full grid-cols-2 items-center gap-2 @[26rem]:flex @[26rem]:flex-wrap">
+            <Button asChild className="col-span-2">
+              <Link to="/products/new">
+                <Plus className="h-4 w-4" /> {t("Add product")}
+              </Link>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
               <Link to="/products/archive">
                 <Archive aria-hidden="true" className="h-4 w-4" />{" "}
                 {t("Archive")}
               </Link>
             </Button>
-            <Button variant="ghost" size="sm" asChild>
+            <Button variant="outline" size="sm" asChild>
               <Link to="/products/trash">
                 <Trash2 aria-hidden="true" className="h-4 w-4" /> {t("Trash")}
-              </Link>
-            </Button>
-            <Button asChild className="grow">
-              <Link to="/products/new">
-                <Plus className="h-4 w-4" /> {t("Add product")}
               </Link>
             </Button>
           </div>

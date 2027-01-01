@@ -1,3 +1,11 @@
+## Interior pages and library viewer — feat/hig-workspace
+
+- Continued the selected feature on 5175. Extended the dashboard’s photo treatment to the catalog, library, assets and models with compact artwork for phones. Revised product cards, the photo shortcut, creation form, archive and trash controls. Studio now places the upload area and illustrated style choices side by side when space permits.
+- Added a keyboard-accessible viewer for original and generated library images using the existing private media components and dialog. Moved the library filters to a rail on wide screens. Returning from a draft opens the content tab.
+- Reorganized planning, brand palette, model setup, team roles, administrative rows, account navigation, credits and authentication. Kept generation, charges, access checks and service connections unchanged.
+- Updated the [design guide](design/hig.fa.md), [audit](design/audit.fa.md) and Storybook examples. Both builds, 348 frontend tests and 259 Storybook tests passed. Checked the signed-in Studio with an existing brand and captured 18 sample pages in two themes at 375 and 1440 pixels. No provider jobs or data edits.
+- After restarting the stopped feature preview, all 40 reflow cases passed across 28 URLs each in Chromium and WebKit. Added library keyboard and mobile admin overflow coverage, and used the existing calendar fixture’s asset match for compatibility with the ES2020 test target. The full type check, five calendar cases and two Smart Studio flows passed.
+
 ## Returning-brand dashboard — feat/hig-workspace
 
 - Confirmed the selected feature checkout was already served on 5175. The signed-in home with existing products had kept the old layout. Replaced the small side panel with a wide photo header and direct creation actions, placed the onboarding checklist first for new brands, and bounded the calendar beside recent work.

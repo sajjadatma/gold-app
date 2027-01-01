@@ -1,5 +1,7 @@
+import "@/components/Admin/users.css"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect } from "@tanstack/react-router"
+import { ShieldCheck } from "lucide-react"
 import { Suspense } from "react"
 import { type UserPublic, UsersService } from "@/client"
 import AddUser from "@/components/Admin/AddUser"
@@ -42,7 +44,7 @@ export const Route = createFileRoute("/_layout/admin")({
 
 function UsersTableContent() {
   const { user: currentUser } = useAuth()
-  const { t } = useI18n()
+  const { t, formatNumber } = useI18n()
   const { data: users } = useSuspenseQuery(getUsersQueryOptions())
 
   const tableData: UserTableData[] = users.data.map((user: UserPublic) => ({
@@ -50,7 +52,17 @@ function UsersTableContent() {
     isCurrentUser: currentUser?.id === user.id,
   }))
 
-  return <DataTable columns={getColumns(t)} data={tableData} />
+  return (
+    <div className="admin-users min-w-0">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="text-lg font-bold">{t("Users")}</h2>
+        <span className="rounded-full bg-secondary px-3 py-1 text-sm font-bold text-secondary-foreground">
+          {formatNumber(users.count)}
+        </span>
+      </div>
+      <DataTable columns={getColumns(t)} data={tableData} />
+    </div>
+  )
 }
 
 function UsersTable() {
@@ -64,8 +76,9 @@ function UsersTable() {
 function Admin() {
   const { t } = useI18n()
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex max-w-[90rem] flex-col gap-6">
       <PageHeader
+        icon={ShieldCheck}
         title={t("Users")}
         subtitle={t("Manage user accounts and permissions")}
         actions={<AddUser />}
