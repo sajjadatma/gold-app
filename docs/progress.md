@@ -1,3 +1,8 @@
+## Menu hover refinement
+
+- Removed the inset stripe that curved around pill ends. Use a muted fill for pointer hover and a neutral inset outline for keyboard focus away from the pointer.
+- Added shadow regression checks and inspected the unread filter on mobile and desktop at port 5175.
+
 ## Shared interaction feedback — feature/quick-gold-pricing
 
 - Use a subtle row fill for menu focus and an inline marker for keyboard navigation. Use a single outline on controls and lighter press and hover movement. Respect forced colors and reduced motion.

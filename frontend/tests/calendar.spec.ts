@@ -260,6 +260,14 @@ for (const [width, language] of [
       "outline-offset",
       "-2px",
     )
+    const unreadFilter = menu.getByRole("menuitemradio").last()
+    await unreadFilter.hover()
+    await expect(unreadFilter).toBeFocused()
+    await expect(unreadFilter).toHaveCSS("box-shadow", "none")
+    await menu.screenshot({
+      path: info.outputPath("hover.png"),
+      animations: "disabled",
+    })
     await expect(menu.locator("time")).toHaveCount(21)
     await menu.getByText(fa ? "خوانده‌نشده" : "Unread").click()
     await expect(menu.locator("time")).toHaveCount(20)

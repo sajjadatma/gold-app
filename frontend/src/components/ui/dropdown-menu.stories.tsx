@@ -38,6 +38,7 @@ export const KeyboardFeedback: StoryObj<typeof Example> = {
     await userEvent.keyboard("{ArrowDown}")
     const item = screen.getByRole("menuitem", { name: "ویرایش" })
     await expect(item).toHaveFocus()
+    await expect(getComputedStyle(item).boxShadow).toBe("none")
     await expect(getComputedStyle(item).outlineOffset).toBe("-2px")
     await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(canvas.getByRole("button")).toHaveFocus())

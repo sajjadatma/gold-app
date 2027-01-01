@@ -949,15 +949,18 @@ details[open] > summary::after {
 
 /* Radix moves DOM focus on pointer hover. Keep feedback inside the row. */
 :is([role^="menuitem"], [role="option"]):not([aria-disabled="true"], [data-variant="destructive"]):focus {
-  background-color: color-mix(in srgb, var(--foreground) 7%, var(--popover));
+  background-color: color-mix(in srgb, var(--foreground) 5%, var(--popover));
 }
 :is([role^="menuitem"], [role="option"]):focus-visible {
   outline: 2px solid transparent;
   outline-offset: -2px;
-  box-shadow: inset 3px 0 var(--ring);
+  box-shadow: none;
 }
-:is([role^="menuitem"], [role="option"]):dir(rtl):focus-visible {
-  box-shadow: inset -3px 0 var(--ring);
+:is([role^="menuitem"], [role="option"]):focus-visible:not(:hover) {
+  outline-color: color-mix(in srgb, var(--foreground) 60%, transparent);
+}
+[role="menuitemradio"][aria-checked="true"]:focus {
+  background-color: var(--popover);
 }
 @media (prefers-reduced-motion: no-preference) {
   :is([role^="menuitem"], [role="option"]) {
@@ -966,7 +969,7 @@ details[open] > summary::after {
 }
 @media (forced-colors: active) {
   :is(a, button, summary, input, select, textarea, [tabindex]):focus-visible,
-  :is([role^="menuitem"], [role="option"]):dir(rtl):focus-visible {
+  :is([role^="menuitem"], [role="option"]):focus-visible:not(:hover) {
     outline-color: Highlight;
   }
 }
