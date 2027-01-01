@@ -1,3 +1,8 @@
+## Unified quote summary — feature/quick-gold-pricing
+
+- Moved the per-piece breakdown into the current and saved quote card. The keyboard-accessible toggle keeps amounts and actions above the details. Expanded mobile cards scroll with the page.
+- Passed 373 frontend tests, eight changed Storybook checks, two browser scenarios with fixtures at 375 and 1440 pixels, TypeScript and production build.
+
 ## Dedicated pricing page — feature/quick-gold-pricing
 
 - Moved the header and product shortcuts to /pricing with optional product search parameter. The responsive summary stays alongside the form on desktop and above it on mobile. Formatted Persian numbers update during editing while the API keeps canonical strings.

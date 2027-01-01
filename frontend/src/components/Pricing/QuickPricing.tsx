@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { useBrand } from "@/hooks/useBrand"
 import { Field } from "./Fields"
 import { Item, productNote } from "./Item"
-import { Breakdown, Result } from "./Result"
+import { Result } from "./Result"
 import { usePricing } from "./Settings"
 import { dateLabel, directions, modes, newItem, toman, valid } from "./values"
 
@@ -228,15 +228,13 @@ function CalculatorBody({
       {history ? (
         <>
           {saved ? (
-            <div className="grid grid-cols-1 gap-4 @[50rem]:grid-cols-[minmax(0,1.5fr)_minmax(20rem,1fr)] @[50rem]:gap-6">
-              <div className="apple-card grid h-fit gap-3 rounded-[22px] bg-card p-5">
-                <strong>
-                  {modes[saved.inputs.mode]} · {dateLabel(saved.created)}
-                </strong>
-                <p>نرخ ثبت‌شده {toman(saved.inputs.rate)}</p>
-                <Breakdown input={saved.inputs} quote={saved} />
-              </div>
-              <Result quote={saved} reuse={() => reuse(saved)} />
+            <div className="mx-auto max-w-xl">
+              <Result
+                key={saved.created}
+                input={saved.inputs}
+                quote={saved}
+                reuse={() => reuse(saved)}
+              />
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -401,13 +399,10 @@ function CalculatorBody({
                   </section>
                 ),
             )}
-            <div className="rounded-2xl border bg-card px-4">
-              <Breakdown input={input} quote={q} />
-            </div>
           </div>
           <Result
             quote={q}
-            mode={mode}
+            input={input}
             status={status}
             save={(entry) => save.mutate(entry.inputs)}
           />

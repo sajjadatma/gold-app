@@ -158,6 +158,17 @@ for (const width of [375, 1440]) {
       box.locator("[aria-live]").getByText("۵۸٬۲۴۱٬۶۲۵ تومان", { exact: true }),
     ).toBeVisible()
     await shot("sell")
+    const summary = box.getByRole("region", { name: "خلاصهٔ استعلام" })
+    const details = summary.getByRole("button", { name: "ریز محاسبات" })
+    await expect(details).toHaveAttribute("aria-expanded", "false")
+    await details.press("Enter")
+    await expect(summary.getByText("۸۶۲٬۸۷۵ تومان")).toBeVisible()
+    await expect(
+      summary.getByRole("button", { name: "کپی قیمت" }),
+    ).toBeInViewport()
+    if (width === 375) await expect(summary).toHaveCSS("position", "static")
+    await shot("details")
+    await details.click()
     // Hold a recalculation open so the pending layout is observable on fast machines.
     const rate = box.getByLabel(/نرخ هر گرم/)
     await rate.focus()

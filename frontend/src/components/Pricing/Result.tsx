@@ -1,19 +1,13 @@
-import { Copy, Share2 } from "lucide-react"
+import { ChevronDown, Copy, Share2 } from "lucide-react"
+import { useId, useState } from "react"
 import { toast } from "sonner"
 import type { GoldQuote, QuoteInput } from "@/client"
 import { Button } from "@/components/ui/button"
-import { directions, fa, message, modes, toman } from "./values"
+import { dateLabel, directions, fa, message, modes, toman } from "./values"
 
-export function Breakdown({
-  input,
-  quote,
-}: {
-  input: QuoteInput
-  quote?: GoldQuote
-}) {
+function Breakdown({ input, quote }: { input: QuoteInput; quote?: GoldQuote }) {
   return (
-    <details className="text-sm">
-      <summary className="cursor-pointer py-3 font-bold">ریز محاسبات</summary>
+    <div className="grid gap-3 text-sm">
       {(["buy", "sell"] as const).map((side) =>
         input[side].map((item, i) => {
           const line = quote?.[side][i]
@@ -60,7 +54,7 @@ export function Breakdown({
           return (
             <div
               key={side + i}
-              className="mb-3 grid gap-2 rounded-xl bg-muted/50 p-3"
+              className="grid gap-2 rounded-xl bg-muted/50 p-3 tabular-nums [&>div:last-child]:border-t [&>div:last-child]:pt-2 [&>div:last-child]:font-bold"
             >
               <strong className="break-words">
                 {modes[side]} · {item.name || "قطعه " + fa(i + 1)}
@@ -75,7 +69,7 @@ export function Breakdown({
           )
         }),
       )}
-    </details>
+    </div>
   )
 }
 
@@ -107,17 +101,19 @@ async function transfer(text: string, share: boolean) {
 
 export function Result({
   quote: q,
-  mode = q?.inputs.mode,
+  input,
   status,
   save,
   reuse,
 }: {
   quote?: GoldQuote
-  mode?: QuoteInput["mode"]
+  input: QuoteInput
   status?: string
   save?: (q: GoldQuote) => void
   reuse?: () => void
 }) {
+  const [expanded, setExpanded] = useState(false)
+  const detailsId = useId()
   async function send(share: boolean) {
     if (!q) return
     try {
@@ -127,14 +123,44 @@ export function Result({
     }
   }
   return (
-    <div className="apple-card sticky top-20 z-10 order-first grid min-w-0 self-start gap-3 rounded-[22px] border border-primary/25 bg-card p-3 shadow-lg md:top-28 @[50rem]:order-none @[50rem]:gap-5 @[50rem]:p-5 [@media(max-height:560px)]:static">
-      <h2 className="hidden border-b pb-4 text-lg font-bold @[50rem]:block">
-        خلاصهٔ استعلام
-      </h2>
+    <section
+      aria-label="خلاصهٔ استعلام"
+      data-expanded={expanded}
+      className="apple-card sticky top-20 scroll-mt-20 md:scroll-mt-28 @max-[50rem]:data-[expanded=true]:static z-10 order-first grid min-w-0 self-start gap-3 rounded-[22px] border border-primary/25 bg-card p-3 shadow-lg md:top-28 @[50rem]:order-none @[50rem]:gap-4 @[50rem]:p-5 [@media(max-height:560px)]:static"
+    >
+      <div className="flex items-center justify-between gap-2 border-b pb-1 @[50rem]:pb-2">
+        <h2 className="text-sm font-bold @[50rem]:text-lg">خلاصهٔ استعلام</h2>
+        <Button
+          variant="ghost"
+          className="gap-1 px-2 text-xs text-primary"
+          aria-expanded={expanded}
+          aria-controls={detailsId}
+          onClick={(event) => {
+            const card = event.currentTarget.closest("section")
+            setExpanded(!expanded)
+            if (!expanded && card)
+              requestAnimationFrame(() => {
+                if (card.getBoundingClientRect().top < 0)
+                  card.scrollIntoView({ block: "start" })
+              })
+          }}
+        >
+          ریز محاسبات{" "}
+          <ChevronDown aria-hidden className={expanded ? "rotate-180" : ""} />
+        </Button>
+      </div>
+      {reuse && q && (
+        <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+          <span>
+            {modes[input.mode]} · {dateLabel(q.created)}
+          </span>
+          <span>نرخ ثبت‌شده {toman(input.rate)}</span>
+        </div>
+      )}
       <div
         aria-live="polite"
         className={
-          mode === "exchange"
+          input.mode === "exchange"
             ? "grid min-h-20 content-center gap-1"
             : "grid min-h-14 content-center gap-1"
         }
@@ -176,6 +202,13 @@ export function Result({
           استفاده با نرخ فعلی
         </Button>
       )}
-    </div>
+      <div
+        hidden={!expanded}
+        id={detailsId}
+        className="@[50rem]:overflow-y-auto @[50rem]:max-h-[clamp(12rem,calc(100dvh-25rem),55dvh)]"
+      >
+        <Breakdown input={input} quote={q} />
+      </div>
+    </section>
   )
 }
