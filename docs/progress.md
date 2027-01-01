@@ -1,3 +1,8 @@
+## Product passports and expert checks — feat/product-passport
+
+- Based on approved dev bf7b7bd. Added validated, tenant-scoped visual inventories keyed by ordered original image content. Kie Smart generation retains the previous opaque pixel and geometry checks. A single vision request assesses nine individual crops, with a fresh comparison for finals and AI edits. Confirmed differences override scores. Incomplete checks do not certify outputs. Manual edits remain free and download/save remain optional-review actions.
+- Passed 424 isolated backend tests, 367 frontend tests, 216 Storybook checks, type checks, build and mocked 375px/1440px Studio flows on 5175. Verified 5175 API and worker selection. No paid requests. Live accuracy, pricing and threshold calibration remain unverified. No merge of this feature into dev.
+
 ## Nine Smart preview checks — feat/brand-signature
 
 - Smart grid v7 assigns real source views to all nine scenes and checks the individual crops before storage. Locked grids require identical opaque product pixels. Reconstructed grids use local geometric screening, show the assigned original alongside the suggestion and block suspect cells before new final/similar charges. Inconclusive results remain selectable with a warning. Final comparison is still optional.

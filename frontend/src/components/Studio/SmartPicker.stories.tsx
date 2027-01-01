@@ -16,6 +16,7 @@ export const Unavailable = meta.story({ args: { ...args, disabled: true } })
 export const Ready = meta.story({
   args,
   play: async ({ canvas, userEvent, args }) => {
+    await expect(canvas.getByText(/هزینهٔ آن جداگانه/)).toBeVisible()
     await userEvent.click(canvas.getByRole("button", { name: "روی مدل" }))
     await expect(canvas.getByRole("combobox")).toBeVisible()
     await expect(canvas.getByRole("button", { name: /ساخت ۹/ })).toBeDisabled()

@@ -179,6 +179,33 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "TASKS_EAGER", False)
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
+    import json
+
+    monkeypatch.setattr(settings, "KIE_PRODUCT_REVIEW", True)
+    calls = []
+
+    def inspect(_prompt, images):
+        calls.append(len(images))
+        if len(images) == 1:
+            return json.dumps(
+                dict.fromkeys(
+                    ("shape", "stones", "links", "metal", "clasp", "markings"),
+                    "unknown",
+                )
+            )
+        return json.dumps(
+            [
+                {
+                    "index": i,
+                    "score": 99,
+                    "uncertain": False,
+                    "changed": ["links"] if i == 1 else [],
+                }
+                for i in range(1, len(images))
+            ]
+        )
+
+    monkeypatch.setattr(kie, "vision", inspect)
     submitted = []
     monkeypatch.setattr(
         kie,
@@ -238,6 +265,16 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     retry(final, 6)
     assert run(final) == "processing"
     assert run(final) == run(final) == "completed"
+    assert calls == [1, 10, 2]
+    assert "Physical inventory" in submitted[0][1]
+
+    def findings(job):
+        return client.get(path + "/" + job, headers=h).json()["assets"][0][
+            "integrity_findings_json"
+        ]["fidelity"]
+
+    assert findings(batch)["cells"][0]["status"] == "suspect"
+    assert findings(final)["expert"]["decision"] == "reject"
     assert len(submitted) == 3
     assert submitted[-1][0] == "gpt-image-2-5-sunburst-image-to-image"
     assert len(submitted[-1][2]) == 2
@@ -983,3 +1020,118 @@ def test_suspect_cell_not_billable(client, normal_user_token_headers, monkeypatc
         assert response.status_code == 422 and "mismatch" in response.text
     with Session(engine) as session:
         assert service.credit_usage(session, uuid.UUID(brand)) == (2, 0)
+
+
+def test_passport_isolation_and_unavailable(monkeypatch):
+    import json
+
+    from app.modules.generations import passport
+    from app.providers import kie
+
+    calls = []
+
+    def inspect(_prompt, images):
+        calls.append(len(images))
+        return json.dumps(dict.fromkeys(passport.Passport.model_fields, "unknown"))
+
+    monkeypatch.setattr(kie, "vision", inspect)
+    brand = uuid.uuid4()
+    raw = fixture(512)
+    data = passport.prepare(brand, [raw])
+    assert data and data == passport.prepare(brand, [raw])
+    assert passport.prepare(uuid.uuid4(), [raw])
+    assert passport.prepare(brand, [raw, fixture(256)])
+    assert calls == [1, 1, 2]
+    report = {"status": "passed", "cells": [{"status": "preserved"} for _ in range(9)]}
+    monkeypatch.setattr(
+        kie,
+        "vision",
+        lambda *_: '[{"index":1,"score":100,"uncertain":false,"changed":[]}]',
+    )
+    passport.verify(report, data, [raw], photo.decode(raw))
+    assert not report["expert_available"] and report["status"] == "needs_review"
+    assert all("expert" not in row for row in report["cells"])
+    assert not passport.prepare(uuid.uuid4(), [raw])
+
+
+@pytest.mark.parametrize(
+    "score,uncertain,changed,expected",
+    [
+        (98, False, [], "accept"),
+        (97, False, [], "review"),
+        (95, False, [], "review"),
+        (94, False, [], "reject"),
+        (100, True, [], "review"),
+        (100, False, ["stones"], "reject"),
+    ],
+)
+def test_expert_thresholds(score, uncertain, changed, expected):
+    from app.modules.generations.passport import Check
+
+    assert (
+        Check(index=1, score=score, uncertain=uncertain, changed=changed).decision()
+        == expected
+    )
+
+
+def test_kie_visual_review_transport(monkeypatch):
+    import httpx
+
+    from app.core.config import settings
+    from app.providers import kie
+
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(kie, "upload", lambda _: "https://example.org/fixture")
+    responses = iter(
+        [
+            {
+                "choices": [
+                    {
+                        "finish_reason": "stop",
+                        "message": {"content": "```json\n[]\n```"},
+                    }
+                ]
+            },
+            {"code": 500},
+        ]
+    )
+
+    def request(method, url, **kwargs):
+        assert method == "POST" and url.endswith(
+            "/gemini-3-7-flash-openai/v1/chat/completions"
+        )
+        content = kwargs["json"]["messages"][0]["content"]
+        assert content[-1]["image_url"]["url"] == "https://example.org/fixture"
+        return httpx.Response(200, json=next(responses))
+
+    monkeypatch.setattr(httpx, "request", request)
+    assert kie.vision("compare", [b"test"]) == "[]"
+    with pytest.raises(kie.KieError):
+        kie.vision("compare", [b"test"])
+
+
+def test_expert_cannot_override_local_veto(monkeypatch):
+    import json
+
+    from app.modules.generations import passport
+    from app.providers import kie
+
+    monkeypatch.setattr(
+        kie,
+        "vision",
+        lambda *_: json.dumps(
+            [
+                {"index": i, "score": 100, "changed": [], "uncertain": False}
+                for i in range(1, 10)
+            ]
+        ),
+    )
+    raw = fixture(512)
+    report = {
+        "status": "needs_review",
+        "cells": [{"status": "suspect"} for _ in range(9)],
+    }
+    passport.verify(report, None, [raw], photo.decode(raw))
+    assert report["expert_available"] and all(
+        row["status"] == "suspect" for row in report["cells"]
+    )

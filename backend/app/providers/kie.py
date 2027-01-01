@@ -25,6 +25,9 @@ class Busy(KieError):
     pass
 
 
+VISION = "/gemini-3-7-flash-openai/v1/chat/completions"
+
+
 def call(path: str, **kwargs: Any) -> Any:
     if not settings.KIE_API_KEY:
         raise KieError("credentials")
@@ -34,7 +37,11 @@ def call(path: str, **kwargs: Any) -> Any:
             "POST" if "json" in kwargs or "files" in kwargs else "GET",
             base + path,
             headers={"Authorization": f"Bearer {settings.KIE_API_KEY}"},
-            timeout=5 if path == "/api/v1/chat/credit" else 25,
+            timeout=90
+            if path == VISION
+            else 5
+            if path == "/api/v1/chat/credit"
+            else 25,
             follow_redirects=False,
             **kwargs,
         )
@@ -43,6 +50,8 @@ def call(path: str, **kwargs: Any) -> Any:
         body = response.json()
         if body.get("code") == 429:
             raise Busy()
+        if path == VISION and response.is_success and body.get("code", 200) == 200:
+            return body.get("data", body)
         if not response.is_success or body.get("code") != 200:
             raise KieError("rejected")
         return body["data"]
@@ -172,3 +181,26 @@ def _read_balance() -> dict[str, Any]:
             _cache.update(available=False)
         _cache["until"] = time.monotonic() + (30 if _cache["available"] else 5)
     return {k: v for k, v in _cache.items() if k != "until"}
+
+
+def vision(instruction: str, images: list[bytes]) -> str:
+    content: list[dict[str, Any]] = [{"type": "text", "text": instruction}]
+    for i, raw in enumerate(images, 1):
+        content.extend(
+            [
+                {"type": "text", "text": f"Image {i}"},
+                {"type": "image_url", "image_url": {"url": upload(raw)}},
+            ]
+        )
+    body = call(
+        VISION,
+        json={"messages": [{"role": "user", "content": content}], "stream": False},
+    )
+    try:
+        choice = body["choices"][0]
+        if choice.get("finish_reason") != "stop":
+            raise KieError("incomplete review")
+        answer: str = choice["message"]["content"]
+        return answer.strip().removeprefix("```json").removesuffix("```").strip()
+    except KeyError, TypeError, IndexError, AttributeError:
+        raise KieError("invalid review") from None

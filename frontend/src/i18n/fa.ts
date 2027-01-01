@@ -658,6 +658,8 @@ export const fa: Record<string, string> = {
     "در حال حاضر امکان تولید عکس نیست.",
   "Create 9 previews": "ساخت ۹ پیشنهاد",
   "Create final image": "ساخت عکس نهایی",
+  "When enabled, visual checks use additional provider credits.":
+    "در صورت فعال بودن بررسی تخصصی، هزینهٔ آن جداگانه از موجودی سرویس کم می‌شود.",
   "Free manual editing": "ویرایش دستی رایگان",
   Trash: "سطل زباله",
   "Back to products": "بازگشت به محصولات",

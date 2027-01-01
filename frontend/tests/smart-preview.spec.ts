@@ -151,6 +151,11 @@ for (const width of [375, 1440]) {
                               ? "inconclusive"
                               : "similar",
                         view: i % 2,
+                        expert: {
+                          score: 99,
+                          decision: i === 2 ? "reject" : "accept",
+                          changed: i === 2 ? ["stones"] : [],
+                        },
                       })),
                     },
                   },
@@ -189,7 +194,16 @@ for (const width of [375, 1440]) {
         }
         if (action === "retry") {
           job.status = "completed"
-          job.assets = [{ id: "final" }]
+          job.assets = [
+            {
+              id: "final",
+              integrity_findings_json: {
+                fidelity: {
+                  expert: { score: 96, decision: "review", changed: [] },
+                },
+              },
+            },
+          ]
         }
         return json(job)
       }
@@ -289,6 +303,7 @@ for (const width of [375, 1440]) {
       await expect(cell).toHaveAttribute("aria-pressed", "true")
       await expect(page.getByRole("img", { name: "عکس مرجع" })).toBeVisible()
       if (i === 2) {
+        await expect(page.getByText(/اختلاف در سنگ‌ها/)).toBeVisible()
         await expect(
           page.getByText(/احتمال تغییر محصول وجود دارد/),
         ).toBeVisible()
@@ -315,6 +330,7 @@ for (const width of [375, 1440]) {
       .click()
     await button("ساخت عکس نهایی · ۶ زر").click()
     await button("تلاش دوباره · ۶ زر").click()
+    await expect(page.getByText(/امتیاز مدل ۹۶ از ۱۰۰/)).toBeVisible()
     await button("مقایسه با عکس اصلی").click()
     const slider = page.getByRole("slider", { name: "مرز مقایسه" })
     await slider.press("End")

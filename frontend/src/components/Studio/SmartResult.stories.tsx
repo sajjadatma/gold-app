@@ -150,3 +150,47 @@ export const CheckedGrid = meta.story({
     await expect(canvas.getByText(/علامت سؤال/)).toBeVisible()
   },
 })
+
+export const ExpertMismatch = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      status: "completed",
+      parameters_json: {
+        ...args.data.parameters_json,
+        kind: "final",
+        cell: 8,
+        source_image_id: "original",
+        review_required: true,
+      },
+      assets: [
+        {
+          id: "sample-final",
+          content_type: "image/png",
+          width: 1024,
+          height: 1024,
+          integrity_status: "needs_review",
+          integrity_findings_json: {
+            fidelity: {
+              expert: {
+                decision: "reject",
+                score: 99,
+                changed: ["links", "clasp"],
+              },
+            },
+          },
+          created_at: args.data.created_at,
+        },
+      ],
+    },
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText(/اختلاف در حلقه‌ها و اتصالات، قفل/),
+    ).toBeVisible()
+    await expect(
+      canvas.getByRole("button", { name: "دانلود عکس" }),
+    ).toBeEnabled()
+  },
+})

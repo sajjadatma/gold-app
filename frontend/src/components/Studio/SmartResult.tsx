@@ -30,6 +30,20 @@ import { type Edit, PhotoEditor } from "./PhotoEditor"
 import { type CellCheck, cellStyle, PreviewGrid } from "./PreviewGrid"
 import { styles, zar } from "./SmartPicker"
 
+const features = {
+  shape: "فرم و ابعاد",
+  stones: "سنگ‌ها",
+  links: "حلقه‌ها و اتصالات",
+  clasp: "قفل",
+  metal: "رنگ و جنس فلز",
+  markings: "حکاکی و نشانه‌ها",
+}
+type Expert = {
+  score: number
+  decision: "accept" | "review" | "reject"
+  changed: (keyof typeof features)[]
+}
+
 export function SmartResult({
   data,
   retry,
@@ -57,11 +71,17 @@ export function SmartResult({
     return saved && /^[0-8]$/.test(saved) ? Number(saved) : null
   })
   const fidelity = asset?.integrity_findings_json?.fidelity as
-    | { cells?: CellCheck[] }
+    | {
+        cells?: (CellCheck & { expert?: Expert })[]
+        expert?: Expert
+        expert_available?: boolean
+      }
     | undefined
   const checks = fidelity?.cells
   const check = selected === null ? undefined : checks?.[selected]
   const suspect = check?.status === "suspect"
+  const expert = final ? fidelity?.expert : check?.expert
+  const rejected = suspect || expert?.decision === "reject"
   const reference = [
     p.source_image_id,
     ...(Array.isArray(p.additional_image_ids) ? p.additional_image_ids : []),
@@ -442,6 +462,36 @@ export function SmartResult({
             />
           )}
           <div className="apple-card @container/tools grid min-w-0 gap-3 rounded-[22px] bg-card p-4 @[790px]:p-5">
+            {fidelity?.expert_available === false ? (
+              <p role="status" className="text-sm text-muted-foreground">
+                بررسی تخصصی کامل نشد. جزئیات را با عکس اصلی مقایسه کن.
+              </p>
+            ) : expert ? (
+              <div
+                role="status"
+                className={
+                  rejected
+                    ? "rounded-xl bg-[var(--bad-bg)] p-3 text-sm leading-6 text-[var(--bad)]"
+                    : "text-sm leading-6 text-muted-foreground"
+                }
+              >
+                <p className="font-medium">
+                  {rejected
+                    ? "احتمال تغییر محصول"
+                    : expert.decision === "review" ||
+                        check?.status === "inconclusive"
+                      ? "نیازمند بررسی"
+                      : "بررسی تخصصی انجام شد"}{" "}
+                  · امتیاز مدل {toPersianDigits(expert.score)} از ۱۰۰
+                </p>
+                {expert.changed.length > 0 && (
+                  <p>
+                    اختلاف در{" "}
+                    {expert.changed.map((k) => features[k]).join("، ")}
+                  </p>
+                )}
+              </div>
+            ) : null}
             {final && asset ? (
               <>
                 <div className="flex items-center gap-3">

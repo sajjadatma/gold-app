@@ -52,6 +52,7 @@ class Settings(BaseSettings):
 
     # AI providers. Fake by default; missing credentials never block work.
     IMAGE_PROVIDER: Literal["default", "kie"] = "default"
+    KIE_PRODUCT_REVIEW: bool = True
     KIE_API_KEY: str | None = None
     KIE_MODEL: Literal[
         "nano-banana-3", "gpt-image-2", "gpt-image-2-5-sunburst", "gpt-image-2-5-flare"

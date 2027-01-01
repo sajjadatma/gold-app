@@ -50,6 +50,16 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 در حالت بازسازی، استودیو نقاط شاخص هر برش را با مرجع همان خانه مقایسه می‌کند. مثلث یعنی هندسهٔ نقاط ناسازگار است و ساخت عکس نهایی یا مشابه از آن پیشنهاد مسدود می‌شود. علامت سؤال یعنی شواهد کافی نیست و کاربر باید جزئیات را کنار عکس مرجع ببیند. در این وضعیت ساخت عکس همچنان ممکن است. حتی تطابق نقاط، تعداد سنگ‌ها یا اصالت محصول را ثابت نمی‌کند. نور، پس‌زمینه، سطح براق و پوشیدگی می‌توانند نتیجه را تحت تأثیر قرار دهند.
 
+### شناسنامه و کنترل تخصصی
+
+در مسیر هوشمند Kie، قبل از تولید، Gemini 3.7 Flash از عکس‌های اصلی شناسنامهٔ فرم، سنگ‌ها، حلقه‌ها، قفل، فلز و نشانه‌های خاص را استخراج می‌کند. نسخهٔ معتبر برای همان برند و همان محتوای عکس‌ها به ترتیب ورودی نگه‌داری می‌شود. فقط در تولید بازسازی‌شده، شناسنامه هم به دستور تولید اضافه می‌شود. عکس‌های اصلی اولویت دارند.
+
+پس از تولید، ۹ برش جدا در یک درخواست همراه با مرجع‌ها بررسی می‌شوند. عکس نهایی و ویرایش هوشمند نیز هر بار مستقیماً با اصل مقایسه می‌شوند. امتیاز ۹۸ به بالا بدون ابهام قابل قبول است. امتیاز ۹۵ تا ۹۷ یا ابهام به بررسی نیاز دارد. امتیاز کمتر از ۹۵ یا اختلاف قطعی، پیشنهاد را حتی در صورت امتیاز بالا رد می‌کند. تشخیص مشکوک محلی پابرجاست. امتیاز مدل احتمال آماری نیست و روی دادهٔ واقعی کالیبره نشده است. اختلاف عکس نهایی هشدار دارد و دانلود یا ذخیره را قفل نمی‌کند.
+
+اگر شناسنامه در دسترس نباشد، بررسی مستقیماً از روی عکس‌ها انجام می‌شود. اگر پاسخ بررسی ناقص باشد، نتیجهٔ تخصصی ناموجود نشان داده می‌شود و کنترل‌های محلی پابرجا می‌مانند. هیچ عکس پولی خودکار تکرار نمی‌شود.
+
+`KIE_PRODUCT_REVIEW` defaults to true for Smart Kie jobs. Set it to false on the worker to retain only local checks. The [Kie vision endpoint](https://docs.kie.ai/market/gemini/gemini-3-7-flash-openai) receives originals (including transparent cutouts) and rendered candidates at up to 1280px. Vision calls consume additional provider credits outside the image quote. Manual adjustments remain local. No migration. The tenant-scoped storage path is `brands/{brand}/passports/v1-{digest}.json`. Look for `expert_available` and `expert` on the final fidelity report, or `cells[i].expert` on a grid. The legacy geometric flags and opaque-pixel checks are independent.
+
 ### مقایسهٔ اختیاری هر نسخه
 
 دانلود عکس اصلی یا امضادار و ذخیره در کتابخانه از لحظهٔ آماده شدن عکس فعال است. ذخیره یا دانلود به‌معنای تأیید مطابقت نیست.
@@ -66,7 +76,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 The default Studio now starts from an existing product reference or a standalone upload. Advanced settings retain the classic flow. The six visual styles and nine directions per style live in backend/app/modules/generations/smart.py. The product, photography cues and palette are snapshotted at submission. Branding applies to the set only. Logos remain in the export workflow.
 
-No migration. GenerationRequest.parameters_json stores the session, action, variation, optional batch and cell, private owner and direction, and the existing job ledger. A batch is one GeneratedAsset in managed storage. Its physical dimensions are read after EXIF normalization. A CSS grid reuses one authenticated blob. The worker crops one cell in memory for similar or final work, after checking brand and user. Saving marks a final as visible in the library without copying the image. Grid reports set a flag on the request for manual review. The worker checks nine fixed crops in row-major order and stores the reference index and status in integrity_findings_json.fidelity.cells. No extra provider call is made. This does not detect misplaced grid boundaries or guarantee reconstructed identity.
+No migration. GenerationRequest.parameters_json stores the session, action, variation, optional batch and cell, private owner and direction, and the existing job ledger. A batch is one GeneratedAsset in managed storage. Its physical dimensions are read after EXIF normalization. A CSS grid reuses one authenticated blob. The worker crops one cell in memory for similar or final work, after checking brand and user. Saving marks a final as visible in the library without copying the image. Grid reports set a flag on the request for manual review. The worker checks nine fixed crops in row-major order and stores the reference index and status in integrity_findings_json.fidelity.cells. Local checks alone require no provider call. This does not detect misplaced grid boundaries or guarantee reconstructed identity.
 
 Under /api/v1/brands/{brand_id}/generations
 
