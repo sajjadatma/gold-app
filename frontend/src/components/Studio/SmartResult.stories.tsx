@@ -177,7 +177,7 @@ export const ExpertMismatch = meta.story({
               expert: {
                 decision: "reject",
                 score: 99,
-                changed: ["links", "clasp"],
+                changed: ["links", "clasp", "scale"],
               },
             },
           },
@@ -191,7 +191,9 @@ export const ExpertMismatch = meta.story({
       canvas.queryByText(/امتیاز مدل|از ۱۰۰/),
     ).not.toBeInTheDocument()
     await expect(
-      canvas.getByText(/اختلاف در حلقه‌ها و اتصالات، قفل/),
+      canvas.getByText(
+        /اختلاف در حلقه‌ها و اتصالات، قفل، اندازهٔ محصول نسبت به محیط/,
+      ),
     ).toBeVisible()
     await expect(
       canvas.getByRole("button", { name: "دانلود عکس" }),

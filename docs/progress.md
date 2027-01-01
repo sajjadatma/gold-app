@@ -1,3 +1,8 @@
+## Realistic jewelry scale — feat/product-passport
+
+- Anchor product generation to wearable size, prefer macro framing and remove room-scale staging cues. Smart sessions snapshot catalog size when present. Existing visual review checks same-depth proportions per crop and final. A clear scale mismatch blocks the suggestion regardless of score and warns on the final.
+- Passed 431 isolated backend tests, 364 frontend tests, six changed Storybook checks, TypeScript and build. Verified 5175 Studio, API and worker. Vision responses were simulated. No paid rendering or merge.
+
 ## Simplified Studio results — feat/product-passport
 
 - Kept automatic checks and qualitative warnings. Removed numeric scores, comparison confirmation and the extra paid version action. Preserved editing, prior results, download and save. Floor displayed shared balances and Smart quotes while retaining original request values.

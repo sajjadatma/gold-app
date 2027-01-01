@@ -60,7 +60,7 @@ SCENES = {
         "campaign",
     ),
     "campaign": Recipe(
-        "architectural pedestals",
+        "small jewelry-scale geometric surfaces",
         "sculptural side lighting",
         "editorial hero shot with off-center negative space",
         "campaign",

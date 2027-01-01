@@ -503,6 +503,15 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             )
         request.parameters_json = {**parameters, "_job": job}
         if image is None:
+            if not smart_action:
+                prompt = (
+                    smart.scale_direction(
+                        product.category if product else None,
+                        product.size if product else None,
+                        empty=locked,
+                    )
+                    + prompt
+                )
             if palette:
                 prompt = palette.strip() + " " + prompt
             if request.provider == "kie":
@@ -625,7 +634,12 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 report = fidelity.compare(original, result)
             if expert:
                 passport.verify(
-                    report, job.get("passport"), originals_for_review, result
+                    report,
+                    job.get("passport"),
+                    originals_for_review,
+                    result,
+                    category=parameters.get("category"),
+                    size=parameters["_direction"].get("size"),
                 )
             asset = GeneratedAsset(
                 generation_request_id=request.id,

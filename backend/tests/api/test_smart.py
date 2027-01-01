@@ -1135,3 +1135,61 @@ def test_expert_cannot_override_local_veto(monkeypatch):
     assert report["expert_available"] and all(
         row["status"] == "suspect" for row in report["cells"]
     )
+
+
+@pytest.mark.parametrize("action", ["start", "more", "similar", "final", "edit"])
+def test_scale_applies_to_every_smart_frame(action):
+    params = {
+        "category": "ring",
+        "smart_action": action,
+        "smart_style": "minimal",
+        "variation": 0,
+        "style_notes": "",
+        "edit_instruction": "gallery",
+        "_direction": {"brand": "warm", "product": "ring", "size": "18 mm"},
+    }
+    for text in (smart.prompt(params), smart.backdrop_prompt(params)):
+        assert "ring opening fits ONE finger" in text and "18 mm" in text
+        assert "macro framing" in text and "travertine pedestal" not in text
+    assert "Empty macro surface only" in smart.backdrop_prompt(params)
+
+
+@pytest.mark.parametrize("count", [1, 9])
+def test_scale_mismatch_overrides_high_score(monkeypatch, count):
+    import json
+
+    from app.modules.generations import passport
+    from app.providers import kie
+
+    def inspect(prompt, images):
+        assert (
+            "gallery plinth" in prompt
+            and "18 mm" in prompt
+            and len(images) == count + 1
+        )
+        return json.dumps(
+            [
+                {
+                    "index": i,
+                    "score": 100,
+                    "uncertain": False,
+                    "changed": ["scale"] if i == 1 else [],
+                }
+                for i in range(1, count + 1)
+            ]
+        )
+
+    monkeypatch.setattr(kie, "vision", inspect)
+    raw = fixture(512)
+    report = {"status": "passed"}
+    if count == 9:
+        report["cells"] = [{"status": "preserved"} for _ in range(count)]
+    passport.verify(
+        report, None, [raw], photo.decode(raw), category="ring", size="18 mm"
+    )
+    assert report["status"] == "needs_review"
+    if count == 9:
+        assert report["cells"][0]["status"] == "suspect"
+        assert all(c["status"] == "preserved" for c in report["cells"][1:])
+    else:
+        assert report["expert"]["decision"] == "reject"

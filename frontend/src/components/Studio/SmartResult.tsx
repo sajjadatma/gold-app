@@ -37,6 +37,7 @@ const features = {
   clasp: "قفل",
   metal: "رنگ و جنس فلز",
   markings: "حکاکی و نشانه‌ها",
+  scale: "اندازهٔ محصول نسبت به محیط",
 }
 type Expert = {
   decision: "accept" | "review" | "reject"

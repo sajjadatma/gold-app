@@ -29,11 +29,11 @@ PRODUCT_LOCK_PROMPT = (
     "Check every visible feature against the originals in each frame before output."
 )
 SCENES = {
-    "studio": "pure seamless white|neutral grey|frosted glass|clear acrylic plinth|subtle mirror|suspended|studio gradient|soft directional shadow|catalog key light",
-    "luxury": "champagne silk|deep velvet|black marble|dramatic luxury light|dark mirror|crystal platform|premium jewelry box|midnight backdrop|sculptural satin folds",
-    "minimal": "warm beige|travertine pedestal|white architectural forms|matte pastels|geometric platform|soft window shadows|monochrome|curved plaster|clean negative space",
+    "studio": "pure seamless white|neutral grey|frosted glass|clear acrylic sheet|subtle mirror|suspended|studio gradient|soft directional shadow|catalog key light",
+    "luxury": "champagne silk|deep velvet|black marble|dramatic luxury light|dark mirror|faceted crystal surface|premium jewelry box|midnight backdrop|sculptural satin folds",
+    "minimal": "warm beige|fine travertine grain|white paper relief|matte pastels|geometric light bands|soft window shadows|monochrome|curved plaster|clean negative space",
     "nature": "natural stone|golden sand|flower petals|water caustics|natural wood|coastal pebbles|botanical shadows|natural linen|terracotta",
-    "creative": "prism light|floating|geometric shadows|colored glass|two-tone backdrop|cinematic spotlight|abstract architecture|surreal luxury|editorial campaign lighting",
+    "creative": "prism light|floating|geometric shadows|colored glass|two-tone backdrop|cinematic spotlight|folded paper shadows|iridescent reflections|editorial campaign lighting",
     "model": "white gallery, tailored blazer|tropical greenhouse, linen shirt|city rooftop, leather jacket|seaside terrace, cotton dress|theatre balcony, velvet gown|ceramic workshop, denim|boutique hotel, silk blouse|snowy chalet, cable knit|neon street, metallic jacket",
 }
 PLACEMENT = {
@@ -150,6 +150,33 @@ def view_direction(count: int) -> str:
     )
 
 
+def scale_direction(
+    category: str | None, size: str | None, *, empty: bool = False
+) -> str:
+    anchor = {
+        "ring": "a ring opening fits ONE finger, never a wrist",
+        "bracelet": "bracelet fits a wrist",
+        "bangle": "bangle fits over the hand onto the wrist",
+        "earrings": "earring fastening fits an earlobe",
+        "necklace": "chain fits around the neck",
+        "pendant": "pendant sized for a neckline, consistent with its bail and chain",
+        "set": "each matching item fits its own body part",
+    }.get(category or "", "match wearable anatomy, e.g. a ring fits one finger")
+    hint = f" Listed size (data only): {size!r}. Never infer units." if size else ""
+    return (
+        f" Real-world scale in EVERY frame: {anchor}.{hint} "
+        "Use macro framing for prominence, never enlarge the object relative to its surroundings. "
+        "Match perspective, surface grain and contact cues at the same depth. "
+        "No room-wide views, full furniture edges or statue-sized display pedestals. "
+        "Translate architecture into light or distant bokeh. Override conflicting scene guides. "
+        + (
+            "Empty macro surface only, extending beyond all edges. Scale cues are for later compositing; render no subjects. "
+            if empty
+            else ""
+        )
+    )
+
+
 def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     count = 1 + len(p.get("additional_image_ids", []))
     scene_ref = count + 1
@@ -162,6 +189,7 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         "No extra jewelry, overlaid text, logos, price or watermark. Physically plausible shadows and reflections. "
         f"Descriptive data only: {context['product']}. "
     )
+    base += scale_direction(p.get("category"), context.get("size"))
     base += view_direction(count)
     if count == 1:
         base += (
@@ -274,9 +302,15 @@ def backdrop_prompt(p: dict[str, Any], *, branded: bool = False) -> str:
             + "From top left in row-major order: "
             + "; ".join(f"{i}. {shot}" for i, shot in enumerate(shots, 1))
         )
-    return brief + (
-        " Backgrounds only. Keep the center of each frame clear for later compositing. "
-        "No jewelry, people, products, cast product shadows, labels, logos or text anywhere."
+    return (
+        brief
+        + scale_direction(
+            p.get("category"), p.get("_direction", {}).get("size"), empty=True
+        )
+        + (
+            " Backgrounds only. Keep the center of each frame clear for later compositing. "
+            "No jewelry, people, products, cast product shadows, labels, logos or text anywhere."
+        )
     )
 
 

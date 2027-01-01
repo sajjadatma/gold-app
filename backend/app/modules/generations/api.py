@@ -653,6 +653,7 @@ async def create_generation(
                 "brand": smart.visual_profile(
                     read_kit(profile), profile.profile_json if profile else {}
                 ),
+                "size": product.size if product else None,
                 "product": f"{category or 'jewelry'} "
                 + (
                     " ".join(
