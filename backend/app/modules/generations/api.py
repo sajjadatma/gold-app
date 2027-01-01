@@ -32,7 +32,7 @@ from app.modules.generations.service import (
     credit_usage,
 )
 from app.modules.products.models import Product, ProductImage, ProductStatus
-from app.modules.zarnegar.calendar import locked_entry
+from app.modules.zarnegar.calendar import locked_entry, usable_result
 from app.providers import kie
 from app.providers.ai import image_model_name
 from app.providers.storage import get_storage
@@ -104,7 +104,10 @@ def product_views(session: Session, primary: ProductImage) -> list[str]:
 
 
 def _owned_edit_source(
-    session: Session, brand_id: uuid.UUID, source_asset_id: uuid.UUID | None
+    session: Session,
+    brand_id: uuid.UUID,
+    source_asset_id: uuid.UUID | None,
+    user_id: uuid.UUID,
 ) -> bool:
     if not source_asset_id:
         return False
@@ -115,9 +118,7 @@ def _owned_edit_source(
     if asset:
         request = session.get(GenerationRequest, asset.generation_request_id)
         return bool(
-            request
-            and request.brand_id == brand_id
-            and not request.parameters_json.get("review_required")
+            request and request.brand_id == brand_id and usable_result(request, user_id)
         )
     return False
 
@@ -160,7 +161,7 @@ def _request_public(
     public_params = {
         k: v
         for k, v in request.parameters_json.items()
-        if not k.startswith("_") and k != "feedback"
+        if not k.startswith("_") and k not in ("feedback", "review_required")
     }
     job = request.parameters_json.get("_job", {})
     if request.status in ("queued", "processing"):
@@ -533,7 +534,7 @@ async def create_generation(
         if not instruction:
             raise HTTPException(status_code=400, detail="Describe the edit you want")
         if not _owned_edit_source(
-            session, membership.brand_id, request_in.source_asset_id
+            session, membership.brand_id, request_in.source_asset_id, membership.user_id
         ):
             raise HTTPException(status_code=404, detail="Edit source not found")
         parameters = {
@@ -688,8 +689,6 @@ async def create_generation(
             parameters["strategy"] = (edit or batch).parameters_json.get(
                 "strategy", "creative"
             )
-        if final:
-            parameters["review_required"] = True
     output_ratio: str = request_in.aspect_ratio
     if edit:
         parameters["edit_from"] = str(edit.id)
@@ -928,13 +927,9 @@ def review_smart(
                 GeneratedAsset.generation_request_id == request.id
             )
         ).one_or_none()
-        if (
-            not asset
-            or "review_required" not in params
-            or asset.integrity_status not in ("needs_review", "passed")
-        ):
+        if not asset or asset.integrity_status not in ("needs_review", "passed"):
             raise HTTPException(422, "Cannot confirm this image")
-        if params["review_required"]:
+        if params.get("reviewed_asset_id") != str(asset.id):
             findings = asset.integrity_findings_json
             quality = findings.get("quality", {})
             if quality.get("status") == "passed" and not findings.get(
@@ -948,14 +943,11 @@ def review_smart(
             }
             request.parameters_json = {
                 **params,
-                "review_required": False,
                 "reviewed_asset_id": str(asset.id),
                 "_reviewed_at": datetime.now(UTC).isoformat(),
                 "_reviewed_by": str(membership.user_id),
             }
     else:
-        if action == "save" and params.get("review_required"):
-            raise HTTPException(409, "Compare the final image with the original first")
         request.parameters_json = {
             **params,
             "saved" if action == "save" else "reported": True,

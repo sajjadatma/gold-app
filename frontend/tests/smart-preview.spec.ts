@@ -164,7 +164,7 @@ for (const width of [375, 1440]) {
             job.parameters_json.review_required = false
             job.parameters_json.reviewed_asset_id = job.assets[0].id
           } else {
-            expect(job.parameters_json.review_required).toBe(false)
+            expect(job.parameters_json.reviewed_asset_id).toBeUndefined()
             job.parameters_json.saved = true
           }
         }
@@ -308,9 +308,28 @@ for (const width of [375, 1440]) {
       ).toBeTruthy()
     }
     await page.keyboard.press("Escape")
-    await expect(button("ذخیره در کتابخانه")).toBeDisabled()
-    await expect(button("دانلود عکس")).toBeDisabled()
-    await expect(page.getByText(/امضای بصری برند/)).toHaveCount(0)
+    await expect(button("ذخیره در کتابخانه")).toBeEnabled()
+    await expect(button("دانلود عکس")).toBeEnabled()
+    await expect(page.getByText(/پیش از انتشار، جزئیات طلا/)).toBeVisible()
+    await button("ذخیره در کتابخانه").click()
+    await expect(button("در کتابخانه ذخیره شد")).toBeDisabled()
+    if (width === 1440) {
+      await page.getByRole("button", { name: /امضای بصری برند/ }).click()
+      const signature = page.getByLabel("نوشته روی عکس")
+      await expect(signature).toHaveValue("زرگر")
+      await signature.fill("Zargar")
+      await expect(signature).toHaveCSS("font-family", /Fraunces/)
+      await signature.fill("زرگر")
+      await expect(signature).toHaveCSS("font-family", /Arad/)
+      const signed = page.waitForEvent("download")
+      await button("دانلود با لوگو و امضا").click()
+      expect((await signed).suggestedFilename()).toBe(
+        "zarnegar-branded-final.png",
+      )
+    } else await expect(page.getByText(/امضای بصری برند/)).toHaveCount(0)
+    const download = page.waitForEvent("download")
+    await button("دانلود عکس").click()
+    expect((await download).suggestedFilename()).toContain("zarnegar")
     originalMissing = true
     await button("مقایسه با عکس اصلی").click()
     await expect(page.getByRole("dialog").getByText("—")).toBeVisible()
@@ -335,25 +354,7 @@ for (const width of [375, 1440]) {
     })
     await confirm.click()
     await expect(page.getByRole("dialog")).toHaveCount(0)
-    await button("ذخیره در کتابخانه").click()
-    await expect(button("در کتابخانه ذخیره شد")).toBeDisabled()
-    if (width === 1440) {
-      await page.getByRole("button", { name: /امضای بصری برند/ }).click()
-      const signature = page.getByLabel("نوشته روی عکس")
-      await expect(signature).toHaveValue("زرگر")
-      await signature.fill("Zargar")
-      await expect(signature).toHaveCSS("font-family", /Fraunces/)
-      await signature.fill("زرگر")
-      await expect(signature).toHaveCSS("font-family", /Arad/)
-      const signed = page.waitForEvent("download")
-      await button("دانلود با لوگو و امضا").click()
-      expect((await signed).suggestedFilename()).toBe(
-        "zarnegar-branded-final.png",
-      )
-    } else await expect(page.getByText(/امضای بصری برند/)).toHaveCount(0)
-    const download = page.waitForEvent("download")
-    await button("دانلود عکس").click()
-    expect((await download).suggestedFilename()).toContain("zarnegar")
+    await expect(page.getByText("مطابقت این نسخه را تأیید کردی.")).toBeVisible()
     await page.getByText("بازگشت به پیشنهادها").click()
     await expect(button("پیشنهاد ۹")).toHaveAttribute("aria-pressed", "true")
     await page.getByRole("link", { name: "مشاهده عکس نهایی" }).click()
@@ -379,8 +380,9 @@ for (const width of [375, 1440]) {
     })
     await button("ذخیره نسخه جدید · رایگان").click()
     await page.waitForURL("**/batch4")
-    await expect(button("دانلود عکس")).toBeDisabled()
-    await expect(page.getByText(/امضای بصری برند/)).toHaveCount(0)
+    await expect(button("دانلود عکس")).toBeEnabled()
+    await expect(button("ذخیره در کتابخانه")).toBeEnabled()
+    await expect(page.getByText(/پیش از انتشار، جزئیات طلا/)).toBeVisible()
     await button("ویرایش عکس").click()
     await button("هوشمند").click()
     await button("لباس مدل را مشکی کن").click()

@@ -46,9 +46,9 @@ export function SmartResult({
   const { t } = useI18n()
   const path = { brand_id, request_id: id }
   const final = p.kind === "final"
-  const needsReview = p.review_required === true
   const locked = p.strategy === "lock"
   const asset = data.assets[0]
+  const reviewed = !!asset && p.reviewed_asset_id === asset.id
   const key = "smart-cell:" + id
   const [selected, choose] = useState<number | null>(() => {
     if (plan.entry?.generation_id === id) return plan.entry.selected_cell
@@ -444,13 +444,9 @@ export function SmartResult({
                       پیشنهاد انتخاب‌شده · {toPersianDigits(Number(p.cell) + 1)}
                     </p>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      {needsReview
-                        ? locked
-                          ? "خود قطعه از عکس اصلی برداشته شده. پیش از استفاده، لبه‌ها و جزئیات را بررسی کن."
-                          : "ممکن است جزئیات طلا تغییر کرده باشد. پیش از استفاده، عکس را با اصل مقایسه و تأیید کن."
-                        : p.reviewed_asset_id === asset.id
-                          ? "مطابقت این نسخه را با عکس اصلی تأیید کردی."
-                          : "رنگ فلز، فرم و جای سنگ‌ها را با عکس اصلی مقایسه کن."}
+                      {reviewed
+                        ? "مطابقت این نسخه را تأیید کردی."
+                        : "پیش از انتشار، جزئیات طلا را با عکس اصلی مقایسه کن."}
                     </p>
                   </div>
                 </div>
@@ -477,10 +473,11 @@ export function SmartResult({
                     }
                     assetId={asset.id}
                     review={
-                      needsReview
+                      !reviewed && asset.integrity_status !== "failed"
                         ? {
                             pending: review.isPending,
-                            failed: review.isError,
+                            failed:
+                              review.isError && review.variables === "confirm",
                             confirm: (close) =>
                               review.mutate("confirm", { onSuccess: close }),
                           }
@@ -489,43 +486,37 @@ export function SmartResult({
                     ratio={(asset.width || 1) / (asset.height || 1)}
                   />
                 </div>
-                {!needsReview && signature}
+                {signature}
                 <Button
-                  disabled={needsReview || !!p.saved || review.isPending}
+                  disabled={!!p.saved || review.isPending}
                   onClick={() => review.mutate("save")}
                 >
                   <Bookmark />
                   {p.saved ? "در کتابخانه ذخیره شد" : "ذخیره در کتابخانه"}
                 </Button>
-                {!needsReview &&
-                  plan.entry &&
-                  plan.entry.generation_id === id && (
-                    <Button
-                      disabled={resume.isPending}
-                      onClick={() =>
-                        resume.mutate({ ...plan.entry!, asset_id: asset.id })
-                      }
-                    >
-                      {t("Prepare content")}
-                    </Button>
-                  )}
-                <div
-                  className={`grid gap-2 ${needsReview ? "" : "@[19rem]/tools:grid-cols-2"} [&_button]:min-w-0 [&_button]:whitespace-normal`}
-                >
+                {plan.entry && plan.entry.generation_id === id && (
+                  <Button
+                    disabled={resume.isPending}
+                    onClick={() =>
+                      resume.mutate({ ...plan.entry!, asset_id: asset.id })
+                    }
+                  >
+                    {t("Prepare content")}
+                  </Button>
+                )}
+                <div className="grid gap-2 @[19rem]/tools:grid-cols-2 [&_button]:min-w-0 [&_button]:whitespace-normal">
                   <Button
                     variant="outline"
-                    disabled={needsReview || download.isPending}
+                    disabled={download.isPending}
                     onClick={() => download.mutate()}
                   >
                     <Download />
                     دانلود عکس
                   </Button>
-                  {!needsReview && (
-                    <AddPlan
-                      source={{ asset_id: asset.id }}
-                      title={t("Final image")}
-                    />
-                  )}
+                  <AddPlan
+                    source={{ asset_id: asset.id }}
+                    title={t("Final image")}
+                  />
                 </div>
                 {Boolean(p.saved) && !asset.product_id && (
                   <Button variant="outline" onClick={() => setAttach(true)}>
@@ -597,7 +588,7 @@ export function SmartResult({
               </Button>
             )}
             {create.isPending && <p role="status">در حال ثبت درخواست…</p>}
-            {((review.isError && !needsReview) ||
+            {((review.isError && review.variables !== "confirm") ||
               create.isError ||
               download.isError) && (
               <p role="alert">

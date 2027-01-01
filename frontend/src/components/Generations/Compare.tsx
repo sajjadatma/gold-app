@@ -59,7 +59,7 @@ export function Compare({
       }}
     >
       <DialogTrigger asChild>
-        <Button variant={review ? "default" : "outline"}>
+        <Button variant="outline">
           <ScanSearch />
           {t("Compare details")}
         </Button>

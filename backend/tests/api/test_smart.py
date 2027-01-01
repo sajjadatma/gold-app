@@ -116,9 +116,10 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
     assert duplicate["id"] == final["id"]
     assert len(calls) == 2 and calls[1][0] == calls[0][0]
     assert photo.decode(calls[1][1]).getchannel("R").getextrema() == (175, 175)
-    assert final["parameters_json"]["review_required"]
+    assert not final["parameters_json"].get("review_required")
     review = path + "/" + final["id"] + "/review?action="
-    assert client.post(review + "save", headers=h).status_code == 409
+    saved = client.post(review + "save", headers=h).json()["parameters_json"]
+    assert saved["saved"] and "reviewed_asset_id" not in saved
     assert (
         client.post(
             path + "/" + batch + "/review?action=confirm", headers=h
@@ -126,7 +127,7 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
         == 422
     )
     confirmed = client.post(review + "confirm", headers=h).json()["parameters_json"]
-    assert not confirmed["review_required"]
+    assert confirmed["saved"] and not confirmed.get("review_required")
     assert confirmed["reviewed_asset_id"] == final["assets"][0]["id"]
     assert client.post(
         path + "/" + final["id"] + "/review?action=save", headers=h
@@ -576,14 +577,13 @@ def test_multiple_originals(
         if action != "more":
             assert "Reference 6 is a generated scene guide" in prompt
             assert "reference 2" not in prompt.lower()
-    # A pending Smart result can be edited inside its own session, but
-    # cannot leave the review workflow as input to a classic job.
+    # The owner can edit an unconfirmed final.
     classic = {
         "mode": "edit",
         "source_asset_id": result["assets"][0]["id"],
         "edit_instruction": "warmer light",
     }
-    post(classic, 404)
+    post(classic)
     assert (
         client.post(
             root + "/generations/" + result["id"] + "/review?action=confirm", headers=h
@@ -826,7 +826,11 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
     cell = {"batch_id": batch["id"], "cell": 4}
     final = submit(dict(cell, action="final"), 1)
     check(pixels(final))
-    assert final["assets"][0]["integrity_status"] == "needs_review"
+    assert final["assets"][0]["integrity_status"] == (
+        "needs_review"
+        if final["assets"][0]["integrity_findings_json"]["quality"]["findings"]
+        else "passed"
+    )
     assert calls[-1][1] == [smart.crop(fixture(2048), 4)]
     review = root + "/generations/" + final["id"] + "/review?action=confirm"
     confirmed = client.post(review, headers=h)
@@ -844,7 +848,10 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
     )
     assert len(calls) == 2
     check(pixels(manual))
-    assert manual["parameters_json"]["review_required"]
+    assert (
+        not manual["parameters_json"].get("review_required")
+        and "reviewed_asset_id" not in manual["parameters_json"]
+    )
     ai = submit(
         dict(cell, action="edit", edit_from=manual["id"]),
         1,
@@ -852,7 +859,10 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
     )
     check(pixels(ai))
     assert len(calls) == 3 and calls[-1][1][0] != pixels(manual)
-    assert ai["parameters_json"]["review_required"]
+    assert (
+        not ai["parameters_json"].get("review_required")
+        and "reviewed_asset_id" not in ai["parameters_json"]
+    )
     model = submit(
         {"action": "start", "style": "model", "category": "ring"},
         2,

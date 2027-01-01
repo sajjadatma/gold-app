@@ -16,7 +16,7 @@ const meta = preview.meta({
 const args = { brandId: "sample", assetId: "example", imageId: "example" }
 export const Default = meta.story({ args })
 export const Portrait = meta.story({ args: { ...args, ratio: 0.8 } })
-export const RequiredReview = meta.story({
+export const OptionalReview = meta.story({
   args: {
     ...args,
     additionalImageIds: ["side", "back"],

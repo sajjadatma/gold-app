@@ -1,3 +1,8 @@
+## Optional Smart product comparison — feat/brand-signature
+
+- Completed finals and edits can be downloaded, exported with a signature, saved, planned and drafted before comparison. Older pending results also work without migration. Save and download do not create manual confirmation. A short reminder links the workflow to optional version-specific comparison. Existing product protection, ownership and publishing checks remain in place.
+- Passed 413 isolated backend tests, 364 frontend tests, 8 affected Storybook checks, type checking and build. Mocked browser tests verified saving and downloading before confirming at 375px and 1440px, plus branded download at 1440px. Verified UI and API on 5175. No paid generation or merge into dev.
+
 ## Product fidelity in branded Smart sessions — feat/brand-signature
 
 - Integrated the original-layer and per-version comparison safeguards from 0274dbc with the mandatory brand palette. New eligible non-model cutouts use the source layer over empty backgrounds. Grid cells, final and edited versions check fully opaque pixels against the proportionally scaled layer. Missing backing scenes or failed pixel checks stop the protected path.

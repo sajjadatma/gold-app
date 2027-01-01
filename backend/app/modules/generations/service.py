@@ -581,8 +581,6 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             _apply_integrity(
                 asset, parameters["strategy"], report, quality.findings["warnings"]
             )
-            if parameters.get("review_required") and asset.integrity_status == "passed":
-                asset.integrity_status = "needs_review"
             if locked and not parameters.get("concept_id"):
                 key = build_storage_key(request.brand_id, "backgrounds", "scene.png")
                 get_storage().save(key, photo.png(scene), "image/png")
