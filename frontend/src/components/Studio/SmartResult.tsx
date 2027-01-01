@@ -44,6 +44,8 @@ export function SmartResult({
   const { t } = useI18n()
   const path = { brand_id, request_id: id }
   const final = p.kind === "final"
+  const needsReview = p.review_required === true
+  const locked = p.strategy === "lock"
   const asset = data.assets[0]
   const key = "smart-cell:" + id
   const [selected, choose] = useState<number | null>(() => {
@@ -111,7 +113,7 @@ export function SmartResult({
     return () => URL.revokeObjectURL(src)
   }, [blob.data])
   const review = useMutation({
-    mutationFn: async (action: "save" | "report") =>
+    mutationFn: async (action: "save" | "report" | "confirm") =>
       (await GenerationsService.reviewSmart({ path, query: { action } })).data,
     onSuccess: (result) => {
       cache.setQueryData(["generation", brand_id, id], result)
@@ -268,6 +270,7 @@ export function SmartResult({
         <PhotoEditor
           src={(import.meta.env.VITE_API_URL ?? "") + file(asset.id)}
           ratio={data.aspect_ratio}
+          locked={locked}
           cost={(prices?.kie_ready ?? 1) > 0 ? amount : undefined}
           pending={create.isPending}
           error={
@@ -439,7 +442,13 @@ export function SmartResult({
                       پیشنهاد انتخاب‌شده · {toPersianDigits(Number(p.cell) + 1)}
                     </p>
                     <p className="text-sm leading-6 text-muted-foreground">
-                      رنگ فلز، فرم و جای سنگ‌ها را با عکس اصلی مقایسه کن.
+                      {needsReview
+                        ? locked
+                          ? "خود قطعه از عکس اصلی برداشته شده. پیش از استفاده، لبه‌ها و جزئیات را بررسی کن."
+                          : "ممکن است جزئیات طلا تغییر کرده باشد. پیش از استفاده، عکس را با اصل مقایسه و تأیید کن."
+                        : p.reviewed_asset_id === asset.id
+                          ? "مطابقت این نسخه را با عکس اصلی تأیید کردی."
+                          : "رنگ فلز، فرم و جای سنگ‌ها را با عکس اصلی مقایسه کن."}
                     </p>
                   </div>
                 </div>
@@ -458,42 +467,62 @@ export function SmartResult({
                   </Button>
                   <Compare
                     brandId={brand_id}
-                    productId={data.product_id}
                     imageId={String(p.source_image_id)}
+                    additionalImageIds={
+                      Array.isArray(p.additional_image_ids)
+                        ? p.additional_image_ids.map(String)
+                        : []
+                    }
                     assetId={asset.id}
+                    review={
+                      needsReview
+                        ? {
+                            pending: review.isPending,
+                            failed: review.isError,
+                            confirm: (close) =>
+                              review.mutate("confirm", { onSuccess: close }),
+                          }
+                        : undefined
+                    }
                     ratio={(asset.width || 1) / (asset.height || 1)}
                   />
                 </div>
                 <Button
-                  disabled={!!p.saved || review.isPending}
+                  disabled={needsReview || !!p.saved || review.isPending}
                   onClick={() => review.mutate("save")}
                 >
                   <Bookmark />
                   {p.saved ? "در کتابخانه ذخیره شد" : "ذخیره در کتابخانه"}
                 </Button>
-                {plan.entry && plan.entry.generation_id === id && (
-                  <Button
-                    disabled={resume.isPending}
-                    onClick={() =>
-                      resume.mutate({ ...plan.entry!, asset_id: asset.id })
-                    }
-                  >
-                    {t("Prepare content")}
-                  </Button>
-                )}
-                <div className="grid gap-2 @[19rem]/tools:grid-cols-2 [&_button]:min-w-0 [&_button]:whitespace-normal">
+                {!needsReview &&
+                  plan.entry &&
+                  plan.entry.generation_id === id && (
+                    <Button
+                      disabled={resume.isPending}
+                      onClick={() =>
+                        resume.mutate({ ...plan.entry!, asset_id: asset.id })
+                      }
+                    >
+                      {t("Prepare content")}
+                    </Button>
+                  )}
+                <div
+                  className={`grid gap-2 ${needsReview ? "" : "@[19rem]/tools:grid-cols-2"} [&_button]:min-w-0 [&_button]:whitespace-normal`}
+                >
                   <Button
                     variant="outline"
-                    disabled={download.isPending}
+                    disabled={needsReview || download.isPending}
                     onClick={() => download.mutate()}
                   >
                     <Download />
                     دانلود عکس
                   </Button>
-                  <AddPlan
-                    source={{ asset_id: asset.id }}
-                    title={t("Final image")}
-                  />
+                  {!needsReview && (
+                    <AddPlan
+                      source={{ asset_id: asset.id }}
+                      title={t("Final image")}
+                    />
+                  )}
                 </div>
                 {Boolean(p.saved) && !asset.product_id && (
                   <Button variant="outline" onClick={() => setAttach(true)}>
@@ -515,6 +544,12 @@ export function SmartResult({
               </>
             ) : (
               <>
+                {locked && (
+                  <p className="text-sm leading-6 text-muted-foreground">
+                    زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب
+                    کن.
+                  </p>
+                )}
                 {selected !== null && url ? (
                   <div
                     className="mx-auto aspect-square w-full max-w-64 md:max-w-sm rounded-2xl bg-muted"
@@ -558,7 +593,9 @@ export function SmartResult({
               </Button>
             )}
             {create.isPending && <p role="status">در حال ثبت درخواست…</p>}
-            {(review.isError || create.isError || download.isError) && (
+            {((review.isError && !needsReview) ||
+              create.isError ||
+              download.isError) && (
               <p role="alert">
                 درخواست انجام نشد. اتصال و موجودی را بررسی کن و دوباره تلاش کن.
               </p>

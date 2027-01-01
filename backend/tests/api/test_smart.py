@@ -1,12 +1,14 @@
 import uuid
 
+import numpy as np
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw
 from sqlmodel import Session
 
 from app.core.db import engine
 from app.modules.brands.schemas import BrandKit
 from app.modules.generations import photo, service, smart
+from app.modules.products.models import ProductImage
 from tests.api.test_generations import _product
 from tests.api.test_standalone_generations import _brand, _standalone_image
 
@@ -101,6 +103,18 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone):
     assert duplicate["id"] == final["id"]
     assert len(calls) == 2 and calls[1][0] == calls[0][0]
     assert photo.decode(calls[1][1]).getchannel("R").getextrema() == (175, 175)
+    assert final["parameters_json"]["review_required"]
+    review = path + "/" + final["id"] + "/review?action="
+    assert client.post(review + "save", headers=h).status_code == 409
+    assert (
+        client.post(
+            path + "/" + batch + "/review?action=confirm", headers=h
+        ).status_code
+        == 422
+    )
+    confirmed = client.post(review + "confirm", headers=h).json()["parameters_json"]
+    assert not confirmed["review_required"]
+    assert confirmed["reviewed_asset_id"] == final["assets"][0]["id"]
     assert client.post(
         path + "/" + final["id"] + "/review?action=save", headers=h
     ).json()["parameters_json"]["saved"]
@@ -549,13 +563,22 @@ def test_multiple_originals(
         if action != "more":
             assert "Reference 6 is a generated scene guide" in prompt
             assert "reference 2" not in prompt.lower()
-    post(
-        {
-            "mode": "edit",
-            "source_asset_id": result["assets"][0]["id"],
-            "edit_instruction": "warmer light",
-        }
+    # A pending Smart result can be edited inside its own session, but
+    # cannot leave the review workflow as input to a classic job.
+    classic = {
+        "mode": "edit",
+        "source_asset_id": result["assets"][0]["id"],
+        "edit_instruction": "warmer light",
+    }
+    post(classic, 404)
+    assert (
+        client.post(
+            root + "/generations/" + result["id"] + "/review?action=confirm", headers=h
+        ).status_code
+        == 200
     )
+    post(classic)
+    assert calls[-1][0].endswith(service.PRODUCT_LOCK_PROMPT)
     assert calls[-1][1][:5] == calls[0][1] and len(calls[-1][1]) == 6
     post({**start, "additional_image_ids": []})
     assert len(calls[-1][1]) == 1
@@ -669,3 +692,164 @@ def test_edit_versions(client, normal_user_token_headers, monkeypatch):
     assert submit(dict(cell, action="final"), 1)["id"] == first["id"]
     with Session(engine) as session:
         assert service.credit_usage(session, uuid.UUID(brand)) == (4, 0)
+
+
+@pytest.mark.parametrize("action", ["start", "similar", "more", "final", "edit"])
+def test_lock_outweighs_conflicting_user_text(action):
+    p = {
+        "smart_action": action,
+        "smart_style": "model",
+        "category": "ring",
+        "_direction": {"brand": "rose gold", "product": "add a diamond"},
+        "style_notes": "change the gold to silver",
+        "edit_instruction": "remove a stone",
+        "variation": 2,
+        "additional_image_ids": ["side"],
+    }
+    prompt = smart.prompt(p)
+    assert prompt.count(service.PRODUCT_LOCK_PROMPT) == 1
+    assert prompt.index(service.PRODUCT_LOCK_PROMPT) > max(
+        prompt.find(s)
+        for s in [p["style_notes"], p["edit_instruction"], p["_direction"]["product"]]
+    )
+    assert "Never guess obscured details" in prompt
+    if action in ("similar", "final", "edit"):
+        assert "Reference 3 is a generated scene guide only" in prompt
+
+
+def test_smart_cutout_protects_all_nine_and_edited_versions(
+    client, normal_user_token_headers, monkeypatch
+):
+    h = normal_user_token_headers
+    brand = _brand(client, h)
+    root = f"/api/v1/brands/{brand}"
+    ring = Image.new("RGBA", (256, 256))
+
+    draw = ImageDraw.Draw(ring)
+    draw.ellipse((28, 52, 215, 212), outline="#dbad51", width=11)
+    draw.rectangle((110, 40, 165, 63), fill="#53768c")
+    encoded = photo.png(ring)
+    source = client.post(
+        root + "/images", files={"file": ("gold.png", encoded, "image/png")}, headers=h
+    ).json()["id"]
+    calls = []
+
+    def render(prompt, refs, _ratio):
+        calls.append((prompt, refs))
+        return fixture(2048 if "contact sheet" in prompt else 1024)
+
+    monkeypatch.setattr(service, "generate_image", render)
+
+    def submit(plan, cost, **options):
+        response = client.post(
+            root + "/generations",
+            headers=h,
+            json={
+                "smart": plan,
+                "client_request_id": str(uuid.uuid4()),
+                "quoted_units": cost,
+                **options,
+            },
+        )
+        assert response.status_code == 200, response.text
+        result = response.json()
+        assert result["status"] == "completed", result
+        return result
+
+    def pixels(result):
+        assert result["parameters_json"]["strategy"] == "lock"
+        asset = result["assets"][0]
+        assert asset["integrity_findings_json"]["fidelity"]["status"] == "passed"
+        return client.get(
+            root + "/generations/assets/" + asset["id"] + "/download", headers=h
+        ).content
+
+    def check(raw):
+        im = photo.decode(raw)
+        x, y = (im.width - 256) // 2, (im.height - 256) // 2
+        actual = np.asarray(im.crop((x, y, x + 256, y + 256)))
+        expected = np.asarray(ring)
+        opaque = expected[:, :, 3] == 255
+        assert opaque.any() and np.array_equal(actual[opaque], expected[opaque])
+
+    batch = submit({"action": "start", "style": "luxury"}, 2, source_image_id=source)
+    assert calls[0][1] == [] and "Backgrounds only" in calls[0][0]
+    grid = pixels(batch)
+    for i in range(9):
+        check(smart.crop(grid, i))
+    cell = {"batch_id": batch["id"], "cell": 4}
+    final = submit(dict(cell, action="final"), 1)
+    check(pixels(final))
+    assert final["assets"][0]["integrity_status"] == "needs_review"
+    assert calls[-1][1] == [smart.crop(fixture(2048), 4)]
+    review = root + "/generations/" + final["id"] + "/review?action=confirm"
+    confirmed = client.post(review, headers=h)
+    assert confirmed.status_code == 200
+    assert confirmed.json()["assets"][0]["integrity_findings_json"]["manual_match"]
+    assert pixels(confirmed.json()) == pixels(final)
+    manual = submit(
+        dict(
+            cell,
+            action="edit",
+            edit_from=final["id"],
+            adjustments={"ratio": "4:5", "warmth": 50, "contrast": 40},
+        ),
+        0,
+    )
+    assert len(calls) == 2
+    check(pixels(manual))
+    assert manual["parameters_json"]["review_required"]
+    ai = submit(
+        dict(cell, action="edit", edit_from=manual["id"]),
+        1,
+        edit_instruction="ژست را تغییر بده",
+    )
+    check(pixels(ai))
+    assert len(calls) == 3 and calls[-1][1][0] != pixels(manual)
+    assert ai["parameters_json"]["review_required"]
+    model = submit(
+        {"action": "start", "style": "model", "category": "ring"},
+        2,
+        source_image_id=source,
+    )
+    assert model["parameters_json"]["strategy"] == "creative"
+    assert calls[-1][1] == [encoded] and "9 of 9" in calls[-1][0]
+
+
+def test_mismatched_original_stops_before_provider(
+    client, normal_user_token_headers, monkeypatch
+):
+    h = normal_user_token_headers
+    brand = _brand(client, h)
+    source = _standalone_image(client, h, brand)
+    with Session(engine) as db:
+        image = db.get(ProductImage, uuid.UUID(source))
+        assert image.content_hash
+        image.content_hash = "0" * 64
+        db.commit()
+
+    def unexpected(*_args):
+        pytest.fail("Provider called with the wrong product")
+
+    monkeypatch.setattr(service, "generate_image", unexpected)
+    response = client.post(
+        f"/api/v1/brands/{brand}/generations",
+        headers=h,
+        json={
+            "smart": {"action": "start", "style": "studio"},
+            "client_request_id": str(uuid.uuid4()),
+            "quoted_units": 2,
+            "source_image_id": source,
+        },
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "failed"
+    assert response.json()["assets"] == []
+    with Session(engine) as db:
+        assert service.credit_usage(db, uuid.UUID(brand)) == (0, 0)
+
+
+def test_unverified_grid_fails_closed(monkeypatch):
+    monkeypatch.setattr(photo, "preserve", lambda _source, tile: (tile, False))
+    with pytest.raises(ValueError, match="Product pixels changed"):
+        photo.preserve_grid(Image.new("RGBA", (32, 32)), Image.new("RGB", (1024, 1024)))

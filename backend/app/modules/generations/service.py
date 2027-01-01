@@ -16,7 +16,9 @@ from app.modules.generations.models import (
     GenerationRequest,
     GenerationStatus,
 )
+from app.modules.generations.smart import IDENTITY_DETAILS, PRODUCT_LOCK_PROMPT
 from app.modules.products.models import Product, ProductImage, ProductStatus
+from app.modules.products.service import image_content_hash
 from app.providers.ai import AIProviderError, generate_image
 from app.providers.storage import build_storage_key, get_storage
 
@@ -58,21 +60,6 @@ def credit_usage(session: Session, brand_id: uuid.UUID) -> tuple[int, int]:
     return used, reserved
 
 
-# Fixed product-lock prompt appended last to every image prompt so scene
-# instructions never win over keeping the jewelry piece unchanged.
-PRODUCT_LOCK_PROMPT = (
-    "PRODUCT LOCK — highest priority: the jewelry piece from the source image "
-    "must stay exactly unchanged. Reproduce the same silhouette, proportions, "
-    "metal color and finish, band thickness, prong count and shape, stone "
-    "count, stone size, stone cut, stone color, setting, engravings and "
-    "hallmarks. Do not redraw, redesign, resize, reposition, replace, add or "
-    "remove any part of the product. Change ONLY the background, surface, "
-    "lighting, shadows and surroundings requested by the scene description. "
-    "If any instruction conflicts with keeping the product unchanged, the "
-    "product stays unchanged."
-)
-
-
 def build_prompt(
     mode: str,
     profile_json: dict[str, Any],
@@ -111,6 +98,8 @@ def build_prompt(
             f"Notes: {product.integrity_notes or 'none'}."
         )
         sections.append(product_text)
+        if product.category in IDENTITY_DETAILS:
+            sections.append(f"Preserve {IDENTITY_DETAILS[product.category]}.")
     mode_text = {
         GenerationMode.STUDIO.value: (
             "Create a high-end studio product photograph of this exact jewelry piece."
@@ -152,7 +141,10 @@ def _source_bytes(
     """Read the submitted source photo for a generation, standalone or not."""
     image = session.get(ProductImage, source_image_id)
     if image and image.brand_id == brand_id:
-        return get_storage().read(image.storage_key)
+        raw = get_storage().read(image.storage_key)
+        if image.content_hash and image_content_hash(raw) != image.content_hash:
+            raise GenerationError("Original product photo changed")
+        return raw
     raise GenerationError("Source image not found")
 
 
@@ -174,8 +166,7 @@ def _edit_source_bytes(
     """Read a brand-owned product image or generated asset for edit mode."""
     image = session.get(ProductImage, source_asset_id)
     if image:
-        if image.brand_id == brand_id:
-            return get_storage().read(image.storage_key)
+        return _source_bytes(session, brand_id, source_asset_id)
     asset = session.get(GeneratedAsset, source_asset_id)
     if asset:
         request = session.get(GenerationRequest, asset.generation_request_id)
@@ -284,7 +275,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 if not product:
                     raise ValueError("Missing generation source")
                 source_image = _pick_primary_image(session, product.id)
-                source_bytes = get_storage().read(source_image.storage_key)
+                source_bytes = _source_bytes(session, request.brand_id, source_image.id)
             sources = [source_bytes]
             if model:
                 references = session.exec(
@@ -314,7 +305,8 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         from .remote import remote_step, save_state
 
         source = photo.decode(source_bytes)
-        alpha = None if parameters.get("smart_action") else photo.mask(source)
+        smart_action = parameters.get("smart_action")
+        alpha = photo.mask(source) if parameters.get("strategy") != "creative" else None
         job = parameters.get("_job", {})
         if (
             request.provider == "kie"
@@ -332,7 +324,9 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         suitable = request.mode == "studio" and not any(
             x in notes for x in ("angle", "lifestyle", "زاویه", "روی دست", "مدل انسانی")
         )
-        if request.mode == "edit":
+        if smart_action:
+            suitable = parameters["smart_style"] != "model"
+        elif request.mode == "edit":
             suitable = (
                 any(x in notes for x in ("background", "پس‌زمینه", "پس زمینه"))
                 and "transparent" not in notes
@@ -344,19 +338,15 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             raise ValueError("Missing mask")
         parameters["strategy"] = "lock" if locked else "creative"
         if (
-            alpha is not None
+            not smart_action
+            and alpha is not None
             and not parameters.get("concept_id")
             and not job.get("mask")
         ):
             job["mask"] = photo.store_mask(request.brand_id, source_bytes, alpha)
-        if locked:
+        if locked and not smart_action:
             prompt = f"Empty seamless tabletop backdrop, soft overhead light, flat surface for the existing viewpoint, clear center. Style: {parameters.get('visual_style', '')}. {notes}. No objects, jewelry, text or shadows."
             sources = []
-        elif request.mode in ("campaign", "on_model", "edit") or not suitable:
-            prompt = prompt.replace(
-                PRODUCT_LOCK_PROMPT,
-                "Preserve jewelry design, stones, metal color and engraving while adapting pose and perspective.",
-            )
         kit = profile.profile_json.get("kit", {}) if profile else {}
         if parameters.get("scene"):
             from .styles import material_reference, scene_prompt
@@ -449,11 +439,20 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 smart.reference(session, request), parameters["adjustments"]
             )
             prompt = ""
-        elif parameters.get("smart_action"):
-            prompt = smart.prompt(parameters)
-            sources = sources[: 1 + len(views)]
+        elif smart_action:
+            prompt = (
+                smart.backdrop_prompt(parameters)
+                if locked
+                else smart.prompt(parameters)
+            )
+            sources = [] if locked else sources[: 1 + len(views)]
             if parameters["cell"] is not None and not job.get("task"):
                 sources.append(smart.reference(session, request))
+        elif not locked:
+            # Apply the same rule after scene, texture and edit instructions.
+            prompt = (
+                prompt.replace(PRODUCT_LOCK_PROMPT, "").rstrip() + smart.SOURCE_PRIORITY
+            )
         request.parameters_json = {**parameters, "_job": job}
         if image is None:
             if request.provider == "kie":
@@ -514,21 +513,34 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             if request.status == "cancelled":
                 return request
         for scene in photo.cells(image, count) if sheet else [image]:
-            verified = None
             result = scene
             if locked:
-                result, verified = photo.preserve(source, scene)
+                if smart_action and parameters["kind"] == "grid":
+                    result = photo.preserve_grid(source, scene)
+                else:
+                    result, verified = photo.preserve(source, scene)
+                    if not verified:
+                        raise ValueError("Product pixels changed")
             output = photo.png(result)
             if len(output) > settings.MAX_IMAGE_BYTES:
                 raise ValueError("Result exceeds storage limit")
             quality = analyze_product_image(output)
-            report = (
-                {"status": "passed" if verified else "failed", "available": True}
-                if locked
-                else {"available": False, "status": "needs_review"}
-                if parameters.get("kind") == "grid"
-                else fidelity.compare(source_bytes, result)
-            )
+            if locked:
+                report = {
+                    "status": "passed",
+                    "available": True,
+                    "method": "opaque_pixels",
+                }
+            elif parameters.get("kind") == "grid":
+                report = {"available": False, "status": "needs_review"}
+            else:
+                originals = parameters.get("original_image_ids")
+                original = (
+                    _source_bytes(session, request.brand_id, uuid.UUID(originals[0]))
+                    if originals
+                    else source_bytes
+                )
+                report = fidelity.compare(original, result)
             asset = GeneratedAsset(
                 generation_request_id=request.id,
                 product_id=request.product_id,
@@ -542,6 +554,8 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             _apply_integrity(
                 asset, parameters["strategy"], report, quality.findings["warnings"]
             )
+            if parameters.get("review_required") and asset.integrity_status == "passed":
+                asset.integrity_status = "needs_review"
             if locked and not parameters.get("concept_id"):
                 key = build_storage_key(request.brand_id, "backgrounds", "scene.png")
                 get_storage().save(key, photo.png(scene), "image/png")
@@ -554,7 +568,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         job.pop("progress", None)
         job["sent"] = False
         job["started"] = 0
-        request.parameters_json = {**parameters, "prompt": prompt[:4000], "_job": job}
+        request.parameters_json = {**parameters, "prompt": prompt, "_job": job}
         if not sheet and job["index"] < count:
             session.commit()
             if settings.TASKS_EAGER:

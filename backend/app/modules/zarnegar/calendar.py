@@ -34,6 +34,7 @@ def usable_result(request: GenerationRequest, user_id: uuid.UUID) -> bool:
     return (
         request.status == "completed"
         and params.get("kind") != "grid"
+        and not params.get("review_required")
         and (
             not params.get("smart_action")
             or params.get("saved") is True

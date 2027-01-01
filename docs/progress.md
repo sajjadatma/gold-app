@@ -1,3 +1,9 @@
+## Product identity in Smart Studio — feat/hig-workspace
+
+- Applied the [gold product review standard](studio-v2.md#استاندارد-حفظ-هویت-محصول-طلا-در-زرنگار) to new Smart sessions. A suitable transparent source stays in a separate layer outside model photography. Each of nine placed copies and the final must match the scaled opaque source pixels. Background edits reuse the clean plate. The classic and Smart prompts share a stricter reference rule.
+- Required a separate creator comparison on every new Smart final and edit before library save, Studio download, calendar use or drafting. Added reference switching, a three-part checklist, localized states and Storybook coverage. Regenerated the API client. No database migration or change to historical image files.
+- Verified 407 backend tests on an isolated temporary database, 355 frontend tests, 204 changed Storybook checks, type checking and the frontend build. The build retains a bundle size warning. Both 375px and 1440px browser flows passed with mocked responses, including missing source, confirmation, editing and reopening the first version. Confirmed the running feature API and UI on 5175. No paid provider call. No promotion to dev or mvp-1.
+
 ## Interior pages and library viewer — feat/hig-workspace
 
 - Continued the selected feature on 5175. Extended the dashboard’s photo treatment to the catalog, library, assets and models with compact artwork for phones. Revised product cards, the photo shortcut, creation form, archive and trash controls. Studio now places the upload area and illustrated style choices side by side when space permits.

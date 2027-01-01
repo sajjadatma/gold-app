@@ -9,6 +9,7 @@ for (const width of [375, 1440]) {
     let queued = false
     let measured = false
     let uploads = 0
+    let originalMissing = false
     const sheet =
       '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900">' +
       Array.from(
@@ -62,6 +63,9 @@ for (const width of [375, 1440]) {
       if (path.endsWith("/pricing"))
         return json({ smart_preview: 10, smart_final: 6, "1K": 6 })
       if (path.endsWith("/styles")) return json({ favorites: [] })
+      if (originalMissing && path.endsWith("/images/source/download")) {
+        return route.fulfill({ status: 404 })
+      }
       if (path.endsWith("/download") || path.includes("/images/"))
         return route.fulfill({ contentType: "image/svg+xml", body: sheet })
       if (path.endsWith("/generations") && req.method() === "POST") {
@@ -111,6 +115,8 @@ for (const width of [375, 1440]) {
             source_image_id: "source",
             credits: quoted_units,
             kind: final || editing ? "final" : "grid",
+            review_required: final || editing,
+            additional_image_ids: ["side"],
           },
           assets: final ? [] : [{ id: "sheet" + id }],
         }
@@ -135,7 +141,15 @@ for (const width of [375, 1440]) {
             },
             assets: [],
           })
-        if (action === "review") job.parameters_json.saved = true
+        if (action === "review") {
+          if (url.searchParams.get("action") === "confirm") {
+            job.parameters_json.review_required = false
+            job.parameters_json.reviewed_asset_id = job.assets[0].id
+          } else {
+            expect(job.parameters_json.review_required).toBe(false)
+            job.parameters_json.saved = true
+          }
+        }
         if (action === "retry") {
           job.status = "completed"
           job.assets = [{ id: "final" }]
@@ -276,6 +290,32 @@ for (const width of [375, 1440]) {
       ).toBeTruthy()
     }
     await page.keyboard.press("Escape")
+    await expect(button("ذخیره در کتابخانه")).toBeDisabled()
+    await expect(button("دانلود عکس")).toBeDisabled()
+    originalMissing = true
+    await button("مقایسه با عکس اصلی").click()
+    await expect(page.getByRole("dialog").getByText("—")).toBeVisible()
+    await expect(button("نمای کمکی 1")).toBeDisabled()
+    await expect(button("تأیید مطابقت محصول")).toBeDisabled()
+    await page.keyboard.press("Escape")
+    originalMissing = false
+    await button("مقایسه با عکس اصلی").click()
+    await button("نمای کمکی 1").click()
+    const confirm = button("تأیید مطابقت محصول")
+    const checks = page.getByRole("dialog").getByRole("checkbox")
+    await expect(checks).toHaveCount(3)
+    for (let i = 0; i < 3; i++) {
+      await expect(confirm).toBeDisabled()
+      await checks.nth(i).click()
+    }
+    await expect(confirm).toBeEnabled()
+    await expect(page.getByText("تولید دوباره شروع شد")).toHaveCount(0)
+    await page.screenshot({
+      path: info.outputPath("review.png"),
+      animations: "disabled",
+    })
+    await confirm.click()
+    await expect(page.getByRole("dialog")).toHaveCount(0)
     await button("ذخیره در کتابخانه").click()
     await expect(button("در کتابخانه ذخیره شد")).toBeDisabled()
     const download = page.waitForEvent("download")
@@ -306,6 +346,7 @@ for (const width of [375, 1440]) {
     })
     await button("ذخیره نسخه جدید · رایگان").click()
     await page.waitForURL("**/batch4")
+    await expect(button("دانلود عکس")).toBeDisabled()
     await button("ویرایش عکس").click()
     await button("هوشمند").click()
     await button("لباس مدل را مشکی کن").click()

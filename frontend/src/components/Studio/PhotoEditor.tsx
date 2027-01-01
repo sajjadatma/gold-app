@@ -23,13 +23,16 @@ const tools = {
   x: "جابه‌جایی افقی",
   y: "جابه‌جایی عمودی",
 }
-const prompts = [
+const scenePrompts = [
   "پس‌زمینه را ساده و روشن کن",
   "نور طبیعی پنجره اضافه کن",
-  "لباس مدل را مشکی کن",
   "اشیای اضافی را حذف کن",
-  "حالت دست را طبیعی‌تر کن",
   "فضا را به یک گالری مدرن تغییر بده",
+]
+const prompts = [
+  ...scenePrompts,
+  "لباس مدل را مشکی کن",
+  "حالت دست را طبیعی‌تر کن",
 ]
 type Ratio = PhotoAdjustments["ratio"]
 type Settings = Required<PhotoAdjustments>
@@ -38,6 +41,7 @@ export function PhotoEditor({
   src,
   ratio,
   cost,
+  locked = false,
   pending,
   error,
   submit,
@@ -46,6 +50,7 @@ export function PhotoEditor({
   src: string
   ratio: string
   cost?: number
+  locked?: boolean
   pending: boolean
   error?: string
   submit: (edit: Edit) => void
@@ -161,6 +166,12 @@ export function PhotoEditor({
         disabled={pending}
         className="grid min-w-0 gap-4 rounded-2xl border bg-card p-4"
       >
+        {locked && (
+          <p className="text-sm leading-6 text-muted-foreground">
+            ویرایش فقط روی پس‌زمینه اعمال می‌شود. در خروجی، قطعه با رنگ اصلی و
+            متناسب با کادر در مرکز قرار می‌گیرد. پیش‌نمایش تقریبی است.
+          </p>
+        )}
         <div className="grid grid-cols-2 rounded-full bg-muted p-1">
           <Button
             variant={ai ? "ghost" : "secondary"}
@@ -194,12 +205,16 @@ export function PhotoEditor({
                 value={text}
                 maxLength={500}
                 rows={4}
-                placeholder="مثلاً فنجان را حذف کن و رنگ لباس را کرم کن"
+                placeholder={
+                  locked
+                    ? "مثلاً پس‌زمینه را مخمل سبز کن"
+                    : "مثلاً فنجان را حذف کن و رنگ لباس را کرم کن"
+                }
                 onChange={(e) => write(e.target.value)}
               />
             </label>
             <div className="flex flex-wrap gap-2">
-              {prompts.map((s) => (
+              {(locked ? scenePrompts : prompts).map((s) => (
                 <Button
                   key={s}
                   className="min-h-11 h-auto whitespace-normal px-3 py-2 text-xs"

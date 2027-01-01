@@ -60,3 +60,14 @@ export const Unavailable = meta.story({
 export const Failed = meta.story({
   args: { ...args, error: "ویرایش ثبت نشد. دوباره تلاش کن." },
 })
+
+export const ProtectedProduct = meta.story({
+  args: { ...args, locked: true },
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.getByText(/ویرایش فقط روی پس‌زمینه/)).toBeVisible()
+    await userEvent.click(canvas.getByRole("button", { name: "هوشمند" }))
+    await expect(
+      canvas.queryByRole("button", { name: "لباس مدل را مشکی کن" }),
+    ).not.toBeInTheDocument()
+  },
+})
