@@ -721,7 +721,9 @@ async def create_generation(
         )
         # The worker can isolate a new cutout. Follow-up shots need their
         # parent's clean background, never a rendered piece as a new source.
-        if batch and plan.action != "more":
+        if batch and (
+            plan.action != "more" or batch.parameters_json.get("strategy") == "lock"
+        ):
             parameters["strategy"] = (edit or batch).parameters_json.get(
                 "strategy", "creative"
             )
@@ -740,6 +742,10 @@ async def create_generation(
     job = price(
         resolution, request_in.preview_count, request_in.sheet, provider, model_name
     )
+    if batch and parameters.get("strategy") == "lock":
+        cutout = (edit or batch).parameters_json["_job"].get("cutout")
+        if cutout:
+            job["cutout"] = cutout
     if (
         provider == "kie"
         and parent

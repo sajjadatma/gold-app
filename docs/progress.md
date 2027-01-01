@@ -1,3 +1,9 @@
+## Automatic product lock — feature/terra-vision
+
+- Prefer original transparent layers and locally isolate a single gold piece on light neutral backgrounds for non-model Smart jobs. Reuse the private mask through follow-ups, generate empty backgrounds only, add diffuse colour spill and contact shadows, and verify opaque pixels after compositing. Display the actual strategy and explain fallback before submission.
+- Checked the existing bracelet JPEG locally on synthetic backgrounds. Inspected the isolated piece, then verified opaque pixels in all nine tiles and square, story and post formats. This does not validate every mask boundary or a live provider render.
+- Passed 146 backend tests including an 11-link JPEG, 379 frontend tests, 223 Storybook tests, build and two mocked browser flows on 5175. Studio and API health 200. No paid requests.
+
 ## Direct reference generation — feature/terra-vision
 
 - Removed Terra inventory, verification and manual rechecks from Studio, including the vision adapter and configuration. Regenerated the client. Prior reports remain available for older assets.

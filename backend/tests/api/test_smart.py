@@ -805,8 +805,9 @@ def test_lock_outweighs_conflicting_user_text(action):
         assert "Reference 3 is a generated scene guide only" in prompt
 
 
+@pytest.mark.parametrize("opaque", [False, True])
 def test_smart_cutout_protects_all_nine_and_edited_versions(
-    client, normal_user_token_headers, monkeypatch
+    client, normal_user_token_headers, monkeypatch, opaque
 ):
     h = normal_user_token_headers
     brand = _brand(client, h)
@@ -820,7 +821,11 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
     draw = ImageDraw.Draw(ring)
     draw.ellipse((28, 52, 215, 212), outline="#dbad51", width=11)
     draw.rectangle((110, 40, 165, 63), fill="#53768c")
-    encoded = photo.png(ring)
+    original = ring
+    if opaque:
+        original = Image.new("RGBA", ring.size, "white")
+        original.alpha_composite(ring)
+    encoded = photo.png(original)
     source = client.post(
         root + "/images", files={"file": ("gold.png", encoded, "image/png")}, headers=h
     ).json()["id"]
@@ -872,6 +877,9 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
         == [{"status": "preserved", "view": 0}] * 9
     )
     grid = pixels(batch)
+    monkeypatch.setattr(
+        photo, "isolate_gold", lambda *_: pytest.fail("Cutout must be reused")
+    )
     for i in range(9):
         check(smart.crop(grid, i))
     cell = {"batch_id": batch["id"], "cell": 4}
@@ -914,6 +922,9 @@ def test_smart_cutout_protects_all_nine_and_edited_versions(
         not ai["parameters_json"].get("review_required")
         and "reviewed_asset_id" not in ai["parameters_json"]
     )
+    more = submit({"action": "more", "batch_id": batch["id"]}, 2)
+    check(smart.crop(pixels(more), 0))
+    assert calls[-1][1] == []
     model = submit(
         {"action": "start", "style": "model", "category": "ring"},
         2,
@@ -960,6 +971,48 @@ def test_unverified_grid_fails_closed(monkeypatch):
     monkeypatch.setattr(photo, "preserve", lambda _source, tile: (tile, False))
     with pytest.raises(ValueError, match="Product pixels changed"):
         photo.preserve_grid(Image.new("RGBA", (32, 32)), Image.new("RGB", (1024, 1024)))
+
+
+def test_jpeg_chain_preserves_open_links_and_dark_motifs():
+    from io import BytesIO
+
+    original = Image.new("RGB", (600, 1200), "#e4e2de")
+    draw = ImageDraw.Draw(original)
+    for i in range(11):
+        top = 42 + i * 100
+        draw.rounded_rectangle(
+            (265, top, 335, top + 115),
+            radius=15,
+            outline="#5c321a" if i in (2, 4, 6, 8) else "#d7a338",
+            width=12,
+        )
+    raw = BytesIO()
+    original.save(raw, "JPEG", quality=94)
+    source = photo.decode(raw.getvalue())
+    alpha = photo.isolate_gold(source)
+    assert alpha is not None
+    for i in range(11):
+        assert alpha.getpixel((271, 92 + i * 100)) == 255
+        assert alpha.getpixel((300, 92 + i * 100)) == 0
+    source.putalpha(alpha)
+    grid = photo.preserve_grid(source, Image.new("RGB", (2048, 2048), "white"))
+    for i in range(9):
+        photo.verify_cutout(source, smart.tile(grid, i), 3)
+
+
+def test_auto_cutout_requires_one_complete_piece():
+    source = Image.new("RGBA", (512, 512), "ivory")
+    assert photo.isolate_gold(source) is None
+    draw = ImageDraw.Draw(source)
+    draw.ellipse((100, 150, 370, 355), outline="#ce912a", width=18)
+    alpha = photo.isolate_gold(source)
+    assert (
+        alpha and alpha.getpixel((113, 252)) == 255 and alpha.getpixel((235, 252)) == 0
+    )
+    draw.ellipse((155, 15, 310, 130), outline="#ce912a", width=18)
+    assert photo.isolate_gold(source) is None
+    draw.line((230, 340, 230, 512), fill="#ce912a", width=18)
+    assert photo.isolate_gold(source) is None
 
 
 def test_tile_checks_geometry_and_pixel_tampering():

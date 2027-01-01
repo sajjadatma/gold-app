@@ -331,6 +331,25 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 any(x in notes for x in ("background", "پس‌زمینه", "پس زمینه"))
                 and "transparent" not in notes
             )
+        if (
+            smart_action
+            and suitable
+            and alpha is None
+            and parameters.get("strategy") != "creative"
+        ):
+            # Only isolate once. Polls, selected shots and edits share the exact matte.
+            if job.get("cutout"):
+                alpha = photo.decode(get_storage().read(job["cutout"])).convert("L")
+            elif not parameters.get("strategy") and not job.get("task"):
+                alpha = photo.isolate_gold(source)
+                if alpha is not None:
+                    key = build_storage_key(request.brand_id, "masks", "cutout.png")
+                    get_storage().save(key, photo.png(alpha), "image/png")
+                    job["cutout"] = key
+            if alpha is not None:
+                source.putalpha(alpha)
+                if photo.mask(source) is None:
+                    raise ValueError("Invalid product mask")
         locked = parameters.get("strategy") == "lock" or (
             not parameters.get("strategy") and suitable and alpha is not None
         )

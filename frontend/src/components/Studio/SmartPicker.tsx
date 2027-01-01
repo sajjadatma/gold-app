@@ -270,7 +270,11 @@ export function SmartPicker({
         <p className="text-center text-xs leading-6 text-muted-foreground">
           {t("Create final image")} · {cost(final)} · {t("Free manual editing")}
           <br />
-          {t("Visual checks cost extra.")}
+          {style === "model"
+            ? t("On-model photos recreate the jewelry.")
+            : t(
+                "Auto-lock uses a transparent or plain light background. Otherwise the jewelry is recreated.",
+              )}
         </p>
       </div>
     </section>

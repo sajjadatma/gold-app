@@ -60,6 +60,7 @@ export const ProtectedBackgrounds = meta.story({
     },
   },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText(/محصول قفل شده/)).toBeVisible()
     await expect(canvas.getByText(/زاویه و رنگ قطعه/)).toBeVisible()
     await expect(
       canvas.getByRole("button", { name: /ساخت عکس نهایی/ }),
@@ -78,6 +79,7 @@ export const ReconstructedProduct = meta.story({
     },
   },
   play: async ({ canvas }) => {
+    await expect(canvas.getByText(/محصول بازسازی شده/)).toBeVisible()
     await expect(canvas.getByText(/پس‌زمینه شفاف/)).toBeVisible()
   },
 })

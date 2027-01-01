@@ -659,7 +659,10 @@ export const fa: Record<string, string> = {
     "در حال حاضر امکان تولید عکس نیست.",
   "Create 9 previews": "ساخت ۹ پیشنهاد",
   "Create final image": "ساخت عکس نهایی",
-  "Visual checks cost extra.": "بررسی تخصصی هزینهٔ جدا دارد.",
+  "Auto-lock uses a transparent or plain light background. Otherwise the jewelry is recreated.":
+    "قفل خودکار محصول با عکس شفاف یا زمینهٔ روشن و ساده کار می‌کند. اگر دوربری ممکن نباشد، محصول بازسازی می‌شود.",
+  "On-model photos recreate the jewelry.":
+    "در سبک روی مدل، طلا بازسازی می‌شود و ممکن است جزئیات تغییر کند.",
   "Free manual editing": "ویرایش دستی رایگان",
   Trash: "سطل زباله",
   "Back to products": "بازگشت به محصولات",

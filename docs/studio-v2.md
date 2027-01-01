@@ -20,7 +20,7 @@ The worker defers status reads via arq. It persists intent before POST, then the
 
 ## Verification and evaluation
 
-Only a contained transparent source with an opaque core qualifies for deterministic compositing. Supply an accurate cutout with space around the piece. No inferred cutout on opaque photos. The original layer is reduced proportionally when necessary. The protected opaque core is compared before lossless PNG storage. A matching core does not establish background realism or absence of extra objects. Inspect edges, reflections, shadows and viewing angle. Inspect all creative results manually. Owner approval is checked before publishing and again in the worker.
+Smart Studio prefers a contained transparent source with an opaque core. For non-model styles it also attempts a local OpenCV cutout of a single gold piece on a plain, light neutral surface. Ambiguous inputs use creative generation. The initial mask can be imperfect. Inspect edges and openings. The original layer is reduced proportionally when necessary. The protected opaque core is compared before lossless PNG storage. A matching core does not establish background realism or absence of extra objects. Inspect edges, reflections, shadows and viewing angle. Inspect all creative results manually. Owner approval is checked before publishing and again in the worker.
 
 Content Sheet requires STUDIO_SHEETS=true, an isolated source and 4, 6 or 10 cells. Default is off. White divider and contrast checks are conservative. Evaluate actual cell composition and subject visibility before rollout. No automatic fallback.
 
@@ -42,11 +42,15 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 - تا چهار عکس دیگر از همان قطعه به تشخیص پهلو، پشت، قفل و محل اتصال سنگ‌ها کمک می‌کنند. عکس اصلی مرجع نهایی است. نمای متفاوت محصول دیگری را اضافه نکنید. اگر فایل ذخیره‌شده با اثر انگشت موجود برای آن همخوان نباشد، پردازش پیش از ارسال آن متوقف می‌شود.
 - تصویر پیشنهادی و نسخهٔ ویرایش‌شده فقط برای صحنه راهنما هستند. نور و رنگ محیط، متن کاربر، اطلاعات برند و ژست نباید طرح قطعه را تغییر دهند. نمایش جزئیات نامعلوم یا اضافه کردن تزئینات مجاز نیست.
 
+### قفل خودکار محصول
+
+در سبک‌های بدون مدل، عکس اصلی را با کمی فاصله از لبه‌های کادر روی زمینه‌ای ساده و روشن بگیرید. در صورت پذیرش دوربری، استودیو همان ماسک خصوصی را برای پیشنهادها، پیشنهادهای بیشتر، خروجی نهایی و ویرایش‌ها نگه می‌دارد. سایهٔ تماس و بازتاب ملایم رنگ روی سطح به‌صورت محلی اضافه می‌شوند. در حالت «محصول قفل شده» کنترل پیکسل مربوط به لایهٔ جداشده است. پیش از انتشار، فضای داخل حلقه‌ها و لبه‌های قفل را بررسی کنید. برای نتیجهٔ دقیق‌تر می‌توان از فایل شفاف با دوربری دستی استفاده کرد.
+
 ### مرز تضمین فنی
 
 - **عکس دوربری‌شدهٔ مناسب در سبک‌های بدون مدل** از همان لایهٔ محصول در هر ۹ پیشنهاد و عکس نهایی استفاده می‌کند. سرویس تولید فقط پس‌زمینه می‌سازد. برای عکس نهایی، برش پس‌زمینهٔ خالی پیشنهاد انتخابی به سرویس می‌رود. در این مسیر ویرایش دستی و هوشمند روی پس‌زمینه اعمال می‌شود و لایهٔ اصلی دوباره در مرکز کادر قرار می‌گیرد. پیش‌نمایش ویرایش دستی تقریبی است.
 - کوچک‌سازی متناسب برای جا شدن در قاب مجاز است. پیکسل‌های کاملاً مات پس از ترکیب باید با لایهٔ مرجع هم‌اندازه برابر باشند. اگر تطابق برقرار نباشد، خروجی ذخیره نمی‌شود. این آزمون کیفیت دوربری، پیکسل‌های نیمه‌شفاف، طبیعی بودن سایه و وجود اشیای اضافه در محیط را تضمین نمی‌کند.
-- **عکس معمولی، سبک روی مدل و ادامهٔ مجموعه‌های قبلی بدون پس‌زمینهٔ مجزا** به بازسازی نیاز دارند. شباهت کامل در این مسیر تضمین‌پذیر نیست. دستورات حفظ محصول در تولید پیشنهاد، ساخت نسخهٔ مشابه، خروجی نهایی و ویرایش هوشمند اعمال می‌شوند. تنظیمات دستی در عکس بدون لایهٔ مجزا می‌توانند رنگ خود طلا را هم تغییر دهند.
+- **عکس‌هایی که دوربری نشدند، سبک روی مدل و ادامهٔ مجموعه‌های قبلی بدون پس‌زمینهٔ مجزا** به بازسازی نیاز دارند. شباهت کامل در این مسیر تضمین‌پذیر نیست. دستورات حفظ محصول در تولید پیشنهاد، ساخت نسخهٔ مشابه، خروجی نهایی و ویرایش هوشمند اعمال می‌شوند. تنظیمات دستی در عکس بدون لایهٔ مجزا می‌توانند رنگ خود طلا را هم تغییر دهند.
 
 ### بررسی ۹ پیشنهاد پس از برش
 
@@ -60,7 +64,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 ### تولید مستقیم با عکس‌های مرجع
 
-در تولید ۹ پیشنهاد، عکس اصلی و نماهای کمکی مستقیماً به مدل تصویر می‌رسند. برای ساخت عکس نهایی، برش انتخابی بعد از عکس‌های مرجع قرار می‌گیرد و فقط راهنمای صحنه است. جزئیات محصول، رنگ فلز، اتصالات و تناسب ابعاد باید از عکس‌های اصلی پیروی کنند. در حالت محافظت از پیکسل‌ها فقط پس‌زمینه تولید می‌شود.
+در حالت بازسازی برای تولید ۹ پیشنهاد، عکس اصلی و نماهای کمکی مستقیماً به مدل تصویر می‌رسند. برای ساخت عکس نهایی، برش انتخابی بعد از عکس‌های مرجع قرار می‌گیرد و فقط راهنمای صحنه است. جزئیات محصول، رنگ فلز، اتصالات و تناسب ابعاد باید از عکس‌های اصلی پیروی کنند. در حالت محافظت از پیکسل‌ها فقط پس‌زمینه تولید می‌شود.
 
 هیچ درخواست تحلیل بینایی جداگانه‌ای ارسال نمی‌شود و شناسنامه‌های قبلی در پرامپت وارد نمی‌شوند. بررسی هندسی محلی پیشنهادها، کنترل پیکسل‌ها در حالت محافظت‌شده و مقایسهٔ دستی باقی می‌مانند. این کنترل‌ها تعداد دقیق حلقه‌ها یا سنگ‌ها را تضمین نمی‌کنند. گزارش‌های تاریخی حفظ می‌شوند.
 

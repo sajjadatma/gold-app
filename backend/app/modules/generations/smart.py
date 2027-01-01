@@ -302,7 +302,7 @@ def backdrop_prompt(p: dict[str, Any], *, branded: bool = False) -> str:
             p.get("category"), p.get("_direction", {}).get("size"), empty=True
         )
         + (
-            " Backgrounds only. Keep the center of each frame clear for later compositing. "
+            " Backgrounds only. Use a top-down camera and soft daylight from above. Keep the center of each frame clear for later compositing. "
             "No jewelry, people, products, cast product shadows, labels, logos or text anywhere."
         )
     )
