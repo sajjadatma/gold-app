@@ -283,21 +283,28 @@ async def check_kie_credit(required: int) -> None:
 def studio_pricing(_membership: BrandMembership) -> dict[str, int]:
     high = settings.IMAGE_PROVIDER == "kie" or settings.AI_PROVIDER == "fake"
     rates = tariffs(settings.IMAGE_PROVIDER, settings.KIE_MODEL)
+
+    def smart_rate(action: str, size: str = "1K") -> int:
+        return (
+            tariffs(settings.IMAGE_PROVIDER, smart.model(action)).get(size, 0)
+            if high
+            else 0
+        )
+
+    final_rate = smart_rate("final")
     return {
         **{k: v for k, v in rates.items() if high or k == "1K"},
         **(
-            {"kie_ready": kie_status(rates.get("1K", 1))}
+            {
+                "kie_ready": kie_status(rates.get("1K", 1)),
+                "smart_final_ready": kie_status(final_rate),
+            }
             if settings.IMAGE_PROVIDER == "kie"
             else {}
         ),
-        "smart_preview": tariffs(settings.IMAGE_PROVIDER, smart.model(False)).get(
-            "2K", 0
-        )
-        if high
-        else 0,
-        "smart_final": tariffs(settings.IMAGE_PROVIDER, smart.model(True)).get("1K", 0)
-        if high
-        else 0,
+        "smart_preview": smart_rate("start", "2K"),
+        "smart_final": final_rate,
+        "smart_edit": smart_rate("edit"),
         "limit": min(10, settings.STUDIO_MAX_PREVIEWS),
         "sheet": int(settings.STUDIO_SHEETS and high),
         "portrait2": int(
@@ -662,7 +669,7 @@ async def create_generation(
         if provider not in ("fake", "kie"):
             raise HTTPException(422, "Unsupported provider")
         if provider == "kie":
-            model_name = smart.model(final)
+            model_name = smart.model(plan.action)
         category = (
             product.category
             if not batch and product and product.category in smart.PLACEMENT

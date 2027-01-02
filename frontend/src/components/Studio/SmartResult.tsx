@@ -195,11 +195,12 @@ export function SmartResult({
           quoted_units: manual
             ? 0
             : action === "final" || edit
-              ? prices?.smart_final
+              ? amount
               : prices?.smart_preview,
           edit_instruction: instruction,
           smart: {
             action,
+            new_version: action === "final" || undefined,
             edit_from: edit ? id : undefined,
             adjustments: manual,
             batch_id,
@@ -216,12 +217,12 @@ export function SmartResult({
       sessionStorage.removeItem(identity)
     },
   })
-  const busy =
-    plan.update.isPending ||
-    create.isPending ||
-    retrying ||
-    (prices?.kie_ready ?? 1) <= 0
-  const amount = prices?.smart_final
+  const busy = plan.update.isPending || create.isPending || retrying
+  const ready = (prices?.kie_ready ?? 1) > 0
+  const finalReady = (prices?.smart_final_ready ?? prices?.kie_ready ?? 1) > 0
+  const amount = final
+    ? (prices?.smart_edit ?? prices?.smart_final)
+    : prices?.smart_final
   const cost = prices?.smart_preview
 
   const back =
@@ -236,55 +237,11 @@ export function SmartResult({
         </Link>
       </Button>
     ) : null
-  const existing =
-    !final &&
-    selected !== null &&
-    history.data?.find(
-      (g) =>
-        g.parameters_json.batch_id === id &&
-        g.parameters_json.cell === selected &&
-        g.parameters_json.smart_action === "final" &&
-        (g.status === "processing" ||
-          g.status === "queued" ||
-          (g.status === "completed" && g.assets?.length)),
-    )
-  const finalAction = existing ? (
-    <Button className="max-md:order-first" asChild>
-      <Link
-        search={plan.search}
-        to="/studio/generations/$id"
-        params={{ id: existing.id }}
-        onClick={(event) => {
-          if (
-            plan.entry &&
-            !plan.entry.draft_id &&
-            plan.entry.generation_id !== existing.id
-          ) {
-            event.preventDefault()
-            plan.update.mutate(
-              { resume_generation_id: existing.id },
-              {
-                onSuccess: () =>
-                  void navigate({
-                    to: "/studio/generations/$id",
-                    params: { id: existing.id },
-                    search: plan.search,
-                  }),
-              },
-            )
-          }
-        }}
-      >
-        {existing.status === "completed"
-          ? "مشاهده عکس نهایی"
-          : "مشاهده روند ساخت"}
-      </Link>
-    </Button>
-  ) : (
+  const finalAction = (
     <Button
       variant="default"
       className="max-md:order-first"
-      disabled={busy || !amount || selected === null || suspect}
+      disabled={busy || !finalReady || !amount || selected === null || suspect}
       onClick={() => create.mutate("final")}
     >
       ساخت عکس نهایی · {zar(amount)}
@@ -303,7 +260,7 @@ export function SmartResult({
           src={(import.meta.env.VITE_API_URL ?? "") + file(asset.id)}
           ratio={data.aspect_ratio}
           locked={locked}
-          cost={(prices?.kie_ready ?? 1) > 0 ? amount : undefined}
+          cost={ready ? amount : undefined}
           pending={create.isPending}
           error={
             create.isError
@@ -367,7 +324,9 @@ export function SmartResult({
           {!missingPassport && p.retry_zar !== null && (
             <Button
               disabled={
-                retrying || (Number(p.retry_zar ?? p.credits) > 0 && busy)
+                busy ||
+                (Number(p.retry_zar ?? p.credits) > 0 &&
+                  !(p.smart_action === "final" ? finalReady : ready))
               }
               onClick={retry}
             >
@@ -473,7 +432,7 @@ export function SmartResult({
               url={url}
               selected={selected}
               choose={(i) => {
-                if (plan.update.isPending) return
+                if (plan.update.isPending || create.isPending) return
                 if (plan.entry && !plan.entry.draft_id)
                   plan.update.mutate({
                     resume_generation_id: id,
@@ -485,7 +444,7 @@ export function SmartResult({
             />
           )}
           <div className="apple-card @container/tools grid min-w-0 gap-3 rounded-[22px] bg-card p-4 @[790px]:p-5">
-            {fidelity?.expert_available === false ? (
+            {fidelity?.expert_available === false && final ? (
               <p role="status" className="text-sm text-muted-foreground">
                 بررسی تخصصی کامل نشد. جزئیات را با عکس اصلی مقایسه کن.
               </p>
@@ -605,7 +564,8 @@ export function SmartResult({
                 >
                   {suspect
                     ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
-                    : check?.status === "inconclusive"
+                    : fidelity?.expert_available === false ||
+                        check?.status === "inconclusive"
                       ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
                       : check?.status === "similar"
                         ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
@@ -661,14 +621,16 @@ export function SmartResult({
                 {finalAction}
                 <Button
                   variant="outline"
-                  disabled={busy || !cost || selected === null || suspect}
+                  disabled={
+                    busy || !ready || !cost || selected === null || suspect
+                  }
                   onClick={() => create.mutate("similar")}
                 >
                   مشابه این بساز · {zar(cost)}
                 </Button>
                 <Button
                   variant="outline"
-                  disabled={busy || !cost}
+                  disabled={busy || !ready || !cost}
                   onClick={() => create.mutate("more")}
                 >
                   پیشنهادهای بیشتر · {zar(cost)}

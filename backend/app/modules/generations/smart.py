@@ -129,9 +129,11 @@ def directions(
     return result
 
 
-def model(final: bool) -> str:
+def model(action: str) -> str:
+    if action == "final":
+        return "nano-banana-3"
     return (
-        settings.KIE_FINAL_MODEL if final else settings.KIE_PREVIEW_MODEL
+        settings.KIE_FINAL_MODEL if action == "edit" else settings.KIE_PREVIEW_MODEL
     ) or settings.KIE_MODEL
 
 

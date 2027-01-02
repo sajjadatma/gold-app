@@ -5,6 +5,7 @@ for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 })
     const jobs: Record<string, any> = {}
     const calls: string[] = []
+    const finalIds = new Set<string>()
     let pending = true
     let queued = false
     let measured = false
@@ -78,7 +79,12 @@ for (const width of [375, 1440]) {
           return route.fulfill({ path: "tests/fixtures/brand-hero.png" })
       }
       if (path.endsWith("/pricing"))
-        return json({ smart_preview: 10, smart_final: 6, "1K": 6 })
+        return json({
+          smart_preview: 10,
+          smart_final: 4,
+          smart_edit: 6,
+          "1K": 6,
+        })
       if (path.endsWith("/styles")) return json({ favorites: [] })
       if (originalMissing && path.endsWith("/images/source/download")) {
         return route.fulfill({ status: 404 })
@@ -86,7 +92,7 @@ for (const width of [375, 1440]) {
       if (path.endsWith("/download") || path.includes("/images/"))
         return route.fulfill({ contentType: "image/svg+xml", body: sheet })
       if (path.endsWith("/generations") && req.method() === "POST") {
-        const { smart, quoted_units } = req.postDataJSON()
+        const { smart, quoted_units, client_request_id } = req.postDataJSON()
         const editing = smart.action === "edit"
         expect(quoted_units).toBe(
           editing
@@ -94,7 +100,7 @@ for (const width of [375, 1440]) {
               ? 0
               : 6
             : smart.action === "final"
-              ? 6
+              ? 4
               : 10,
         )
         if (editing) {
@@ -118,6 +124,12 @@ for (const width of [375, 1440]) {
           expect(smart.cell).toBe(8)
         const id = "batch" + calls.length
         const final = smart.action === "final"
+        if (final) {
+          expect(smart.new_version).toBe(true)
+          expect(smart.batch_id).toBe("batch0")
+          expect(finalIds.has(client_request_id)).toBe(false)
+          finalIds.add(client_request_id)
+        }
         calls.push(smart.action)
         jobs[id] = {
           id,
@@ -359,7 +371,7 @@ for (const width of [375, 1440]) {
         await expect(
           page.getByText(/احتمال تغییر محصول وجود دارد/),
         ).toBeVisible()
-        await expect(button("ساخت عکس نهایی · ۶ زر")).toBeDisabled()
+        await expect(button("ساخت عکس نهایی · ۴ زر")).toBeDisabled()
         await expect(button("مشابه این بساز · ۱۰ زر")).toBeDisabled()
       }
       if (i === 3) await expect(page.getByText(/شواهد کافی/)).toBeVisible()
@@ -380,8 +392,8 @@ for (const width of [375, 1440]) {
       .getByRole("navigation", { name: "دسته‌های پیشنهاد" })
       .getByText("۱", { exact: true })
       .click()
-    await button("ساخت عکس نهایی · ۶ زر").click()
-    await button("تلاش دوباره · ۶ زر").click()
+    await button("ساخت عکس نهایی · ۴ زر").click()
+    await button("تلاش دوباره · ۴ زر").click()
     await expect(
       page.getByText(/امتیاز مدل|از ۱۰۰|ساخت نسخه دیگر/),
     ).toHaveCount(0)
@@ -449,7 +461,9 @@ for (const width of [375, 1440]) {
     await expect(page.getByRole("dialog")).toHaveCount(0)
     await page.getByText("بازگشت به پیشنهادها").click()
     await expect(button("پیشنهاد ۹")).toHaveAttribute("aria-pressed", "true")
-    await page.getByRole("link", { name: "مشاهده عکس نهایی" }).click()
+    await expect(page.getByText("مشاهده عکس نهایی")).toHaveCount(0)
+    await expect(button("ساخت عکس نهایی · ۴ زر")).toBeEnabled()
+    await page.goBack()
     await page.waitForURL("**/batch3")
     await expect(page.getByRole("img", { name: "عکس نهایی" })).toBeVisible()
     await zoom("عکس نهایی")
@@ -491,6 +505,9 @@ for (const width of [375, 1440]) {
     await page.getByRole("link", { name: "نسخه اول" }).click()
     await page.waitForURL("**/batch3")
     await expect(button("در کتابخانه ذخیره شد")).toBeDisabled()
+    await page.getByText("بازگشت به پیشنهادها").click()
+    await button("ساخت عکس نهایی · ۴ زر").click()
+    await page.waitForURL("**/batch6")
     pending = true
     queued = true
     jobs.batch0.created_at = new Date().toISOString()
@@ -502,6 +519,14 @@ for (const width of [375, 1440]) {
     )
     await page.screenshot({ path: info.outputPath("queued.png") })
     await expect(button("لغو تولید")).toHaveCount(0)
-    expect(calls).toEqual(["start", "similar", "more", "final", "edit", "edit"])
+    expect(calls).toEqual([
+      "start",
+      "similar",
+      "more",
+      "final",
+      "edit",
+      "edit",
+      "final",
+    ])
   })
 }

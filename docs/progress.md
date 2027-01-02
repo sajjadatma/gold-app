@@ -1,3 +1,9 @@
+## Selected Studio finals — feature/studio-nano-final
+
+- Each explicit final action sends the selected batch and cell with new_version enabled. A completed final remains in version history. Concurrent and retransmitted requests still share a job.
+- Kie finals use Nano Banana 3 at 1K with separate pricing and balance checks. AI edits retain their configured model. Existing transparent-product protection and fidelity checks remain in place.
+- Verified the frontend build, 127 backend tests on an isolated database, 7 Storybook tests and Playwright at 375 and 1440 px on 5175. Provider calls were simulated.
+
 ## Required product passport — feature/studio-formats
 
 - Smart grid v8 requires a validated v2 inventory before new Kie image submissions. Cache by brand and ordered source contents. Stop on unavailable or inconsistent inventory, release the reservation, and offer source replacement without automatic retries.

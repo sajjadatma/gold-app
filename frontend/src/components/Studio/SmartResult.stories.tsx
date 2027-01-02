@@ -149,6 +149,10 @@ export const CheckedGrid = meta.story({
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText(/علامت سؤال/)).toBeVisible()
+    await expect(
+      canvas.getByRole("button", { name: /ساخت عکس نهایی/ }),
+    ).toBeDisabled()
+    await expect(canvas.queryByText("مشاهده عکس نهایی")).not.toBeInTheDocument()
   },
 })
 

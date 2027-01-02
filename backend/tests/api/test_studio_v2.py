@@ -261,10 +261,11 @@ def test_kie_credit_gate(client, normal_user_token_headers, monkeypatch):
     values = iter([0, 5, "nan"])
     monkeypatch.setattr(kie, "call", lambda path: next(values))
     path = f"/api/v1/brands/{b}/generations"
-    for ready, status in [(0, 402), (0, 402), (-1, 503)]:
+    for ready, final_ready, status in [(0, 0, 402), (0, 1, 402), (-1, -1, 503)]:
         kie._cache["until"] = 0
         pricing = client.get(path + "/pricing", headers=h).json()
         assert pricing["kie_ready"] == ready and "balance" not in pricing
+        assert pricing["smart_final_ready"] == final_ready
         assert ("balance" in kie.balance()) == (ready == 0)
         response = client.post(
             path,

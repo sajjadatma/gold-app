@@ -182,6 +182,11 @@ def test_flow(client, normal_user_token_headers, monkeypatch, standalone, brande
         service.run_generation(session, uuid.UUID(batch))
         assert service.credit_usage(session, uuid.UUID(b)) == (7, 0)
     assert len(calls) == 4
+    fresh = post(
+        {"action": "final", "batch_id": batch, "cell": 7, "new_version": True}, 1
+    )
+    assert fresh["id"] != final["id"]
+    assert len(calls) == 5 and calls[4] == calls[1]
 
 
 def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
@@ -276,11 +281,15 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert len(submitted) == 1
     assert submitted[0][0] == "gpt-image-2-5-flare-image-to-image"
     assert submitted[0][3:] == ("1:1", "2K")
-    final = create({"action": "final", "batch_id": batch, "cell": 4}, 6)
+    prices = client.get(path + "/pricing", headers=h).json()
+    assert prices["smart_final"] == 4 and prices["smart_edit"] == 6
+    selection = {"action": "final", "batch_id": batch, "cell": 4, "new_version": True}
+    final = create(selection, 4)
+    assert create(selection, 4) == final
     assert run(final) == "processing"
     with pytest.raises(service.GenerationError):
         run(final)
-    retry(final, 6)
+    retry(final, 4)
     assert run(final) == "processing"
     assert run(final) == run(final) == "completed"
     assert calls == [1, 10, 2]
@@ -297,11 +306,11 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert findings(batch)["cells"][0]["status"] == "suspect"
     assert findings(final)["expert"]["decision"] == "reject"
     assert len(submitted) == 3
-    assert submitted[-1][0] == "gpt-image-2-5-sunburst-image-to-image"
+    assert submitted[-1][0] == "nano-banana-3"
     assert len(submitted[-1][2]) == 2
     assert submitted[-1][3:] == ("1:1", "1K")
     with Session(engine) as session:
-        assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
+        assert service.credit_usage(session, uuid.UUID(b)) == (14, 0)
 
     monkeypatch.setattr(kie, "balance", lambda: pytest.fail("Manual edit queried Kie"))
     local = create(
@@ -317,7 +326,7 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert run(local) == "completed"
     assert len(submitted) == 3
     with Session(engine) as session:
-        assert service.credit_usage(session, uuid.UUID(b)) == (16, 0)
+        assert service.credit_usage(session, uuid.UUID(b)) == (14, 0)
 
 
 @pytest.mark.usefixtures("mock_inventory")
