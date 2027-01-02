@@ -1,3 +1,8 @@
+## Free pose selection — smart-grid-v11
+
+- Removed the preset wearer poses and camera lists. On-model grids ask the image model to invent nine distinct natural poses. Scene order varies by request ID while original view assignments remain stable. Final and edit prompts keep the selected composition.
+- 484 backend tests passed and Ruff passed. These tests verify request behavior. No paid image generation was run.
+
 ## Worn jewelry pose diversity — smart-grid-v10
 
 - Each on-model grid assigns nine distinct gestures and nine camera views for the six supported categories. More and similar batches reshuffle poses relative to the scene. The final follows the selected pose and framing while originals define jewelry details.

@@ -30,7 +30,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 ## استاندارد حفظ هویت محصول طلا در زرنگار
 
-این استاندارد داخلی از نسخهٔ `smart-grid-v10` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
+این استاندارد داخلی از نسخهٔ `smart-grid-v11` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
 
 ### سبک عکاسی و هویت برند
 
@@ -50,7 +50,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 ### بررسی ۹ پیشنهاد پس از برش
 
-در سبک «روی مدل» برای هر کادر یک ژست و یک زاویهٔ دوربین جدا تعیین می‌شود. جهت ساعد و دست برای دستبند، النگو و انگشتر تغییر می‌کند. برای گوشواره، گردنبند و پلاک، حالت سر و شانه‌ها تغییر می‌کند. زاویهٔ دوربین نسبت به بدن تغییر می‌کند و نمای قابل مشاهدهٔ طلا باید با عکس‌های مرجع سازگار بماند. تصویر نهایی از ژست و قاب انتخابی پیروی می‌کند. تنوع خروجی مدل تضمین نمی‌شود.
+در سبک «روی مدل» انتخاب آزاد ژست و زاویهٔ دوربین هر ۹ کادر به مدل سپرده می‌شود. برنامه برای هر درخواست جدید ترتیب صحنه‌ها را با استفاده از شناسهٔ درخواست به‌صورت تصادفی تغییر می‌دهد. هیچ فهرست ژست ثابتی وجود ندارد. جهت ساعد و دست برای دستبند، النگو و انگشتر تغییر می‌کند. برای گوشواره، گردنبند و پلاک، حالت سر و شانه‌ها تغییر می‌کند. زاویهٔ دوربین نسبت به بدن تغییر می‌کند و نمای قابل مشاهدهٔ طلا باید با عکس‌های مرجع سازگار بماند. تصویر نهایی از ژست و قاب انتخابی پیروی می‌کند. تنوع خروجی مدل تضمین نمی‌شود.
 
 برای هر خانه یک نمای واقعی به ترتیب و به‌صورت چرخشی تعیین می‌شود. تنوع نور، پس‌زمینه و قاب‌بندی نباید زاویه‌ای ساختگی به محصول بدهد. در حالت دوربری شفاف، هر ۹ خانه از نمای اصلی استفاده می‌کنند و پیکسل‌های مات پس از برش دوباره بررسی می‌شوند.
 
@@ -86,7 +86,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 در صورت اختلاف، به پیشنهادها برگردید یا مرجع مناسب‌تری انتخاب کنید. مقایسه رایگان است. امتیازها داخلی هستند و در رابط فقط هشدار اختلاف نمایش داده می‌شود. از صفحهٔ نهایی می‌توانید عکس را ویرایش کنید یا به پیشنهادها برگردید. انتخاب پیشنهاد به‌تنهایی هزینه ندارد. با زدن «ساخت عکس نهایی» حتی برای پیشنهاد قبلی، نسخهٔ تازه‌ای با Nano Banana 3 و هزینهٔ نمایش‌داده‌شده ساخته می‌شود. درخواست در حال پردازش یا در صف دوباره ارسال نمی‌شود. نسخه‌های قبلی در صفحهٔ نهایی در دسترس‌اند. موجودی زر در سربرگ و صفحهٔ اعتبار به پایین گرد می‌شود و محاسبهٔ هزینه تغییری نمی‌کند.
 
-## Smart preview workflow · smart-grid-v10
+## Smart preview workflow · smart-grid-v11
 
 The default Studio now starts from an existing product reference or a standalone upload. Advanced settings retain the classic flow. The six visual styles and nine directions per style live in backend/app/modules/generations/smart.py. Studio controls photography via the selected Smart style or Classic scene. The active profile supplies colors only for the set. Legacy style and lighting fields are ignored, including those in older session directions. The brand kit and generation request no longer accept a visual style field. Branding applies to the set only. Logos remain in the export workflow.
 

@@ -462,7 +462,10 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                 smart.backdrop_prompt(parameters, branded=bool(palette))
                 if locked
                 else smart.prompt(
-                    parameters, branded=bool(palette), guides=tuple(guides)
+                    parameters,
+                    branded=bool(palette),
+                    guides=tuple(guides),
+                    batch_seed=request.id.int,
                 )
             )
             if not locked and job.get("passport"):

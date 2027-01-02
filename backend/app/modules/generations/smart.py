@@ -1,5 +1,6 @@
 """One stored sheet per batch. Physical coordinates always start at top left."""
 
+import random
 import uuid
 from typing import Any
 
@@ -13,7 +14,7 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v10"
+VERSION = "smart-grid-v11"
 PRODUCT_LOCK_PROMPT = (
     "PRODUCT LOCK — highest priority. Use reference 1 as physical ground truth. "
     "Preserve the physical construction of reference 1 in EVERY shot, including the final. For unworn shots preserve its exact layout. "
@@ -61,58 +62,6 @@ IDENTITY_DETAILS = {
 }
 SOURCE_PRIORITY = " " + PRODUCT_LOCK_PROMPT
 
-HAND_POSES = (
-    "forearm vertical up from bottom, fingertips beside cheek",
-    "arm across waist from right to left, hand on opposite hip",
-    "forearm rising diagonally left to right, fingers on lapel",
-    "arm hanging straight down, loosely curled fingers beside thigh",
-    "hand resting flat on table, fingers spread toward upper left",
-    "elbow bent outward, hand tucked behind ear, wrist exposed",
-    "arm reaching toward lens, relaxed knuckles forward",
-    "forearm horizontal on rail, fingertips draping down",
-    "hand on opposite shoulder, elbow low, fingertips pointing back",
-)
-EAR_POSES = (
-    "chin up in profile",
-    "head tilted toward shoulder",
-    "turning over shoulder",
-    "chin lowered, hair tucked away",
-    "head upright, gaze aside",
-    "leaning forward, ear exposed",
-    "head tipped back, swept hair",
-    "neck extended, fingers below jaw",
-    "cheek turned away, ear in focus",
-)
-NECK_POSES = (
-    "shoulders square, chin raised",
-    "one shoulder forward, head turned",
-    "torso leaning back",
-    "chin tipped sideways, shoulders sloping",
-    "shoulders turned left, open collar",
-    "head turned right, hair swept back",
-    "leaning forward slightly",
-    "one hand on outer lapel",
-    "arms folded low, neck elongated",
-)
-MODEL_POSES = {
-    "ring": HAND_POSES,
-    "bracelet": HAND_POSES,
-    "bangle": HAND_POSES,
-    "earrings": EAR_POSES,
-    "necklace": NECK_POSES,
-    "pendant": NECK_POSES,
-}
-CAMERA_VIEWS = (
-    "eye level straight on",
-    "high three-quarter from left",
-    "low oblique from right",
-    "level from the side",
-    "steep overhead",
-    "rear three-quarter over shoulder",
-    "near-axis foreshortening",
-    "close from above right",
-    "upward from left",
-)
 # Separate the set from the camera and color so another batch can re-style
 # each scene without changing the physical product or spending extra calls.
 PALETTES = {
@@ -215,7 +164,11 @@ def scale_direction(
 
 
 def prompt(
-    p: dict[str, Any], *, branded: bool = False, guides: tuple[str, ...] = ()
+    p: dict[str, Any],
+    *,
+    branded: bool = False,
+    guides: tuple[str, ...] = (),
+    batch_seed: int = 0,
 ) -> str:
     count = 1 + len(p.get("additional_image_ids", []))
     scene_ref = count + len(guides) + 1
@@ -307,11 +260,20 @@ def prompt(
         base += "Nine independent campaign shoots. Only the jewelry and chosen genre are constant. Ignore only the reference background and lighting, never the product layout. "
     if placement:
         base += "All 9 of 9 cells must show the wearer, including close-ups. Show enough wardrobe and surroundings to distinguish each setting. "
-        poses = MODEL_POSES[p["category"]]
-        shift = p["variation"]
+        # Vary the creative context per request but keep source-view indices stable.
+        random.Random(batch_seed).shuffle(scenes)
+        base += (
+            "Invent nine fresh, spontaneous poses from scratch for this shoot. "
+            "Choose each gesture and camera viewpoint freely at random to suit its setting and jewelry. "
+            "Plan all nine before rendering. Replace any repeated silhouette, even in a different outfit. "
+        )
+        if p["category"] in ("ring", "bracelet", "bangle"):
+            base += "Vary forearm direction, wrist posture and finger action independently across the grid. "
+        else:
+            base += "Vary head tilt, shoulder line and body direction independently across the grid. "
         scenes = [
-            f"{placement}, {poses[(i - 2 * shift) % 9]}, camera {CAMERA_VIEWS[(i + 2 * shift) % 9]}, {scene}"
-            for i, scene in enumerate(scenes)
+            f"{placement}, invent a unique pose and camera angle for {scene}"
+            for scene in scenes
         ]
 
     scenes = [

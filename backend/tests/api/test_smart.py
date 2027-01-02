@@ -523,10 +523,42 @@ def test_model_placement_per_scene(category, action):
         )
         shots = prompt.split("from top left: ")[1].split("; ")
         assert len(shots) == 9
-        for cues in (smart.MODEL_POSES[category], smart.CAMERA_VIEWS):
-            assert len(set(cues)) == 9
-            assert all(sum(cue in shot for shot in shots) == 1 for cue in cues)
-            assert all(sum(cue in shot for cue in cues) == 1 for shot in shots)
+        assert "Invent nine fresh, spontaneous poses from scratch" in prompt
+        assert all(
+            shot.count("invent a unique pose and camera angle") == 1 for shot in shots
+        )
+        assert ("forearm direction" in prompt) == (
+            category in ("ring", "bracelet", "bangle")
+        )
+
+
+@pytest.mark.parametrize("action", ["start", "more", "similar", "final", "edit"])
+def test_model_pose_variation_per_request(action):
+    params = {
+        "smart_style": "model",
+        "smart_action": action,
+        "category": "bracelet",
+        "_direction": {"product": "bracelet"},
+        "style_notes": "",
+        "variation": 0,
+        "additional_image_ids": ["side"],
+        "edit_instruction": "adjust light",
+        "cell": 2,
+    }
+    first = smart.prompt(params, batch_seed=7)
+    other = smart.prompt(params, batch_seed=88)
+    assert first == smart.prompt(params, batch_seed=7)
+    if action in ("final", "edit"):
+        assert first == other and "invent a unique pose" not in first
+        return
+    assert first != other
+    for prompt in (first, other):
+        shots = prompt.split("from top left: ")[1].split("; ")
+        assert len(set(shots)) == 9
+        assert all(
+            f"visible angle of original {1 + i % 2}" in shot
+            for i, shot in enumerate(shots)
+        )
 
 
 @pytest.mark.parametrize("style", smart.SCENES)
@@ -557,10 +589,7 @@ def test_diverse_shoots(style, action):
     for group in (smart.FRAMES, smart.LIGHTS, colors):
         assert len(set(group)) == 9
         assert all(sum(cue in shot for shot in shots) == 1 for cue in group)
-    if style == "model":
-        assert all(
-            sum(pose in shot for shot in shots) == 1 for pose in smart.HAND_POSES
-        )
+    assert first.count("invent a unique pose") == (9 if style == "model" else 0)
     if action == "similar":
         assert (
             "reference 2" in first
