@@ -466,6 +466,9 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     branded=bool(palette),
                     guides=tuple(guides),
                     batch_seed=request.id.int,
+                    bracelet_ratio=reference.bracelet_width_ratio(source)
+                    if parameters.get("category") == "bracelet" and not job.get("task")
+                    else None,
                 )
             )
             if not locked and job.get("passport"):

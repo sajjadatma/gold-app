@@ -1,3 +1,9 @@
+## Reference-relative jewelry scale — smart-grid-v12
+
+- Guided all nine proposals and final generation toward original proportions and natural fit while retaining randomized poses. Added scale and slack checks to visual review.
+- Estimate relative width locally for clear, extended bracelets. Skip ambiguous measurements. No extra provider requests.
+- Backend suite passed 490 tests with 3 warnings. Checked the reference estimate and prompt propagation offline. Live generation remains unverified.
+
 ## Free pose selection — smart-grid-v11
 
 - Removed the preset wearer poses and camera lists. On-model grids ask the image model to invent nine distinct natural poses. Scene order varies by request ID while original view assignments remain stable. Final and edit prompts keep the selected composition.

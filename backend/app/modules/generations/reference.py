@@ -83,3 +83,34 @@ def guides(source: Image.Image) -> dict[str, bytes]:
         crop = im.crop((x - pad, y0 - pad, x + w + pad, y0 + h + pad))
         result["detail crop"] = photo.png(crop)
     return result
+
+
+def bracelet_width_ratio(source: Image.Image) -> float | None:
+    """Approximate projected width / open length for a single straight bracelet."""
+    if "A" in source.getbands() and source.getchannel("A").getextrema()[0] < 255:
+        return None
+    gray = source.convert("L")
+    gray.thumbnail((1024, 1024))
+    edges = cv2.Canny(cv2.GaussianBlur(np.asarray(gray), (5, 5), 1), 55, 130)
+    joined = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(joined)
+    if count < 2:
+        return None
+    index = 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA])
+    x, y, w, h, area = stats[index]
+    # Skip competing objects, cropped endpoints, loops and oblique views.
+    if (
+        area < 0.85 * np.count_nonzero(joined)
+        or min(x, y, gray.width - x - w, gray.height - y - h) < 4
+        or max(w, h) < max(200, 0.5 * max(gray.size), 5 * min(w, h))
+    ):
+        return None
+    piece = labels[y : y + h, x : x + w] == index
+    if w > h:
+        piece = piece.T
+    # Measure across each row, not the bounding box which includes chain drift.
+    widths = piece.shape[1] - piece.argmax(axis=1) - piece[:, ::-1].argmax(axis=1)
+    lo, typical, hi = np.percentile(widths, [20, 50, 80])
+    if typical < 6 or hi > 1.8 * lo or piece.shape[1] > 3 * typical:
+        return None
+    return float(typical / len(widths))

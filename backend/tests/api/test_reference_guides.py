@@ -143,3 +143,52 @@ def test_reference_order(client, normal_user_token_headers, monkeypatch):
     assert "angle of original 2" in seen[1][0]
     assert photo.decode(seen[1][1][4]).getchannel("R").getextrema() == (75, 75)
     assert smart.model("final") == "nano-banana-3"
+
+
+def test_bracelet_scale_only_for_clear_straight_references():
+    im = Image.new("RGB", (600, 900), "white")
+    draw = ImageDraw.Draw(im)
+    for y in range(50, 850, 80):
+        draw.rounded_rectangle(
+            (280, y, 320, y + 82), radius=10, outline="black", width=6
+        )
+    for sample in (im, im.transpose(Image.Transpose.ROTATE_90), im.resize((300, 450))):
+        assert reference.bracelet_width_ratio(sample) == pytest.approx(0.05, abs=0.006)
+    assert reference.bracelet_width_ratio(im.crop((0, 120, 600, 800))) is None
+    assert reference.bracelet_width_ratio(ring()) is None
+    assert reference.bracelet_width_ratio(Image.new("RGB", (500, 500))) is None
+    draw.rectangle((100, 50, 140, 850), outline="black", width=6)
+    assert reference.bracelet_width_ratio(im) is None
+
+
+@pytest.mark.parametrize("action", ["start", "more", "similar", "final", "edit"])
+def test_wrist_scale_uses_original_not_visible_arc(action):
+    params = {
+        "smart_style": "model",
+        "smart_action": action,
+        "category": "bracelet",
+        "variation": 0,
+        "style_notes": "",
+        "edit_instruction": "make it bigger",
+        "_direction": {"product": "chain", "size": "length 18 cm"},
+    }
+    prompt = smart.prompt(params, bracelet_ratio=0.044)
+    for cue in (
+        "4.4%",
+        "length 18 cm",
+        "Never infer units",
+        "full laid-out bracelet length",
+        "without invented slack",
+        "Never enlarge jewelry alone",
+        "consistent jewelry-to-body scale",
+    ):
+        assert cue in prompt
+    if action in ("similar", "final", "edit"):
+        assert "Correct any oversized fit" in prompt
+    params["_direction"]["size"] = None
+    fallback = smart.prompt(params)
+    assert "conservative realistic fit" in fallback and "Listed size" not in fallback
+    assert "typical outer link width" not in fallback
+    assert "4.4%" not in smart.prompt(
+        {**params, "category": "ring"}, bracelet_ratio=0.044
+    )

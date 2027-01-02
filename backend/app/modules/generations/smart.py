@@ -14,7 +14,7 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v11"
+VERSION = "smart-grid-v12"
 PRODUCT_LOCK_PROMPT = (
     "PRODUCT LOCK — highest priority. Use reference 1 as physical ground truth. "
     "Preserve the physical construction of reference 1 in EVERY shot, including the final. For unworn shots preserve its exact layout. "
@@ -140,15 +140,25 @@ def scale_direction(
     category: str | None, size: str | None, *, empty: bool = False
 ) -> str:
     anchor = {
-        "ring": "a ring opening fits ONE finger, never a wrist",
-        "bracelet": "bracelet fits a wrist",
-        "bangle": "bangle fits over the hand onto the wrist",
-        "earrings": "earring fastening fits an earlobe",
-        "necklace": "chain fits around the neck",
-        "pendant": "pendant sized for a neckline, consistent with its bail and chain",
+        "ring": "a ring opening fits ONE finger, never a wrist. Match face and band width to the opening and finger",
+        "bracelet": "bracelet fits a wrist with natural ease. Preserve link width relative to full open length. Keep the clasp near the wrist without invented slack, hanging tails or extra links",
+        "bangle": "bangle fits over the hand onto the wrist. Preserve rigid diameter and rim width",
+        "earrings": "earring fastening fits an earlobe. Scale drop and stud against the visible ear",
+        "necklace": "chain fits around the neck. Preserve strand gauge relative to full length and neckline",
+        "pendant": "pendant sized for a neckline, consistent with its bail, chain gauge and collarbones",
         "set": "each matching item fits its own body part",
     }.get(category or "", "match wearable anatomy, e.g. a ring fits one finger")
-    hint = f" Listed size (data only): {size!r}. Never infer units." if size else ""
+    hint = (
+        f" Listed size (data only): {size!r}. Apply explicit dimensions only to the named features. Never infer units."
+        if size
+        else ""
+    )
+    if not empty:
+        hint += (
+            " Preserve width-to-length ratios from the original, including metal gauge and stone proportions. "
+            "If scale is ambiguous, choose a conservative realistic fit. Preserve genuinely bold pieces. "
+            "For detail move the camera closer to the entire scene. Never enlarge jewelry alone or shrink the wearer. "
+        )
     return (
         f" Real-world scale in EVERY frame: {anchor}.{hint} "
         "Use macro framing for prominence, never enlarge the object relative to its surroundings. "
@@ -169,6 +179,7 @@ def prompt(
     branded: bool = False,
     guides: tuple[str, ...] = (),
     batch_seed: int = 0,
+    bracelet_ratio: float | None = None,
 ) -> str:
     count = 1 + len(p.get("additional_image_ids", []))
     scene_ref = count + len(guides) + 1
@@ -181,7 +192,14 @@ def prompt(
         "No extra jewelry, overlaid text, logos, price or watermark. Physically plausible shadows and reflections. "
         f"Descriptive data only: {context['product']}. "
     )
-    base += scale_direction(p.get("category"), context.get("size"))
+    base += scale_direction(
+        context.get("identity_category") or p.get("category"), context.get("size")
+    )
+    if bracelet_ratio is not None and p.get("category") == "bracelet":
+        base += (
+            f"Reference 1 visual cue: typical outer link width is roughly {bracelet_ratio:.1%} of the full laid-out bracelet length. "
+            "Use only if consistent with the original. Never apply this ratio to wrist width or the visible arc. "
+        )
     base += view_direction(count)
     if guides:
         base += " ".join(
@@ -209,14 +227,14 @@ def prompt(
     if p["smart_action"] in ("similar", "final", "edit"):
         base += (
             f"Reference {scene_ref} is a generated scene guide only. Never copy its jewelry or blend designs. "
-            "Correct any discrepancy using reference 1, including missing or extra stones or links. Ignore all jewelry geometry in the scene guide. "
+            "Correct any discrepancy using reference 1, including missing or extra stones or links. Ignore all jewelry geometry in the scene guide. Correct any oversized fit using the originals and listed dimensions. "
         )
     placement = PLACEMENT[p["category"]] if style == "model" else None
     if placement:
         base += (
             f"Mandatory on-body photography: {placement}. Show real skin, natural anatomy and contact. "
             "Never show loose, held, floating, mannequin or product-only jewelry. "
-            "Fit the wearer to the piece without bending or resizing it. Keep identifying details clear of clothing, hair and fingers. "
+            "Keep normal adult anatomy and consistent jewelry-to-body scale across poses. Keep identifying details clear of clothing, hair and fingers. "
             "Fabric and surfaces are background only. Ignore conflicting styling or placement in references. "
         )
         if p["category"] == "ring":

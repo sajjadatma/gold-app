@@ -471,6 +471,7 @@ async def create_generation(
                         "smart-grid-v8",
                         "smart-grid-v9",
                         "smart-grid-v10",
+                        "smart-grid-v11",
                         smart.VERSION,
                     )
                     or checks is not None
