@@ -1,5 +1,7 @@
+import io
 import uuid
 
+import httpx
 import numpy as np
 import pytest
 from PIL import Image, ImageDraw
@@ -349,3 +351,57 @@ def test_admin_kie_allowance(
         assert client.post(retry, headers=h).status_code == 402
         balance["balance"] = 6
         assert client.post(retry, headers=h).status_code == 200
+
+
+def test_upload_preserves_phone_orientation_and_transparency(monkeypatch):
+    sent = []
+
+    def mock(path, **kwargs):
+        assert path == "/api/file-stream-upload"
+        name, data, mime = kwargs["files"]["file"]
+        assert name == kwargs["data"]["fileName"]
+        sent.append((name, data, mime))
+        return {"downloadUrl": "https://tempfile.redpandaai.co/file"}
+
+    monkeypatch.setattr(kie, "call", mock)
+    monkeypatch.setattr(settings, "KIE_OUTPUT_HOSTS", ["tempfile.redpandaai.co"])
+    im = Image.new("RGB", (320, 210), "white")
+    ImageDraw.Draw(im).rectangle((0, 0, 60, 210), fill="black")
+    exif = Image.Exif()
+    exif[274] = 6
+    exif[315] = "private photographer"
+    raw = io.BytesIO()
+    im.save(raw, "JPEG", exif=exif)
+    kie.upload(raw.getvalue())
+    name, data, mime = sent[0]
+    assert name.endswith(".jpg") and mime == "image/jpeg"
+    with Image.open(io.BytesIO(data)) as result:
+        assert result.size == (210, 320) and result.format == "JPEG"
+        assert result.getpixel((100, 10))[0] < 5 and not result.getexif()
+    layer = Image.new("RGBA", (80, 80), (15, 22, 34, 128))
+    kie.upload(photo.png(layer))
+    name, data, mime = sent[1]
+    assert name.endswith(".png") and mime == "image/png"
+    assert photo.decode(data).tobytes() == layer.tobytes()
+
+
+def test_upload_timeout_before_paid_submission(monkeypatch, caplog):
+    calls = []
+
+    def timeout(method, url, **kwargs):
+        calls.append((method, url, kwargs["timeout"]))
+        raise httpx.WriteTimeout("private payload")
+
+    monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
+    monkeypatch.setattr(httpx, "request", timeout)
+    with pytest.raises(kie.KieError, match="unavailable"):
+        kie.submit(
+            "nano-banana-3",
+            "sample",
+            [photo.png(Image.new("RGB", (200, 200)))],
+            "1:1",
+            "2K",
+            before_submit=lambda: pytest.fail("Unexpected submission"),
+        )
+    assert calls == [("POST", "https://kieai.redpandaai.co/api/file-stream-upload", 90)]
+    assert "WriteTimeout" in caplog.text and "private payload" not in caplog.text

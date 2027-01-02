@@ -2,6 +2,7 @@
 
 import io
 import json
+import logging
 import math
 import time
 import uuid
@@ -25,6 +26,8 @@ class Busy(KieError):
     pass
 
 
+logger = logging.getLogger(__name__)
+
 VISION = "/gemini-3-7-flash-openai/v1/chat/completions"
 
 
@@ -38,13 +41,15 @@ def call(path: str, **kwargs: Any) -> Any:
             base + path,
             headers={"Authorization": f"Bearer {settings.KIE_API_KEY}"},
             timeout=90
-            if path == VISION
+            if path == VISION or "files" in kwargs
             else 5
             if path == "/api/v1/chat/credit"
             else 25,
             follow_redirects=False,
             **kwargs,
         )
+        if not response.is_success:
+            logger.warning("Kie %s HTTP status=%d", path, response.status_code)
         if response.status_code == 429:
             raise Busy()
         body = response.json()
@@ -53,9 +58,15 @@ def call(path: str, **kwargs: Any) -> Any:
         if path == VISION and response.is_success and body.get("code", 200) == 200:
             return body.get("data", body)
         if not response.is_success or body.get("code") != 200:
+            logger.warning(
+                "Kie %s rejected code=%s",
+                path,
+                body.get("code") if isinstance(body.get("code"), int) else "unknown",
+            )
             raise KieError("rejected")
         return body["data"]
-    except httpx.HTTPError, ValueError, KeyError, AttributeError:
+    except (httpx.HTTPError, ValueError, KeyError, AttributeError) as exc:
+        logger.warning("Kie %s failed (%s)", path, type(exc).__name__)
         raise KieError("unavailable") from None
 
 
@@ -71,13 +82,23 @@ def upload(raw: bytes) -> str:
         if image.width * image.height > settings.MAX_IMAGE_PIXELS:
             raise KieError("size")
         out = io.BytesIO()
-        ImageOps.exif_transpose(image).convert("RGBA").save(out, "PNG")
+        # Normalize phone orientation without expanding JPEG photos to RGBA PNG.
+        # Re-encode only the upload copy, without EXIF, GPS or other metadata.
+        oriented = ImageOps.exif_transpose(image)
+        oriented = oriented.convert("RGB" if image.format == "JPEG" else "RGBA")
+        oriented.info.clear()
+        if image.format == "JPEG":
+            extension, mime = "jpg", "image/jpeg"
+            oriented.save(out, "JPEG", quality=95, subsampling=0, optimize=True)
+        else:
+            extension, mime = "png", "image/png"
+            oriented.save(out, "PNG")
     if out.tell() > settings.MAX_IMAGE_BYTES:
         raise KieError("size")
-    name = f"{uuid.uuid4().hex}.png"
+    name = f"{uuid.uuid4().hex}.{extension}"
     data = call(
         "/api/file-stream-upload",
-        files={"file": (name, out.getvalue(), "image/png")},
+        files={"file": (name, out.getvalue(), mime)},
         data={"uploadPath": "studio", "fileName": name},
     )
     return checked(data["downloadUrl"])

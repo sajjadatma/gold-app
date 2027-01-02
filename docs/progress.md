@@ -1,3 +1,9 @@
+## Studio upload reliability — feature/studio-refresh
+
+- Repeated pre-submission failures were consistent with an upload timeout. Earlier logs did not retain the underlying exception. A local replay reduced the primary upload from 10.49 MB to 3.51 MB using a full-resolution, orientation-normalized JPEG copy with metadata stripped. PNG transparency is preserved.
+- File transfers now use 90-second HTTP timeouts. Log the endpoint and failure class or numeric status without provider payloads. No automatic retry or changes to paid submission.
+- 479 backend tests passed. Ruff and the three preview health checks passed. No live Kie upload or generation was made during diagnosis.
+
 ## Studio reference preparation — feature/studio-refresh
 
 - Smart grid v9 checks the primary photo for extreme light loss and defocus before reservation. Ordinary opaque inputs may add a bounded lighting study and a padded detail crop. Originals retain view numbering, the selected scene comes last, and derivative images never enter fidelity checks or the library.
