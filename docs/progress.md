@@ -1,3 +1,10 @@
+## Studio reference preparation — feature/studio-refresh
+
+- Smart grid v9 checks the primary photo for extreme light loss and defocus before reservation. Ordinary opaque inputs may add a bounded lighting study and a padded detail crop. Originals retain view numbering, the selected scene comes last, and derivative images never enter fidelity checks or the library.
+- Inventory and visual opinions are advisory. Invalid inventory is discarded. Local geometry vetoes and transparent pixel checks remain in force. Nano Banana 3 still handles final selections.
+- All 477 backend tests passed in a temporary development database. Frontend build, Biome translation check and targeted Ruff checks passed. Verified UI and API health on all three ports after restarting the preview worker and API.
+- Threshold sanity check on nine style fixtures and four variations of each retained all 36 original, darker, brighter and mildly blurred cases and flagged nine severe defocus cases. This is a calibration sample. No live paid generation or output accuracy measurement.
+
 ## Selected Studio finals — feature/studio-nano-final
 
 - Each explicit final action sends the selected batch and cell with new_version enabled. A completed final remains in version history. Concurrent and retransmitted requests still share a job.

@@ -301,7 +301,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             )
         from app.modules.products.quality import analyze_product_image
 
-        from . import fidelity, passport, photo
+        from . import fidelity, passport, photo, reference
         from .remote import remote_step, save_state
 
         source = photo.decode(source_bytes)
@@ -435,6 +435,7 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
         expert = (
             smart_action
             and request.provider == "kie"
+            and settings.KIE_PRODUCT_REVIEW
             and not parameters.get("adjustments")
         )
 
@@ -447,21 +448,22 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
             ]
 
         if expert and not job.get("task"):
-            if not settings.KIE_PRODUCT_REVIEW:
-                raise AIProviderError("Product passport unavailable")
             job["passport"] = passport.prepare(request.brand_id, review_sources())
-            if not job["passport"]:
-                raise AIProviderError("Product passport unavailable")
         if parameters.get("adjustments"):
             image = photo.adjust(
                 smart.reference(session, request), parameters["adjustments"]
             )
             prompt = ""
         elif smart_action:
+            guides = (
+                reference.guides(source) if not locked and not job.get("task") else {}
+            )
             prompt = (
                 smart.backdrop_prompt(parameters, branded=bool(palette))
                 if locked
-                else smart.prompt(parameters, branded=bool(palette))
+                else smart.prompt(
+                    parameters, branded=bool(palette), guides=tuple(guides)
+                )
             )
             if not locked and job.get("passport"):
                 prompt += (
@@ -474,7 +476,8 @@ def run_generation(session: Session, request_id: uuid.UUID) -> GenerationRequest
                     prompt += " Keep the whole piece centered in the middle 70% with clear margins."
             if not locked and job.get("passport"):
                 prompt += smart.SOURCE_PRIORITY
-            sources = [] if locked else sources[: 1 + len(views)]
+            # Original view indices stay stable for verification and angle assignment.
+            sources = [] if locked else [*sources[: 1 + len(views)], *guides.values()]
             if parameters["cell"] is not None and not job.get("task"):
                 sources.append(smart.reference(session, request))
         elif not locked:

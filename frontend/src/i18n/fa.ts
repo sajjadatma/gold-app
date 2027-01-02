@@ -91,6 +91,8 @@ export const fa: Record<string, string> = {
   "Quick access": "دسترسی سریع",
   "Account settings": "تنظیمات حساب",
   "Create new content": "ساخت محتوای جدید",
+  "Choose a sharper product photo with even lighting.":
+    "جزئیات محصول واضح نیست. عکس واضح‌تری با نور یکنواخت انتخاب کن.",
   "Upload a product photo": "بارگذاری عکس محصول",
   "Recent creations": "ساخته‌های اخیر",
   "Continue working": "ادامهٔ کار",

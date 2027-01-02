@@ -35,10 +35,10 @@ from app.modules.products.models import Product, ProductImage, ProductStatus
 from app.modules.zarnegar.calendar import locked_entry, usable_result
 from app.providers import kie
 from app.providers.ai import image_model_name
-from app.providers.storage import get_storage
+from app.providers.storage import StorageError, get_storage
 from app.workers.tasks import enqueue_generation
 
-from . import smart
+from . import reference, smart
 from .schemas import StudioChange, StudioPreferences
 from .styles import SCENES, VERSION
 
@@ -465,7 +465,8 @@ async def create_generation(
             if plan.action in ("final", "similar") and plan.cell is not None:
                 checks = grid.integrity_findings_json.get("fidelity", {}).get("cells")
                 if (
-                    batch.prompt_version in ("smart-grid-v7", smart.VERSION)
+                    batch.prompt_version
+                    in ("smart-grid-v7", "smart-grid-v8", smart.VERSION)
                     or checks is not None
                 ) and (
                     not isinstance(checks, list)
@@ -644,6 +645,16 @@ async def create_generation(
         primary = session.get(ProductImage, uuid.UUID(parameters["source_image_id"]))
         if not primary or primary.brand_id != membership.brand_id:
             raise HTTPException(404, "Source image not found")
+        if plan and plan.action == "start" and not primary.retired_at:
+            try:
+                raw = await run_in_threadpool(get_storage().read, primary.storage_key)
+                retake = await run_in_threadpool(reference.needs_retake, raw)
+            except (StorageError, ValueError, OSError) as exc:
+                raise HTTPException(422, "Source image not found") from exc
+            if retake:
+                raise HTTPException(
+                    422, "Choose a sharper product photo with even lighting."
+                )
         extra = request_in.additional_image_ids
         if extra is None:
             parameters["additional_image_ids"] = (
@@ -681,6 +692,9 @@ async def create_generation(
             batch.parameters_json["_direction"]
             if batch
             else {
+                "identity_category": "set"
+                if product and product.category == "set"
+                else category,
                 "size": product.size if product else None,
                 "product": f"{category or 'jewelry'} "
                 + (

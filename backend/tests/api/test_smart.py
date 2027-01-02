@@ -303,7 +303,8 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
             "integrity_findings_json"
         ]["fidelity"]
 
-    assert findings(batch)["cells"][0]["status"] == "suspect"
+    assert findings(batch)["cells"][0]["status"] == "inconclusive"
+    assert findings(batch)["cells"][0]["expert"]["decision"] == "reject"
     assert findings(final)["expert"]["decision"] == "reject"
     assert len(submitted) == 3
     assert submitted[-1][0] == "nano-banana-3"
@@ -1220,7 +1221,8 @@ def test_scale_mismatch_overrides_high_score(monkeypatch, count):
     )
     assert report["status"] == "needs_review"
     if count == 9:
-        assert report["cells"][0]["status"] == "suspect"
+        assert report["cells"][0]["status"] == "inconclusive"
+        assert report["cells"][0]["expert"]["changed"] == ["scale"]
         assert all(c["status"] == "preserved" for c in report["cells"][1:])
     else:
         assert report["expert"]["decision"] == "reject"
@@ -1299,7 +1301,7 @@ def test_studio_output_size(
 @pytest.mark.parametrize(
     "failure", ["unavailable", "invalid", "inconsistent", "unknown", "disabled"]
 )
-def test_passport_failure_stops_before_generation(
+def test_invalid_inventory_never_enters_submission(
     client, normal_user_token_headers, monkeypatch, failure
 ):
     from app.core.config import settings
@@ -1335,9 +1337,15 @@ def test_passport_failure_stops_before_generation(
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "vision", inspect)
     monkeypatch.setattr(kie, "balance", lambda: {"available": True, "balance": 100})
-    monkeypatch.setattr(
-        kie, "submit", lambda *a, **kw: pytest.fail("Generation must not be submitted")
-    )
+    submissions = []
+
+    def submit(*args, before_submit):
+        assert before_submit()
+        submissions.append(args)
+        return "one-task"
+
+    monkeypatch.setattr(kie, "submit", submit)
+    monkeypatch.setattr(kie, "poll", lambda _: None)
     path = f"/api/v1/brands/{b}/generations"
     payload = {
         "source_image_id": source,
@@ -1348,17 +1356,13 @@ def test_passport_failure_stops_before_generation(
     response = client.post(path, json=payload, headers=h)
     rid = uuid.UUID(response.json()["id"])
     with Session(engine) as session:
-        with pytest.raises(
-            service.GenerationError, match="Product passport unavailable"
-        ):
-            service.run_generation(session, rid)
-        assert service.run_generation(session, rid).status == "failed"
-        assert (
-            not session.get(GenerationRequest, rid).parameters_json["_job"].get("sent")
-        )
-        assert service.credit_usage(session, uuid.UUID(b)) == (0, 0)
+        assert service.run_generation(session, rid).status == "processing"
+        assert service.run_generation(session, rid).status == "processing"
+        job = session.get(GenerationRequest, rid).parameters_json["_job"]
+        assert job["sent"] and job["task"] == "one-task" and not job.get("passport")
+        assert service.credit_usage(session, uuid.UUID(b)) == (0, 10)
     assert calls == ([] if failure == "disabled" else [1])
-    assert (
-        client.get(f"{path}/{rid}", headers=h).json()["error_message"]
-        == "Product passport unavailable"
-    )
+    assert len(submissions) == 1
+    assert "Physical inventory" not in submissions[0][1]
+    assert "PRODUCT LOCK" in submissions[0][1]
+    assert len(submissions[0][2]) == 1

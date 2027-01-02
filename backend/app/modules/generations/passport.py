@@ -158,11 +158,9 @@ def review(
         row["expert"] = {**check.model_dump(), "decision": decision}
         if decision != "accept":
             report["status"] = "needs_review"
-        if cells and row["status"] != "suspect":
-            if decision == "reject":
-                row["status"] = "suspect"
-            elif decision == "review":
-                row["status"] = "inconclusive"
+        # Only the independent local comparison may veto selection.
+        if cells and row["status"] != "suspect" and decision != "accept":
+            row["status"] = "inconclusive"
     report["expert_available"] = True
 
 

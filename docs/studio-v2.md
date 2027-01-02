@@ -30,7 +30,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 ## استاندارد حفظ هویت محصول طلا در زرنگار
 
-این استاندارد داخلی از نسخهٔ `smart-grid-v8` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
+این استاندارد داخلی از نسخهٔ `smart-grid-v9` برای تولیدهای جدید استودیو فعال است. عکس‌ها و تأییدهای قبلی بازنویسی نمی‌شوند.
 
 ### سبک عکاسی و هویت برند
 
@@ -58,17 +58,19 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 در تولیدهای جدید، اندازهٔ ثبت‌شدهٔ محصول در صورت وجود همراه با نوع قطعه به مدل داده می‌شود. برای نتیجهٔ دقیق‌تر، واحد اندازه را هم بنویسید. برای مثال، قطر داخلی انگشتر را با واحد میلی‌متر ثبت کنید. برای نمایش درشت از نمای نزدیک استفاده می‌شود. بافت سطح، فاصله و نسبت قطعه به بدن یا اشیای هم‌عمق باید باورپذیر باشد.
 
-در بررسی تخصصی، اختلاف واضح مقیاس با کد `scale` باعث رد پیشنهاد یا هشدار روی عکس نهایی می‌شود. بزرگ بودن قطعه در کادر به‌تنهایی نشانهٔ خطا نیست. این بررسی تخمین بصری است و نمی‌تواند ابعاد فیزیکی را از یک عکس بدون مرجع اندازه‌گیری کند.
+در بررسی تخصصی، اختلاف واضح مقیاس با کد `scale` برای پیشنهاد و عکس نهایی هشدار ثبت می‌کند. بزرگ بودن قطعه در کادر به‌تنهایی نشانهٔ خطا نیست. این بررسی تخمین بصری است و نمی‌تواند ابعاد فیزیکی را از یک عکس بدون مرجع اندازه‌گیری کند.
 
 ### شناسنامه و کنترل تخصصی
 
 در مسیر هوشمند Kie، قبل از تولید، Gemini 3.7 Flash از عکس‌های اصلی شناسنامهٔ فرم، سنگ‌ها، حلقه‌ها، قفل، فلز و نشانه‌های خاص را استخراج می‌کند. نسخهٔ معتبر برای همان برند و همان محتوای عکس‌ها به ترتیب ورودی نگه‌داری می‌شود. فقط در تولید بازسازی‌شده، شناسنامه هم به دستور تولید اضافه می‌شود. عکس‌های اصلی اولویت دارند.
 
-پس از تولید، ۹ برش جدا در یک درخواست همراه با مرجع‌ها بررسی می‌شوند. عکس نهایی و ویرایش هوشمند نیز هر بار مستقیماً با اصل مقایسه می‌شوند. امتیاز ۹۸ به بالا بدون ابهام قابل قبول است. امتیاز ۹۵ تا ۹۷ یا ابهام به بررسی نیاز دارد. امتیاز کمتر از ۹۵ یا اختلاف قطعی، پیشنهاد را حتی در صورت امتیاز بالا رد می‌کند. تشخیص مشکوک محلی پابرجاست. امتیاز مدل احتمال آماری نیست و روی دادهٔ واقعی کالیبره نشده است. اختلاف عکس نهایی هشدار دارد و دانلود یا ذخیره را قفل نمی‌کند.
+پس از تولید، ۹ برش جدا در یک درخواست همراه با مرجع‌ها بررسی می‌شوند. عکس نهایی و ویرایش هوشمند نیز هر بار مستقیماً با اصل مقایسه می‌شوند. امتیاز ۹۸ به بالا بدون ابهام قابل قبول است. امتیاز ۹۵ تا ۹۷ یا ابهام به بررسی نیاز دارد. امتیاز کمتر از ۹۵ یا اختلاف قطعی، رأی منفی مدل را ثبت می‌کند و به تنهایی انتخاب کاربر را نمی‌بندد. تشخیص مشکوک محلی پابرجاست. امتیاز مدل احتمال آماری نیست و روی دادهٔ واقعی کالیبره نشده است. اختلاف عکس نهایی هشدار دارد و دانلود یا ذخیره را قفل نمی‌کند.
 
-شناسنامهٔ معتبر پیش از ارسال هر درخواست جدید تولید الزامی است. شناسنامهٔ نسخهٔ دوم حالت فیزیکی، تعداد و ترتیب حلقه‌های اصلی را ثبت می‌کند. زنجیر مستقیم باید مستقیم بماند، حتی اگر سبک انتخابی به چیدمان دیگری نیاز داشته باشد. اگر شناسنامه آماده نشود یا تعداد حلقه‌ها نامشخص باشد، تولید متوقف و رزرو داخلی آزاد می‌شود. اگر پاسخ بررسی ناقص باشد، نتیجهٔ تخصصی ناموجود نشان داده می‌شود و کنترل‌های محلی پابرجا می‌مانند. هیچ عکس پولی خودکار تکرار نمی‌شود.
+شناسنامه اختیاری است. اگر اعتبارسنجی آن شکست بخورد، تولید با مرجع‌های اصلی ادامه دارد. نظر مدل دربارهٔ تطبیق در گزارش باقی می‌ماند. تشخیص محلی تغییر هندسه و کنترل پیکسل‌های دوربری همچنان مستقل و الزامی هستند. نتایج قدیمی تغییر نمی‌کنند.
 
-`KIE_PRODUCT_REVIEW` defaults to true for Smart Kie jobs. Disabling it prevents new Smart Kie image dispatch. Existing provider tasks may still finish. The [Kie vision endpoint](https://docs.kie.ai/market/gemini/gemini-3-7-flash-openai) receives originals (including transparent cutouts) and rendered candidates at up to 1280px. Vision calls consume additional provider credits outside the image quote. Manual adjustments remain local. No migration. The tenant-scoped storage path is `brands/{brand}/passports/v2-{digest}.json`. Look for `expert_available` and `expert` on the final fidelity report, or `cells[i].expert` on a grid. The legacy geometric flags and opaque-pixel checks are independent.
+پیش از شروع مجموعه، نور شدیداً نامناسب یا تاری شدیدِ تشخیص‌داده‌شده باعث درخواست عکس واضح‌تر، پیش از رزرو اعتبار می‌شود. بررسی وضوح تقریبی است. برای عکس‌های معمولی ابتدا عکس اصلی و تا چهار زاویهٔ دیگر ارسال می‌شود. در صورت نیاز، راهنمای نور و وضوح و نمای نزدیک از لبه‌های قابل تشخیص به آن‌ها اضافه می‌شود. در تولید نهایی، عکس منتخب آخرین مرجع و فقط راهنمای صحنه است. نماهای کمکی در کتابخانه ذخیره نمی‌شوند. آن‌ها فقط برای تولید به سرویس ارسال می‌شوند و در شناسنامه، شمارش زاویه‌ها و بررسی اصالت نقشی ندارند. نواحی کاملاً سوخته یا جزئیات محوشده قابل بازیابی نیستند.
+
+`KIE_PRODUCT_REVIEW` defaults to true for Smart Kie jobs. Disabling it skips inventory and expert checks. Generation continues with the originals and local checks. Existing provider tasks may still finish. The [Kie vision endpoint](https://docs.kie.ai/market/gemini/gemini-3-7-flash-openai) receives originals (including transparent cutouts) and rendered candidates at up to 1280px. Vision calls consume additional provider credits outside the image quote. Manual adjustments remain local. No migration. The tenant-scoped storage path is `brands/{brand}/passports/v2-{digest}.json`. Look for `expert_available` and `expert` on the final fidelity report, or `cells[i].expert` on a grid. The legacy geometric flags and opaque-pixel checks are independent.
 
 ### مقایسهٔ اختیاری هر نسخه
 
@@ -82,7 +84,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 
 در صورت اختلاف، به پیشنهادها برگردید یا مرجع مناسب‌تری انتخاب کنید. مقایسه رایگان است. امتیازها داخلی هستند و در رابط فقط هشدار اختلاف نمایش داده می‌شود. از صفحهٔ نهایی می‌توانید عکس را ویرایش کنید یا به پیشنهادها برگردید. انتخاب پیشنهاد به‌تنهایی هزینه ندارد. با زدن «ساخت عکس نهایی» حتی برای پیشنهاد قبلی، نسخهٔ تازه‌ای با Nano Banana 3 و هزینهٔ نمایش‌داده‌شده ساخته می‌شود. درخواست در حال پردازش یا در صف دوباره ارسال نمی‌شود. نسخه‌های قبلی در صفحهٔ نهایی در دسترس‌اند. موجودی زر در سربرگ و صفحهٔ اعتبار به پایین گرد می‌شود و محاسبهٔ هزینه تغییری نمی‌کند.
 
-## Smart preview workflow · smart-grid-v8
+## Smart preview workflow · smart-grid-v9
 
 The default Studio now starts from an existing product reference or a standalone upload. Advanced settings retain the classic flow. The six visual styles and nine directions per style live in backend/app/modules/generations/smart.py. Studio controls photography via the selected Smart style or Classic scene. The active profile supplies colors only for the set. Legacy style and lighting fields are ignored, including those in older session directions. The brand kit and generation request no longer accept a visual style field. Branding applies to the set only. Logos remain in the export workflow.
 

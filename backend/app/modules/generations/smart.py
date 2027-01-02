@@ -13,7 +13,7 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v8"
+VERSION = "smart-grid-v9"
 PRODUCT_LOCK_PROMPT = (
     "PRODUCT LOCK — highest priority. Use reference 1 as physical ground truth. "
     "Preserve the physical layout of reference 1 in EVERY shot, including the final. "
@@ -52,11 +52,11 @@ PLACEMENT = {
 }
 IDENTITY_DETAILS = {
     "ring": "face outline, shoulders, band taper, profile and relative setting height",
-    "bracelet": "link sequence, flexibility, stone spacing, end links and clasp",
+    "bracelet": "exact link count and sequence, stone spacing, end links, connecting rings and clasp type",
     "bangle": "rigid arc, cross-section, opening, terminals and hinge",
     "earrings": "drop length, orientation, matching or asymmetric details and fastening",
-    "necklace": "chain pattern, link scale, pendant proportions and attachment points",
-    "pendant": "outline, cutouts, bail shape, attachment and chain-to-pendant scale",
+    "necklace": "chain weave, link count, relative length, clasp, pendant proportions and attachment points",
+    "pendant": "outline, lettering, engraving, cutouts, bail shape, attachment and chain-to-pendant scale",
     "set": "piece count, matching motifs and relative size of each separate component",
 }
 SOURCE_PRIORITY = " " + PRODUCT_LOCK_PROMPT
@@ -175,9 +175,11 @@ def scale_direction(
     )
 
 
-def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
+def prompt(
+    p: dict[str, Any], *, branded: bool = False, guides: tuple[str, ...] = ()
+) -> str:
     count = 1 + len(p.get("additional_image_ids", []))
-    scene_ref = count + 1
+    scene_ref = count + len(guides) + 1
     context = p["_direction"]
     style = p["smart_style"]
     base = (
@@ -189,6 +191,14 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
     )
     base += scale_direction(p.get("category"), context.get("size"))
     base += view_direction(count)
+    if guides:
+        base += " ".join(
+            f"Reference {i} is a {role} of original 1."
+            for i, role in enumerate(guides, count + 1)
+        )
+        base += " These derivatives help inspect visible detail only. Never infer color, scale, boundaries, missing parts or additional pieces from them. "
+    base += "Priority in every frame: original identity and physical scale, then supported angle, then style, brand palette and scene variety. "
+
     if count == 1:
         base += (
             "Keep the visible face, orientation and perspective of the piece from reference 1. "
@@ -197,13 +207,15 @@ def prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         )
     if p["smart_action"] in ("final", "edit") and p.get("cell") is not None:
         base += f"Match the visible angle of original {1 + p['cell'] % count}. "
-    detail = IDENTITY_DETAILS.get(p.get("category") or "")
+    detail = IDENTITY_DETAILS.get(
+        context.get("identity_category") or p.get("category") or ""
+    )
     if detail:
         base += f"Match these features where visible: {detail}. "
     if p["smart_action"] in ("similar", "final", "edit"):
         base += (
             f"Reference {scene_ref} is a generated scene guide only. Never copy its jewelry or blend designs. "
-            "Correct any discrepancy using reference 1, including missing or extra stones. "
+            "Correct any discrepancy using reference 1, including missing or extra stones or links. Ignore all jewelry geometry in the scene guide. "
         )
     placement = PLACEMENT[p["category"]] if style == "model" else None
     if placement:
