@@ -466,7 +466,12 @@ async def create_generation(
                 checks = grid.integrity_findings_json.get("fidelity", {}).get("cells")
                 if (
                     batch.prompt_version
-                    in ("smart-grid-v7", "smart-grid-v8", smart.VERSION)
+                    in (
+                        "smart-grid-v7",
+                        "smart-grid-v8",
+                        "smart-grid-v9",
+                        smart.VERSION,
+                    )
                     or checks is not None
                 ) and (
                     not isinstance(checks, list)

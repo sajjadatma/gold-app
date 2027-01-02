@@ -508,11 +508,25 @@ def test_model_placement_per_scene(category, action):
         assert "finger passes through the ring" in prompt
     if action == "final":
         assert "If the wearer is missing" in prompt
+        assert (
+            "Match reference 2 wearer pose, limb direction, camera position" in prompt
+        )
+        assert "Nine distinct wearer silhouettes" not in prompt
         assert placement in prompt and "contact sheet" not in prompt
     else:
         for i in range(1, 10):
             assert f"{i}. {placement}," in prompt
         assert "All 9 of 9" in prompt
+        assert "Nine distinct wearer silhouettes" in prompt
+        assert (
+            "fixed view" not in prompt and "poses and crops must repeat" not in prompt
+        )
+        shots = prompt.split("from top left: ")[1].split("; ")
+        assert len(shots) == 9
+        for cues in (smart.MODEL_POSES[category], smart.CAMERA_VIEWS):
+            assert len(set(cues)) == 9
+            assert all(sum(cue in shot for shot in shots) == 1 for cue in cues)
+            assert all(sum(cue in shot for cue in cues) == 1 for shot in shots)
 
 
 @pytest.mark.parametrize("style", smart.SCENES)

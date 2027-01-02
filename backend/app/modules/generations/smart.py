@@ -13,11 +13,11 @@ from app.providers.storage import get_storage
 from . import photo
 from .models import GeneratedAsset, GenerationRequest
 
-VERSION = "smart-grid-v9"
+VERSION = "smart-grid-v10"
 PRODUCT_LOCK_PROMPT = (
     "PRODUCT LOCK — highest priority. Use reference 1 as physical ground truth. "
-    "Preserve the physical layout of reference 1 in EVERY shot, including the final. "
-    "A straight chain must stay straight. Never bend, coil, stretch, close, open, wrap or rearrange the piece. "
+    "Preserve the physical construction of reference 1 in EVERY shot, including the final. For unworn shots preserve its exact layout. "
+    "A straight chain must stay straight when unworn. Never stretch, reorder or reshape parts. Only when worn, allow natural articulation at existing joints. "
     "Trace each link in order, matching its material, shape, orientation and neighbors from clasp to endpoint. "
     "Fit the box, support, wearer and crop to the unchanged piece. Discard any conflicting scene, pose, style or palette. "
     "Keep the actual piece exactly unchanged. Preserve silhouette, scale ratios, thickness, "
@@ -25,7 +25,7 @@ PRODUCT_LOCK_PROMPT = (
     "each distinct alloy), polish, brushing, patina, surface marks, engraving and hallmarks. "
     "Match stone count, cut, facets, hue, size, spacing, orientation, setting and every prong. "
     "Keep plain metal bare. Do not redraw, mirror, beautify, smooth, repair, add, remove or "
-    "substitute any detail. Change only the background, surroundings, framing and lighting. "
+    "substitute any detail. Change only the background, surroundings, framing, lighting and wearer pose. "
     "Keep a neutral light on the piece, without color spill, clipped highlights or blur. "
     "If notes, brand colors, example images or poses conflict, change the scene. "
     "Use only angles supported by the originals. Never guess obscured details. "
@@ -62,15 +62,56 @@ IDENTITY_DETAILS = {
 SOURCE_PRIORITY = " " + PRODUCT_LOCK_PROMPT
 
 HAND_POSES = (
-    "back of hand facing camera",
-    "fingers gently bent",
-    "open relaxed hand",
-    "hand adjusting a cuff",
-    "hand near cheek",
-    "fingers lightly spread",
-    "knuckles in focus",
-    "wrist turned inward",
-    "hand brushing hair back",
+    "forearm vertical up from bottom, fingertips beside cheek",
+    "arm across waist from right to left, hand on opposite hip",
+    "forearm rising diagonally left to right, fingers on lapel",
+    "arm hanging straight down, loosely curled fingers beside thigh",
+    "hand resting flat on table, fingers spread toward upper left",
+    "elbow bent outward, hand tucked behind ear, wrist exposed",
+    "arm reaching toward lens, relaxed knuckles forward",
+    "forearm horizontal on rail, fingertips draping down",
+    "hand on opposite shoulder, elbow low, fingertips pointing back",
+)
+EAR_POSES = (
+    "chin up in profile",
+    "head tilted toward shoulder",
+    "turning over shoulder",
+    "chin lowered, hair tucked away",
+    "head upright, gaze aside",
+    "leaning forward, ear exposed",
+    "head tipped back, swept hair",
+    "neck extended, fingers below jaw",
+    "cheek turned away, ear in focus",
+)
+NECK_POSES = (
+    "shoulders square, chin raised",
+    "one shoulder forward, head turned",
+    "torso leaning back",
+    "chin tipped sideways, shoulders sloping",
+    "shoulders turned left, open collar",
+    "head turned right, hair swept back",
+    "leaning forward slightly",
+    "one hand on outer lapel",
+    "arms folded low, neck elongated",
+)
+MODEL_POSES = {
+    "ring": HAND_POSES,
+    "bracelet": HAND_POSES,
+    "bangle": HAND_POSES,
+    "earrings": EAR_POSES,
+    "necklace": NECK_POSES,
+    "pendant": NECK_POSES,
+}
+CAMERA_VIEWS = (
+    "eye level straight on",
+    "high three-quarter from left",
+    "low oblique from right",
+    "level from the side",
+    "steep overhead",
+    "rear three-quarter over shoulder",
+    "near-axis foreshortening",
+    "close from above right",
+    "upward from left",
 )
 # Separate the set from the camera and color so another batch can re-style
 # each scene without changing the physical product or spending extra calls.
@@ -110,7 +151,7 @@ LIGHTS = (
 
 
 def directions(
-    style: str, shift: int, similar: bool, ring: bool, branded: bool = False
+    style: str, shift: int, similar: bool, branded: bool = False
 ) -> list[str]:
     sets = SCENES[style].split("|")
     colors = PALETTES[style].split("|")
@@ -122,8 +163,6 @@ def directions(
         if similar:
             # Keep the chosen concept, but avoid nine near-identical crops.
             scene = "selected setting"
-        if style == "model" and ring:
-            scene += ", " + HAND_POSES[(i - 2 * shift) % 9]
         target = "wardrobe" if style == "model" else "backdrop accents"
         result.append(f"{scene}, {color} {target}, {frame}, {light}")
     return result
@@ -199,7 +238,9 @@ def prompt(
         base += " These derivatives help inspect visible detail only. Never infer color, scale, boundaries, missing parts or additional pieces from them. "
     base += "Priority in every frame: original identity and physical scale, then supported angle, then style, brand palette and scene variety. "
 
-    if count == 1:
+    if style == "model":
+        base += "Lock jewelry features to the originals, independently of the wearer's direction in frame. Move the wearer and camera together to keep the documented face visible. "
+    elif count == 1:
         base += (
             "Keep the visible face, orientation and perspective of the piece from reference 1. "
             "Vary only the framing and environment around that fixed view. "
@@ -231,7 +272,7 @@ def prompt(
             return (
                 base
                 + (
-                    f"One photograph, no collage. Match reference {scene_ref} scene lighting and mood only, with a source-supported angle. "
+                    f"One photograph, no collage. Match reference {scene_ref} wearer pose, limb direction, camera position, framing, lighting and mood while keeping a source-supported view of the jewelry. "
                     f"If the wearer is missing, correct the pose: {placement}. Keep visible details faithful to reference 1."
                 )
                 + SOURCE_PRIORITY
@@ -255,9 +296,7 @@ def prompt(
             + SOURCE_PRIORITY
         )
     similar = p["smart_action"] == "similar"
-    scenes = directions(
-        style, p["variation"], similar, p.get("category") == "ring", branded
-    )
+    scenes = directions(style, p["variation"], similar, branded)
     if branded:
         if similar:
             base += f"Use reference {scene_ref} for setting and material only. "
@@ -268,7 +307,12 @@ def prompt(
         base += "Nine independent campaign shoots. Only the jewelry and chosen genre are constant. Ignore only the reference background and lighting, never the product layout. "
     if placement:
         base += "All 9 of 9 cells must show the wearer, including close-ups. Show enough wardrobe and surroundings to distinguish each setting. "
-        scenes = [f"{placement}, {scene}" for scene in scenes]
+        poses = MODEL_POSES[p["category"]]
+        shift = p["variation"]
+        scenes = [
+            f"{placement}, {poses[(i - 2 * shift) % 9]}, camera {CAMERA_VIEWS[(i + 2 * shift) % 9]}, {scene}"
+            for i, scene in enumerate(scenes)
+        ]
 
     scenes = [
         f"{scene}. Preserve the exact piece and visible angle of original {1 + i % count}"
@@ -283,8 +327,12 @@ def prompt(
             else "Keep complete jewelry within central 80% of each cell. "
         )
         + f"Style {style}. Optional notes: {p['style_notes']}. "
-        "Every cell must retain the same physical layout from original 1. Copy its assigned original view without interpolation only if compatible. Adapt pose, setting and framing to that view, never the jewelry. Never tint jewelry or skin. "
-        "Differentiate surroundings only, even if all product poses and crops must repeat. Each tile must be distinguishable at thumbnail size. "
+        + (
+            "Nine distinct wearer silhouettes and camera viewpoints. No repeated pose with swapped clothing or backgrounds. Vary the body axis in frame without mirroring jewelry. "
+            if placement
+            else "Every cell must retain the same physical layout from original 1. Copy its assigned original view without interpolation only if compatible. Differentiate surroundings and framing. "
+        )
+        + "Never tint jewelry or skin. Each tile must be distinguishable at thumbnail size. "
         + SOURCE_PRIORITY
         + " All 9 cells must depict the same exact piece from reference 1. "
         "Strict row-major left to right from top left: "
@@ -301,7 +349,7 @@ def backdrop_prompt(p: dict[str, Any], *, branded: bool = False) -> str:
         brief = "One complete photo. Recreate the supplied empty backdrop, matching its layout, surface, lighting and palette. No collage."
     else:
         similar = action == "similar"
-        shots = directions(p["smart_style"], p["variation"], similar, False, branded)
+        shots = directions(p["smart_style"], p["variation"], similar, branded)
         brief = (
             "One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows. "
             "Nine independent empty backgrounds, edge to edge without gaps or dividers. "

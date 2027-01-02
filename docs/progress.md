@@ -1,3 +1,8 @@
+## Worn jewelry pose diversity — smart-grid-v10
+
+- Each on-model grid assigns nine distinct gestures and nine camera views for the six supported categories. More and similar batches reshuffle poses relative to the scene. The final follows the selected pose and framing while originals define jewelry details.
+- Verified 479 backend tests and targeted Ruff checks. Coverage checks prompt assignments. No paid generation or visual evaluation of a new sheet.
+
 ## Studio upload reliability — feature/studio-refresh
 
 - Repeated pre-submission failures were consistent with an upload timeout. Earlier logs did not retain the underlying exception. A local replay reduced the primary upload from 10.49 MB to 3.51 MB using a full-resolution, orientation-normalized JPEG copy with metadata stripped. PNG transparency is preserved.
