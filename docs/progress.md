@@ -1,3 +1,11 @@
+## DINOv3 ViT-B/16 evaluation — feature/dinov3-evaluation
+
+- Offline experiment from dev 078b5e7. Production decisions, Studio prompts and provider settings remain unchanged. No new provider jobs or database writes in the evaluation.
+- From backend, with normal app settings and an isolated inference environment (torch 2.5.1, transformers 4.57.6, safetensors), run `HF_HUB_OFFLINE=1 python -m scripts.evaluate_dinov3 /path/to/model --source original.jpg --grid sheet.png --final result.png`. Repeat grid and final flags for the same primary reference. The official facebook/dinov3-vitb16-pretrain-lvd1689m snapshot was 5931719e67bbdb9737e363e781fb0c67687896bc. Keep weights and customer data outside Git.
+- The tool uses existing 224px preprocessing, cosine similarity and bidirectional patch matches. It explicitly measures whole scenes for opaque inputs, which the normal masked comparator declines to score. Grid results are in physical row-major order.
+- Synthetic 11-link baseline versus 10, 12 and a new background gave global cosine 0.990, 0.997 and 0.831. Perfect alpha isolation gave 0.983 and 0.993 for 10 and 12, with zero weak patches under the existing 0.65 rule. For one real bracelet, nine locked previews scored 0.430–0.678 and 45 creative previews 0.557–0.856. Five finals scored 0.573–0.785. These are unlabeled real samples, so no accuracy estimate or approval threshold follows. Do not enforce similarity as a link counter.
+- 112 tests passed across the evaluation and Smart suites. Frontend built and feature UI and API health verified on 5175.
+
 ## Required product passport — feature/studio-formats
 
 - Smart grid v8 requires a validated v2 inventory before new Kie image submissions. Cache by brand and ordered source contents. Stop on unavailable or inconsistent inventory, release the reservation, and offer source replacement without automatic retries.
