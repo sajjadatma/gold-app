@@ -124,13 +124,25 @@ def _owned_edit_source(
 
 
 def _asset_public(asset: GeneratedAsset) -> GeneratedAssetPublic:
+    findings = asset.integrity_findings_json
+    fidelity = findings.get("fidelity", {})
+    if cells := fidelity.get("cells"):
+        findings = {
+            **findings,
+            "fidelity": {
+                **fidelity,
+                "cells": [
+                    {**cell, "status": smart.cell_status(cell)} for cell in cells
+                ],
+            },
+        }
     return GeneratedAssetPublic(
         id=asset.id,
         content_type=asset.content_type,
         width=asset.width,
         height=asset.height,
         integrity_status=asset.integrity_status,
-        integrity_findings_json=asset.integrity_findings_json,
+        integrity_findings_json=findings,
         created_at=asset.created_at,
         product_id=asset.product_id,
     )
@@ -478,7 +490,7 @@ async def create_generation(
                 ) and (
                     not isinstance(checks, list)
                     or len(checks) != 9
-                    or checks[plan.cell].get("status")
+                    or smart.cell_status(checks[plan.cell])
                     not in ("similar", "inconclusive", "preserved")
                 ):
                     raise HTTPException(

@@ -220,9 +220,14 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
             [
                 {
                     "index": i,
-                    "score": 99,
-                    "uncertain": False,
-                    "changed": ["links"] if i == 1 else [],
+                    "score": 0 if i in (6, 7, 8) else 99,
+                    "uncertain": i == 6,
+                    "changed": {
+                        1: ["links"],
+                        6: ["missing"],
+                        7: ["shape"],
+                        8: ["missing"],
+                    }.get(i, []),
                 }
                 for i in range(1, len(images))
             ]
@@ -281,6 +286,23 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert len(submitted) == 1
     assert submitted[0][0] == "seedream/5-5"
     assert submitted[0][3:] == ("1:1", "2K")
+    cells = client.get(path + "/" + batch, headers=h).json()["assets"][0][
+        "integrity_findings_json"
+    ]["fidelity"]["cells"]
+    assert cells[5]["status"] == "inconclusive"
+    assert cells[6]["status"] == "inconclusive"
+    assert cells[7]["status"] == "unavailable"
+    for action, units in (("final", 4), ("similar", 6)):
+        blocked = client.post(
+            path,
+            headers=h,
+            json={
+                "smart": {"action": action, "batch_id": batch, "cell": 7},
+                "client_request_id": str(uuid.uuid4()),
+                "quoted_units": units,
+            },
+        )
+        assert blocked.status_code == 422 and "mismatch" in blocked.text
     prices = client.get(path + "/pricing", headers=h).json()
     assert (
         prices["smart_final"] == 4
@@ -1450,5 +1472,11 @@ def test_seedream_prompt_budget(action):
             f"{i}/" in prompt for i in range(1, 10)
         )
         assert "random" in prompt
+        assert prompt.count("sharp bracelet close-up") == 9
+        assert "environmental composition" not in prompt
+        assert "at least 20%" in prompt and "never resize" in prompt
+        assert prompt != smart.seedream_prompt(
+            params, ("tone", "detail crop"), 2, 0.044, palette, inventory
+        )
     if action in ("final", "similar", "edit"):
         assert "Reference 8" in prompt

@@ -13,7 +13,7 @@ export function cellStyle(url: string, i: number) {
 }
 
 export type CellCheck = {
-  status: "suspect" | "inconclusive" | "preserved" | "similar"
+  status: "unavailable" | "suspect" | "inconclusive" | "preserved" | "similar"
   view: number
 }
 
@@ -36,19 +36,29 @@ export function PreviewGrid({
             <button
               type="button"
               aria-label={"پیشنهاد " + toPersianDigits(i + 1)}
+              disabled={checks?.[i]?.status === "unavailable"}
               aria-description={
-                checks?.[i]?.status === "suspect"
-                  ? "احتمال تغییر محصول"
-                  : checks?.[i]?.status === "inconclusive"
-                    ? "شواهد ناکافی"
-                    : undefined
+                checks?.[i]?.status === "unavailable"
+                  ? "محصول مرجع در این تصویر پیدا نشد"
+                  : checks?.[i]?.status === "suspect"
+                    ? "احتمال تغییر محصول"
+                    : checks?.[i]?.status === "inconclusive"
+                      ? "شواهد ناکافی"
+                      : undefined
               }
               aria-pressed={i === selected}
               onClick={() => choose(i)}
               style={cellStyle(url, i)}
-              className="apple-press block size-full relative aspect-square cursor-pointer rounded-[12px] bg-muted transition-shadow hover:ring-2 hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-4 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset"
+              className="apple-press disabled:cursor-not-allowed disabled:hover:ring-0 block size-full relative aspect-square cursor-pointer rounded-[12px] bg-muted transition-shadow hover:ring-2 hover:ring-primary/60 focus-visible:outline-2 focus-visible:outline-offset-4 aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-inset"
             >
-              {checks?.[i]?.status === "suspect" ? (
+              {checks?.[i]?.status === "unavailable" ? (
+                <span
+                  className="absolute bottom-1 inset-x-1 truncate rounded-md bg-red-950/95 px-1 py-1 text-xs text-red-100"
+                  dir="rtl"
+                >
+                  بدون محصول
+                </span>
+              ) : checks?.[i]?.status === "suspect" ? (
                 <span
                   className="absolute bottom-1 left-1 rounded-full bg-red-950 p-1 text-red-100"
                   title="احتمال تغییر محصول"

@@ -143,6 +143,59 @@ def test_resume_to_manual_publication(client, normal_user_token_headers, monkeyp
         },
     )
     assert read()["selected_cell"] == 4 and len(calls) == 1
+    # Legacy missing bracelet result from before explicit presence checks.
+    with Session(engine) as db:
+        grid = db.get(GeneratedAsset, uuid.UUID(batch["assets"][0]["id"]))
+        findings = grid.integrity_findings_json
+        cells = list(findings["fidelity"]["cells"])
+        cells[7] = {
+            "status": "inconclusive",
+            "view": 0,
+            "expert": {
+                "decision": "reject",
+                "score": 0,
+                "uncertain": False,
+                "changed": ["shape"],
+            },
+        }
+        grid.integrity_findings_json = {
+            **findings,
+            "fidelity": {**findings["fidelity"], "cells": cells},
+        }
+        db.add(grid)
+        db.commit()
+    detail = client.get(root + "/generations/" + batch["id"], headers=h).json()
+    assert (
+        detail["assets"][0]["integrity_findings_json"]["fidelity"]["cells"][7]["status"]
+        == "unavailable"
+    )
+    assert (
+        client.patch(
+            url,
+            headers=h,
+            json={
+                **body,
+                "version": read()["version"],
+                "selected_cell": 7,
+                "resume_generation_id": batch["id"],
+            },
+        ).status_code
+        == 422
+    )
+    assert read()["selected_cell"] == 4
+    assert (
+        client.post(
+            root + "/generations",
+            headers=h,
+            json={
+                "client_request_id": str(uuid.uuid4()),
+                "smart": {"action": "final", "batch_id": batch["id"], "cell": 7},
+                "quoted_units": 1,
+            },
+        ).status_code
+        == 422
+    )
+    assert len(calls) == 1
     final = client.post(
         root + "/generations",
         headers=h,

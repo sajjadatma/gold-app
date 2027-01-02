@@ -67,8 +67,10 @@ class Check(BaseModel):
     score: int = Field(ge=0, le=100)
     uncertain: bool
     changed: list[
-        Literal["shape", "stones", "links", "clasp", "metal", "markings", "scale"]
-    ] = Field(max_length=6)
+        Literal[
+            "shape", "stones", "links", "clasp", "metal", "markings", "scale", "missing"
+        ]
+    ] = Field(max_length=8)
 
     def decision(self) -> str:
         if self.changed or self.score < 95:
@@ -147,7 +149,10 @@ def review(
         f"Return only a JSON array of {count} objects in candidate order indexed 1 through {count}. "
         'Schema: {"index":1,"score":99,"uncertain":false,"changed":[]}. '
         "Score is integer visual fidelity 0-100. 98-100 requires all visible details consistent, 95-97 minor doubts, below 95 clear mismatch. "
-        "changed lists ONLY definite differences using shape, stones, links, clasp, metal, markings, scale. Use [] if none.",
+        "First check for the actual target product in each candidate. Other accessories do not count. "
+        'If definitely absent, return changed=["missing"], score=0 and uncertain=false. '
+        "If small, blurred or partly hidden and presence is unclear, set uncertain=true and do not claim missing. "
+        "changed lists ONLY definite differences using missing, shape, stones, links, clasp, metal, markings, scale. Use [] if none.",
         images,
     )
     checks = TypeAdapter(list[Check]).validate_json(answer)
@@ -155,11 +160,16 @@ def review(
         raise ValueError("Incomplete product review")
     for row, check in zip(cells or [report], checks, strict=True):
         decision = check.decision()
-        row["expert"] = {**check.model_dump(), "decision": decision}
+        row["expert"] = {
+            **check.model_dump(),
+            "decision": decision,
+            "missing": "missing" in check.changed and not check.uncertain,
+        }
         if decision != "accept":
             report["status"] = "needs_review"
-        # Only the independent local comparison may veto selection.
-        if cells and row["status"] != "suspect" and decision != "accept":
+        if cells and row["expert"]["missing"]:
+            row["status"] = "unavailable"
+        elif cells and row["status"] != "suspect" and decision != "accept":
             row["status"] = "inconclusive"
     report["expert_available"] = True
 

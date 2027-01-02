@@ -46,3 +46,29 @@ export const CheckedSuggestions = meta.story({
     await expect(args.choose).toHaveBeenCalledWith(2)
   },
 })
+
+export const MissingBracelet = meta.story({
+  args: {
+    ...args,
+    choose: fn(),
+    checks: Array.from({ length: 9 }, (_, i) => ({
+      status: i === 7 ? "unavailable" : "inconclusive",
+      view: 0,
+    })),
+  },
+  play: async ({ canvas, userEvent, args }) => {
+    const missing = canvas.getByRole("button", { name: "پیشنهاد ۸" })
+    await expect(missing).toBeDisabled()
+    await expect(missing).toHaveAccessibleDescription(
+      "محصول مرجع در این تصویر پیدا نشد",
+    )
+    await expect(
+      canvas.getAllByRole("button", {
+        name: /پیش‌نمایش تصویر|Image preview/,
+      })[7],
+    ).toBeEnabled()
+    await expect(args.choose).not.toHaveBeenCalled()
+    await userEvent.click(canvas.getByRole("button", { name: "پیشنهاد ۳" }))
+    await expect(args.choose).toHaveBeenCalledWith(2)
+  },
+})

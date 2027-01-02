@@ -33,6 +33,7 @@ import { styles, zar } from "./SmartPicker"
 
 const features = {
   shape: "فرم و ابعاد",
+  missing: "حضور محصول مرجع",
   stones: "سنگ‌ها",
   links: "حلقه‌ها و اتصالات",
   clasp: "قفل",
@@ -66,7 +67,7 @@ export function SmartResult({
   const locked = p.strategy === "lock"
   const asset = data.assets[0]
   const key = `smart-cell:${id}`
-  const [selected, choose] = useState<number | null>(() => {
+  const [savedCell, choose] = useState<number | null>(() => {
     if (plan.entry?.generation_id === id) return plan.entry.selected_cell
     const saved = sessionStorage.getItem(key)
     return saved && /^[0-8]$/.test(saved) ? Number(saved) : null
@@ -79,6 +80,11 @@ export function SmartResult({
       }
     | undefined
   const checks = fidelity?.cells
+  const unavailable = checks?.some((cell) => cell.status === "unavailable")
+  const selected =
+    savedCell !== null && checks?.[savedCell]?.status === "unavailable"
+      ? null
+      : savedCell
   const check = selected === null ? undefined : checks?.[selected]
   const suspect = check?.status === "suspect"
   const expert = final ? fidelity?.expert : check?.expert
@@ -562,18 +568,20 @@ export function SmartResult({
                   role="status"
                   className="text-sm leading-6 text-muted-foreground"
                 >
-                  {suspect
-                    ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
-                    : fidelity?.expert_available === false ||
-                        check?.status === "inconclusive"
-                      ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
-                      : check?.status === "similar"
-                        ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
-                        : locked
-                          ? "زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب کن."
-                          : checks
-                            ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
-                            : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
+                  {unavailable && selected === null
+                    ? "محصول مرجع در بعضی عکس‌ها پیدا نشد. این عکس‌ها فقط برای بزرگ‌نمایی در دسترس‌اند."
+                    : suspect
+                      ? "احتمال تغییر محصول وجود دارد. برای ساخت عکس نهایی، پیشنهاد دیگری انتخاب کن."
+                      : fidelity?.expert_available === false ||
+                          check?.status === "inconclusive"
+                        ? "شواهد کافی برای تطبیق نیست. جزئیات را با عکس مرجع مقایسه کن."
+                        : check?.status === "similar"
+                          ? "بعضی جزئیات مشابه‌اند. تعداد سنگ‌ها، اتصالات و رنگ را با مرجع مقایسه کن."
+                          : locked
+                            ? "زاویه و رنگ قطعه از عکس اصلی حفظ می‌شود. فقط صحنه را انتخاب کن."
+                            : checks
+                              ? "مثلث یعنی احتمال تغییر محصول و علامت سؤال یعنی شواهد ناکافی. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."
+                              : "این مجموعه بررسی جداگانه ندارد. برای حفظ خود قطعه از عکس با پس‌زمینه شفاف در سبک بدون مدل استفاده کن."}
                 </p>
                 {selected !== null && url ? (
                   <div className="grid grid-cols-2 gap-2 text-center text-xs text-muted-foreground">

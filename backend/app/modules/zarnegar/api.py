@@ -209,6 +209,29 @@ def update_planner_entry(
                 raise HTTPException(409, "Invalid preview")
             entry.generation_id = target.id
             entry.selected_cell = target.parameters_json.get("cell")
+        if body.selected_cell is not None and entry.generation_id:
+            grid = smart.owned(
+                session, entry.brand_id, str(membership.user_id), entry.generation_id
+            )
+            if grid.parameters_json.get("kind") == "grid":
+                asset = session.exec(
+                    select(GeneratedAsset).where(
+                        GeneratedAsset.generation_request_id == grid.id
+                    )
+                ).first()
+                cells = (
+                    asset.integrity_findings_json.get("fidelity", {}).get("cells")
+                    if asset
+                    else None
+                )
+                if (
+                    cells
+                    and len(cells) == 9
+                    and smart.cell_status(cells[body.selected_cell]) == "unavailable"
+                ):
+                    raise HTTPException(
+                        422, "Choose another suggestion: product unavailable"
+                    )
         fields = body.model_dump(
             exclude={"version", "published", "resume_generation_id"}, exclude_unset=True
         )

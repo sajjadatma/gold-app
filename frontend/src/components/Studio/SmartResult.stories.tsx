@@ -226,3 +226,44 @@ export const PassportUnavailable = meta.story({
     ).toBeVisible()
   },
 })
+export const MissingProduct = meta.story({
+  args: {
+    ...args,
+    data: {
+      ...args.data,
+      id: "missing-grid",
+      status: "completed",
+      assets: [
+        {
+          id: "grid-checked",
+          width: 2048,
+          height: 2048,
+          content_type: "image/png",
+          integrity_status: "needs_review",
+          created_at: args.data.created_at,
+          integrity_findings_json: {
+            fidelity: {
+              cells: Array.from({ length: 9 }, (_, i) => ({
+                status: i === 7 ? "unavailable" : "inconclusive",
+                view: 0,
+              })),
+            },
+          },
+        },
+      ],
+    },
+  },
+  beforeEach: () => {
+    sessionStorage.setItem("smart-cell:missing-grid", "7")
+    return () => sessionStorage.removeItem("smart-cell:missing-grid")
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText(/فقط برای بزرگ‌نمایی/)).toBeVisible()
+    await expect(
+      canvas.getByRole("button", { name: /ساخت عکس نهایی/ }),
+    ).toBeDisabled()
+    await expect(
+      canvas.getByRole("button", { name: /مشابه این بساز/ }),
+    ).toBeDisabled()
+  },
+})

@@ -1,3 +1,9 @@
+## On-body product visibility and missing suggestions
+
+- Ask Seedream for a sharp close-up in every on-body cell with random poses and natural proportions. Keep the single 2K sheet and local crops.
+- Distinguish confirmed absence from uncertainty in the existing review. Guard selection, planner, similar and final requests, including legacy unambiguous zero-score shape rejections. Keep zoom available.
+- 498 backend tests passed with 3 warnings, 14 Storybook tests passed and TypeScript passed. No paid generation or visual quality test.
+
 ## Seedream 5.5 for Smart Studio
 
 - Switched new grids, finals and AI edits to Seedream 5.5. One square 2K task supplies all nine local crops. The selected crop guides a separate 1K final.

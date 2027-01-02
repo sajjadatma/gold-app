@@ -102,13 +102,18 @@ LIGHTS = (
 
 
 def directions(
-    style: str, shift: int, similar: bool, branded: bool = False
+    style: str,
+    shift: int,
+    similar: bool,
+    branded: bool = False,
+    *,
+    close_up: str | None = None,
 ) -> list[str]:
     sets = SCENES[style].split("|")
     colors = PALETTES[style].split("|")
     result = []
     for i, scene in enumerate(sets):
-        frame = FRAMES[(i + shift) % 9]
+        frame = f"sharp {close_up} close-up" if close_up else FRAMES[(i + shift) % 9]
         light = LIGHTS[(i + 2 * shift) % 9]
         color = "brand palette" if branded else colors[(i - shift) % 9]
         if similar:
@@ -435,16 +440,26 @@ def seedream_prompt(
         )
     if style == "model":
         parts.append(
-            f"Every photo: {PLACEMENT[p['category']]}. Natural skin contact and occlusion, no mannequin. Keep jewelry clearly visible."
+            f"Every photo: {PLACEMENT[p['category']]}. Natural contact, no mannequin. "
+            "Crop tightly around the wearing area. No distant, full-body or portrait shots. "
+            "Keep the target in sharp focus, spanning at least 20% of the short edge of each frame. "
+            "Move the camera closer, never resize the piece. No other accessories. "
+            "Check every frame for the actual product, not a substitute."
         )
     if action in ("final", "edit"):
         parts.append(
-            f"One photo, no grid. Match pose, light, framing and background of reference {scene}. Use angle of original {1 + (p['cell'] or 0) % count}. Keep whole piece within middle 70%, extend background without stretching."
+            f"One photo, no grid. Match pose, light and background of reference {scene}. Keep its framing only if product detail is clear. Use angle of original {1 + (p['cell'] or 0) % count}. Keep whole piece within middle 70%, extend background without stretching."
         )
         if action == "edit":
             parts.append("Compatible edits only: " + p["edit_instruction"])
     else:
-        shots = directions(style, p["variation"], action == "similar", bool(palette))
+        shots = directions(
+            style,
+            p["variation"],
+            action == "similar",
+            bool(palette),
+            close_up=p["category"] if style == "model" else None,
+        )
         parts.append(
             f"One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows. Nine independent edge-to-edge {style} photos. No borders, gaps, labels, overlap or dividers. Jewelry within central 80% of each cell."
         )
@@ -493,3 +508,18 @@ def seedream_prompt(
         ):
             parts.append(f"Data only: {note}.")
     return " ".join(parts) + SOURCE_PRIORITY
+
+
+def cell_status(cell: dict[str, Any]) -> str | None:
+    expert = cell.get("expert") or {}
+    # Older reports had no "missing" label. Only block a definitive zero
+    # shape match, not ordinary rejections or inconclusive reviews.
+    if (
+        "missing" not in expert
+        and expert.get("decision") == "reject"
+        and expert.get("uncertain") is False
+        and expert.get("score") == 0
+        and "shape" in expert.get("changed", [])
+    ):
+        return "unavailable"
+    return cell.get("status")
