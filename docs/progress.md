@@ -1,3 +1,9 @@
+## Seedream 5.5 for Smart Studio
+
+- Switched new grids, finals and AI edits to Seedream 5.5. One square 2K task supplies all nine local crops. The selected crop guides a separate 1K final.
+- Kept existing Studio customer prices. Account for each submitted reference in Kie estimates and check balance before dispatch. Preserve pending tasks and local editing.
+- 498 backend tests passed with 3 warnings. Ruff and diff checks passed. Provider calls were mocked. Paid visual validation is pending.
+
 ## Reference-relative jewelry scale — smart-grid-v12
 
 - Guided all nine proposals and final generation toward original proportions and natural fit while retaining randomized poses. Added scale and slack checks to visual review.

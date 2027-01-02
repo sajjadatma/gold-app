@@ -7,6 +7,7 @@ Existing Studio, product picker, library, comparison, deterministic export and d
 Use uv sync --all-packages --group dev. Default demo settings use AI_PROVIDER=fake and IMAGE_PROVIDER=default. Configure IMAGE_PROVIDER=kie only on the API and the single existing arq worker with TASKS_EAGER=false and the same REDIS_URL. Run from backend using arq app.workers.tasks.WorkerSettings. Set KIE_API_KEY in the backend secret store. Studio will upload creative references to provider temporary storage, which returns bearer URLs. Obtain permission to transfer customer images and check retention terms before enabling. Only exact HTTPS hosts in KIE_OUTPUT_HOSTS may serve files. Keep that list restricted to verified provider CDNs. Disable HTTP client debug/request logging for signed URLs.
 
 Official references:
+- https://kie.ai/seedream-5-5
 - https://kie.ai/nano-banana-3
 - https://kie.ai/gpt-image-2
 - https://kie.ai/gpt-image-2-5
@@ -14,7 +15,7 @@ Official references:
 - https://docs.kie.ai/market/common/get-task-detail
 - https://docs.kie.ai/common-api/get-account-credits
 
-Set KIE_MODEL to gpt-image-2-5-sunburst (default), gpt-image-2-5-flare, nano-banana-3 or gpt-image-2. GPT Image 2.5 renders 4:5 as 3:4, followed by a centered crop. Confirm live formats, prices, CDN domains and reference deletion before paid use. One Zar equals one Kie credit. Published task rates in 1K/2K/4K order are 6/10/16 for https://kie.ai/gpt-image-2 and https://kie.ai/gpt-image-2-5 (both variants) and 4/6/9 for https://kie.ai/nano-banana-3. These are a snapshot, not a live tariff feed. Update KIE_PRICES with positive integer credits keyed by model:resolution to override rates. STUDIO_PRICES applies to other providers. A sheet uses one 4K task. A locked final uses zero provider credits. Brand reservations use quoted units and historical records retain their original units. The superuser balance endpoint caches successful reads for 30 seconds and failures for five seconds.
+For legacy jobs only, set KIE_MODEL to gpt-image-2-5-sunburst (default), gpt-image-2-5-flare, nano-banana-3 or gpt-image-2. GPT Image 2.5 renders 4:5 as 3:4, followed by a centered crop. Confirm live formats, prices, CDN domains and reference deletion before paid use. Seedream provider estimates are separate from customer Zar. Published task rates in 1K/2K/4K order are 6/10/16 for https://kie.ai/gpt-image-2 and https://kie.ai/gpt-image-2-5 (both variants) and 4/6/9 for https://kie.ai/nano-banana-3. These are a snapshot, not a live tariff feed. Update KIE_PRICES with positive integer credits keyed by model:resolution to override rates. STUDIO_PRICES applies to other providers. A legacy sheet uses one 4K task. Smart preview grids use one 2K task. Brand reservations use quoted units and historical records retain their original units. The superuser balance endpoint caches successful reads for 30 seconds and failures for five seconds.
 
 The worker defers status reads via arq. It persists intent before POST, then the task ID. A crash before the ID is durable requires reconciliation in the provider console. Never resubmit an ambiguous operation. Timeouts can be retried by polling a known ID. The worker recovery cron picks up stranded processing requests by job ID. Review the Redis retry/expiry settings against KIE_TIMEOUT_SECONDS. No paid fallback.
 
@@ -86,7 +87,7 @@ From backend run python -m scripts.evaluate_studio [transparent-ring.png ...] on
 2. رنگ هر بخش فلزی، بافت، پرداخت، خط‌وخش و حکاکی
 3. تعداد، اندازه، تراش، رنگ و جای سنگ‌ها، پایه‌ها و چنگ‌ها، همچنین خالی ماندن بخش‌های بدون سنگ
 
-در صورت اختلاف، به پیشنهادها برگردید یا مرجع مناسب‌تری انتخاب کنید. مقایسه رایگان است. امتیازها داخلی هستند و در رابط فقط هشدار اختلاف نمایش داده می‌شود. از صفحهٔ نهایی می‌توانید عکس را ویرایش کنید یا به پیشنهادها برگردید. انتخاب پیشنهاد به‌تنهایی هزینه ندارد. با زدن «ساخت عکس نهایی» حتی برای پیشنهاد قبلی، نسخهٔ تازه‌ای با Nano Banana 3 و هزینهٔ نمایش‌داده‌شده ساخته می‌شود. درخواست در حال پردازش یا در صف دوباره ارسال نمی‌شود. نسخه‌های قبلی در صفحهٔ نهایی در دسترس‌اند. موجودی زر در سربرگ و صفحهٔ اعتبار به پایین گرد می‌شود و محاسبهٔ هزینه تغییری نمی‌کند.
+در صورت اختلاف، به پیشنهادها برگردید یا مرجع مناسب‌تری انتخاب کنید. مقایسه رایگان است. امتیازها داخلی هستند و در رابط فقط هشدار اختلاف نمایش داده می‌شود. از صفحهٔ نهایی می‌توانید عکس را ویرایش کنید یا به پیشنهادها برگردید. انتخاب پیشنهاد به‌تنهایی هزینه ندارد. با زدن «ساخت عکس نهایی» حتی برای پیشنهاد قبلی، نسخهٔ تازه‌ای با Seedream 5.5 و هزینهٔ نمایش‌داده‌شده ساخته می‌شود. درخواست در حال پردازش یا در صف دوباره ارسال نمی‌شود. نسخه‌های قبلی در صفحهٔ نهایی در دسترس‌اند. موجودی زر در سربرگ و صفحهٔ اعتبار به پایین گرد می‌شود و محاسبهٔ هزینه تغییری نمی‌کند.
 
 ## Smart preview workflow · smart-grid-v12
 
@@ -100,7 +101,11 @@ Under /api/v1/brands/{brand_id}/generations
 - GET with smart_session lists the caller's batches and finals. GET /{request_id} retains the original status polling contract. POST /{request_id}/review supports report for grids, optional confirm and independent save for completed finals. Confirmation records the creator, time and asset identity. Downloads, saving, drafting and calendar use do not require confirmation, including older results flagged review_required. Ownership and publication checks still apply.
 - Kie uses createTask and recordInfo polling. Duplicate completed deliveries are ignored. Download errors keep the task for re-polling. An explicit terminal failure requires a confirmed retry and a new quote at the recorded rate. Unknown submission blocks resubmission.
 
-Keep the original API and worker configuration above. KIE_PREVIEW_MODEL controls grids and KIE_FINAL_MODEL controls AI edits. Both default to KIE_MODEL. Smart finals always use nano-banana-3 with image_input at 1K (default 4 Zar). STUDIO_GRID_INSET defaults to 0 pixels per edge. For GPT Image 2.5 Sunburst and Flare, use the image-to-image endpoint with input_urls, aspect_ratio 1:1, resolution 2K for one grid and 1K for one final. For creative shots, send the primary original, then additional originals, then the scene guide when applicable. Locked shots use empty backgrounds only. Published rates are 10 and 6 credits at https://kie.ai/gpt-image-2-5?model=gpt-image-2-5-sunburst-image-to-image . Check the live card and configured overrides before paid validation. See https://docs.kie.ai/market/common/get-task-detail for polling. A resolution label does not guarantee exact dimensions.
+New Smart requests use Seedream 5.5 on Kie regardless of legacy preview/final model settings. A grid is one square 2K task. Nine cells are extracted locally for inspection. Finals and AI edits use one 1K task each. Output ratio 4:5 uses a local crop from 3:4. Local adjustments do not call Kie.
+
+Creative requests send originals, optional detail guides and the selected scene when applicable. Locked requests send only empty backgrounds or use text-to-image when no reference is needed. The 5,000-character prompt reserves space for the product lock and composition before optional inventory fields and notes. The full inventory remains available for review.
+
+The studio quotes 6 Zar for the grid and 4 for a final or AI edit by default. Estimated Kie image cost is 6.30 credits for 2K or 3.60 for 1K plus 1.44 per submitted reference. The worker checks the estimate before submission. Vision charges are separate.
 
 ### Manual validation · pending explicit paid approval
 

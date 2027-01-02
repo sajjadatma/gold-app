@@ -18,7 +18,7 @@ from app.modules.generations.models import (
     GenerationRequest,
     GenerationStatus,
 )
-from app.modules.generations.pricing import price, tariffs
+from app.modules.generations.pricing import price, seedream_credits, tariffs
 from app.modules.generations.remote import save_state
 from app.modules.generations.schemas import (
     GeneratedAssetPublic,
@@ -266,12 +266,12 @@ def update_studio_preferences(
     return studio_preferences(session, membership)
 
 
-def kie_status(required: int) -> int:
+def kie_status(required: float) -> int:
     account = kie.balance()
     return int(account["balance"] >= required) if account["available"] else -1
 
 
-async def check_kie_credit(required: int) -> None:
+async def check_kie_credit(required: float) -> None:
     status = await run_in_threadpool(kie_status, required)
     if status < 0:
         raise HTTPException(503, "Image balance unavailable")
@@ -297,7 +297,7 @@ def studio_pricing(_membership: BrandMembership) -> dict[str, int]:
         **(
             {
                 "kie_ready": kie_status(rates.get("1K", 1)),
-                "smart_final_ready": kie_status(final_rate),
+                "smart_final_ready": kie_status(seedream_credits("1K", 1)),
             }
             if settings.IMAGE_PROVIDER == "kie"
             else {}
@@ -787,7 +787,13 @@ async def create_generation(
     ):
         raise HTTPException(503, "Image service unavailable")
     if provider == "kie" and job["units"]:
-        await check_kie_credit(job["units"])
+        if model_name == kie.SEEDREAM:
+            # Locked grids may need only a background. The worker checks the
+            # exact reference count after inspecting the source and guides.
+            job["estimated"] = seedream_credits(
+                resolution, int(parameters.get("cell") is not None)
+            )
+        await check_kie_credit(job["estimated"])
     parameters.update(
         _job=job,
         kind="final" if parent or final else "grid" if plan else "preview",

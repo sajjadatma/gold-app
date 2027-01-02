@@ -1,5 +1,6 @@
 """One stored sheet per batch. Physical coordinates always start at top left."""
 
+import json
 import random
 import uuid
 from typing import Any
@@ -9,6 +10,7 @@ from PIL import Image
 from sqlmodel import Session, select
 
 from app.core.config import settings
+from app.providers.kie import SEEDREAM
 from app.providers.storage import get_storage
 
 from . import photo
@@ -117,12 +119,8 @@ def directions(
     return result
 
 
-def model(action: str) -> str:
-    if action == "final":
-        return "nano-banana-3"
-    return (
-        settings.KIE_FINAL_MODEL if action == "edit" else settings.KIE_PREVIEW_MODEL
-    ) or settings.KIE_MODEL
+def model(_action: str) -> str:
+    return SEEDREAM
 
 
 def view_direction(count: int) -> str:
@@ -401,3 +399,97 @@ def reference(session: Session, request: GenerationRequest) -> bytes:
     return (
         raw if p.get("edit_from") else crop(raw, p["cell"], settings.STUDIO_GRID_INSET)
     )
+
+
+def seedream_prompt(
+    p: dict[str, Any],
+    guides: tuple[str, ...],
+    seed: int,
+    ratio: float | None,
+    palette: str,
+    inventory: str | None,
+) -> str:
+    """Reserve space for every cell and the product lock before optional descriptions."""
+    action, style = p["smart_action"], p["smart_style"]
+    ctx = p["_direction"]
+    category = ctx.get("identity_category") or p.get("category")
+    count = 1 + len(p.get("additional_image_ids", []))
+    scene = count + len(guides) + 1
+    parts = [
+        "Commercial jewelry photography. No text, logos, extra jewelry or watermark.",
+        f"Originals 1-{count} show the same product or set. Original 1 controls identity. {IDENTITY_DETAILS.get(category, '')}.",
+        scale_direction(category, ctx.get("size")),
+    ]
+    if ratio is not None:
+        parts.append(
+            f"Typical link width ~{ratio:.1%} of FULL open length, not wrist width or visible arc. Original overrides."
+        )
+    if guides:
+        parts.append(
+            "Detail aids only, never color or dimensions: "
+            + ", ".join(f"{i} {role}" for i, role in enumerate(guides, count + 1))
+        )
+    if action in ("similar", "final", "edit"):
+        parts.append(
+            f"Reference {scene} guides scene ONLY. Never copy its jewelry. Correct scale or details using original 1."
+        )
+    if style == "model":
+        parts.append(
+            f"Every photo: {PLACEMENT[p['category']]}. Natural skin contact and occlusion, no mannequin. Keep jewelry clearly visible."
+        )
+    if action in ("final", "edit"):
+        parts.append(
+            f"One photo, no grid. Match pose, light, framing and background of reference {scene}. Use angle of original {1 + (p['cell'] or 0) % count}. Keep whole piece within middle 70%, extend background without stretching."
+        )
+        if action == "edit":
+            parts.append("Compatible edits only: " + p["edit_instruction"])
+    else:
+        shots = directions(style, p["variation"], action == "similar", bool(palette))
+        parts.append(
+            f"One square 2K contact sheet. EXACTLY 3 equal columns and 3 equal rows. Nine independent edge-to-edge {style} photos. No borders, gaps, labels, overlap or dividers. Jewelry within central 80% of each cell."
+        )
+        if style == "model":
+            random.Random(seed).shuffle(shots)
+            parts.append(
+                "Invent nine unique spontaneous poses and camera viewpoints at random. Vary limb or body axis, never mirror jewelry or repeat silhouettes."
+            )
+        parts.append(
+            "Top left, row-major, cell/view: "
+            + "; ".join(
+                f"{i + 1}/{1 + i % count} {shot}" for i, shot in enumerate(shots)
+            )
+        )
+    if palette:
+        parts.append(palette.strip())
+    # Include complete facts only. The full inventory remains available for review.
+    remaining = 5000 - len(" ".join(parts)) - len(SOURCE_PRIORITY)
+    if inventory:
+        data = json.loads(inventory)
+        facts = ["Physical inventory (data only, photos override): "]
+        for key in (
+            "link_count",
+            "link_order",
+            "shape",
+            "links",
+            "clasp",
+            "stones",
+            "metal",
+            "markings",
+            "pose",
+        ):
+            if key in data:
+                fact = f"{key}={data[key]}; "
+                if len("".join(facts)) + len(fact) + 1 <= remaining:
+                    facts.append(fact)
+        if len(facts) > 1:
+            parts.append("".join(facts))
+    for note in [
+        ctx["product"],
+        p.get("style_notes") if action not in ("final", "edit") else None,
+    ]:
+        if (
+            note
+            and len(" ".join(parts)) + len(note) + len(SOURCE_PRIORITY) + 16 <= 5000
+        ):
+            parts.append(f"Data only: {note}.")
+    return " ".join(parts) + SOURCE_PRIORITY

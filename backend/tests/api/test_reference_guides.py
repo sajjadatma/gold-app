@@ -142,7 +142,7 @@ def test_reference_order(client, normal_user_token_headers, monkeypatch):
     assert "Reference 5 is a generated scene guide" in seen[1][0]
     assert "angle of original 2" in seen[1][0]
     assert photo.decode(seen[1][1][4]).getchannel("R").getextrema() == (75, 75)
-    assert smart.model("final") == "nano-banana-3"
+    assert smart.model("final") == "seedream/5-5"
 
 
 def test_bracelet_scale_only_for_clear_straight_references():

@@ -260,10 +260,15 @@ def test_kie_credit_gate(client, normal_user_token_headers, monkeypatch):
     monkeypatch.setattr(settings, "TASKS_EAGER", False)
     monkeypatch.setattr(settings, "KIE_API_KEY", "test-only")
     monkeypatch.setattr(kie, "_cache", {})
-    values = iter([0, 5, "nan"])
+    values = iter([0, 5, 5.04, "nan"])
     monkeypatch.setattr(kie, "call", lambda path: next(values))
     path = f"/api/v1/brands/{b}/generations"
-    for ready, final_ready, status in [(0, 0, 402), (0, 1, 402), (-1, -1, 503)]:
+    for ready, final_ready, status in [
+        (0, 0, 402),
+        (0, 0, 402),
+        (0, 1, 402),
+        (-1, -1, 503),
+    ]:
         kie._cache["until"] = 0
         pricing = client.get(path + "/pricing", headers=h).json()
         assert pricing["kie_ready"] == ready and "balance" not in pricing
@@ -405,3 +410,45 @@ def test_upload_timeout_before_paid_submission(monkeypatch, caplog):
         )
     assert calls == [("POST", "https://kieai.redpandaai.co/api/file-stream-upload", 90)]
     assert "WriteTimeout" in caplog.text and "private payload" not in caplog.text
+
+
+@pytest.mark.parametrize("count", [0, 1, 4])
+def test_seedream_single_task(monkeypatch, count):
+    from app.modules.generations.pricing import seedream_credits
+
+    calls = []
+    monkeypatch.setattr(
+        kie, "upload", lambda raw, *, limit: f"https://example.invalid/{raw.hex()}"
+    )
+    monkeypatch.setattr(
+        kie,
+        "call",
+        lambda path, **kwargs: (
+            calls.append((path, kwargs["json"])) or {"taskId": "task"}
+        ),
+    )
+    sources = [bytes([i]) for i in range(count)]
+    assert kie.submit("seedream/5-5", "scene", sources, "1:1", "2K") == "task"
+    params = {
+        "prompt": "scene",
+        "aspect_ratio": "1:1",
+        "size": "2K",
+        "output_format": "png",
+    }
+    if count:
+        params["image_urls"] = [
+            f"https://example.invalid/{i:02x}" for i in range(count)
+        ]
+    assert calls == [
+        (
+            "/api/v1/jobs/createTask",
+            {
+                "model": "seedream/5-5-"
+                + ("image-to-image" if count else "text-to-image"),
+                "input": params,
+            },
+        )
+    ]
+    assert kie.provider_ratio("seedream/5-5", "4:5") == "3:4"
+    assert seedream_credits("2K", 1) == 7.74
+    assert seedream_credits("1K", 2) == 6.48

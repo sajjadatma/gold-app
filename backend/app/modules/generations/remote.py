@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.providers import kie
 
 from .models import GenerationRequest
+from .pricing import seedream_credits
 
 
 def save_state(session: Session, request: GenerationRequest, **changes: Any) -> None:
@@ -26,6 +27,15 @@ def remote_step(
     if not job.get("task"):
         if job.get("sent"):
             raise kie.KieError("unknown submission")
+        if request.model == kie.SEEDREAM:
+            estimate = seedream_credits(job["resolution"], len(sources))
+            account = kie.balance()
+            if not account["available"] or account["balance"] < estimate:
+                raise kie.KieError("insufficient Seedream balance")
+            request.parameters_json = {
+                **request.parameters_json,
+                "_job": {**job, "estimated": estimate},
+            }
         # Uploading references is not a billable submission. Release the row
         # while uploading and claim the paid POST once, under lock, afterwards.
         session.commit()

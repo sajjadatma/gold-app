@@ -28,6 +28,7 @@ class Busy(KieError):
 
 logger = logging.getLogger(__name__)
 
+SEEDREAM = "seedream/5-5"
 VISION = "/gemini-3-7-flash-openai/v1/chat/completions"
 
 
@@ -77,7 +78,7 @@ def checked(url: str) -> str:
     return url
 
 
-def upload(raw: bytes) -> str:
+def upload(raw: bytes, *, limit: int | None = None) -> str:
     with Image.open(io.BytesIO(raw)) as image:
         if image.width * image.height > settings.MAX_IMAGE_PIXELS:
             raise KieError("size")
@@ -93,6 +94,17 @@ def upload(raw: bytes) -> str:
         else:
             extension, mime = "png", "image/png"
             oriented.save(out, "PNG")
+    if limit and out.tell() > limit:
+        # Reduce only the provider copy, retaining alpha and original proportions.
+        while out.tell() > limit:
+            oriented = oriented.resize(
+                tuple(max(1, round(n * 0.85)) for n in oriented.size),
+                Image.Resampling.LANCZOS,
+            )
+            out = io.BytesIO()
+            oriented.save(
+                out, "PNG" if extension == "png" else "JPEG", quality=95, subsampling=0
+            )
     if out.tell() > settings.MAX_IMAGE_BYTES:
         raise KieError("size")
     name = f"{uuid.uuid4().hex}.{extension}"
@@ -105,8 +117,12 @@ def upload(raw: bytes) -> str:
 
 
 def provider_ratio(model: str, ratio: str) -> str:
-    # GPT Image 2.5 has no 4:5 format. Crop its 3:4 result locally.
-    return "3:4" if model.startswith("gpt-image-2-5-") and ratio == "4:5" else ratio
+    # GPT Image 2.5 and Seedream have no 4:5 format. Crop its 3:4 result locally.
+    return (
+        "3:4"
+        if model.startswith(("gpt-image-2-5-", SEEDREAM)) and ratio == "4:5"
+        else ratio
+    )
 
 
 def submit(
@@ -123,7 +139,19 @@ def submit(
         "aspect_ratio": provider_ratio(model, ratio),
         "resolution": resolution,
     }
-    if sources:
+    if model == SEEDREAM:
+        if (
+            len(sources) > 10
+            or not 5 <= len(prompt) <= 5000
+            or resolution not in ("1K", "2K")
+        ):
+            raise KieError("invalid Seedream input")
+        params["size"] = params.pop("resolution")
+        params["output_format"] = "png"
+        if sources:
+            params["image_urls"] = [upload(x, limit=10_000_000) for x in sources]
+        model += "-image-to-image" if sources else "-text-to-image"
+    elif sources:
         params["image_input" if model == "nano-banana-3" else "input_urls"] = [
             upload(x) for x in sources
         ]

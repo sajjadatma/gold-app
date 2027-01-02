@@ -272,17 +272,21 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
         )
         assert client.post(url + "/retry", headers=h).status_code == 200
 
-    batch = create({"action": "start", "style": "studio"}, 10)
+    batch = create({"action": "start", "style": "studio"}, 6)
     assert run(batch) == "processing"
     with pytest.raises(service.GenerationError):
         run(batch)
     retry(batch, 0)
     assert run(batch) == "completed"
     assert len(submitted) == 1
-    assert submitted[0][0] == "gpt-image-2-5-flare-image-to-image"
+    assert submitted[0][0] == "seedream/5-5"
     assert submitted[0][3:] == ("1:1", "2K")
     prices = client.get(path + "/pricing", headers=h).json()
-    assert prices["smart_final"] == 4 and prices["smart_edit"] == 6
+    assert (
+        prices["smart_final"] == 4
+        and prices["smart_edit"] == 4
+        and prices["smart_preview"] == 6
+    )
     selection = {"action": "final", "batch_id": batch, "cell": 4, "new_version": True}
     final = create(selection, 4)
     assert create(selection, 4) == final
@@ -307,11 +311,16 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert findings(batch)["cells"][0]["expert"]["decision"] == "reject"
     assert findings(final)["expert"]["decision"] == "reject"
     assert len(submitted) == 3
-    assert submitted[-1][0] == "nano-banana-3"
+    assert submitted[-1][0] == "seedream/5-5"
     assert len(submitted[-1][2]) == 2
+    assert submitted[-1][2][0] == submitted[0][2][0]
+    assert (
+        photo.decode(submitted[-1][2][1]).size
+        == smart.tile(photo.decode(fixture(2048)), 4, settings.STUDIO_GRID_INSET).size
+    )
     assert submitted[-1][3:] == ("1:1", "1K")
     with Session(engine) as session:
-        assert service.credit_usage(session, uuid.UUID(b)) == (14, 0)
+        assert service.credit_usage(session, uuid.UUID(b)) == (10, 0)
 
     monkeypatch.setattr(kie, "balance", lambda: pytest.fail("Manual edit queried Kie"))
     local = create(
@@ -327,7 +336,7 @@ def test_kie_smart_recovery(client, normal_user_token_headers, monkeypatch):
     assert run(local) == "completed"
     assert len(submitted) == 3
     with Session(engine) as session:
-        assert service.credit_usage(session, uuid.UUID(b)) == (14, 0)
+        assert service.credit_usage(session, uuid.UUID(b)) == (10, 0)
 
 
 @pytest.mark.usefixtures("mock_inventory")
@@ -367,7 +376,7 @@ def test_removed_cancel_and_progress(
         json={
             "client_request_id": str(uuid.uuid4()),
             "source_image_id": source,
-            "quoted_units": 10,
+            "quoted_units": 6,
             "smart": {"action": "start", "style": "studio"},
         },
     ).json()
@@ -397,7 +406,7 @@ def test_removed_cancel_and_progress(
         if not sent:
             assert service.run_generation(session, rid).status == "processing"
         assert service.run_generation(session, rid).status == "completed"
-        assert service.credit_usage(session, uuid.UUID(b)) == (10, 0)
+        assert service.credit_usage(session, uuid.UUID(b)) == (6, 0)
 
     assert len(submissions) == 1
 
@@ -428,7 +437,7 @@ def test_cancel_during_provider_io(
         json={
             "client_request_id": str(uuid.uuid4()),
             "source_image_id": source,
-            "quoted_units": 10,
+            "quoted_units": 6,
             "smart": {"action": "start", "style": "studio"},
         },
     ).json()
@@ -439,7 +448,8 @@ def test_cancel_during_provider_io(
         response = client.post(f"{path}/{rid}/cancel", headers=h)
         assert response.status_code == 404
 
-    def upload(_):
+    def upload(_, *, limit):
+        assert limit == 10_000_000
         if phase == "upload":
             cancel()
         return "https://example.invalid/ref.png"
@@ -464,7 +474,7 @@ def test_cancel_during_provider_io(
         assert service.run_generation(session, rid).status == "completed"
         assert service.run_generation(session, rid).status == "completed"
         assert len(calls) == 1
-        assert service.credit_usage(session, uuid.UUID(brand)) == (10, 0)
+        assert service.credit_usage(session, uuid.UUID(brand)) == (6, 0)
     assert len(client.get(f"{path}/{rid}", headers=h).json()["assets"]) == len(calls)
 
 
@@ -1393,7 +1403,7 @@ def test_invalid_inventory_never_enters_submission(
     payload = {
         "source_image_id": source,
         "client_request_id": str(uuid.uuid4()),
-        "quoted_units": 10,
+        "quoted_units": 6,
         "smart": {"action": "start", "style": "velvet"},
     }
     response = client.post(path, json=payload, headers=h)
@@ -1403,9 +1413,42 @@ def test_invalid_inventory_never_enters_submission(
         assert service.run_generation(session, rid).status == "processing"
         job = session.get(GenerationRequest, rid).parameters_json["_job"]
         assert job["sent"] and job["task"] == "one-task" and not job.get("passport")
-        assert service.credit_usage(session, uuid.UUID(b)) == (0, 10)
+        assert service.credit_usage(session, uuid.UUID(b)) == (0, 6)
     assert calls == ([] if failure == "disabled" else [1])
     assert len(submissions) == 1
     assert "Physical inventory" not in submissions[0][1]
     assert "PRODUCT LOCK" in submissions[0][1]
     assert len(submissions[0][2]) == 1
+
+
+@pytest.mark.parametrize("action", ["start", "more", "similar", "final", "edit"])
+def test_seedream_prompt_budget(action):
+    params = {
+        "smart_action": action,
+        "smart_style": "model",
+        "category": "bracelet",
+        "cell": 4,
+        "_direction": {"product": "gold", "size": "18 cm"},
+        "additional_image_ids": ["side"] * 4,
+        "variation": 2,
+        "style_notes": "x" * 500,
+        "edit_instruction": "y" * 500,
+    }
+    inventory = json.dumps({**json.loads(INVENTORY), "link_order": ["z" * 60] * 128})
+    palette = service.brand_direction(
+        {"kit": {"primary": "#ffeeff", "secondary": "#aa5599", "background": "#eeffee"}}
+    )
+    prompt = smart.seedream_prompt(
+        params, ("tone", "detail crop"), 1, 0.044, palette, inventory
+    )
+    assert len(prompt) <= 5000
+    assert prompt.endswith(smart.SOURCE_PRIORITY)
+    assert "4.4%" in prompt and "18 cm" in prompt and "Physical inventory" in prompt
+    assert "bracelet worn" in prompt and "#ffeeff" in prompt
+    if action in ("start", "more", "similar"):
+        assert "3 equal columns" in prompt and all(
+            f"{i}/" in prompt for i in range(1, 10)
+        )
+        assert "random" in prompt
+    if action in ("final", "similar", "edit"):
+        assert "Reference 8" in prompt

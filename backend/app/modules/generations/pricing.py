@@ -1,11 +1,12 @@
 from fastapi import HTTPException
 
 from app.core.config import settings
+from app.providers.kie import SEEDREAM
 
-# Public Kie price cards: /gpt-image-2, /gpt-image-2-5 and /nano-banana-3.
-# One Zar corresponds to one provider credit, per submitted task.
+# Studio Zar prices are independent of Seedream reference-image costs.
 _GPT = {"1K": 6, "2K": 10, "4K": 16}
 _RATES = {
+    SEEDREAM: {"1K": 4, "2K": 6},
     "gpt-image-2": _GPT,
     "gpt-image-2-5-sunburst": _GPT,
     "gpt-image-2-5-flare": _GPT,
@@ -47,3 +48,8 @@ def price(resolution: str, count: int, sheet: bool, provider: str, model: str) -
         "settlement": "reserved",
         "index": 0,
     }
+
+
+def seedream_credits(resolution: str, references: int) -> float:
+    # Kie charges per output plus each submitted original, guide and selection.
+    return ({"1K": 360, "2K": 630}[resolution] + 144 * references) / 100
